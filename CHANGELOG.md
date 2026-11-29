@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: On the mini panel in the headset, a Codex entry page no longer breaks a system name under Logged in this region into single letters. The picture is 120 pixels square beside the Category and Subcategory tiles, and each row shows the system name, then the body, the status word and the date under it. On every surface the system name is no narrower than its longest word.
+
 Fixed: Cancel or "stop" while D47 is speaking over a podcast or a book no longer leaves it paused. The episode carries on once D47 is quiet, stepping back two seconds, and the book reads its sentence again; the ambient music no longer comes back in its place. With nothing but the episode or the book playing, Cancel and "stop" still pause it as if you had. An urgent callout over a podcast now pauses it only until the alert ends, as other alerts do.
 
 Changed: A podcast episode or a film's soundtrack that is quieter than D47's voice is raised toward it, the way D47's own speech is, by at most 18 dB. One at that level or louder is left as it is, and ambient music is not touched. It has no setting.

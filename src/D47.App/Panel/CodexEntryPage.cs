@@ -3,7 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Reactive;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using D47.App.Controls;
 using D47.App.Theming;
 using D47.Core.Interface;
@@ -39,6 +41,8 @@ public sealed class CodexEntryPage : UserControl, IPageSummary
     private long _seenFirsts;
     private readonly RegionFirstPress? _press;
     private long _seenPress;
+    private IDisposable? _sized;
+    private bool _mini;
 
     public CodexEntryPage(
         Func<CommanderGameState?> state,
@@ -105,6 +109,12 @@ public sealed class CodexEntryPage : UserControl, IPageSummary
     {
         base.OnAttachedToVisualTree(e);
 
+        _sized = this.GetSelfAndVisualAncestors()
+            .OfType<PanelView>()
+            .FirstOrDefault()
+            ?.GetObservable(PanelView.ModeProperty)
+            .Subscribe(new AnonymousObserver<PanelMode>(OnSurface));
+
         if (_pictures is not null)
         {
             _pictures.Store.Arrived += Arrived;
@@ -122,6 +132,9 @@ public sealed class CodexEntryPage : UserControl, IPageSummary
     {
         base.OnDetachedFromVisualTree(e);
 
+        _sized?.Dispose();
+        _sized = null;
+
         if (_pictures is not null)
         {
             _pictures.Store.Arrived -= Arrived;
@@ -133,7 +146,21 @@ public sealed class CodexEntryPage : UserControl, IPageSummary
         }
     }
 
-    private double Side => _headset ? 300 : 400;
+    private const double MiniSide = 120;
+
+    private double Side => _mini ? MiniSide : _headset ? 300 : 400;
+
+    /// <summary>The surface went mini, or came back.</summary>
+    internal void OnSurface(PanelMode mode)
+    {
+        var mini = mode == PanelMode.Mini;
+
+        if (mini != _mini)
+        {
+            _mini = mini;
+            Draw();
+        }
+    }
 
     private void Arrived(CodexPictureKey key)
     {
@@ -167,12 +194,13 @@ public sealed class CodexEntryPage : UserControl, IPageSummary
         var grid = new Grid
         {
             ColumnDefinitions = new ColumnDefinitions("Auto,*"),
-            ColumnSpacing = _headset ? 20 : 28,
+            ColumnSpacing = _mini || _headset ? 20 : 28,
         };
 
-        grid.Children.Add(PictureColumn(view));
+        var picture = PictureColumn(view);
+        grid.Children.Add(picture);
 
-        var facts = Facts(view);
+        var facts = _mini ? MiniFacts(view, picture) : Facts(view);
         Grid.SetColumn(facts, 1);
         grid.Children.Add(facts);
 
@@ -192,6 +220,13 @@ public sealed class CodexEntryPage : UserControl, IPageSummary
         }
 
         _body.Children.Add(grid);
+
+        if (_mini)
+        {
+            var logged = Logged(view);
+            logged.Margin = new Thickness(0, 24, 0, 0);
+            _body.Children.Add(logged);
+        }
     }
 
     /// <summary>The band above the picture and facts for an entry with a region-first record.</summary>
@@ -475,11 +510,41 @@ public sealed class CodexEntryPage : UserControl, IPageSummary
         if (view.Category is not null || view.SubCategory is not null)
         {
             var tiles = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = Gaps.Tile };
-            Tile(tiles, 0, "Category", view.Category);
-            Tile(tiles, 1, "Subcategory", view.SubCategory);
+            CreditsKit.Place(tiles, 0, TileOf("Category", view.Category));
+            CreditsKit.Place(tiles, 1, TileOf("Subcategory", view.SubCategory));
             column.Children.Add(tiles);
         }
 
+        column.Children.Add(Logged(view));
+
+        return column;
+    }
+
+    /// <summary>Beside the mini picture: Category over Subcategory, then the picture's own lines.</summary>
+    private static StackPanel MiniFacts(CodexEntryView view, StackPanel picture)
+    {
+        var column = new StackPanel { Spacing = 2 };
+
+        if (view.Category is not null || view.SubCategory is not null)
+        {
+            column.Children.Add(TileOf("Category", view.Category));
+            column.Children.Add(TileOf("Subcategory", view.SubCategory));
+        }
+
+        var lines = picture.Children.Skip(1).ToList();
+        picture.Children.RemoveRange(1, lines.Count);
+
+        foreach (var line in lines)
+        {
+            line.Margin = new Thickness(0, column.Children.Count == 0 ? 0 : 8, 0, 0);
+            column.Children.Add(line);
+        }
+
+        return column;
+    }
+
+    private StackPanel Logged(CodexEntryView view)
+    {
         var group = new StackPanel { Spacing = Gaps.Tile };
         group.Children.Add(StarSystemPage.GroupHead(
             CodexModel.LoggedHereHead, CodexKit.Line(string.Empty), view.Loggings.Count > 0 ? CodexModel.Number(view.Loggings.Count) : null));
@@ -491,15 +556,13 @@ public sealed class CodexEntryPage : UserControl, IPageSummary
 
         foreach (var logging in view.Loggings)
         {
-            group.Children.Add(LoggingView(logging, _copy));
+            group.Children.Add(_mini ? MiniLoggingView(logging) : LoggingView(logging, _copy));
         }
 
-        column.Children.Add(group);
-
-        return column;
+        return group;
     }
 
-    private static void Tile(Grid grid, int column, string label, string? value)
+    private static Border TileOf(string label, string? value)
     {
         var tile = new Border
         {
@@ -514,12 +577,24 @@ public sealed class CodexEntryPage : UserControl, IPageSummary
             },
         };
         ThemeInk.Bind(tile, Border.BackgroundProperty, ThemeManager.SlabKey);
-        CreditsKit.Place(grid, column, tile);
+
+        return tile;
+    }
+
+    /// <summary>The width of the longest word of a system name at the size the row draws it.</summary>
+    internal static double LongestWord(string name)
+    {
+        var word = name.Split(' ', StringSplitOptions.RemoveEmptyEntries).MaxBy(part => part.Length) ?? string.Empty;
+        var probe = CreditsKit.Line(word, Fonts.ChromeFamily, TypeScale.ControlLarge, ThemeManager.AKey);
+        probe.Measure(Size.Infinity);
+
+        return Math.Ceiling(probe.DesiredSize.Width);
     }
 
     private static Border LoggingView(CodexEntryRow row, Func<string, Task<bool>>? copy)
     {
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), ColumnSpacing = 12 };
+        grid.ColumnDefinitions[0].MinWidth = row.System is { } name ? LongestWord(name) : 0;
 
         CreditsKit.Place(grid, 0, CodexRegionPage.SystemCell(row, copy));
 
@@ -533,6 +608,39 @@ public sealed class CodexEntryPage : UserControl, IPageSummary
         CreditsKit.Place(grid, 2, CreditsKit.Mono(CodexModel.DateTime(row.At), TypeScale.Small, ThemeManager.WhiteKey, right: true));
 
         var border = new Border { MinHeight = TypeScale.MinimumTarget, Padding = new Thickness(14, 6), Child = grid };
+        ThemeInk.Bind(border, Border.BackgroundProperty, ThemeManager.SlabKey);
+
+        return border;
+    }
+
+    /// <summary>Two lines: the system name, then the body, the status word and the date.</summary>
+    private static Border MiniLoggingView(CodexEntryRow row)
+    {
+        var rows = new StackPanel();
+
+        if (row.System is { } system)
+        {
+            rows.Children.Add(TableCells.Wraps(CreditsKit.Line(system, Fonts.ChromeFamily, TypeScale.ControlLarge, row.IsHere ? ThemeManager.CyanKey : ThemeManager.AKey)));
+        }
+
+        var second = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), ColumnSpacing = 12 };
+
+        if (!string.IsNullOrWhiteSpace(row.Body))
+        {
+            CreditsKit.Place(second, 0, RoutingKit.Ink(row.Body, TypeScale.Small, ThemeManager.GreyKey, wrap: true));
+        }
+
+        if (row.IsNew || row.Possible != CodexFirst.None)
+        {
+            var status = CreditsKit.Line(StatusWord(row), Fonts.ChromeFamily, TypeScale.Meta, StatusInk(row));
+            status.FontWeight = FontWeight.SemiBold;
+            CreditsKit.Place(second, 1, status);
+        }
+
+        CreditsKit.Place(second, 2, CreditsKit.Mono(CodexModel.DateTime(row.At), TypeScale.Small, ThemeManager.WhiteKey, right: true));
+        rows.Children.Add(second);
+
+        var border = new Border { MinHeight = TypeScale.MinimumTarget, Padding = new Thickness(14, 6), Child = rows };
         ThemeInk.Bind(border, Border.BackgroundProperty, ThemeManager.SlabKey);
 
         return border;
