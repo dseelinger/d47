@@ -127,7 +127,7 @@ public static class DrawGates
         var requested = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["distance"] = $"0-{radius.ToString("0", CultureInfo.InvariantCulture)}",
-            ["faction_state"] = "War,Civil War",
+            ["state"] = "War,Civil War",
         };
 
         if (!GalaxyQuery.TryParse(system, requested, 20, out var query, out _))

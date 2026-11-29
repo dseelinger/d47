@@ -34,7 +34,7 @@ public class TheRebootMissionsCarryTheFactionStatesTheyRequireTests
     [Fact]
     public void EveryListedStateIsOneTheGalaxyFiltersOffer()
     {
-        var offered = GalaxyFilters.All.First(filter => filter.Name == "faction_state").Choices;
+        var offered = GalaxyFilters.All.First(filter => filter.Name == "state").Choices;
 
         Assert.All(Expected, state => Assert.Contains(state, offered));
     }

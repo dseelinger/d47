@@ -2006,7 +2006,7 @@ public sealed partial class AdventureGenerator(
         var requested = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["distance"] = $"0-{facts.RadiusLightYears.ToString("0", CultureInfo.InvariantCulture)}",
-            ["faction_state"] = "War,Civil War",
+            ["state"] = "War,Civil War",
         };
 
         if (!GalaxyQuery.TryParse(here, requested, size: 20, out var query, out _))

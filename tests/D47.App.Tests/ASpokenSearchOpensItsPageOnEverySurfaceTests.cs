@@ -100,7 +100,7 @@ public sealed class ASpokenSearchOpensItsPageOnEverySurfaceTests
         var (window, windowHost) = Shown(world);
         var (headset, headsetHost) = Shown(world, headset: true);
 
-        await world.AskAsync("search_systems", ("government", "Anarchy"), ("faction_state", "Boom"));
+        await world.AskAsync("search_systems", ("government", "Anarchy"), ("state", "Boom"));
 
         Assert.All([window, headset], panel =>
         {

@@ -8,7 +8,11 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+<<<<<<< Updated upstream
 Fixed: On the mini panel in the headset, a Codex entry page no longer breaks a system name under Logged in this region into single letters. The picture is 120 pixels square beside the Category and Subcategory tiles, and each row shows the system name, then the body, the status word and the date under it. On every surface the system name is no narrower than its longest word.
+=======
+Changed: A system search for a state or a government matches the controlling faction only, on the Search tab and by voice. The Factions group on Search › Systems now reads Controlling faction with Its state under it, then A faction present, which takes a name and nothing else. The searches for any faction's state or government are gone, and a saved search that carries one is refused by name. A nearby war, for a story or an adventure, is now one the controlling faction is fighting.
+>>>>>>> Stashed changes
 
 Fixed: Cancel or "stop" while D47 is speaking over a podcast or a book no longer leaves it paused. The episode carries on once D47 is quiet, stepping back two seconds, and the book reads its sentence again; the ambient music no longer comes back in its place. With nothing but the episode or the book playing, Cancel and "stop" still pause it as if you had. An urgent callout over a podcast now pauses it only until the alert ends, as other alerts do.
 

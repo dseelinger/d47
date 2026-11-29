@@ -4289,9 +4289,6 @@ public static class GalaxyCapability
         var askedPower = query.Criteria.Any(criterion => criterion.Filter.Name is "power" or "power_state" or "acquiring_power");
 
         var presence = query.Criteria.Where(criterion => criterion.Filter.Presence is not null).ToList();
-        var askedState = presence.FirstOrDefault(criterion => criterion.Filter.Presence == "state");
-        var askedGovernment = presence.FirstOrDefault(criterion => criterion.Filter.Presence == "government");
-        var askedName = presence.FirstOrDefault(criterion => criterion.Filter.Presence == "name");
 
         if (result.Systems.Count == 0)
         {
@@ -4390,33 +4387,7 @@ public static class GalaxyCapability
                     report.Append($"; controlled by {system.ControllingFaction}");
                 }
 
-                if (askedState is not null || askedGovernment is not null)
-                {
-                    foreach (var faction in system.Factions.Where(faction =>
-                                 Matches(askedName, faction.Name)
-                                 && Matches(askedState, faction.State)
-                                 && Matches(askedGovernment, faction.Government)))
-                    {
-                        report.Append($"; {faction.Name}");
-
-                        if (askedGovernment is not null)
-                        {
-                            report.Append(askedState is null ? $", {faction.Government}" : $", {faction.Government},");
-                        }
-
-                        if (askedState is not null)
-                        {
-                            report.Append($" in {faction.State}");
-                        }
-
-                        if (askedName is not null && faction.Influence is { } share)
-                        {
-                            report.Append(
-                                $" at {(share * 100).ToString("0.0", CultureInfo.InvariantCulture)}% influence");
-                        }
-                    }
-                }
-                else if (asked is not null && system.Factions.FirstOrDefault(faction =>
+                if (asked is not null && system.Factions.FirstOrDefault(faction =>
                         string.Equals(faction.Name, asked, StringComparison.OrdinalIgnoreCase)) is { Influence: { } influence } present)
                 {
                     report.Append(
@@ -4432,9 +4403,4 @@ public static class GalaxyCapability
 
         return report.ToString().TrimEnd() + LastPage(query.Page, result.More);
     }
-
-    /// <summary>True when nothing was asked, or <paramref name="value"/> is one of the values asked for.</summary>
-    private static bool Matches(GalaxyCriterion? asked, string? value) =>
-        asked is null
-        || asked.Choices.Any(choice => string.Equals(choice, value, StringComparison.OrdinalIgnoreCase));
 }

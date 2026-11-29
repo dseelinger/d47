@@ -5,7 +5,7 @@ using Xunit;
 
 namespace D47.Knowledge.Tests;
 
-/// <summary>The filters on a faction present, against shapes probed on 2026-10-09 (#1036).</summary>
+/// <summary>The faction filter is one name in one presence element.</summary>
 public class FiltersOnAFactionPresentDescribeOneFactionTests
 {
     private static JsonElement Systems(params (string Filter, string Value)[] filters)
@@ -27,33 +27,16 @@ public class FiltersOnAFactionPresentDescribeOneFactionTests
         filters.EnumerateObject().Count(property => property.Name == key);
 
     [Fact]
-    public void SeveralStatesAreOneElementMatchingAnyOfThem()
+    public void AFactionWithOtherFiltersIsOneElementWithNameOnly()
     {
-        var filters = Systems(("faction_state", "Civil Unrest, expansion"));
-
-        var element = Assert.Single(filters.GetProperty("minor_faction_presences").EnumerateArray());
-
-        Assert.Equal(["state"], element.EnumerateObject().Select(property => property.Name));
-        Assert.Equal(["Civil Unrest", "Expansion"], Values(element.GetProperty("state")));
-    }
-
-    [Fact]
-    public void NameStateAndGovernmentAreOneFaction()
-    {
-        var filters = Systems(
-            ("faction", "Sol Nationalists"),
-            ("faction_state", "Drought"),
-            ("faction_government", "Corporate"),
-            ("allegiance", "Federation"));
+        var filters = Systems(("faction", "Sol Nationalists"), ("allegiance", "Federation"));
 
         Assert.Equal(1, Count(filters, "minor_faction_presences"));
 
         var element = Assert.Single(filters.GetProperty("minor_faction_presences").EnumerateArray());
 
+        Assert.Equal(["name"], element.EnumerateObject().Select(property => property.Name));
         Assert.Equal(["Sol Nationalists"], Values(element.GetProperty("name")));
-        Assert.Equal(["Drought"], Values(element.GetProperty("state")));
-        Assert.Equal(["Corporate"], Values(element.GetProperty("government")));
-        Assert.Equal(3, element.EnumerateObject().Count());
         Assert.Equal(["Federation"], Values(filters.GetProperty("allegiance")));
     }
 

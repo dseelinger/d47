@@ -76,7 +76,7 @@ public class EachSearchKindOffersOnlyTheFiltersItHonoursTests
         Assert.Equal(
             [
                 "distance", "allegiance", "government", "primary_economy", "security", "state", "faction",
-                "faction_state", "faction_government", "controlling_faction", "power", "acquiring_power", "power_state",
+                "controlling_faction", "power", "acquiring_power", "power_state",
                 "population", "colonised",
             ],
             GalaxyFilters.For(GalaxySearchKind.Systems).Select(filter => filter.Name));
@@ -104,8 +104,7 @@ public class EachSearchKindOffersOnlyTheFiltersItHonoursTests
     }
 
     [Theory]
-    [InlineData(GalaxySearchKind.Stations, "faction_state", "Civil Unrest", "Stations", "station")]
-    [InlineData(GalaxySearchKind.Stations, "faction_government", "Corporate", "Stations", "station")]
+    [InlineData(GalaxySearchKind.Stations, "faction", "Sol Nationalists", "Stations", "station")]
     [InlineData(GalaxySearchKind.Systems, "station_economy", "Refinery", "Systems", "system")]
     public void AFactionPresentIsRefusedToStationsAndAStationEconomyToSystems(
         GalaxySearchKind kind,
@@ -126,8 +125,7 @@ public class EachSearchKindOffersOnlyTheFiltersItHonoursTests
     [Theory]
     [InlineData("power", "Zachary Hudson")]
     [InlineData("power_state", "Contested")]
-    [InlineData("faction_state", "Civil Unrst")]
-    [InlineData("faction_government", "Corprate")]
+    [InlineData("state", "Civil Unrst")]
     public void AnUnknownChoiceIsRefusedWithTheValidOnes(string filter, string value)
     {
         Assert.False(GalaxyCriteria.TryParse(
@@ -271,8 +269,10 @@ public class EachSearchKindOffersOnlyTheFiltersItHonoursTests
             ],
         }]);
 
-    [Fact]
-    public async Task AFactionStateSearchNamesTheFactionInThatState()
+    [Theory]
+    [InlineData("faction_state", "civil unrest")]
+    [InlineData("faction_government", "Anarchy")]
+    public async Task AFilterOnAnyFactionPresentIsRefusedByName(string filter, string value)
     {
         var install = new MemoryInstall();
         var (registry, galaxy, _) = Build(install);
@@ -280,31 +280,11 @@ public class EachSearchKindOffersOnlyTheFiltersItHonoursTests
 
         var result = await registry.InvokeAsync(
             "search_systems",
-            Args(("faction_state", "civil unrest")),
+            Args((filter, value)),
             TestContext.Current.CancellationToken);
 
-        Assert.False(result.IsError);
-        Assert.Contains(
-            "controlled by Barnard's Star Labour; Barnard's Star Alliance in Civil Unrest",
-            result.Content,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("Crimson Gang", result.Content, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task AFactionStateAndGovernmentSearchNamesTheFactionThatIsBoth()
-    {
-        var install = new MemoryInstall();
-        var (registry, galaxy, _) = Build(install);
-        galaxy.Result = Barnards;
-
-        var result = await registry.InvokeAsync(
-            "search_systems",
-            Args(("faction_state", "Civil Unrest, Expansion"), ("faction_government", "Anarchy")),
-            TestContext.Current.CancellationToken);
-
-        Assert.Contains("; Barnard's Star Crimson Gang, Anarchy, in Expansion", result.Content, StringComparison.Ordinal);
-        Assert.DoesNotContain("Barnard's Star Alliance", result.Content, StringComparison.Ordinal);
+        Assert.True(result.IsError);
+        Assert.Contains(filter, result.Content, StringComparison.Ordinal);
     }
 
     [Fact]

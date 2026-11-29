@@ -273,7 +273,7 @@ confident wrong answer. This is the first guardrail â€” never invent game data â
 service that will let you invent it without complaint.
 
 The filters are `distance`, `allegiance`, `government`, `primary_economy`, `security`, `state`,
-`faction`, `faction_state`, `faction_government`, `controlling_faction`, `power`, `acquiring_power`, `power_state`,
+`faction`, `controlling_faction`, `power`, `acquiring_power`, `power_state`,
 `population` and `colonised`. Ranges take
 one number for an upper bound (`30` means within 30), a minimum with a trailing dash (`200-`) or two
 separated by a dash (`10-50`), so a `population` of `0` means unpopulated.
@@ -536,7 +536,7 @@ the map starts moving, then reports the plot. With nothing found it plots nothin
 Find star systems matching some criteria, nearest first.
 
 ```json
-{"type":"object","properties":{"acquiring_power":{"type":"string","description":"A Powerplay power acquiring the system, which has no controlling power yet; \u0022mine\u0022 is the Commander\u0027s pledged power. Use with power_state Unoccupied.","enum":["mine","A. Lavigny-Duval","Aisling Duval","Archon Delaine","Denton Patreus","Edmund Mahon","Felicia Winters","Jerome Archer","Li Yong-Rui","Nakato Kaine","Pranav Antal","Yuri Grom","Zemina Torval"]},"allegiance":{"type":"string","description":"Superpower allegiance. One or more, comma-separated: Alliance, Empire, Federation, Guardian, Independent, Pilots Federation, Thargoid."},"colonised":{"type":"boolean","description":"Only colonised systems."},"controlling_faction":{"type":"string","description":"The controlling minor faction, by its exact name."},"distance":{"type":"string","description":"How far to look, in light years."},"faction":{"type":"string","description":"A minor faction present in the system, by its exact name."},"faction_government":{"type":"string","description":"The form of government of any faction present. With faction or faction_state, the same faction. One or more, comma-separated: Anarchy, Communism, Confederacy, Cooperative, Corporate, Democracy, Dictatorship, Feudal, None, Patronage, Prison, Prison Colony, Theocracy."},"faction_state":{"type":"string","description":"What any faction present is going through. Crowd-reported. With faction or faction_government, the same faction. One or more, comma-separated: Blight, Boom, Bust, Civil Liberty, Civil Unrest, Civil War, Drought, Election, Expansion, Famine, Infrastructure Failure, Investment, Lockdown, Natural Disaster, None, Outbreak, Pirate Attack, Public Holiday, Retreat, Terrorist Attack, War."},"government":{"type":"string","description":"Form of government.","enum":["Anarchy","Communism","Confederacy","Cooperative","Corporate","Democracy","Dictatorship","Feudal","None","Patronage","Prison","Prison Colony","Theocracy"]},"limit":{"type":"integer","description":"How many to return, 1 to 100. Default 25."},"max_report_age_hours":{"type":"integer","description":"Leave out reports older than this many hours, 1 to 8,760. Absent or 0 means any age."},"near":{"type":"string","description":"Measure from this system. Defaults to theirs."},"order":{"type":"string","description":"asc or desc. Default is the usual direction for order_by: desc for population, updated, asc for the rest.","enum":["asc","desc"]},"order_by":{"type":"string","description":"What to sort by across the whole search, not only the rows shown. Default distance, nearest first.","enum":["distance","name","allegiance","government","economy","security","power","population","updated"]},"page":{"type":"integer","description":"Which page of results, from 1; each page holds limit results. Ask for page 2 and on only to continue the search just answered."},"population":{"type":"string","description":"How many people live there. \u00220\u0022 means unpopulated."},"power":{"type":"string","description":"The Powerplay power controlling the system.","enum":["A. Lavigny-Duval","Aisling Duval","Archon Delaine","Denton Patreus","Edmund Mahon","Felicia Winters","Jerome Archer","Li Yong-Rui","Nakato Kaine","Pranav Antal","Yuri Grom","Zemina Torval"]},"power_state":{"type":"string","description":"The system\u0027s Powerplay state.","enum":["Exploited","Fortified","Stronghold","Unoccupied"]},"primary_economy":{"type":"string","description":"The system\u0027s main economy.","enum":["Agriculture","Colony","Extraction","High Tech","Industrial","Military","None","Refinery","Service","Terraforming","Tourism"]},"security":{"type":"string","description":"Security level.","enum":["Anarchy","High","Low","Medium"]},"state":{"type":"string","description":"What the controlling faction is going through. Crowd-reported, so this finds systems reported in that state. One or more, comma-separated: Blight, Boom, Bust, Civil Liberty, Civil Unrest, Civil War, Drought, Election, Expansion, Famine, Infrastructure Failure, Investment, Lockdown, Natural Disaster, None, Outbreak, Pirate Attack, Public Holiday, Retreat, Terrorist Attack, War."}},"required":[],"additionalProperties":false}
+{"type":"object","properties":{"acquiring_power":{"type":"string","description":"A Powerplay power acquiring the system, which has no controlling power yet; \u0022mine\u0022 is the Commander\u0027s pledged power. Use with power_state Unoccupied.","enum":["mine","A. Lavigny-Duval","Aisling Duval","Archon Delaine","Denton Patreus","Edmund Mahon","Felicia Winters","Jerome Archer","Li Yong-Rui","Nakato Kaine","Pranav Antal","Yuri Grom","Zemina Torval"]},"allegiance":{"type":"string","description":"Superpower allegiance. One or more, comma-separated: Alliance, Empire, Federation, Guardian, Independent, Pilots Federation, Thargoid."},"colonised":{"type":"boolean","description":"Only colonised systems."},"controlling_faction":{"type":"string","description":"The controlling minor faction, by its exact name."},"distance":{"type":"string","description":"How far to look, in light years."},"faction":{"type":"string","description":"A minor faction present in the system, by its exact name."},"government":{"type":"string","description":"Form of government.","enum":["Anarchy","Communism","Confederacy","Cooperative","Corporate","Democracy","Dictatorship","Feudal","None","Patronage","Prison","Prison Colony","Theocracy"]},"limit":{"type":"integer","description":"How many to return, 1 to 100. Default 25."},"max_report_age_hours":{"type":"integer","description":"Leave out reports older than this many hours, 1 to 8,760. Absent or 0 means any age."},"near":{"type":"string","description":"Measure from this system. Defaults to theirs."},"order":{"type":"string","description":"asc or desc. Default is the usual direction for order_by: desc for population, updated, asc for the rest.","enum":["asc","desc"]},"order_by":{"type":"string","description":"What to sort by across the whole search, not only the rows shown. Default distance, nearest first.","enum":["distance","name","allegiance","government","economy","security","power","population","updated"]},"page":{"type":"integer","description":"Which page of results, from 1; each page holds limit results. Ask for page 2 and on only to continue the search just answered."},"population":{"type":"string","description":"How many people live there. \u00220\u0022 means unpopulated."},"power":{"type":"string","description":"The Powerplay power controlling the system.","enum":["A. Lavigny-Duval","Aisling Duval","Archon Delaine","Denton Patreus","Edmund Mahon","Felicia Winters","Jerome Archer","Li Yong-Rui","Nakato Kaine","Pranav Antal","Yuri Grom","Zemina Torval"]},"power_state":{"type":"string","description":"The system\u0027s Powerplay state.","enum":["Exploited","Fortified","Stronghold","Unoccupied"]},"primary_economy":{"type":"string","description":"The system\u0027s main economy.","enum":["Agriculture","Colony","Extraction","High Tech","Industrial","Military","None","Refinery","Service","Terraforming","Tourism"]},"security":{"type":"string","description":"Security level.","enum":["Anarchy","High","Low","Medium"]},"state":{"type":"string","description":"What the controlling faction is going through. Crowd-reported, so this finds systems reported in that state. One or more, comma-separated: Blight, Boom, Bust, Civil Liberty, Civil Unrest, Civil War, Drought, Election, Expansion, Famine, Infrastructure Failure, Investment, Lockdown, Natural Disaster, None, Outbreak, Pirate Attack, Public Holiday, Retreat, Terrorist Attack, War."}},"required":[],"additionalProperties":false}
 ```
 
 A search with no filters is run: it returns the nearest systems, or the top of the whole galaxy when `order_by` is given.
@@ -557,28 +557,17 @@ journals name, and sent in the journal's spelling when one matches. The service 
 name, so a name that matches none is sent as given, and an empty result then says the name may be
 misspelled rather than that the faction is absent.
 
-`state` is the controlling faction's state; `faction_state` matches a system where any faction
-present is in one of the named states, and `faction_government` one where any faction present has
-one of the named governments. Both take one or more values, comma-separated. `faction`,
-`faction_state` and `faction_government` in one search describe one faction, and are sent together
-as one element of `minor_faction_presences`:
+`state` is the controlling faction's state, and takes one or more values, comma-separated. `faction`
+matches a faction present by exact name, and is sent as one element of `minor_faction_presences`
+with `name` only:
 
 ```json
-{"minor_faction_presences":[{"name":{"value":["Sol Nationalists"]},"state":{"value":["Drought"]}}]}
+{"minor_faction_presences":[{"name":{"value":["Sol Nationalists"]}}]}
 ```
-
-Probed on 2026-10-09, systems within 60 light years of Sol (control 2,093, an unknown sub-key
-2,093): the controlling faction in Civil Unrest 17, any faction present in Civil Unrest 82, a
-Corporate faction in Civil Unrest as one element 39, and the same as two elements, which may be two
-different factions, 80. The state is the one Spansh reports for each faction, though a faction can
-hold several at once.
 
 On a faction search, each system in the answer also names its controlling faction, the named
 faction's influence there, and the date the system was last reported. The service sends influence
-as a fraction of 1, and the answer gives it as a percentage. A `faction_state` or
-`faction_government` search names the controlling faction, the report date, and each faction that
-matched with the state or government asked about, such as "Barnard's Star Alliance in Civil
-Unrest". Searches without a faction filter leave these out. A search with a `power` or `power_state` filter names each system's controlling
+as a fraction of 1, and the answer gives it as a percentage. Searches without a faction filter leave these out. A search with a `power` or `power_state` filter names each system's controlling
 power and its Powerplay state.
 
 Every answer is kept as the last systems search, with the arguments as given, the system it was
@@ -656,7 +645,7 @@ Probed on 2026-10-09, stations within 60 light years of Sol, where the control i
 Refinery 7,506; `minor_faction_presences` with a state 10,000, ignored.
 
 So `allegiance`, `government`, `state` and `controlling_faction` are the station's own, and
-`security`, `faction`, `faction_state` and `faction_government` are refused by name: find the
+`security` and `faction` are refused by name: find the
 system first, then its stations. `primary_economy` is the system's economy; `station_economy` is
 the station's own, one or more of Agriculture, Colony, Extraction, High Tech, Industrial, Military,
 Prison, Private Enterprise, Refinery, Rescue, Service, Terraforming and Tourism, and is refused by

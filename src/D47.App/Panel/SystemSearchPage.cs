@@ -80,7 +80,7 @@ public sealed class SystemSearchPage : GalaxySearchPage
             }
         };
 
-        foreach (var name in (string[])["allegiance", "government", "primary_economy", "security", "state", "faction_state", "faction_government", "power", "acquiring_power"])
+        foreach (var name in (string[])["allegiance", "government", "primary_economy", "security", "state", "power", "acquiring_power"])
         {
             AddPicker(_pickers, _picked, name, Choices(name), several: true);
         }
@@ -301,13 +301,9 @@ public sealed class SystemSearchPage : GalaxySearchPage
 
         form.Children.Add(Group(
             "Factions",
-            Labelled("Controlling faction's state", _pickers["state"].Picker),
             Labelled("Controlling faction", Beneath(_controllingFaction, _controllingFactionNames)),
-            Labelled("A faction present", Beneath(_faction, _factionNames)),
-            Columns2(
-                "*,*",
-                Labelled("Its state", _pickers["faction_state"].Picker),
-                Labelled("Its government", _pickers["faction_government"].Picker))));
+            Labelled("Its state", _pickers["state"].Picker),
+            Labelled("A faction present", Beneath(_faction, _factionNames))));
 
         form.Children.Add(Group(
             "Powerplay",

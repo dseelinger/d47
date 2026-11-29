@@ -261,7 +261,7 @@ public sealed class TheSystemsSearchPageDrawsTheLastAnswerTests
         page.Type("controlling_faction", "Diamond Frogs");
         page.Type("faction", "Diamond Frogs");
 
-        foreach (var name in (string[])["allegiance", "government", "primary_economy", "security", "state", "faction_state", "faction_government", "power", "acquiring_power"])
+        foreach (var name in (string[])["allegiance", "government", "primary_economy", "security", "state", "power", "acquiring_power"])
         {
             page.Pick(name, GalaxyFilters.Find(name)!.Choices[0]);
         }
@@ -538,10 +538,10 @@ public sealed class TheSystemsSearchPageDrawsTheLastAnswerTests
     public void ASpokenListOfStatesStaysInTheForm()
     {
         var world = new World();
-        world.Board.Post(Posting(new Dictionary<string, string> { ["faction_state"] = "Boom,Bust" }, TwoSystems));
+        world.Board.Post(Posting(new Dictionary<string, string> { ["state"] = "Boom,Bust" }, TwoSystems));
         var (panel, window) = Shown(world);
 
-        Assert.Equal("Boom, Bust", Page(panel).FormArguments()["faction_state"]);
+        Assert.Equal("Boom, Bust", Page(panel).FormArguments()["state"]);
 
         window.Close();
     }

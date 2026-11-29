@@ -42,8 +42,7 @@ public sealed record GalaxyFilter(string Name, GalaxyFilterKind Kind, IReadOnlyL
     public string Description { get; init; } = string.Empty;
 
     /// <summary>
-    /// The key inside the one <c>minor_faction_presences</c> element, for a filter on a faction present. Every
-    /// such filter in a search describes the same faction.
+    /// The key inside the one <c>minor_faction_presences</c> element, for a filter on a faction present.
     /// </summary>
     public string? Presence { get; init; }
 
@@ -165,22 +164,9 @@ public static class GalaxyFilters
             + "that state.",
             States).On(GalaxySearchKind.Stations, "controlling_minor_faction_state") with { Several = true },
 
-        // faction, faction_state and faction_government are written together as one element of
-        // minor_faction_presences, so together they match one faction that is all of them.
         GalaxyFilter.NameOf(
             "faction", "minor_faction_presences", "A minor faction present in the system, by its exact name.")
             with { Presence = "name" },
-        GalaxyFilter.ChoiceOf(
-            "faction_state",
-            "minor_faction_presences",
-            "What any faction present is going through. Crowd-reported. With faction or faction_government, the "
-            + "same faction.",
-            States) with { Presence = "state", Several = true },
-        GalaxyFilter.ChoiceOf(
-            "faction_government",
-            "minor_faction_presences",
-            "The form of government of any faction present. With faction or faction_state, the same faction.",
-            Governments) with { Presence = "government", Several = true },
         GalaxyFilter.NameOf(
             "controlling_faction",
             "controlling_minor_faction",
