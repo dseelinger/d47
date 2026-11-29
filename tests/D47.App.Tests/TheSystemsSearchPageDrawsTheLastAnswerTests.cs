@@ -248,6 +248,77 @@ public sealed class TheSystemsSearchPageDrawsTheLastAnswerTests
     }
 
     [AvaloniaFact]
+    public void ChoosingTwoControllingFactionStatesSendsBothAndATileRemovesOne()
+    {
+        var world = new World();
+        var (panel, window) = Shown(world);
+        var page = Page(panel);
+
+        Assert.DoesNotContain(page.GetVisualDescendants().OfType<InlinePicker>(), picker => picker.GetVisualDescendants().OfType<Button>().Any(button => Avalonia.Automation.AutomationProperties.GetName(button) == "state"));
+        Assert.DoesNotContain("state", page.FormArguments().Keys);
+
+        Press(Named(panel, StatesChooser.ChooseName));
+
+        var picker = panel.GetVisualDescendants().OfType<PickerPage>().Single();
+        Assert.Equal(21, GalaxyFilters.Find("state")!.Choices.Count);
+        Assert.Equal("21 OF 21 CHOICES", string.Concat(picker.GetControl<TextBlock>("MatchCount").Inlines!.OfType<Avalonia.Controls.Documents.Run>().Select(run => run.Text)));
+        Assert.Contains(StatesChooser.Help("Systems"), VisibleText(picker));
+
+        StatePicking.Take(panel, "Expansion", "Boom");
+
+        Assert.Equal(["Boom", "Expansion"], StatePicking.Tiles(page).Select(tile => (string)tile.Tag!));
+        Assert.Equal("Boom, Expansion", page.FormArguments()["state"]);
+
+        Press(Named(panel, GalaxySearchPage.RunName));
+
+        Assert.Equal("Boom, Expansion", Assert.Single(world.Asked)["state"]);
+
+        Press(StatePicking.Tiles(page)[0]);
+
+        Assert.Equal("Expansion", page.FormArguments()["state"]);
+
+        Press(StatePicking.Tiles(page)[0]);
+
+        Assert.DoesNotContain("state", page.FormArguments().Keys);
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ReopeningTheStatesPickerTicksTheStatesAlreadyChosen()
+    {
+        var world = new World();
+        var (panel, window) = Shown(world);
+
+        StatePicking.Choose(panel, "Boom", "War");
+        Press(Named(panel, StatesChooser.ChooseName));
+
+        Assert.Contains("Use these · 2", VisibleText(panel));
+        Assert.Contains("Boom", StatePicking.Ticked(panel));
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void AListOfStatesFromElsewhereKeepsTheOfferedOnesAndClearEmptiesThem()
+    {
+        var world = new World();
+        world.Board.Post(Posting(new Dictionary<string, string> { ["state"] = "War, Atlantis, Civil War" }, TwoSystems));
+        var (panel, window) = Shown(world);
+        var page = Page(panel);
+
+        Assert.Equal(["War", "Civil War"], StatePicking.Tiles(page).Select(tile => (string)tile.Tag!));
+        Assert.Equal("War, Civil War", page.FormArguments()["state"]);
+
+        Press(Named(panel, GalaxySearchPage.ClearName));
+
+        Assert.Empty(StatePicking.Tiles(page));
+        Assert.Empty(page.FormArguments());
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void TheFormSendsEveryParameterTheToolTakes()
     {
         var world = new World();
@@ -261,10 +332,12 @@ public sealed class TheSystemsSearchPageDrawsTheLastAnswerTests
         page.Type("controlling_faction", "Diamond Frogs");
         page.Type("faction", "Diamond Frogs");
 
-        foreach (var name in (string[])["allegiance", "government", "primary_economy", "security", "state", "power", "acquiring_power"])
+        foreach (var name in (string[])["allegiance", "government", "primary_economy", "security", "power", "acquiring_power"])
         {
             page.Pick(name, GalaxyFilters.Find(name)!.Choices[0]);
         }
+
+        StatePicking.Choose(panel, GalaxyFilters.Find("state")!.Choices[0]);
 
         foreach (var stepper in page.GetLogicalDescendants().OfType<D47.App.Controls.Stepper>())
         {

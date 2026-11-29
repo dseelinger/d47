@@ -21,6 +21,8 @@ public sealed class StationSearchPage : GalaxySearchPage
 
     public const string ServicesKey = "search.stations.services";
 
+    public const string StatesKey = "search.stations.states";
+
     public const string ServicesHelp = "Stations that have every service you tick. Fleet carriers are left out unless the station type names them.";
 
     public const int DefaultDistance = 500;
@@ -32,6 +34,7 @@ public sealed class StationSearchPage : GalaxySearchPage
     private readonly Func<string?> _here;
     private readonly Action<StationSummary>? _open;
     private readonly Action<IReadOnlyList<string>, Action<IReadOnlyList<string>>> _chooseServices;
+    private readonly StatesChooser _states;
 
     private readonly TextBox _near = Field("near");
     private readonly SystemNameSuggestions<SystemNameMatch>? _nearNames;
@@ -64,6 +67,7 @@ public sealed class StationSearchPage : GalaxySearchPage
         GalaxySearchSurface searches,
         Func<string?> here,
         Action<IReadOnlyList<string>, Action<IReadOnlyList<string>>> chooseServices,
+        Action<IReadOnlyList<string>, Action<IReadOnlyList<string>>> chooseStates,
         Action<StationSummary>? open,
         Func<string, Task<bool>>? copy,
         bool headset)
@@ -75,6 +79,7 @@ public sealed class StationSearchPage : GalaxySearchPage
         _nearNames = SuggestNames(_near);
         _controllingFactionNames = SuggestFactions(_controllingFaction);
         _chooseServices = chooseServices;
+        _states = new StatesChooser(chooseStates);
 
         _colonised.MinHeight = TypeScale.MinimumTarget;
         _controllingFaction.PlaceholderText = "Exact name";
@@ -102,7 +107,7 @@ public sealed class StationSearchPage : GalaxySearchPage
 
     private static IReadOnlyList<(string Name, IReadOnlyList<string> Choices)> PickerChoices { get; } =
     [
-        .. new[] { "allegiance", "government", "station_economy", "station_state", "state", "primary_economy", "power", "acquiring_power" }
+        .. new[] { "allegiance", "government", "station_economy", "station_state", "primary_economy", "power", "acquiring_power" }
             .Select(name => (name, Vocabulary(name))),
         ("module_class", OutfittingCatalogue.Classes),
         ("module_rating", OutfittingCatalogue.Ratings),
@@ -143,6 +148,7 @@ public sealed class StationSearchPage : GalaxySearchPage
         Put(arguments, "min_pad", Selected(_pad));
         Put(arguments, "max_station_distance", _fromStar.Text);
         Put(arguments, "services", string.Join(", ", _services));
+        Put(arguments, StatesChooser.Argument, _states.Asked);
         Put(arguments, "material_trader", Selected(_trader));
         Put(arguments, "technology_broker", Selected(_broker));
         Put(arguments, "module", _module.Text);
@@ -191,6 +197,7 @@ public sealed class StationSearchPage : GalaxySearchPage
         _population.Set(null);
         _colonised.IsChecked = false;
         ChooseServices([]);
+        _states.Set([]);
 
         ResetPickers(_pickers, _picked, null, several: true);
     }
@@ -225,6 +232,7 @@ public sealed class StationSearchPage : GalaxySearchPage
         }
 
         ChooseServices([.. Items(Get("services"))]);
+        _states.SetList(Get(StatesChooser.Argument));
 
         FillDistance(arguments, _distance);
 
@@ -403,7 +411,7 @@ public sealed class StationSearchPage : GalaxySearchPage
                 "*,*",
                 Labelled("Allegiance", _pickers["allegiance"].Picker),
                 Labelled("Government", _pickers["government"].Picker)),
-            Labelled("Controlling faction's state", _pickers["state"].Picker),
+            Labelled("Controlling faction's state", _states.View),
             Labelled("Controlling faction", Beneath(_controllingFaction, _controllingFactionNames))));
 
         form.Children.Add(Group(

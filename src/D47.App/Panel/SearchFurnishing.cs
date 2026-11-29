@@ -249,6 +249,7 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
             _systems = new SystemSearchPage(
                 searches,
                 () => surface.Here()?.StarSystem,
+                ChooseStates(SystemSearchPage.StatesKey, "Systems"),
                 OpenFound,
                 host.Copy,
                 host.Headset,
@@ -277,6 +278,7 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
                 stationSearches,
                 () => surface.Here()?.StarSystem,
                 ChooseServices,
+                ChooseStates(StationSearchPage.StatesKey, "Stations"),
                 OpenResult,
                 host.Copy,
                 host.Headset)
@@ -590,6 +592,21 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
                 Several = true,
                 CurrentSeveral = current,
                 DefaultDisplay = "ANY SERVICES",
+            },
+            result => chosen(result.Values ?? []));
+
+    private Action<IReadOnlyList<string>, Action<IReadOnlyList<string>>> ChooseStates(string key, string things) =>
+        (current, chosen) => host.Prompts.Pick(
+            key,
+            "States",
+            new PickerRequest
+            {
+                Prompt = "States",
+                Help = StatesChooser.Help(things),
+                Choices = StatesChooser.Offered,
+                Several = true,
+                CurrentSeveral = current,
+                DefaultDisplay = "ANY STATES",
             },
             result => chosen(result.Values ?? []));
 

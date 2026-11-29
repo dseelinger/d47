@@ -8,11 +8,11 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
-<<<<<<< Updated upstream
-Fixed: On the mini panel in the headset, a Codex entry page no longer breaks a system name under Logged in this region into single letters. The picture is 120 pixels square beside the Category and Subcategory tiles, and each row shows the system name, then the body, the status word and the date under it. On every surface the system name is no narrower than its longest word.
-=======
+Changed: On Search › Systems and Search › Stations, the controlling faction's state is chosen with CHOOSE STATES, as services are, in place of a dropdown. The page lists the 21 states with a tick box each, and the states chosen show as tiles under the button; pressing a tile removes that state, and CLEAR empties them. A search with several states finds the systems or stations whose controlling faction is in any one of them. A list from a High Grade Emission tile or a spoken search shows every state it names that the form offers, and drops only the ones it does not.
+
 Changed: A system search for a state or a government matches the controlling faction only, on the Search tab and by voice. The Factions group on Search › Systems now reads Controlling faction with Its state under it, then A faction present, which takes a name and nothing else. The searches for any faction's state or government are gone, and a saved search that carries one is refused by name. A nearby war, for a story or an adventure, is now one the controlling faction is fighting.
->>>>>>> Stashed changes
+
+Fixed: On the mini panel in the headset, a Codex entry page no longer breaks a system name under Logged in this region into single letters. The picture is 120 pixels square beside the Category and Subcategory tiles, and each row shows the system name, then the body, the status word and the date under it. On every surface the system name is no narrower than its longest word.
 
 Fixed: Cancel or "stop" while D47 is speaking over a podcast or a book no longer leaves it paused. The episode carries on once D47 is quiet, stepping back two seconds, and the book reads its sentence again; the ambient music no longer comes back in its place. With nothing but the episode or the book playing, Cancel and "stop" still pause it as if you had. An urgent callout over a podcast now pauses it only until the alert ends, as other alerts do.
 

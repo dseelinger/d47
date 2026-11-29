@@ -16,6 +16,8 @@ public sealed class SystemSearchPage : GalaxySearchPage
 
     public const string Any = "Any";
 
+    public const string StatesKey = "search.systems.states";
+
     /// <summary>The table's columns: system, light years, allegiance, economy, population, power, reported.</summary>
     public const string HeadName = "SystemHead";
 
@@ -26,6 +28,7 @@ public sealed class SystemSearchPage : GalaxySearchPage
     private readonly Func<string?> _here;
     private readonly Action<SystemSummary>? _open;
     private readonly Action<GalaxyMapStar>? _showOnMap;
+    private readonly StatesChooser _states;
 
     private readonly TextBox _near = Field("near");
     private readonly SystemNameSuggestions<SystemNameMatch>? _nearNames;
@@ -48,6 +51,7 @@ public sealed class SystemSearchPage : GalaxySearchPage
     public SystemSearchPage(
         GalaxySearchSurface searches,
         Func<string?> here,
+        Action<IReadOnlyList<string>, Action<IReadOnlyList<string>>> chooseStates,
         Action<SystemSummary>? open,
         Func<string, Task<bool>>? copy,
         bool headset,
@@ -56,6 +60,7 @@ public sealed class SystemSearchPage : GalaxySearchPage
     {
         _showOnMap = showOnMap;
         _here = here;
+        _states = new StatesChooser(chooseStates);
         Copy = copy;
         _nearNames = SuggestNames(_near);
         _controllingFactionNames = SuggestFactions(_controllingFaction);
@@ -80,7 +85,7 @@ public sealed class SystemSearchPage : GalaxySearchPage
             }
         };
 
-        foreach (var name in (string[])["allegiance", "government", "primary_economy", "security", "state", "power", "acquiring_power"])
+        foreach (var name in (string[])["allegiance", "government", "primary_economy", "security", "power", "acquiring_power"])
         {
             AddPicker(_pickers, _picked, name, Choices(name), several: true);
         }
@@ -110,6 +115,7 @@ public sealed class SystemSearchPage : GalaxySearchPage
         Put(arguments, "controlling_faction", _controllingFaction.Text);
         Put(arguments, "faction", _faction.Text);
         Put(arguments, "power_state", _powerState.SelectedIndex > 0 ? _powerState.SelectedItem : null);
+        Put(arguments, StatesChooser.Argument, _states.Asked);
 
         foreach (var (name, value) in _picked)
         {
@@ -140,6 +146,7 @@ public sealed class SystemSearchPage : GalaxySearchPage
         _age.Reset();
         _powerState.SelectedIndex = 0;
         _colonised.IsChecked = false;
+        _states.Set([]);
 
         ResetPickers(_pickers, _picked, null, several: true);
     }
@@ -158,6 +165,7 @@ public sealed class SystemSearchPage : GalaxySearchPage
         _age.Set(Get("max_report_age_hours"));
         _colonised.IsChecked = bool.TryParse(Get("colonised"), out var colonised) && colonised;
         _powerState.SelectedIndex = Index(_powerState.ItemsSource, Get("power_state"));
+        _states.SetList(Get(StatesChooser.Argument));
 
         ResetPickers(_pickers, _picked, arguments, several: true);
     }
@@ -302,7 +310,7 @@ public sealed class SystemSearchPage : GalaxySearchPage
         form.Children.Add(Group(
             "Factions",
             Labelled("Controlling faction", Beneath(_controllingFaction, _controllingFactionNames)),
-            Labelled("Its state", _pickers["state"].Picker),
+            Labelled("Its state", _states.View),
             Labelled("A faction present", Beneath(_faction, _factionNames))));
 
         form.Children.Add(Group(
