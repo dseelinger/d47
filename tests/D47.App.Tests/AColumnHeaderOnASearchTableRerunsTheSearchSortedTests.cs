@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
-using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using D47.App.Controls;
@@ -84,11 +83,7 @@ public sealed class AColumnHeaderOnASearchTableRerunsTheSearchSortedTests
     private static Button Named(Control root, string name) =>
         root.GetVisualDescendants().OfType<Button>().First(button => button.Name == name);
 
-    private static void Press(Button button)
-    {
-        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Dispatcher.UIThread.RunJobs();
-    }
+    private static void Press(Button button) => ControlReading.Press(button);
 
     private static string? Words(Control root) =>
         root.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(block => block.Name == GalaxySearchPage.SortedName)?.Text;

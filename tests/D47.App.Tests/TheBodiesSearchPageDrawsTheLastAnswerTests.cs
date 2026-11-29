@@ -144,7 +144,7 @@ public sealed class TheBodiesSearchPageDrawsTheLastAnswerTests
         var page = Page(panel);
 
         page.Run(new Dictionary<string, string> { ["codex_entry"] = "Bacterium Cerbrus", ["region"] = "norma arm" });
-        Dispatcher.UIThread.RunJobs();
+        Settle(panel);
 
         var asked = Assert.Single(world.Galaxy.Asked);
         Assert.True(asked.NoDistanceLimit);
@@ -173,7 +173,7 @@ public sealed class TheBodiesSearchPageDrawsTheLastAnswerTests
         Assert.False(page.FormArguments().ContainsKey("max_distance"));
 
         page.Run(new Dictionary<string, string> { ["codex_entry"] = "Bacterium Cerbrus", ["max_distance"] = "300" });
-        Dispatcher.UIThread.RunJobs();
+        Settle(panel);
 
         Assert.Equal("300", page.FormArguments()["max_distance"]);
         Assert.Equal(300, world.Galaxy.Asked[^1].MaxDistance);
@@ -234,7 +234,7 @@ public sealed class TheBodiesSearchPageDrawsTheLastAnswerTests
         var (panel, window) = Shown(world);
 
         Page(panel).Run(new Dictionary<string, string> { ["material"] = "Polonium", ["limit"] = "5" });
-        Dispatcher.UIThread.RunJobs();
+        Settle(panel);
 
         Assert.Equal(25, Assert.Single(world.Galaxy.Asked).Limit);
 
@@ -325,7 +325,7 @@ public sealed class TheBodiesSearchPageDrawsTheLastAnswerTests
         }
 
         page.Run(arguments);
-        Dispatcher.UIThread.RunJobs();
+        Settle(panel);
 
         Assert.Equal(arguments.OrderBy(pair => pair.Key, StringComparer.Ordinal), page.FormArguments().OrderBy(pair => pair.Key, StringComparer.Ordinal));
         Assert.True(world.Galaxy.Asked[^1].NoDistanceLimit);

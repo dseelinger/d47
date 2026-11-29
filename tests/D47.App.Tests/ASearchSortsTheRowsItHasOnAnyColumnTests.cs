@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
-using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using D47.App.Controls;
@@ -97,11 +96,7 @@ public sealed class ASearchSortsTheRowsItHasOnAnyColumnTests
     private static Button Named(Control root, string name) =>
         root.GetVisualDescendants().OfType<Button>().First(button => button.Name == name);
 
-    private static void Press(Button button)
-    {
-        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Dispatcher.UIThread.RunJobs();
-    }
+    private static void Press(Button button) => ControlReading.Press(button);
 
     private static string? Words(Control root) =>
         root.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(block => block.Name == GalaxySearchPage.SortedName)?.Text;
@@ -227,8 +222,6 @@ public sealed class ASearchSortsTheRowsItHasOnAnyColumnTests
         var (again, window, _) = Shown(galaxy, SystemSearchPage.RootKey, views);
 
         Press(Named(again, GalaxySearchPage.RunName));
-        await Task.Delay(50);
-        Dispatcher.UIThread.RunJobs();
 
         Assert.Equal("population", Assert.Single(galaxy.Systems).Sort!.Field.Name);
 
@@ -249,8 +242,7 @@ public sealed class ASearchSortsTheRowsItHasOnAnyColumnTests
         var (again, window, _) = Shown(galaxy, BodySearchPage.RootKey, views);
 
         again.GetVisualDescendants().OfType<GalaxySearchPage>().Single().Run(Landable);
-        await Task.Delay(50);
-        Dispatcher.UIThread.RunJobs();
+        ControlReading.Settle(again);
 
         Assert.Single(galaxy.Bodies);
         Assert.Null(galaxy.Bodies[0].Sort);
