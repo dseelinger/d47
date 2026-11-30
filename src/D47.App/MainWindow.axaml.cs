@@ -743,6 +743,13 @@ public partial class MainWindow : Window
                 "Keyword commands still work — try \"where am I\" or \"status\".");
         }
 
+        if (D47.Core.Interface.Community.ShowsStartupLine(_host.Settings.Current))
+        {
+            _model.Append(
+                $"\n{D47.Core.Interface.Community.StartupLine}\n",
+                sourceKey: D47.Core.Interface.Community.SourceKey);
+        }
+
         if (errors.Count > 0)
         {
             _model.ErrorText = string.Join(Environment.NewLine, errors);

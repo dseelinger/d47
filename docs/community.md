@@ -72,6 +72,6 @@ is the right front door.
 
 ## In the app
 
-D47 mentions the Discord about once every 14 days. The **Mention the Discord every two weeks**
-switch in Callouts turns that off. The setup guide's last step has a **THE D47 DISCORD** link, and
+At each launch, the In Ship transcript shows a line inviting you to the D47 Discord, and D47 also
+says one about once every 14 days. The **Mention the Discord** switch in Callouts turns both off. The setup guide's last step has a **THE D47 DISCORD** link, and
 the About page has a Community row that opens this page.

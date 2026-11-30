@@ -116,6 +116,9 @@ under you — that sits across the middle in the accent with no badge.
 
 A turn you speak through the comms push-to-talk carries a grey `comms` tag after `CMDR`; turns spoken through the core key, and typed turns, have none.
 
+Each launch starts with one line from the core inviting you to the D47 Discord, written and not
+spoken, with "D47 Discord" as a link. The **Mention the Discord** switch in Callouts turns it off.
+
 The headset's big panel does the same, and so does the mini panel.
 
 ### The controls

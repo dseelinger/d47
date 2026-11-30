@@ -1585,8 +1585,15 @@ If you have a question or an idea for me, the D47 Discord is where the other Com
 
 It waits for a quiet moment: at least 10 minutes into the session, and docked, landed or in
 supercruise for 90 seconds. It is said at most once per launch, and by whichever core is aboard.
-"D47 Discord" in the transcript is a link. The row is "Mention the Discord every two weeks", on by
-default.
+
+At each launch the In Ship transcript also shows one line from the core, written and not spoken:
+
+```text
+Join the D47 Discord to ask questions, report bugs and meet the other Commanders.
+```
+
+"D47 Discord" in either line is a link. The row is "Mention the Discord", on by default, and it
+turns off both lines. Neither line appears while Speak without being asked is off.
 
 #### Break reminder {#session-length}
 

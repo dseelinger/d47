@@ -1421,12 +1421,15 @@ public static class CalloutCapability
                 CommunityKey,
                 "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
                 + "open Settings › Your core › Callouts, group Plans and reminders, and find Mention the Discord "
-                + "every two weeks (on by default). Play for fourteen days: at a quiet moment D47 says one line "
+                + "(on by default). Start D47: the In Ship transcript shows a line inviting you to the D47 "
+                + "Discord, written and not spoken. Play for fourteen days: at a quiet moment D47 says one line "
                 + "pointing at the D47 Discord, once every 14 days. Say \"stop calling out the Discord\": the row "
-                + "shows off and that is no longer said. Say \"start calling out the Discord\" and the row shows "
-                + "on. The row is absent while Speak without being asked is off.",
-                "Mention the Discord every two weeks",
-                "One line pointing at the D47 Discord, said at a quiet moment once every 14 days.",
+                + "shows off, that is no longer said, and the next start writes no line. Say \"start calling out "
+                + "the Discord\" and the row shows on. The row is absent while Speak without being asked is off, "
+                + "and neither line appears then.",
+                "Mention the Discord",
+                "A line inviting you to the D47 Discord in the transcript at each start, and one said at a quiet "
+                + "moment once every 14 days.",
                 "community",
                 "the Discord",
                 s => s.Callouts.Community,
