@@ -258,7 +258,8 @@ again before then plots the same system again.
 
 The **Astrometrics** tab's **Galaxy map** is d47's own drawing, not Elite's galaxy map. It draws the
 42 regions, every system you have arrived in, the route Elite plotted and where you are, top-down,
-from journals already on this machine. Nothing is fetched.
+from journals already on this machine. Nothing is fetched. Two optional pictures, Star density and
+Reported systems, are laid under the marks; they come with d47 and are as old as the release.
 
 - **GALAXY**, **HERE** and **ROUTE** frame the view: the whole galaxy, 400 ly around you, or the
   plotted route. HERE needs your position and ROUTE a route with two positioned stops; without
@@ -308,6 +309,19 @@ from journals already on this machine. Nothing is fetched.
   the two highest steps are drawn white. While it is ticked the legend reads "Exobiology species
   known: fewer", the four steps, then "more". Saying "show exobiology by region" adds it and shows
   the whole galaxy.
+- **Star density**, in the **Galaxy** group, draws the stars the game estimates in each cell of the
+  region grid, in white over the ground at fifteen opacities from 3% to 38%, smoothed at every zoom;
+  a cell with no data is left as the ground. It shows the spiral arms and the gaps between them.
+  It is off the map until the Layers picker adds it. While it is ticked the legend reads "Stars
+  estimated: fewer", the fifteen steps, then "more". Saying "show star density" or "show the
+  galactic arms" adds it and shows the whole galaxy.
+- **Reported systems**, in the same group, draws how many systems Commanders have reported in each
+  cell, from the Spansh dump, in blue at fifteen opacities from 2% to 62%, drawn over Star density
+  when both are ticked. It shows the routes Commanders fly and the places few have been; it is not
+  your own jumps, which are **Travels**. While it is ticked the legend reads "Systems reported as
+  of", the date of the dump, ": fewer", the fifteen steps, then "more". Saying "show reported
+  systems" or "show where Commanders have been" adds it and shows the whole galaxy. While either
+  picture is drawn every region name is white.
 
 Region names are drawn at 6,400 ly across and wider. The route's stops, the destination's name and
 your system's name are drawn at 6,400 ly and closer.

@@ -18,6 +18,10 @@ public static class AstrometricsCapability
 
     public const string ExobiologyChart = "exobiology";
 
+    public const string StarDensityChart = "star_density";
+
+    public const string ReportedSystemsChart = "reported_systems";
+
     public const string MissionDestinationsChart = "mission_destinations";
 
     public const string FirstDiscoveredChart = "first_discovered";
@@ -43,6 +47,18 @@ public static class AstrometricsCapability
     private static readonly string[] ExobiologyPhrases =
     [
         "show exobiology by region",
+    ];
+
+    private static readonly string[] StarDensityPhrases =
+    [
+        "show star density",
+        "show the galactic arms",
+    ];
+
+    private static readonly string[] ReportedSystemsPhrases =
+    [
+        "show reported systems",
+        "show where Commanders have been",
     ];
 
     private static readonly string[] MissionPhrases =
@@ -77,8 +93,8 @@ public static class AstrometricsCapability
         Id = Id,
         Group = "Knowledge",
         Name = "Star charts",
-        Summary = "Adds a chart, such as the Guardian beacons, the Guardian sites, the material farming sites, exobiology by region, your mission destinations, your first discoveries or where you died, to the Galaxy map and says what it holds.",
-        Examples = ["show me all known Guardian beacons", "show the farming sites", "show my missions on the map", "show where I died"],
+        Summary = "Adds a chart, such as the Guardian beacons, the Guardian sites, the material farming sites, exobiology by region, star density, reported systems, your mission destinations, your first discoveries or where you died, to the Galaxy map and says what it holds.",
+        Examples = ["show me all known Guardian beacons", "show the farming sites", "show star density", "show reported systems", "show my missions on the map", "show where I died"],
         Display = new CapabilityDisplay { PanelTitle = "Star charts", Order = 71, ShowOnPanel = false },
         Tools =
         [
@@ -87,23 +103,26 @@ public static class AstrometricsCapability
                 Name = Tool,
                 Exercise =
                     "Say \"show me all known Guardian beacons\". D47 adds the Guardian beacons layer to the "
-                    + "Galaxy map and says how many beacon systems it knows and which is nearest you.",
+                    + "Galaxy map and says how many beacon systems it knows and which is nearest you. "
+                    + "Say \"show star density\" or \"show reported systems\" to draw the galaxy's estimated stars or the systems Commanders have reported.",
                 Description =
                     "Adds a chart layer to the Galaxy map and opens the map: the Guardian beacons, the material "
-                    + "farming sites, each region filled by how many exobiology species are known there, the destinations of the "
+                    + "farming sites, each region filled by how many exobiology species are known there, the estimated stars of the galaxy (star_density), the systems Commanders have reported (reported_systems), the destinations of the "
                     + "Commander's active missions, the systems where the Commander was the first "
                     + "to discover a body, the systems the Commander has died in or the systems with a Guardian ruin or structure. Answers with how many "
                     + "systems the chart marks and, when the Commander's position is known, the nearest one and its distance; "
                     + "for exobiology, the fewest and most species a region has and the count for the Commander's region.",
                 Parameters =
                 [
-                    ToolParameter.OneOf("chart", "The chart to show.", [GuardianBeacons, FarmingSitesChart, ExobiologyChart, MissionDestinationsChart, FirstDiscoveredChart, DeathsChart, GuardianSitesChart], required: true),
+                    ToolParameter.OneOf("chart", "The chart to show.", [GuardianBeacons, FarmingSitesChart, ExobiologyChart, StarDensityChart, ReportedSystemsChart, MissionDestinationsChart, FirstDiscoveredChart, DeathsChart, GuardianSitesChart], required: true),
                 ],
                 Commands =
                 [
                     .. BeaconPhrases.Select(phrase => new ToolCommandPhrase(phrase, new Dictionary<string, string> { ["chart"] = GuardianBeacons })),
                     .. FarmingPhrases.Select(phrase => new ToolCommandPhrase(phrase, new Dictionary<string, string> { ["chart"] = FarmingSitesChart })),
                     .. ExobiologyPhrases.Select(phrase => new ToolCommandPhrase(phrase, new Dictionary<string, string> { ["chart"] = ExobiologyChart })),
+                    .. StarDensityPhrases.Select(phrase => new ToolCommandPhrase(phrase, new Dictionary<string, string> { ["chart"] = StarDensityChart })),
+                    .. ReportedSystemsPhrases.Select(phrase => new ToolCommandPhrase(phrase, new Dictionary<string, string> { ["chart"] = ReportedSystemsChart })),
                     .. MissionPhrases.Select(phrase => new ToolCommandPhrase(phrase, new Dictionary<string, string> { ["chart"] = MissionDestinationsChart })),
                     .. FirstDiscoveryPhrases.Select(phrase => new ToolCommandPhrase(phrase, new Dictionary<string, string> { ["chart"] = FirstDiscoveredChart })),
                     .. DeathPhrases.Select(phrase => new ToolCommandPhrase(phrase, new Dictionary<string, string> { ["chart"] = DeathsChart })),
@@ -224,7 +243,7 @@ public static class AstrometricsCapability
     {
         if (!arguments.TryGetString("chart", out var chart))
         {
-            return ToolResult.Error($"chart must be {GuardianBeacons}, {FarmingSitesChart}, {ExobiologyChart}, {MissionDestinationsChart}, {FirstDiscoveredChart}, {DeathsChart} or {GuardianSitesChart}.");
+            return ToolResult.Error($"chart must be {GuardianBeacons}, {FarmingSitesChart}, {ExobiologyChart}, {StarDensityChart}, {ReportedSystemsChart}, {MissionDestinationsChart}, {FirstDiscoveredChart}, {DeathsChart} or {GuardianSitesChart}.");
         }
 
         if (string.Equals(chart, GuardianBeacons, StringComparison.OrdinalIgnoreCase))
@@ -259,6 +278,22 @@ public static class AstrometricsCapability
             };
         }
 
+        if (string.Equals(chart, StarDensityChart, StringComparison.OrdinalIgnoreCase))
+        {
+            return ToolResult.Ok("The galaxy map now draws the estimated stars, so the spiral arms and the gaps between them show.") with
+            {
+                Page = PageRef.StarChart(StarChartKind.StarDensity),
+            };
+        }
+
+        if (string.Equals(chart, ReportedSystemsChart, StringComparison.OrdinalIgnoreCase))
+        {
+            return ToolResult.Ok($"The galaxy map now draws the systems Commanders have reported, as of {StarDensity.DumpDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}.") with
+            {
+                Page = PageRef.StarChart(StarChartKind.ReportedSystems),
+            };
+        }
+
         if (string.Equals(chart, MissionDestinationsChart, StringComparison.OrdinalIgnoreCase))
         {
             return ToolResult.Ok(DescribeMissionDestinations(state?.Missions ?? MissionBoard.Empty)) with
@@ -287,6 +322,6 @@ public static class AstrometricsCapability
             };
         }
 
-        return ToolResult.Error($"chart must be {GuardianBeacons}, {FarmingSitesChart}, {ExobiologyChart}, {MissionDestinationsChart}, {FirstDiscoveredChart}, {DeathsChart} or {GuardianSitesChart}.");
+        return ToolResult.Error($"chart must be {GuardianBeacons}, {FarmingSitesChart}, {ExobiologyChart}, {StarDensityChart}, {ReportedSystemsChart}, {MissionDestinationsChart}, {FirstDiscoveredChart}, {DeathsChart} or {GuardianSitesChart}.");
     }
 }

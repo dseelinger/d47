@@ -36,6 +36,11 @@ public sealed class GalaxyMapPage : UserControl
     public const string StopsAndEngineersHidden = "Zoom to 6,400 ly to see the route's stops and the engineers.";
     public const string ExobiologyFewer = "Exobiology species known: fewer";
     public const string ExobiologyMore = "more";
+    public const string StarsFewer = "Stars estimated: fewer";
+    public const string StarsFewerShort = "Stars: fewer";
+    public const string ReportedAsOf = "Systems reported as of";
+    public const string ReportedAsOfShort = "Reported as of";
+    public const string ReportedFewer = ": fewer";
     public const string NotVisited = "not visited";
     public const string YouAreHere = "You are here";
     public const string CentreHere = "Centre here";
@@ -83,6 +88,8 @@ public sealed class GalaxyMapPage : UserControl
     private readonly CheckBox _routeShown = Marked(StarChartKind.Route, _ => RouteDrawing);
     private readonly CheckBox _regions = Marked(StarChartKind.Regions, _ => RegionsDrawing);
     private readonly CheckBox _exobiology = Marked(StarChartKind.Exobiology, _ => ExobiologyDrawing);
+    private readonly CheckBox _starDensity = Marked(StarChartKind.StarDensity, _ => StarDensityDrawing);
+    private readonly CheckBox _reportedSystems = Marked(StarChartKind.ReportedSystems, _ => ReportedSystemsDrawing);
     private readonly CheckBox _engineers;
     private readonly CheckBox _bookmarkMarks;
     private readonly CheckBox _carrierMark;
@@ -486,7 +493,9 @@ public sealed class GalaxyMapPage : UserControl
             Named(steps, Since()),
             placement.Marks,
             unvisited,
-            Shows(StarChartKind.Exobiology)));
+            Shows(StarChartKind.Exobiology),
+            Shows(StarChartKind.StarDensity),
+            Shows(StarChartKind.ReportedSystems)));
 
         Strip(_map.Selected);
 
@@ -539,6 +548,8 @@ public sealed class GalaxyMapPage : UserControl
         (StarChartKind.GuardianSites, _guardianSites),
         (StarChartKind.FarmingSites, _farming),
         (StarChartKind.Exobiology, _exobiology),
+        (StarChartKind.StarDensity, _starDensity),
+        (StarChartKind.ReportedSystems, _reportedSystems),
         (StarChartKind.MissionDestinations, _missions),
         (StarChartKind.FirstDiscovered, _firstDiscovered),
         (StarChartKind.Deaths, _deaths),
@@ -1636,6 +1647,16 @@ public sealed class GalaxyMapPage : UserControl
             ExobiologyScale();
         }
 
+        if (drawn.StarDensity)
+        {
+            StarDensityScale();
+        }
+
+        if (drawn.ReportedSystems)
+        {
+            ReportedSystemsScale();
+        }
+
         if (drawn.StopsHidden || drawn.EngineersHidden)
         {
             var words = drawn.StopsHidden ? (drawn.EngineersHidden ? StopsAndEngineersHidden : StopsHidden) : EngineersHidden;
@@ -1705,6 +1726,60 @@ public sealed class GalaxyMapPage : UserControl
                 LegendWord(ExobiologyMore),
             },
         });
+
+    /// <summary>"Stars estimated: fewer", the picture's fifteen steps as 2 by 10 bars over Bg, then "more".</summary>
+    private void StarDensityScale() =>
+        _legend.Children.Add(Scale(_headset ? StarsFewerShort : StarsFewer, null, DensityGrid.EstimatedStars));
+
+    /// <summary>"Systems reported as of", the dump's date in mono, ": fewer", the fifteen steps, then "more".</summary>
+    private void ReportedSystemsScale() =>
+        _legend.Children.Add(Scale(_headset ? ReportedAsOfShort : ReportedAsOf, DumpDateWords(), DensityGrid.ReportedSystems, ReportedFewer));
+
+    /// <summary>The dump date as "19 NOV 2026".</summary>
+    internal static string DumpDateWords() =>
+        StarDensity.DumpDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture).ToUpperInvariant();
+
+    private static StackPanel Scale(string opening, string? date, DensityGrid grid, string? fewer = null)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+
+        row.Children.Add(LegendWord(opening));
+
+        if (date is not null)
+        {
+            var mono = LegendWord(date);
+            mono.FontFamily = new FontFamily(Fonts.MonoFamily);
+            row.Children.Add(mono);
+        }
+
+        if (fewer is not null)
+        {
+            row.Children.Add(LegendWord(fewer));
+        }
+
+        row.Children.Add(new Glyph((context, ink) => DensityBars(context, ink, grid)) { Width = DensityBarsWidth, Height = 12, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(LegendWord(ExobiologyMore));
+
+        return row;
+    }
+
+    private const double DensityBarsWidth = 30;
+
+    /// <summary>The picture's fifteen steps as 2 by 10 bars over Bg, fewest first.</summary>
+    private static void DensityBars(DrawingContext context, Func<string, IBrush> ink, DensityGrid grid)
+    {
+        context.DrawRectangle(ink(ThemeManager.BgKey), null, new Rect(0, 1, DensityBarsWidth, 10));
+
+        var opacities = GalaxyMapView.Opacities(grid);
+
+        for (var level = 1; level <= StarDensity.TopLevel; level++)
+        {
+            using (context.PushOpacity(opacities[level]))
+            {
+                context.DrawRectangle(ink(GalaxyMapView.InkKey(grid)), null, new Rect((level - 1) * 2, 1, 2, 10));
+            }
+        }
+    }
 
     private static TextBlock LegendWord(string word)
     {
@@ -2110,6 +2185,8 @@ public sealed class GalaxyMapPage : UserControl
         StarChartKind.Route => RouteDrawing,
         StarChartKind.Regions => RegionsDrawing,
         StarChartKind.Exobiology => ExobiologyDrawing,
+        StarChartKind.StarDensity => StarDensityDrawing,
+        StarChartKind.ReportedSystems => ReportedSystemsDrawing,
         StarChartKind.Engineers => MarkDrawing(GalaxyMapMarkKind.Engineer, () => true),
         StarChartKind.Bookmarks => MarkDrawing(GalaxyMapMarkKind.Bookmark, () => true),
         StarChartKind.Carrier => MarkDrawing(GalaxyMapMarkKind.Carrier, () => true),
@@ -2157,6 +2234,37 @@ public sealed class GalaxyMapPage : UserControl
         for (var step = 0; step < ThemeManager.ExobiologyStepKeys.Count; step++)
         {
             context.DrawRectangle(ink(ThemeManager.ExobiologyStepKeys[step]), null, new Rect(at.X + (step * 4), at.Y, 4, 10));
+        }
+    }
+
+    /// <summary>Three nested White rectangles on the centre of a 16 by 14 glyph, 14 by 12, 10 by 8 and 4 by 4, at 22%, 50% and 100%.</summary>
+    private static void StarDensityDrawing(DrawingContext context, Func<string, IBrush> ink)
+    {
+        (double Width, double Height, double Opacity)[] rings = [(14, 12, 0.22), (10, 8, 0.5), (4, 4, 1)];
+
+        foreach (var (width, height, opacity) in rings)
+        {
+            using (context.PushOpacity(opacity))
+            {
+                context.DrawRectangle(ink(ThemeManager.WhiteKey), null, new Rect(8 - (width / 2), 7 - (height / 2), width, height));
+            }
+        }
+    }
+
+    /// <summary>Nine 4 px Blue cells in a 12 px square on the centre of a 16 by 14 glyph: the diagonal at 100%, the four beside it at 50%, the other two corners at 22%.</summary>
+    private static void ReportedSystemsDrawing(DrawingContext context, Func<string, IBrush> ink)
+    {
+        for (var row = 0; row < 3; row++)
+        {
+            for (var column = 0; column < 3; column++)
+            {
+                var opacity = row == column ? 1 : Math.Abs(row - column) == 1 ? 0.5 : 0.22;
+
+                using (context.PushOpacity(opacity))
+                {
+                    context.DrawRectangle(ink(ThemeManager.BlueKey), null, new Rect(2 + (column * 4), 1 + (row * 4), 4, 4));
+                }
+            }
         }
     }
 

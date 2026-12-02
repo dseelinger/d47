@@ -22,7 +22,7 @@ public class EveryStarChartHasATitleAndAShapeTests
     public void TheKindsAreListedInSwitchOrder()
     {
         Assert.Equal(
-            ["Travels", "Route", "Regions", "Engineers", "Bookmarks", "Carrier", "Ships", "Unvisited", "Guardian beacons", "Guardian sites", "Farming sites", "Exobiology", "Missions", "First discovered", "Deaths", "Systems search", "Stations search", "Bodies search", "Signals search", "Outfitting search", "Rares search"],
+            ["Travels", "Route", "Regions", "Engineers", "Bookmarks", "Carrier", "Ships", "Unvisited", "Guardian beacons", "Guardian sites", "Farming sites", "Exobiology", "Star density", "Reported systems", "Missions", "First discovered", "Deaths", "Systems search", "Stations search", "Bodies search", "Signals search", "Outfitting search", "Rares search"],
             StarCharts.All.Select(kind => StarCharts.Info(kind).Title));
     }
 
@@ -32,8 +32,10 @@ public class EveryStarChartHasATitleAndAShapeTests
         Assert.Equal(StarChartShape.Line, StarCharts.Info(StarChartKind.Route).Shape);
         Assert.Equal(StarChartShape.Area, StarCharts.Info(StarChartKind.Regions).Shape);
         Assert.Equal(StarChartShape.Area, StarCharts.Info(StarChartKind.Exobiology).Shape);
+        Assert.Equal(StarChartShape.Area, StarCharts.Info(StarChartKind.StarDensity).Shape);
+        Assert.Equal(StarChartShape.Area, StarCharts.Info(StarChartKind.ReportedSystems).Shape);
         Assert.All(
-            StarCharts.All.Where(kind => kind is not (StarChartKind.Route or StarChartKind.Regions or StarChartKind.Exobiology)),
+            StarCharts.All.Where(kind => kind is not (StarChartKind.Route or StarChartKind.Regions or StarChartKind.Exobiology or StarChartKind.StarDensity or StarChartKind.ReportedSystems)),
             kind => Assert.Equal(StarChartShape.Points, StarCharts.Info(kind).Shape));
     }
 
@@ -57,7 +59,7 @@ public class EveryStarChartHasATitleAndAShapeTests
         Assert.Equal("Outfitting result", StarCharts.Info(StarChartKind.OutfittingSearch).Mark);
         Assert.Equal("Rares result", StarCharts.Info(StarChartKind.RaresSearch).Mark);
         Assert.All(
-            new[] { StarChartKind.Travels, StarChartKind.Route, StarChartKind.Regions, StarChartKind.Unvisited, StarChartKind.Exobiology },
+            new[] { StarChartKind.Travels, StarChartKind.Route, StarChartKind.Regions, StarChartKind.Unvisited, StarChartKind.Exobiology, StarChartKind.StarDensity, StarChartKind.ReportedSystems },
             kind => Assert.Null(StarCharts.Info(kind).Mark));
     }
 
@@ -68,7 +70,7 @@ public class EveryStarChartHasATitleAndAShapeTests
             [StarChartKind.Travels, StarChartKind.Route, StarChartKind.Bookmarks, StarChartKind.Carrier, StarChartKind.Ships, StarChartKind.MissionDestinations, StarChartKind.FirstDiscovered, StarChartKind.Deaths],
             StarCharts.All.Where(kind => StarCharts.Info(kind).Group == StarCharts.Yours));
         Assert.Equal(
-            [StarChartKind.Regions, StarChartKind.Engineers, StarChartKind.Unvisited, StarChartKind.FarmingSites, StarChartKind.Exobiology],
+            [StarChartKind.Regions, StarChartKind.Engineers, StarChartKind.Unvisited, StarChartKind.FarmingSites, StarChartKind.Exobiology, StarChartKind.StarDensity, StarChartKind.ReportedSystems],
             StarCharts.All.Where(kind => StarCharts.Info(kind).Group == StarCharts.Galaxy));
         Assert.Equal(
             [StarChartKind.GuardianBeacons, StarChartKind.GuardianSites],
@@ -95,7 +97,7 @@ public class EveryStarChartHasATitleAndAShapeTests
     {
         Assert.Equal([StarChartKind.GuardianBeacons, StarChartKind.GuardianSites, StarChartKind.FarmingSites], StarCharts.All.Where(StarCharts.IsFixed));
         Assert.Equal(
-            StarCharts.All.Where(kind => !StarCharts.IsFixed(kind) && kind is not (StarChartKind.Exobiology or StarChartKind.MissionDestinations or StarChartKind.FirstDiscovered or StarChartKind.Deaths) && StarCharts.SearchOf(kind) is null),
+            StarCharts.All.Where(kind => !StarCharts.IsFixed(kind) && kind is not (StarChartKind.Exobiology or StarChartKind.StarDensity or StarChartKind.ReportedSystems or StarChartKind.MissionDestinations or StarChartKind.FirstDiscovered or StarChartKind.Deaths) && StarCharts.SearchOf(kind) is null),
             StarCharts.Default);
     }
 

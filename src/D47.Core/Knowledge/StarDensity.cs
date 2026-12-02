@@ -38,18 +38,6 @@ public static class StarDensity
     public static (int Columns, int Rows) Cells(DensityGrid grid) =>
         (Of(grid).Columns, Of(grid).Rows);
 
-    /// <summary>The level of the cell holding the position, or 0 outside the grid.</summary>
-    public static int Level(DensityGrid grid, StarPosition position)
-    {
-        var loaded = Of(grid);
-        var x = Math.Floor((position.X - GalacticRegions.X0) / GalacticRegions.CellLy);
-        var z = Math.Floor((position.Z - GalacticRegions.Z0) / GalacticRegions.CellLy);
-
-        return x < 0 || z < 0 || x >= loaded.Columns || z >= loaded.Rows
-            ? 0
-            : loaded.Levels[((int)z * loaded.Columns) + (int)x];
-    }
-
     /// <summary>The whole grid, one row of levels per cell row from the region grid's lowest z.</summary>
     public static IReadOnlyList<ReadOnlyMemory<byte>> Rows(DensityGrid grid)
     {

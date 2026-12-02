@@ -9,6 +9,16 @@ public class TheStarDensityGridsMatchTheRegionGridTests
 {
     private static readonly StarPosition SagittariusAStar = new(25.21875, -20.90625, 25899.96875);
 
+    /// <summary>The level of the cell holding the position, or 0 outside the grid.</summary>
+    private static int LevelAt(DensityGrid grid, StarPosition position)
+    {
+        var (columns, rows) = StarDensity.Cells(grid);
+        var x = Math.Floor((position.X - GalacticRegions.X0) / GalacticRegions.CellLy);
+        var z = Math.Floor((position.Z - GalacticRegions.Z0) / GalacticRegions.CellLy);
+
+        return x < 0 || z < 0 || x >= columns || z >= rows ? 0 : StarDensity.Rows(grid)[(int)z].Span[(int)x];
+    }
+
     public static TheoryData<DensityGrid> Grids => [DensityGrid.EstimatedStars, DensityGrid.ReportedSystems];
 
     [Theory]
@@ -30,13 +40,13 @@ public class TheStarDensityGridsMatchTheRegionGridTests
     [Theory]
     [MemberData(nameof(Grids))]
     public void SagittariusAStarIsInTheDensestLevel(DensityGrid grid) =>
-        Assert.Equal(StarDensity.TopLevel, StarDensity.Level(grid, SagittariusAStar));
+        Assert.Equal(StarDensity.TopLevel, LevelAt(grid, SagittariusAStar));
 
     [Fact]
     public void SolIsDenselyReportedAndInBetweenInEstimatedStars()
     {
-        Assert.Equal(StarDensity.TopLevel, StarDensity.Level(DensityGrid.ReportedSystems, StarPosition.Origin));
-        Assert.InRange(StarDensity.Level(DensityGrid.EstimatedStars, StarPosition.Origin), 1, StarDensity.TopLevel - 1);
+        Assert.Equal(StarDensity.TopLevel, LevelAt(DensityGrid.ReportedSystems, StarPosition.Origin));
+        Assert.InRange(LevelAt(DensityGrid.EstimatedStars, StarPosition.Origin), 1, StarDensity.TopLevel - 1);
     }
 
     [Theory]
@@ -46,8 +56,8 @@ public class TheStarDensityGridsMatchTheRegionGridTests
         var outside = new StarPosition(GalacticRegions.X0 + 1, 0, GalacticRegions.Z0 + 1);
 
         Assert.Null(GalacticRegions.Find(outside));
-        Assert.Equal(0, StarDensity.Level(grid, outside));
-        Assert.Equal(0, StarDensity.Level(grid, new StarPosition(-1_000_000, 0, 0)));
+        Assert.Equal(0, LevelAt(grid, outside));
+        Assert.Equal(0, LevelAt(grid, new StarPosition(-1_000_000, 0, 0)));
     }
 
     [Fact]

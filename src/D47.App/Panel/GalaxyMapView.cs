@@ -49,6 +49,8 @@ public sealed record GalaxyMapMark(GalaxyMapMarkKind Kind, string System, StarPo
 /// </param>
 /// <param name="Unvisited">Systems the Commander has not visited, drawn and selectable while the view is <see cref="GalaxyMapView.DetailAcross"/> across or less.</param>
 /// <param name="Exobiology">Whether each region's ground is filled by its step of <see cref="ExobiologyCatalogue.RegionSteps"/>; borders and names stay with <paramref name="Regions"/>.</param>
+/// <param name="StarDensity">Whether the Estimated stars picture is drawn over the ground.</param>
+/// <param name="ReportedSystems">Whether the Reported systems picture is drawn over the ground and the Estimated stars.</param>
 public sealed record GalaxyMapScene(
     bool Regions,
     TravelPicture? Travels,
@@ -59,7 +61,9 @@ public sealed record GalaxyMapScene(
     IReadOnlyList<GalaxyMapStar>? Visited = null,
     IReadOnlyList<GalaxyMapMark>? Marks = null,
     IReadOnlyList<GalaxyMapStar>? Unvisited = null,
-    bool Exobiology = false)
+    bool Exobiology = false,
+    bool StarDensity = false,
+    bool ReportedSystems = false)
 {
     public static GalaxyMapScene Empty { get; } = new(true, null, null, -1, null, null);
 }
@@ -85,6 +89,12 @@ public sealed record GalaxyMapDrawn(
 
     /// <summary>Whether the regions are filled by how many exobiology species are known in each.</summary>
     public bool Exobiology { get; init; }
+
+    /// <summary>Whether the Estimated stars picture is drawn.</summary>
+    public bool StarDensity { get; init; }
+
+    /// <summary>Whether the Reported systems picture is drawn.</summary>
+    public bool ReportedSystems { get; init; }
 
     public static GalaxyMapDrawn Nothing { get; } = new(false, false, false, false, false, false, false, []);
 }
@@ -159,6 +169,7 @@ public sealed class GalaxyMapView : Control
 
     private static (Color Colour, Color[]? Steps, WriteableBitmap Image)? _plainGround;
     private static (Color Colour, Color[]? Steps, WriteableBitmap Image)? _filledGround;
+    private static readonly (Color Colour, WriteableBitmap Image)?[] _densityImages = new (Color, WriteableBitmap)?[2];
     private static StreamGeometry? _borders;
     private static StreamGeometry? _angledBorders;
     private static (double Heading, double Tilt) _angledFor;
@@ -469,6 +480,19 @@ public sealed class GalaxyMapView : Control
             Ground(context, size);
         }
 
+        if (!EdgeOn)
+        {
+            if (_scene.StarDensity)
+            {
+                DrawDensity(context, size, DensityGrid.EstimatedStars);
+            }
+
+            if (_scene.ReportedSystems)
+            {
+                DrawDensity(context, size, DensityGrid.ReportedSystems);
+            }
+        }
+
         if (_scene.Regions)
         {
             if (!EdgeOn)
@@ -640,28 +664,37 @@ public sealed class GalaxyMapView : Control
     {
         var colour = Colour(ThemeManager.MapGroundKey);
         var steps = _scene.Exobiology ? ThemeManager.ExobiologyStepKeys.Select(Colour).ToArray() : null;
-        var ground = GroundImage(colour, steps);
-        var extent = GalacticRegions.Extent;
+
+        DrawGrid(context, size, GroundImage(colour, steps), BitmapInterpolationMode.None);
+    }
+
+    /// <summary>Draws a one-pixel-per-cell picture of the region grid, at rest or turned through the matrix.</summary>
+    private void DrawGrid(DrawingContext context, Size size, WriteableBitmap image, BitmapInterpolationMode interpolation)
+    {
+        var cell = GroundCell();
+        var x0 = GalacticRegions.X0;
+        var z0 = GalacticRegions.Z0;
+        var x1 = x0 + (image.PixelSize.Width * cell);
+        var z1 = z0 + (image.PixelSize.Height * cell);
 
         if (_viewport.Heading != 0 || _viewport.Tilt != 0)
         {
-            var cell = GroundCell();
-            var origin = Screen(new StarPosition(extent.X0, 0, extent.Z1));
-            var across = Screen(new StarPosition(extent.X0 + cell, 0, extent.Z1)) - origin;
-            var down = Screen(new StarPosition(extent.X0, 0, extent.Z1 - cell)) - origin;
-            var pixels = new Rect(0, 0, ground.PixelSize.Width, ground.PixelSize.Height);
+            var origin = Screen(new StarPosition(x0, 0, z1));
+            var across = Screen(new StarPosition(x0 + cell, 0, z1)) - origin;
+            var down = Screen(new StarPosition(x0, 0, z1 - cell)) - origin;
+            var pixels = new Rect(0, 0, image.PixelSize.Width, image.PixelSize.Height);
 
-            using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.None }))
+            using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = interpolation }))
             using (context.PushTransform(new Matrix(across.X, across.Y, down.X, down.Y, origin.X, origin.Y)))
             {
-                context.DrawImage(ground, pixels, pixels);
+                context.DrawImage(image, pixels, pixels);
             }
 
             return;
         }
 
-        var topLeft = Screen(new StarPosition(extent.X0, 0, extent.Z1));
-        var bottomRight = Screen(new StarPosition(extent.X1, 0, extent.Z0));
+        var topLeft = Screen(new StarPosition(x0, 0, z1));
+        var bottomRight = Screen(new StarPosition(x1, 0, z0));
         var whole = new Rect(topLeft, bottomRight);
         var shown = whole.Intersect(new Rect(size));
 
@@ -670,18 +703,100 @@ public sealed class GalaxyMapView : Control
             return;
         }
 
-        var perPixelX = ground.PixelSize.Width / whole.Width;
-        var perPixelY = ground.PixelSize.Height / whole.Height;
+        var perPixelX = image.PixelSize.Width / whole.Width;
+        var perPixelY = image.PixelSize.Height / whole.Height;
         var source = new Rect(
             (shown.X - whole.X) * perPixelX,
             (shown.Y - whole.Y) * perPixelY,
             shown.Width * perPixelX,
             shown.Height * perPixelY);
 
-        using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.None }))
+        using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = interpolation }))
         {
-            context.DrawImage(ground, source, shown);
+            context.DrawImage(image, source, shown);
         }
+    }
+
+    /// <summary>The Estimated stars opacity of each level, 0 to 15; level 0 is clear.</summary>
+    public static readonly IReadOnlyList<double> StarDensityOpacities = [0, 0.03, 0.04, 0.05, 0.07, 0.09, 0.11, 0.14, 0.16, 0.19, 0.22, 0.25, 0.28, 0.31, 0.35, 0.38];
+
+    /// <summary>The Reported systems opacity of each level, 0 to 15; level 0 is clear.</summary>
+    public static readonly IReadOnlyList<double> ReportedSystemsOpacities = [0, 0.02, 0.02, 0.03, 0.05, 0.07, 0.10, 0.13, 0.17, 0.22, 0.27, 0.33, 0.39, 0.46, 0.54, 0.62];
+
+    /// <summary>The opacity of each level of <paramref name="grid"/>.</summary>
+    public static IReadOnlyList<double> Opacities(DensityGrid grid) =>
+        grid == DensityGrid.EstimatedStars ? StarDensityOpacities : ReportedSystemsOpacities;
+
+    /// <summary>The theme key of the ink <paramref name="grid"/> is drawn in.</summary>
+    public static string InkKey(DensityGrid grid) =>
+        grid == DensityGrid.EstimatedStars ? ThemeManager.WhiteKey : ThemeManager.BlueKey;
+
+    private bool DensityDrawn => !EdgeOn && (_scene.StarDensity || _scene.ReportedSystems);
+
+    private void DrawDensity(DrawingContext context, Size size, DensityGrid grid) =>
+        DrawGrid(context, size, DensityImage(grid, Colour(InkKey(grid))), BitmapInterpolationMode.HighQuality);
+
+    /// <summary>Kept per grid and ink colour, so a redraw does not rebuild it.</summary>
+    private static WriteableBitmap DensityImage(DensityGrid grid, Color colour)
+    {
+        var slot = (int)grid;
+
+        if (_densityImages[slot] is { } cached && cached.Colour == colour)
+        {
+            return cached.Image;
+        }
+
+        var image = DensityPixels(grid, colour);
+
+        _densityImages[slot]?.Image.Dispose();
+        _densityImages[slot] = (colour, image);
+
+        return image;
+    }
+
+    /// <summary>One pixel per cell: the ink at its level's opacity, premultiplied, clear at level 0. The top row is the highest z.</summary>
+    internal static WriteableBitmap DensityPixels(DensityGrid grid, Color colour)
+    {
+        var (columns, rows) = StarDensity.Cells(grid);
+        var width = Math.Max(1, columns);
+        var height = Math.Max(1, rows);
+        var opacities = Opacities(grid);
+        var inks = new int[StarDensity.TopLevel + 1];
+
+        for (var level = 1; level <= StarDensity.TopLevel; level++)
+        {
+            var alpha = (int)Math.Round(opacities[level] * 255);
+            inks[level] = (alpha << 24)
+                | ((((colour.R * alpha) + 127) / 255) << 16)
+                | ((((colour.G * alpha) + 127) / 255) << 8)
+                | (((colour.B * alpha) + 127) / 255);
+        }
+
+        var pixels = new int[width * height];
+        var levels = StarDensity.Rows(grid);
+
+        for (var row = 0; row < levels.Count; row++)
+        {
+            var span = levels[row].Span;
+            var target = (height - 1 - row) * width;
+
+            for (var column = 0; column < span.Length; column++)
+            {
+                pixels[target + column] = inks[Math.Min((int)span[column], StarDensity.TopLevel)];
+            }
+        }
+
+        var bitmap = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+
+        using (var frame = bitmap.Lock())
+        {
+            for (var row = 0; row < height; row++)
+            {
+                Marshal.Copy(pixels, row * width, frame.Address + (row * frame.RowBytes), width);
+            }
+        }
+
+        return bitmap;
     }
 
     private Color Colour(string key) => (Brush(key) as ISolidColorBrush)?.Color ?? Colors.Transparent;
@@ -829,7 +944,7 @@ public sealed class GalaxyMapView : Control
         foreach (var (id, name, at) in RegionLabels())
         {
             var centre = Screen(at);
-            var key = fill is not null && fill.TryGetValue(id, out var step) && step >= ExobiologyCatalogue.FillSteps - 2
+            var key = DensityDrawn || (fill is not null && fill.TryGetValue(id, out var step) && step >= ExobiologyCatalogue.FillSteps - 2)
                 ? ThemeManager.WhiteKey
                 : ThemeManager.GreyKey;
             var lines = Wrap(name.ToUpperInvariant(), RegionNameWrap)

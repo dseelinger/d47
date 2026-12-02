@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: The Galaxy map has two new layers in the Layers picker, Star density and Reported systems. Star density draws the stars the game estimates across the galaxy in white, so the spiral arms and the gaps between them show. Reported systems draws how many systems Commanders have reported, in blue, so the routes they fly and the places few have been show. Both come with d47 and are as old as the release; the legend gives the date for Reported systems. Say "show star density" or "show reported systems" to add one.
+
 Added: Ask "where is my mission target" or say "I can't find the target" and D47 answers for each assassination or pirate lord mission: the target's name and system, then the next step not yet done. That is to go to the system, scan its nav beacon, or look for "Target" in the contacts list once a mission target signal has shown. A beacon scan or signal from before your latest jump into the system does not count.
 
 Added: Before a trip, D47 says when the station you select, or a mission you accept, has no pad your ship fits, for example "Hutton Orbital has no large pad. The Type-9 needs one." It says nothing when the station or your ship's pad size is not known, and never at a fleet carrier. The Pad too small row under Settings › Your core › Exploring turns it off.
