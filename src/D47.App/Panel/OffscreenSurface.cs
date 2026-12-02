@@ -25,6 +25,12 @@ namespace D47.App.Panel;
 /// </remarks>
 public sealed class OffscreenSurface : IDisposable, IHearsText
 {
+    /// <summary>True on everything a surface draws: it is rasterised on the CPU, straight away, on the calling thread.</summary>
+    public static readonly AttachedProperty<bool> RasterisedProperty =
+        AvaloniaProperty.RegisterAttached<OffscreenSurface, Visual, bool>("Rasterised", inherits: true);
+
+    public static bool GetRasterised(Visual visual) => visual.GetValue(RasterisedProperty);
+
     private readonly Window _root;
     private readonly Control _view;
 
@@ -53,6 +59,7 @@ public sealed class OffscreenSurface : IDisposable, IHearsText
             ShowInTaskbar = false,
             Content = _surface,
         };
+        _root.SetValue(RasterisedProperty, true);
 
         Resize(size);
     }

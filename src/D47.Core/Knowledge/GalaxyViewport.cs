@@ -146,11 +146,14 @@ public sealed record GalaxyViewport(double CentreX, double CentreZ, double Light
     }
 
     /// <summary>The position in the view's frame, in light years, before centring and scale.</summary>
-    public (double Across, double Up) Face(StarPosition position)
+    public (double Across, double Up) Face(StarPosition position) => Facing().Face(position.X, position.Y, position.Z);
+
+    /// <summary>The view's axes, to face many positions without working them out for each.</summary>
+    public GalaxyFacing Facing()
     {
         var (r, u) = Axes();
 
-        return (position.X * r.X + position.Y * r.Y + position.Z * r.Z, position.X * u.X + position.Y * u.Y + position.Z * u.Z);
+        return new GalaxyFacing(r, u);
     }
 
     public (double X, double Y) ToScreen(StarPosition position, double width, double height)
@@ -255,4 +258,12 @@ public static class GalaxyMapHit
 
         return best;
     }
+}
+
+/// <summary>A view's right and up axes in galactic coordinates.</summary>
+public readonly record struct GalaxyFacing((double X, double Y, double Z) R, (double X, double Y, double Z) U)
+{
+    /// <summary>The position in the view's frame, in light years, before centring and scale.</summary>
+    public (double Across, double Up) Face(double x, double y, double z) =>
+        (x * R.X + y * R.Y + z * R.Z, x * U.X + y * U.Y + z * U.Z);
 }

@@ -194,6 +194,7 @@ public sealed class GalaxyMapView : Control
     private StreamGeometry? _visited;
     private StreamGeometry? _unvisited;
     private StreamGeometry? _discovered;
+    private readonly GalaxyMapPictures.Buffer _pictureBuffer = new();
     private GalaxyMapLayout _layout = GalaxyMapLayout.Empty;
     private Size _builtFor;
     private bool _stale = true;
@@ -527,31 +528,21 @@ public sealed class GalaxyMapView : Control
             (size.Width / 2) - (centre.Across * scale),
             (size.Height / 2) + (centre.Up * scale));
 
-        if ((_scene.Regions || _scene.Exobiology) && !EdgeOn)
-        {
-            Ground(context, size);
-        }
+        var pictures = DrawPictures(context, size);
+        var borders = _scene.Regions && !EdgeOn ? Borders(Seen(size, scale, centre)) : null;
 
-        if (!EdgeOn)
+        if (pictures is not null)
         {
-            if (_scene.StarDensity)
-            {
-                DrawDensity(context, size, DensityGrid.EstimatedStars);
-            }
-
-            if (_scene.ReportedSystems)
-            {
-                DrawDensity(context, size, DensityGrid.ReportedSystems);
-            }
+            context.Custom(pictures.Finish);
         }
 
         if (_scene.Regions)
         {
-            if (!EdgeOn)
+            if (borders is not null)
             {
                 using (context.PushTransform(toScreen))
                 {
-                    context.DrawGeometry(null, new Pen(Brush(ThemeManager.Line2Key), 1 / scale), Borders(Seen(size, scale, centre)));
+                    context.DrawGeometry(null, new Pen(Brush(ThemeManager.Line2Key), 1 / scale), borders);
                 }
             }
 
@@ -717,16 +708,66 @@ public sealed class GalaxyMapView : Control
         plane.Draw(context, new Point(PlaneInset, y - PlaneGap - plane.Height));
     }
 
-    private void Ground(DrawingContext context, Size size)
+    /// <summary>
+    /// Draws the ground and the density pictures. Offscreen it starts them through <see cref="GalaxyMapPictures"/> and
+    /// returns them, to be finished before anything is drawn over them.
+    /// </summary>
+    private GalaxyMapPictures? DrawPictures(DrawingContext context, Size size)
     {
-        var colour = Colour(ThemeManager.MapGroundKey);
-        var steps = _scene.Exobiology ? ThemeManager.ExobiologyStepKeys.Select(Colour).ToArray() : null;
+        if (EdgeOn)
+        {
+            return null;
+        }
 
-        DrawGrid(context, size, GroundImage(colour, steps), BitmapInterpolationMode.None);
+        var pictures = new List<GalaxyMapPictures.Picture>();
+
+        if (_scene.Regions || _scene.Exobiology)
+        {
+            var steps = _scene.Exobiology ? ThemeManager.ExobiologyStepKeys.Select(Colour).ToArray() : null;
+
+            AddGrid(pictures, size, GroundImage(Colour(ThemeManager.MapGroundKey), steps), BitmapInterpolationMode.None);
+        }
+
+        if (_scene.StarDensity)
+        {
+            AddGrid(pictures, size, DensityImage(DensityGrid.EstimatedStars, Colour(InkKey(DensityGrid.EstimatedStars))), BitmapInterpolationMode.HighQuality);
+        }
+
+        if (_scene.ReportedSystems)
+        {
+            AddGrid(pictures, size, DensityImage(DensityGrid.ReportedSystems, Colour(InkKey(DensityGrid.ReportedSystems))), BitmapInterpolationMode.HighQuality);
+        }
+
+        if (OffscreenSurface.GetRasterised(this))
+        {
+            var started = new GalaxyMapPictures(new Rect(size), Colour(ThemeManager.BgKey), pictures, _pictureBuffer);
+            context.Custom(started.Start);
+
+            return started;
+        }
+
+        foreach (var picture in pictures)
+        {
+            using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = picture.Interpolation }))
+            {
+                if (picture.Transform is not { } transform)
+                {
+                    context.DrawImage(picture.Image, picture.Source, picture.Dest);
+                    continue;
+                }
+
+                using (context.PushTransform(transform))
+                {
+                    context.DrawImage(picture.Image, picture.Source, picture.Dest);
+                }
+            }
+        }
+
+        return null;
     }
 
-    /// <summary>Draws a one-pixel-per-cell picture of the region grid, at rest or turned through the matrix.</summary>
-    private void DrawGrid(DrawingContext context, Size size, WriteableBitmap image, BitmapInterpolationMode interpolation)
+    /// <summary>Adds a one-pixel-per-cell picture of the region grid, at rest or turned through the matrix; nothing when none of it is in view at rest.</summary>
+    private void AddGrid(List<GalaxyMapPictures.Picture> pictures, Size size, WriteableBitmap image, BitmapInterpolationMode interpolation)
     {
         var cell = GroundCell();
         var x0 = GalacticRegions.X0;
@@ -741,12 +782,7 @@ public sealed class GalaxyMapView : Control
             var down = Screen(new StarPosition(x0, 0, z1 - cell)) - origin;
             var pixels = new Rect(0, 0, image.PixelSize.Width, image.PixelSize.Height);
 
-            using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = interpolation }))
-            using (context.PushTransform(new Matrix(across.X, across.Y, down.X, down.Y, origin.X, origin.Y)))
-            {
-                context.DrawImage(image, pixels, pixels);
-            }
-
+            pictures.Add(new(image, pixels, pixels, new Matrix(across.X, across.Y, down.X, down.Y, origin.X, origin.Y), interpolation));
             return;
         }
 
@@ -768,10 +804,7 @@ public sealed class GalaxyMapView : Control
             shown.Width * perPixelX,
             shown.Height * perPixelY);
 
-        using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = interpolation }))
-        {
-            context.DrawImage(image, source, shown);
-        }
+        pictures.Add(new(image, source, shown, null, interpolation));
     }
 
     /// <summary>The Estimated stars opacity of each level, 0 to 15; level 0 is clear.</summary>
@@ -789,9 +822,6 @@ public sealed class GalaxyMapView : Control
         grid == DensityGrid.EstimatedStars ? ThemeManager.WhiteKey : ThemeManager.BlueKey;
 
     private bool DensityDrawn => !EdgeOn && (_scene.StarDensity || _scene.ReportedSystems);
-
-    private void DrawDensity(DrawingContext context, Size size, DensityGrid grid) =>
-        DrawGrid(context, size, DensityImage(grid, Colour(InkKey(grid))), BitmapInterpolationMode.HighQuality);
 
     /// <summary>Kept per grid and ink colour, so a redraw does not rebuild it.</summary>
     private static WriteableBitmap DensityImage(DensityGrid grid, Color colour)
@@ -964,10 +994,14 @@ public sealed class GalaxyMapView : Control
 
         using (var open = geometry.Open())
         {
+            var facing = _viewport.Facing();
+
             foreach (var edge in GalacticRegions.Borders())
             {
-                var from = Faced(_viewport, new StarPosition(edge.X0, 0, edge.Z0));
-                var to = Faced(_viewport, new StarPosition(edge.X1, 0, edge.Z1));
+                var (fromAcross, fromUp) = facing.Face(edge.X0, 0, edge.Z0);
+                var (toAcross, toUp) = facing.Face(edge.X1, 0, edge.Z1);
+                var from = new Point(fromAcross, fromUp);
+                var to = new Point(toAcross, toUp);
 
                 if (Math.Max(from.X, to.X) < seen.Left || Math.Min(from.X, to.X) > seen.Right
                     || Math.Max(from.Y, to.Y) < seen.Top || Math.Min(from.Y, to.Y) > seen.Bottom)
