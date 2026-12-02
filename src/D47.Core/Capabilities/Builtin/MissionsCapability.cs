@@ -15,6 +15,8 @@ public static class MissionsCapability
 
     public const string TypesTool = "get_mission_types";
 
+    public const string TargetTool = "get_mission_target";
+
     private const int MaxNamed = 3;
 
     private static readonly IReadOnlyDictionary<string, string> Offered =
@@ -42,6 +44,8 @@ public static class MissionsCapability
             new CapabilityKeyword("read my missions", Tool),
             new CapabilityKeyword("what am i hauling", Tool),
             new CapabilityKeyword("what's on the slate", Tool),
+            new CapabilityKeyword("where is my mission target", TargetTool),
+            new CapabilityKeyword("i can't find the target", TargetTool),
         ],
         Tools =
         [
@@ -88,6 +92,25 @@ public static class MissionsCapability
                             now(),
                             arguments.TryGetBoolean("offered", out var offered) && offered,
                             arguments.TryGetBoolean("all", out var all) && all)),
+            },
+            new ToolDefinition
+            {
+                Name = TargetTool,
+                Exercise =
+                    "Accept an assassination mission, then say \"where is my mission target\". The reply names the "
+                    + "target and its system, then the next step: go there, scan the nav beacon, or look for the "
+                    + "\"Target\" contact.",
+                Description =
+                    "Say where the named target of each assassination or pirate lord mission is, and the next step "
+                    + "to find it: jump to the system, scan the nav beacon there, then look for the \"Target\" signal "
+                    + "in the contacts list. Missions with no named target, such as massacres, are left out.",
+                Parameters = [],
+                Commands =
+                [
+                    new ToolCommandPhrase("where is my mission target"),
+                    new ToolCommandPhrase("i can't find the target"),
+                ],
+                Handler = (_, _) => Task.FromResult(ToolResult.Ok(MissionTargetAnswer.Describe(state()))),
             },
             new ToolDefinition
             {

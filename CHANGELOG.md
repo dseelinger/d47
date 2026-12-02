@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: Ask "where is my mission target" or say "I can't find the target" and D47 answers for each assassination or pirate lord mission: the target's name and system, then the next step not yet done. That is to go to the system, scan its nav beacon, or look for "Target" in the contacts list once a mission target signal has shown. A beacon scan or signal from before your latest jump into the system does not count.
+
 Fixed: The page that asks which one of a module you mean, such as "Which Planetary Vehicle Hangar?" after choosing a module for a ship's slot, lists its variants again. Each row shows the module, its code, mass, power and price; before, the rows were there but drew no text, so the table under the header looked empty.
 
 Added: Each launch starts the In Ship transcript with one line from the core inviting you to the D47 Discord: "Join the D47 Discord to ask questions, report bugs and meet the other Commanders." It is written and not spoken, and "D47 Discord" in it opens the community page. The Callouts row that turns off the spoken Discord mention is now called Mention the Discord and turns off both. Neither line appears while Speak without being asked is off.

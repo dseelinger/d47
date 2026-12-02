@@ -128,6 +128,16 @@ and whether you hold one, and whether it comes from engineer bases. These are th
 circumstances, never a statement that a board offers it. A type D47 does not know is answered with the
 nearest names.
 
+> "where is my mission target"
+> "I can't find the target"
+
+For each assassination or pirate lord mission the answer names the target and its system, then the next
+step not yet done: go to the system; scan the nav beacon there; or, once it is scanned and a mission
+target signal has shown, look for "Target" in the contacts list. When the beacon is scanned and no
+signal has shown, it says so and that the mission can be abandoned from the board. A scan or signal
+from before the latest jump into the system does not count. Missions with no named target, such as
+massacres, are left out.
+
 > "what missions should I take"
 
 The missions a station offers are not in the journal, so the answer begins "I only see missions
@@ -153,6 +163,14 @@ Says which mission types the board has, group by group, or where one type is lik
 
 ```json
 {"type":"object","properties":{"mission_type":{"type":"string","description":"One mission type as spoken, such as disable or planetary scan, or its internal name such as Mission_Disable. Leave out to list every group with its types."}},"required":[],"additionalProperties":false}
+```
+
+#### `get_mission_target`
+
+Says where the named target of each assassination or pirate lord mission is, and the next step to find it: jump to the system, scan the nav beacon there, then look for the "Target" signal in the contacts list. Missions with no named target, such as massacres, are left out.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
 ```
 
 </details>

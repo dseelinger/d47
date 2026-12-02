@@ -17,6 +17,18 @@ public sealed record Mission(long Id, string Name)
     /// <summary>The faction the mission is against, where it names one.</summary>
     public string? TargetFaction { get; init; }
 
+    /// <summary>The named target to find, such as a wanted pirate; null where the mission names none.</summary>
+    public string? Target { get; init; }
+
+    /// <summary>The target's type as the journal writes it, a localisation key such as <c>$MissionUtil_FactionTag_PirateLord;</c>.</summary>
+    public string? TargetType { get; init; }
+
+    /// <summary>The target's type in words, from <c>TargetType_Localised</c>.</summary>
+    public string? TargetTypeLocalised { get; init; }
+
+    /// <summary>Whether the destination is a settlement on a surface rather than a station or a system.</summary>
+    public bool AtSettlement { get; init; }
+
     public string? DestinationSystem { get; init; }
 
     /// <summary>The station, or the settlement for an on-foot mission.</summary>
@@ -75,6 +87,10 @@ public sealed record Mission(long Id, string Name)
             LocalisedName = Text(journalEvent.String("LocalisedName")),
             Faction = Text(journalEvent.String("Faction")),
             TargetFaction = Text(journalEvent.String("TargetFaction")),
+            Target = Text(journalEvent.String("Target")),
+            TargetType = Text(journalEvent.String("TargetType")),
+            TargetTypeLocalised = Text(journalEvent.String("TargetType_Localised")),
+            AtSettlement = Text(journalEvent.String("DestinationSettlement")) is not null,
             DestinationSystem = Text(journalEvent.String("DestinationSystem")),
             DestinationStation = Text(journalEvent.String("DestinationStation"))
                 ?? Text(journalEvent.String("DestinationSettlement")),
@@ -143,6 +159,9 @@ public sealed record MissionBoard
 
     public bool IsKnown => SeenAt is not null;
 
+    /// <summary>The Commander's current visit to a system, for finding a mission target there.</summary>
+    public SystemVisit Visit { get; init; } = SystemVisit.None;
+
     public Mission? For(long id) => Missions.FirstOrDefault(mission => mission.Id == id);
 
     /// <summary>The missions with an expiry, soonest first, then those without.</summary>
@@ -194,7 +213,11 @@ public sealed record MissionBoard
             settlement is { Length: > 0 } && string.Equals(mission.DestinationStation, settlement, StringComparison.OrdinalIgnoreCase)
             || faction is { Length: > 0 } && string.Equals(mission.TargetFaction, faction, StringComparison.OrdinalIgnoreCase))];
 
-    public MissionBoard Apply(JournalEvent journalEvent) => journalEvent.Kind switch
+    public MissionBoard Apply(JournalEvent journalEvent) => journalEvent.InOperation
+        ? ApplyMission(journalEvent)
+        : ApplyMission(journalEvent) with { Visit = Visit.Apply(journalEvent) };
+
+    private MissionBoard ApplyMission(JournalEvent journalEvent) => journalEvent.Kind switch
     {
         "MissionAccepted" => Accept(journalEvent),
         "MissionRedirected" => Change(journalEvent, mission => mission with
@@ -226,7 +249,7 @@ public sealed record MissionBoard
 
         if (!live.IsKnown)
         {
-            return this;
+            return this with { Visit = live.Visit };
         }
 
         var merged = live.Missions
