@@ -125,6 +125,8 @@ which remains Frontier's in every case.
                            dump, and take a count per codex region cell of the stars the game
                            places and of the systems Commanders have reported, as levels 0 to 15
                            — Frontier's game data under the rules quoted above.
+                           StarsEstimated3D.bin and SystemsReported3D.bin, from the same
+                           script and dump, take the same two counts per 160 ly cube.
 
     Colony distances       ArtemisScannerTracker (https://github.com/Balvald/ArtemisScannerTracker,
                            organicinfo.py), HerzbubeWiki's EDExobiology page

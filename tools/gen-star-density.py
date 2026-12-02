@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Regenerate d47's two star density grids on the codex region grid.
+"""Regenerate d47's two star density grids, flat on the codex region grid and in 3D.
 
-Not part of the build. Its output is committed as `src/D47.Core/Knowledge/StarsEstimated.bin` and
-`SystemsReported.bin` and shipped as embedded resources; the app never runs this and never reaches Spansh.
+Not part of the build. Its output is committed as `src/D47.Core/Knowledge/StarsEstimated.bin`,
+`SystemsReported.bin`, `StarsEstimated3D.bin` and `SystemsReported3D.bin` and shipped as embedded resources;
+the app never runs this and never reaches Spansh. One run writes all four from one mirror, with one dump date.
 
-    python tools/gen-star-density.py                      # read the local mirror, write both grids
+    python tools/gen-star-density.py                      # read the local mirror, write all four grids
     python tools/gen-star-density.py --db <file>          # read the mirror at another path
     python tools/gen-star-density.py --counts <file>      # also save the boxel counts
     python tools/gen-star-density.py --from-counts <file> # write the grids from saved counts
@@ -30,6 +31,16 @@ from the lowest value among the other cells to their 99.5th percentile.
 
 File layout: the dump's date as ten ASCII characters (yyyy-MM-dd), the width and the height in cells as
 two little-endian uint16, then the width * height levels, row by row along z, as one zlib stream.
+
+The 3D grids have voxels of 160 ly, two mass-code-d boxels on a side, 632 x 632 x 32 over y sectors 30 to
+33, with the flat grids' x and z origin. Estimated stars: each voxel's eight boxels' highest sequence number
+plus one, summed. Reported systems: the systems of mass code a to d, each counted in the mass-code-d boxel
+holding it. Levels as above over the voxels; a voxel whose centre column is outside every region is 0.
+
+3D file layout, little-endian: the dump's date as ten ASCII characters; nx ny nz brick as int32; voxelLy x0
+y0 z0 as float64; bricksX bricksZ as int32; then one brick table entry per brick, z major, an int64 offset
+from the file's start and an int32 length, both 0 for a brick with every level 0; then each brick as one
+zlib stream of 4-bit levels, low nibble first, in y, z, x order, brick x by ny y by brick z, padded with 0.
 """
 
 import argparse
@@ -50,6 +61,15 @@ KNOWLEDGE = ROOT / "src" / "D47.Core" / "Knowledge"
 REGIONS = KNOWLEDGE / "Regions.tsv"
 ESTIMATED = KNOWLEDGE / "StarsEstimated.bin"
 REPORTED = KNOWLEDGE / "SystemsReported.bin"
+ESTIMATED_3D = KNOWLEDGE / "StarsEstimated3D.bin"
+REPORTED_3D = KNOWLEDGE / "SystemsReported3D.bin"
+
+PLACES = {
+    "Sagittarius A*": (25.21875, 25899.96875),
+    "Colonia": (-9530.5, 19808.125),
+    "Sol": (0.0, 0.0),
+    "Beagle Point": (-1111.5625, 65269.75),
+}
 
 SCALE = 83
 GRIDS_PER_LY = 4096
@@ -68,6 +88,13 @@ Y_BOXELS_PER_SECTOR = 1 << (7 - ESTIMATE_MASS_CODE)
 Y_LAYERS = len(ESTIMATE_Y_SECTORS) * Y_BOXELS_PER_SECTOR
 REPORTED_MASS_CODES = range(0, 4)
 
+VOXEL_BOXELS = 2
+VOXEL_LY = (10 << ESTIMATE_MASS_CODE) * VOXEL_BOXELS
+VOXEL_LAYERS = Y_LAYERS // VOXEL_BOXELS
+BRICK = 64
+X0, Z0 = -49985, -24105
+Y0 = -40985 + ESTIMATE_Y_SECTORS.start * SECTOR_LY
+
 CHUNK = 4_000_000
 
 
@@ -77,6 +104,10 @@ def boxel_ly(mc: int) -> int:
 
 def boxels_across(mc: int) -> int:
     return int(np.ceil(EXTENT_LY / boxel_ly(mc)))
+
+
+def voxels_across() -> int:
+    return -(-boxels_across(ESTIMATE_MASS_CODE) // VOXEL_BOXELS)
 
 
 def decode(ids: np.ndarray, mc: int):
@@ -98,6 +129,8 @@ class Counts:
         n3 = boxels_across(ESTIMATE_MASS_CODE)
         self.highest = np.zeros((Y_LAYERS, n3, n3), dtype=np.uint32)
         self.reported = {mc: np.zeros((boxels_across(mc), boxels_across(mc)), dtype=np.uint32) for mc in REPORTED_MASS_CODES}
+        nv = voxels_across()
+        self.reported3d = np.zeros((VOXEL_LAYERS, nv, nv), dtype=np.uint32)
         self.rows = 0
 
     def add(self, ids: np.ndarray):
@@ -120,6 +153,8 @@ class Counts:
                 flat = self.reported[mc].reshape(-1)
                 flat[unique] += counts.astype(np.uint32)
 
+            self.add_reported3d(mc, gx, gz, ys, yb)
+
             if mc == ESTIMATE_MASS_CODE:
                 n3 = n
                 layer_ok = inside & (ys >= ESTIMATE_Y_SECTORS.start) & (ys < ESTIMATE_Y_SECTORS.stop)
@@ -129,9 +164,24 @@ class Counts:
                 if key.size:
                     np.maximum.at(self.highest.reshape(-1), key, (seq[layer_ok] + 1).astype(np.uint32))
 
+    def add_reported3d(self, mc: int, gx: np.ndarray, gz: np.ndarray, ys: np.ndarray, yb: np.ndarray):
+        """Counts each system in the voxel holding its mass-code-d boxel."""
+        nv = voxels_across()
+        to_d = ESTIMATE_MASS_CODE - mc
+        vx = (gx >> to_d) // VOXEL_BOXELS
+        vz = (gz >> to_d) // VOXEL_BOXELS
+        ok = (vx < nv) & (vz < nv) & (ys >= ESTIMATE_Y_SECTORS.start) & (ys < ESTIMATE_Y_SECTORS.stop)
+        vy = ((ys[ok] - ESTIMATE_Y_SECTORS.start) * Y_BOXELS_PER_SECTOR + (yb[ok] >> to_d)) // VOXEL_BOXELS
+        keys = (vy * nv + vz[ok]) * nv + vx[ok]
+
+        if keys.size:
+            unique, counts = np.unique(keys, return_counts=True)
+            flat = self.reported3d.reshape(-1)
+            flat[unique] += counts.astype(np.uint32)
+
     def save(self, path: Path):
         arrays = {f"reported{mc}": grid for mc, grid in self.reported.items()}
-        np.savez_compressed(path, highest=self.highest, rows=np.array(self.rows), **arrays)
+        np.savez_compressed(path, highest=self.highest, reported3d=self.reported3d, rows=np.array(self.rows), **arrays)
 
     @classmethod
     def load(cls, path: Path):
@@ -139,6 +189,11 @@ class Counts:
         counts = cls()
         counts.highest = data["highest"]
         counts.reported = {mc: data[f"reported{mc}"] for mc in REPORTED_MASS_CODES}
+
+        if "reported3d" not in data:
+            raise SystemExit(f"{path} has no 3D reported counts; count the mirror again")
+
+        counts.reported3d = data["reported3d"]
         counts.rows = int(data["rows"])
         return counts
 
@@ -234,9 +289,71 @@ def write(path: Path, date: str, grid: np.ndarray):
 
 
 def level_at(grid: np.ndarray, x: float, z: float) -> int:
-    px = int((x + 49985) * SCALE / GRIDS_PER_LY)
-    pz = int((z + 24105) * SCALE / GRIDS_PER_LY)
+    px = int((x - X0) * SCALE / GRIDS_PER_LY)
+    pz = int((z - Z0) * SCALE / GRIDS_PER_LY)
     return int(grid[pz, px])
+
+
+def write_volume(path: Path, date: str, grid: np.ndarray):
+    """Writes levels in y, z, x order as 4-bit bricks, each one zlib stream; an empty brick is stored as offset and length 0."""
+    ny, nz, nx = grid.shape
+    bricks_x = -(-nx // BRICK)
+    bricks_z = -(-nz // BRICK)
+    padded = np.zeros((ny, bricks_z * BRICK, bricks_x * BRICK), dtype=np.uint8)
+    padded[:, :nz, :nx] = grid
+
+    header = (date.encode("ascii") + struct.pack("<4i", nx, ny, nz, BRICK) + struct.pack("<4d", VOXEL_LY, X0, Y0, Z0)
+              + struct.pack("<2i", bricks_x, bricks_z))
+    offset = len(header) + 12 * bricks_x * bricks_z
+    table = []
+    blobs = []
+
+    for bz in range(bricks_z):
+        for bx in range(bricks_x):
+            brick = padded[:, bz * BRICK:(bz + 1) * BRICK, bx * BRICK:(bx + 1) * BRICK]
+
+            if not brick.any():
+                table.append(struct.pack("<qi", 0, 0))
+                continue
+
+            flat = np.ascontiguousarray(brick).reshape(-1)
+            blob = zlib.compress((flat[0::2] | (flat[1::2] << 4)).astype(np.uint8).tobytes(), 9)
+            table.append(struct.pack("<qi", offset, len(blob)))
+            blobs.append(blob)
+            offset += len(blob)
+
+    path.write_bytes(header + b"".join(table) + b"".join(blobs))
+
+
+def column_at(grid: np.ndarray, x: float, z: float) -> list[int]:
+    vx = int((x - X0) // VOXEL_LY)
+    vz = int((z - Z0) // VOXEL_LY)
+    return [int(level) for level in grid[:, vz, vx]]
+
+
+def build3d(counts: Counts, date: str, inside: np.ndarray):
+    nv = voxels_across()
+    centres = (np.arange(nv) + 0.5) * VOXEL_LY
+    cell = np.minimum((centres // CELL_LY).astype(int), CELLS - 1)
+    outside = ~inside[np.ix_(cell, cell)][None, :, :]
+
+    n3 = boxels_across(ESTIMATE_MASS_CODE)
+    padded = np.zeros((Y_LAYERS, nv * VOXEL_BOXELS, nv * VOXEL_BOXELS), dtype=np.uint32)
+    padded[:, :n3, :n3] = counts.highest
+    estimated = padded.reshape(VOXEL_LAYERS, VOXEL_BOXELS, nv, VOXEL_BOXELS, nv, VOXEL_BOXELS).sum(axis=(1, 3, 5), dtype=np.float64)
+    del padded
+    estimated_levels = levels(estimated, outside | (estimated == 0))
+
+    reported = counts.reported3d.astype(np.float64)
+    reported_levels = levels(reported, outside | (reported < MIN_REPORTED))
+
+    write_volume(ESTIMATED_3D, date, estimated_levels)
+    write_volume(REPORTED_3D, date, reported_levels)
+
+    for name, (x, z) in PLACES.items():
+        print(f"{name} column, bottom to top: estimated {column_at(estimated_levels, x, z)}, reported {column_at(reported_levels, x, z)}")
+
+    print(f"estimated 3D: {ESTIMATED_3D.stat().st_size} bytes; reported 3D: {REPORTED_3D.stat().st_size} bytes")
 
 
 def build(counts: Counts, date: str):
@@ -256,17 +373,12 @@ def build(counts: Counts, date: str):
     write(ESTIMATED, date, estimated_levels)
     write(REPORTED, date, reported_levels)
 
-    places = {
-        "Sagittarius A*": (25.21875, 25899.96875),
-        "Colonia": (-9530.5, 19808.125),
-        "Sol": (0.0, 0.0),
-        "Beagle Point": (-1111.5625, 65269.75),
-    }
-
-    for name, (x, z) in places.items():
+    for name, (x, z) in PLACES.items():
         print(f"{name}: estimated {level_at(estimated_levels, x, z)}, reported {level_at(reported_levels, x, z)}")
 
     print(f"estimated: {ESTIMATED.stat().st_size} bytes; reported: {REPORTED.stat().st_size} bytes")
+
+    build3d(counts, date, inside)
 
 
 def main():

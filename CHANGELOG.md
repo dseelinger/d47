@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: Star density and Reported systems on the Galaxy map are made from the Spansh dump of 2 December 2026, where they were made from the one of 19 November; the Reported systems legend gives the new date.
+
 Added: A right-click on the Galaxy map in the window opens a menu with Pin here. On empty map it finds the system nearest that point of the galactic plane through galaxy search and pins it; on a system the map draws, it pins that system with no search. A pin is a cyan tack on the new Pins layer, kept per Commander across a restart and drawn on the headset too; the first pin puts Pins on the map. A right-click on a pin offers Remove pin. Pin here is greyed, with a line saying why, edge-on, past the galaxy's edge, before d47 knows who is flying, with galaxy search off over empty map, and while the last search runs. A failed search says so under the map with Retry.
 
 Fixed: Each press of Turn or Tilt on the Galaxy map on the big panel in the headset redraws in under a sixtieth of a second. With Star density and Reported systems on it took about a twentieth, and a tenth with the whole galaxy in view.
