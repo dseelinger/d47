@@ -1394,6 +1394,7 @@ public sealed class PanelPrompts : IHearsText
                     Filters = [],
                     Alignment = column.Right ? HorizontalAlignment.Right : HorizontalAlignment.Left,
                     Required = firstRequired && i == 0,
+                    ByDefault = column.ShownByDefault,
                 }),
             ];
         }

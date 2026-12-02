@@ -185,7 +185,7 @@ public sealed class ShipsMode(
             },
             hull => done(intend(hull)));
 
-    /// <summary>The hull picker's columns: the hull, its pad size, its base figures and its price.</summary>
+    /// <summary>The hull picker's columns: the hull, its pad size, its base figures and its price, then the hangars it can fit, which are not drawn until added.</summary>
     internal static IReadOnlyList<EntryColumn> HullColumns { get; } =
     [
         new("Ship", hull => hull),
@@ -204,7 +204,34 @@ public sealed class ShipsMode(
         Figures("Shields", hull => hull.Shields),
         Figures("Seats", hull => hull.Crew is > 0 ? hull.Crew : null),
         new("Price", hull => BgsWorkTable.Credits(EliteSpecifications.Ship(hull)?.Cost), hull => EliteSpecifications.Ship(hull)?.Cost, Right: true),
+        Hangar("Nomad Capable", "int_fighterbay"),
+        Hangar("Rhino Capable", "int_largebuggybay", "int_mkiilargebuggybay"),
     ];
+
+    /// <summary>Yes when a slot of the hull takes a module whose symbol starts with one of <paramref name="prefixes"/>; a hull with no slots has no answer.</summary>
+    private static EntryColumn Hangar(string label, params string[] prefixes)
+    {
+        long? Read(string hull)
+        {
+            var slots = EliteSpecifications.Slots(hull);
+
+            if (slots.Count == 0)
+            {
+                return null;
+            }
+
+            return slots.Any(slot => EliteSpecifications.ModulesFor(slot).Any(module =>
+                prefixes.Any(prefix => module.Symbol.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))))
+                ? 0
+                : 1;
+        }
+
+        return new(
+            label,
+            hull => Read(hull) switch { 0 => "Yes", 1 => "No", _ => "—" },
+            Read,
+            ShownByDefault: false);
+    }
 
     private static EntryColumn Figures(string label, Func<ShipSpecification, int?> read)
     {

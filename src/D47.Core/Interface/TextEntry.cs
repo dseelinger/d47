@@ -96,7 +96,8 @@ public sealed record EntryRequest(
 /// </param>
 /// <param name="Right">Right-aligned, in mono numbers.</param>
 /// <param name="Descending">A first press sorts largest first.</param>
-public sealed record EntryColumn(string Label, Func<string, string> Text, Func<string, long?>? Figure = null, bool Right = false, bool Descending = false);
+/// <param name="ShownByDefault">Drawn until the Commander arranges the columns; false offers it under ADD A COLUMN only.</param>
+public sealed record EntryColumn(string Label, Func<string, string> Text, Func<string, long?>? Figure = null, bool Right = false, bool Descending = false, bool ShownByDefault = true);
 
 /// <summary>One value offered as a button: what it says, and what pressing it commits.</summary>
 public sealed record EntryButton(string Label, string Value)

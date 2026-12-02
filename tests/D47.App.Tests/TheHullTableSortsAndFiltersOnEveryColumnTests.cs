@@ -109,4 +109,55 @@ public class TheHullTableSortsAndFiltersOnEveryColumnTests
 
         Assert.Equal(["Sidewinder", "Python", "Anaconda"], sorted);
     }
+
+    [Theory]
+    [InlineData("Nomad Capable")]
+    [InlineData("Rhino Capable")]
+    public void TheHangarColumnsReadYesNoOrDashAndAreNotShownByDefault(string label)
+    {
+        var column = ShipsMode.HullColumns.Single(c => c.Label == label);
+
+        Assert.False(column.ShownByDefault);
+        Assert.Equal("Yes", column.Text("Keelback"));
+        Assert.Equal("No", column.Text("Cobra Mk V"));
+        Assert.Equal("No", column.Text("Mandalay"));
+        Assert.Equal("—", column.Text("Prototype"));
+    }
+
+    [Theory]
+    [InlineData("Nomad Capable")]
+    [InlineData("Rhino Capable")]
+    public void AHangarColumnSortsYesFirstThenNoThenDash(string label)
+    {
+        var columns = PanelPrompts.PickTable.SortColumns(ShipsMode.HullColumns);
+        var index = ShipsMode.HullColumns.ToList().FindIndex(c => c.Label == label);
+        var order = ColumnSort.Next(columns, null, index);
+
+        Assert.Equal(SortDirection.Ascending, order!.Value.Direction);
+        Assert.Equal(
+            ["Keelback", "Mandalay", "Prototype"],
+            ColumnSort.Sorted(["Prototype", "Mandalay", "Keelback"], columns, order.Value));
+    }
+
+    [Fact]
+    public void TheFilterMatchesYesInEitherHangarColumn()
+    {
+        Assert.True(PanelPrompts.PickTable.Matches("Keelback", "yes", ShipsMode.HullColumns));
+        Assert.False(PanelPrompts.PickTable.Matches("Mandalay", "yes", ShipsMode.HullColumns));
+    }
+
+    [Fact]
+    public void ThePlainHangarAndTheLargeOneAreToldApart()
+    {
+        var yes = Core.Knowledge.EliteSpecifications.Ships.Select(ship => ship.Name).Distinct()
+            .Where(hull => ShipsMode.HullColumns.Single(c => c.Label == "Rhino Capable").Text(hull) == "Yes")
+            .ToList();
+
+        Assert.Equal(14, yes.Count);
+        Assert.Equal(
+            yes.Order(),
+            Core.Knowledge.EliteSpecifications.Ships.Select(ship => ship.Name).Distinct()
+                .Where(hull => ShipsMode.HullColumns.Single(c => c.Label == "Nomad Capable").Text(hull) == "Yes")
+                .Order());
+    }
 }

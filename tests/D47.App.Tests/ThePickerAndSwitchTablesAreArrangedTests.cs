@@ -28,6 +28,8 @@ public class ThePickerAndSwitchTablesAreArrangedTests
 
     private static readonly string[] HullColumns = ["Ship", "Size", "Jump", "Speed", "Boost", "Armour", "Shields", "Seats", "Price"];
 
+    private static readonly string[] OfferedHullColumns = [.. HullColumns, "Nomad Capable", "Rhino Capable"];
+
     private static readonly string[] SwitchColumns = ["Mark", "Position", "Action", "Means", "Page"];
 
     private static readonly DateTimeOffset At = new(2026, 11, 17, 12, 0, 0, TimeSpan.Zero);
@@ -77,7 +79,7 @@ public class ThePickerAndSwitchTablesAreArrangedTests
     private static List<string> Offered(ListBox pick) => pick.ItemsSource!.Cast<string>().ToList();
 
     [AvaloniaFact]
-    public void WithNothingStoredThePickerDrawsEverySuppliedColumnInOrder()
+    public void WithNothingStoredThePickerDrawsTheDefaultColumnsInOrder()
     {
         var (panel, _) = AskForAHull(ViewState(), headset: false);
 
@@ -124,7 +126,7 @@ public class ThePickerAndSwitchTablesAreArrangedTests
             .Order()
             .ToList();
 
-        Assert.Equal(HullColumns.Order(), offered);
+        Assert.Equal(OfferedHullColumns.Order(), offered);
     }
 
     [AvaloniaFact]

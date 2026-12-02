@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: The hull picker under Plan a ship you do not own has two more columns, Nomad Capable and Rhino Capable, offered under ADD A COLUMN. Each says Yes when the hull can fit the hangar that carries that vehicle (a Vessel Hangar for the Nomad, a Large Planetary Vehicle Hangar for the Rhino), No when it cannot, and a dash for a hull with no slot list. Neither is drawn until you add it.
+
 Added: The Galaxy map has two new layers in the Layers picker, Star density and Reported systems. Star density draws the stars the game estimates across the galaxy in white, so the spiral arms and the gaps between them show. Reported systems draws how many systems Commanders have reported, in blue, so the routes they fly and the places few have been show. Both come with d47 and are as old as the release; the legend gives the date for Reported systems. Say "show star density" or "show reported systems" to add one.
 
 Added: Ask "where is my mission target" or say "I can't find the target" and D47 answers for each assassination or pirate lord mission: the target's name and system, then the next step not yet done. That is to go to the system, scan its nav beacon, or look for "Target" in the contacts list once a mission target signal has shown. A beacon scan or signal from before your latest jump into the system does not count.
