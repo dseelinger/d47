@@ -196,10 +196,17 @@ public sealed class BookmarksPage : UserControl
         var first = new WrapPanel { ItemSpacing = 10 };
         first.Children.Add(ListRow.Name(WatchesPage.Text(bookmark.Name, Fonts.ChromeFamily, TypeScale.Body, ThemeManager.WhiteKey)));
 
-        if (bookmark.Kind is { } kind)
+        var mark = (bookmark.Kind is { } kind ? BookmarkPlaces.Word(kind).ToUpperInvariant() : null, bookmark.IsGlobal) switch
         {
-            first.Children.Add(WatchesPage.Text(
-                BookmarkPlaces.Word(kind).ToUpperInvariant(), Fonts.ChromeFamily, TypeScale.Meta, ThemeManager.GreyKey));
+            ({ } word, true) => $"{word} · GLOBAL",
+            (null, true) => "GLOBAL",
+            ({ } word, false) => word,
+            _ => null,
+        };
+
+        if (mark is not null)
+        {
+            first.Children.Add(WatchesPage.Text(mark, Fonts.ChromeFamily, TypeScale.Meta, ThemeManager.GreyKey));
         }
 
         if (RoutingPages.Copy(_surface) is { } copy)

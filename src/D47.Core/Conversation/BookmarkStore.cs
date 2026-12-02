@@ -16,6 +16,7 @@ public enum BookmarkKind
 /// <summary>
 /// A system, body or station a Commander named, so they can plot a course to its system by saying the name
 /// (#488). <see cref="System"/> is the system to plot to; <see cref="Kind"/> is null when not known.
+/// <see cref="IsGlobal"/> marks one shared by every Commander on this install.
 /// </summary>
 public sealed record Bookmark(
     string Name,
@@ -24,10 +25,11 @@ public sealed record Bookmark(
     BookmarkKind? Kind = BookmarkKind.System,
     string? Place = null,
     long? SystemAddress = null,
-    string? Note = null);
+    string? Note = null,
+    bool IsGlobal = false);
 
 /// <summary>
-/// Per Commander Frontier id, the systems they have named. Kept between sessions at
+/// Per Commander Frontier id, the systems they have named, and the global bookmarks every Commander sees. Kept between sessions at
 /// <c>data/bookmarks.json</c>, beside <see cref="LearnedPhrasesStore"/>.
 /// </summary>
 public sealed class BookmarkStore(string path, IFileSystem files, ILogger<BookmarkStore> logger)
@@ -50,6 +52,8 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
     private readonly Lock _writeGate = new();
 
     private Dictionary<string, Dictionary<string, Bookmark>> _byCommander = new(StringComparer.Ordinal);
+
+    private Dictionary<string, Bookmark> _global = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Raised when a bookmark is added, renamed or deleted, whoever changed it.</summary>
     public event Action? Changed;
@@ -80,30 +84,34 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
                 {
                     if (bookmark is { Name.Length: > 0, System.Length: > 0 })
                     {
-                        forCommander[bookmark.Name.Trim()] =
-                            new Bookmark(
-                                bookmark.Name,
-                                bookmark.System,
-                                bookmark.MadeAt,
-                                bookmark.Kind ?? (string.IsNullOrEmpty(bookmark.Place) ? BookmarkKind.System : null),
-                                bookmark.Place,
-                                bookmark.SystemAddress,
-                                bookmark.Note);
+                        forCommander[bookmark.Name.Trim()] = Restore(bookmark, isGlobal: false);
                     }
                 }
 
                 loaded[commander.FrontierId] = forCommander;
             }
 
+            var shared = new Dictionary<string, Bookmark>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var bookmark in document?.Global ?? [])
+            {
+                if (bookmark is { Name.Length: > 0, System.Length: > 0 })
+                {
+                    shared[bookmark.Name.Trim()] = Restore(bookmark, isGlobal: true);
+                }
+            }
+
             lock (_gate)
             {
                 _byCommander = loaded;
+                _global = shared;
             }
 
             logger.LogInformation(
-                "Loaded {Bookmarks} bookmark(s) for {Count} Commanders",
+                "Loaded {Bookmarks} bookmark(s) for {Count} Commanders and {Global} global",
                 loaded.Values.Sum(commander => commander.Count),
-                loaded.Count);
+                loaded.Count,
+                shared.Count);
         }
         catch (Exception ex) when (ex is IOException or JsonException or NotSupportedException)
         {
@@ -111,14 +119,33 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
         }
     }
 
-    /// <summary>This Commander's bookmarks, newest first.</summary>
+    private static Bookmark Restore(BookmarkRecord bookmark, bool isGlobal) =>
+        new(
+            bookmark.Name,
+            bookmark.System,
+            bookmark.MadeAt,
+            bookmark.Kind ?? (string.IsNullOrEmpty(bookmark.Place) ? BookmarkKind.System : null),
+            bookmark.Place,
+            bookmark.SystemAddress,
+            bookmark.Note,
+            isGlobal);
+
+    /// <summary>
+    /// This Commander's bookmarks and the global ones, newest first. A global bookmark whose name is also one
+    /// of this Commander's own is left out.
+    /// </summary>
     public IReadOnlyList<Bookmark> For(string frontierId)
     {
         lock (_gate)
         {
-            return _byCommander.TryGetValue(frontierId, out var bookmarks)
-                ? [.. bookmarks.Values.OrderByDescending(bookmark => bookmark.MadeAt)]
-                : [];
+            _byCommander.TryGetValue(frontierId, out var own);
+
+            return
+            [
+                .. (own?.Values ?? Enumerable.Empty<Bookmark>())
+                    .Concat(_global.Values.Where(shared => own is null || !own.ContainsKey(shared.Name)))
+                    .OrderByDescending(bookmark => bookmark.MadeAt),
+            ];
         }
     }
 
@@ -126,7 +153,10 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
     public bool Add(string frontierId, string name, string system, DateTimeOffset at) =>
         Add(frontierId, new Bookmark(name, system, at));
 
-    /// <summary>Adds a bookmark. False, and no change, when this Commander already has its name.</summary>
+    /// <summary>
+    /// Adds a bookmark, global when <see cref="Bookmark.IsGlobal"/> is set. False, and no change, when the name
+    /// is already in this Commander's list, global bookmarks included.
+    /// </summary>
     public bool Add(string frontierId, Bookmark bookmark)
     {
         var name = bookmark.Name.Trim();
@@ -134,16 +164,16 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
 
         lock (_writeGate)
         {
-            var merged = CloneReplacing(frontierId, out var forCommander);
+            var merged = CloneReplacing(frontierId, out var forCommander, out var shared);
 
-            if (forCommander.ContainsKey(name))
+            if (forCommander.ContainsKey(name) || shared.ContainsKey(name))
             {
                 return false;
             }
 
-            forCommander[name] = bookmark with { Name = name };
+            (bookmark.IsGlobal ? shared : forCommander)[name] = bookmark with { Name = name };
 
-            Write(merged);
+            Write(merged, shared);
         }
 
         logger.LogInformation("Bookmarked \"{System}\" as \"{Name}\"", system, name);
@@ -157,22 +187,17 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
     /// </summary>
     public bool Rename(string frontierId, string name, string newName)
     {
-        Bookmark? existing;
-
-        lock (_gate)
-        {
-            existing = _byCommander.TryGetValue(frontierId, out var bookmarks)
-                && bookmarks.TryGetValue(name.Trim(), out var found)
-                ? found
-                : null;
-        }
+        var existing = Find(frontierId, name);
 
         return existing is not null && Update(frontierId, name, existing with { Name = newName.Trim() });
     }
 
     /// <summary>
-    /// Replaces one bookmark whole, including its name. False, and no change, when there is no such bookmark
-    /// or another bookmark already has the new name — a case-only change of its own name is allowed.
+    /// Replaces one bookmark whole, including its name and whether it is global. The bookmark is the one this
+    /// Commander sees under <paramref name="name"/>: their own, else the global one. One that becomes global
+    /// leaves this Commander's own list; one that stops being global joins it. False, and no change, when
+    /// there is no such bookmark or another bookmark already has the new name — a case-only change of its own
+    /// name is allowed.
     /// </summary>
     public bool Update(string frontierId, string name, Bookmark replacement)
     {
@@ -180,23 +205,31 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
 
         lock (_writeGate)
         {
-            var merged = CloneReplacing(frontierId, out var forCommander);
+            var merged = CloneReplacing(frontierId, out var forCommander, out var shared);
+            var key = name.Trim();
 
-            if (!forCommander.TryGetValue(name.Trim(), out var existing))
+            var source = forCommander.ContainsKey(key) ? forCommander : shared;
+
+            if (!source.Remove(key, out var existing))
             {
                 return false;
             }
 
-            if (!string.Equals(existing.Name, trimmedNewName, StringComparison.OrdinalIgnoreCase)
-                && forCommander.ContainsKey(trimmedNewName))
+            var sameName = string.Equals(existing.Name, trimmedNewName, StringComparison.OrdinalIgnoreCase);
+
+            if (!sameName && (forCommander.ContainsKey(trimmedNewName) || shared.ContainsKey(trimmedNewName)))
             {
                 return false;
             }
 
-            forCommander.Remove(existing.Name);
-            forCommander[trimmedNewName] = replacement with { Name = trimmedNewName };
+            var target = replacement.IsGlobal ? shared : forCommander;
 
-            Write(merged);
+            if (!target.TryAdd(trimmedNewName, replacement with { Name = trimmedNewName }))
+            {
+                return false;
+            }
+
+            Write(merged, shared);
         }
 
         logger.LogInformation("Updated the bookmark \"{Name}\"", name);
@@ -204,20 +237,28 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
         return true;
     }
 
-    /// <summary>Deletes a bookmark. False when there is no such bookmark.</summary>
+    /// <summary>
+    /// Deletes the bookmark this Commander sees under <paramref name="name"/>: their own, else the global one.
+    /// False when there is no such bookmark.
+    /// </summary>
     public bool Delete(string frontierId, string name)
     {
         lock (_writeGate)
         {
-            if (!_byCommander.TryGetValue(frontierId, out var bookmarks) || !bookmarks.ContainsKey(name.Trim()))
+            if (Find(frontierId, name) is null)
             {
                 return false;
             }
 
-            var merged = CloneReplacing(frontierId, out var forCommander);
+            var merged = CloneReplacing(frontierId, out var forCommander, out var shared);
+            var key = name.Trim();
 
-            forCommander.Remove(name.Trim());
-            Write(merged);
+            if (!forCommander.Remove(key))
+            {
+                shared.Remove(key);
+            }
+
+            Write(merged, shared);
         }
 
         logger.LogInformation("Deleted the bookmark \"{Name}\"", name);
@@ -225,14 +266,30 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
         return true;
     }
 
+    private Bookmark? Find(string frontierId, string name)
+    {
+        var key = name.Trim();
+
+        lock (_gate)
+        {
+            if (_byCommander.TryGetValue(frontierId, out var own) && own.TryGetValue(key, out var found))
+            {
+                return found;
+            }
+
+            return _global.GetValueOrDefault(key);
+        }
+    }
+
     /// <summary>
     /// The outer dictionary, shallow-copied so every other Commander's map is reused rather than cloned,
-    /// with <paramref name="frontierId"/>'s own map deep-copied so it can be changed without touching what
-    /// <see cref="_byCommander"/> still points at. Called only while holding <see cref="_writeGate"/>, so
-    /// it always starts from the latest write rather than a snapshot an earlier caller has since replaced.
+    /// with <paramref name="frontierId"/>'s own map and the global map deep-copied so they can be changed
+    /// without touching what <see cref="_byCommander"/> and <see cref="_global"/> still point at. Called only
+    /// while holding <see cref="_writeGate"/>, so it always starts from the latest write rather than a
+    /// snapshot an earlier caller has since replaced.
     /// </summary>
     private Dictionary<string, Dictionary<string, Bookmark>> CloneReplacing(
-        string frontierId, out Dictionary<string, Bookmark> forCommander)
+        string frontierId, out Dictionary<string, Bookmark> forCommander, out Dictionary<string, Bookmark> shared)
     {
         var merged = new Dictionary<string, Dictionary<string, Bookmark>>(_byCommander, StringComparer.Ordinal);
 
@@ -241,11 +298,24 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
             : new Dictionary<string, Bookmark>(StringComparer.OrdinalIgnoreCase);
 
         merged[frontierId] = forCommander;
+        shared = new Dictionary<string, Bookmark>(_global, StringComparer.OrdinalIgnoreCase);
 
         return merged;
     }
 
-    private void Write(Dictionary<string, Dictionary<string, Bookmark>> merged)
+    private static BookmarkRecord Record(Bookmark bookmark) =>
+        new()
+        {
+            Name = bookmark.Name,
+            System = bookmark.System,
+            MadeAt = bookmark.MadeAt,
+            Kind = bookmark.Kind,
+            Place = bookmark.Place,
+            SystemAddress = bookmark.SystemAddress,
+            Note = bookmark.Note,
+        };
+
+    private void Write(Dictionary<string, Dictionary<string, Bookmark>> merged, Dictionary<string, Bookmark> shared)
     {
         var document = new Document
         {
@@ -254,21 +324,10 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
                 .. merged.Select(entry => new CommanderRecord
                 {
                     FrontierId = entry.Key,
-                    Bookmarks =
-                    [
-                        .. entry.Value.Values.Select(bookmark => new BookmarkRecord
-                        {
-                            Name = bookmark.Name,
-                            System = bookmark.System,
-                            MadeAt = bookmark.MadeAt,
-                            Kind = bookmark.Kind,
-                            Place = bookmark.Place,
-                            SystemAddress = bookmark.SystemAddress,
-                            Note = bookmark.Note,
-                        }),
-                    ],
+                    Bookmarks = [.. entry.Value.Values.Select(Record)],
                 }),
             ],
+            Global = shared.Count == 0 ? null : [.. shared.Values.Select(Record)],
         };
 
         if (!StoreFiles.TryWriteText(files, path, JsonSerializer.Serialize(document, Json), logger))
@@ -279,6 +338,7 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
         lock (_gate)
         {
             _byCommander = merged;
+            _global = shared;
         }
 
         Changed?.Invoke();
@@ -287,6 +347,8 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
     private sealed class Document
     {
         public IReadOnlyList<CommanderRecord> Commanders { get; set; } = [];
+
+        public IReadOnlyList<BookmarkRecord>? Global { get; set; }
     }
 
     private sealed class CommanderRecord

@@ -93,6 +93,8 @@ A bookmark is d47's own, not Elite's — it is not one of the game's own galaxy-
 it is not written anywhere Elite reads. It is a name you give a system, body or station, kept in
 `data/bookmarks.json`, so you can say the name later and get a course plotted to it.
 
+A bookmark is the Commander's own unless it is global. A global bookmark is shared by every Commander on this PC: each sees it in their list, can say "set course for" its name, and finds it on the Galaxy map and in Find. Any Commander can edit, rename or delete it, and the change applies to all of them.
+
 A bookmark points at a system, a body or a station, and plots to the system that holds it.
 Bookmarking a body or station targeted as your destination keeps its name and the system it is in.
 D47 tells a body from a station from the system's Spansh profile, and leaves the kind unknown when
@@ -147,9 +149,9 @@ The system it points at does not change.
 
 ### On the panel
 
-The Bookmarks page lists each bookmark with its kind, place, system, date and note, and SET COURSE, EDIT and DELETE tiles. SET COURSE plots to the bookmark's system.
+The Bookmarks page lists each bookmark with its kind, place, system, date and note, and SET COURSE, EDIT and DELETE tiles. A row marks a global bookmark with GLOBAL after its kind, as in SYSTEM · GLOBAL. SET COURSE plots to the bookmark's system.
 
-ADD opens a page. Type in **Location** and, with Spansh on, matching systems, bodies and stations are listed with their kind; pick one. For a body or station the system is shown under the field. USE MY TARGET fills the location from what you have targeted in Elite. **Name** left empty takes the place's own name, and **Note** is one line of up to 200 characters. EDIT opens the same page filled in, with SAVE.
+ADD opens a page. Type in **Location** and, with Spansh on, matching systems, bodies and stations are listed with their kind; pick one. For a body or station the system is shown under the field. USE MY TARGET fills the location from what you have targeted in Elite. **Name** left empty takes the place's own name, and **Note** is one line of up to 200 characters. The **Global: every Commander on this PC** checkbox under Note makes the bookmark global; a line under it says what saving will do. A Commander who has a bookmark of their own with the same name sees their own and not the global one, and unticking Global makes the bookmark the editing Commander's own. EDIT opens the same page filled in, with SAVE.
 
 ### Deleting one
 

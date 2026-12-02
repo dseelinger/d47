@@ -29,6 +29,8 @@ public sealed class BookmarkFormPage : UserControl
     private readonly TextBlock _nameProblem;
     private readonly StackPanel _notices = new();
     private readonly Button _save;
+    private readonly CheckBox _global;
+    private readonly TextBlock _globalHint;
     private readonly SystemNameSuggestions<PlaceMatch>? _suggestions;
     private BookmarkPlace? _chosen;
 
@@ -43,6 +45,17 @@ public sealed class BookmarkFormPage : UserControl
         _nameProblem = WatchesPage.Text(string.Empty, Fonts.ProseFamily, TypeScale.Small, ThemeManager.RedKey);
         _nameProblem.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
         _nameProblem.IsVisible = false;
+
+        (_global, _) = LabeledCheckBox.Build("Global: every Commander on this PC");
+        _global.Width = 480;
+        _global.HorizontalAlignment = HorizontalAlignment.Left;
+        _global.IsChecked = existing?.IsGlobal ?? false;
+        AutomationProperties.SetName(_global, "Global");
+        _globalHint = RoutingKit.Prose(string.Empty, TypeScale.Small);
+        _globalHint.Width = 480;
+        _globalHint.HorizontalAlignment = HorizontalAlignment.Left;
+        _global.IsCheckedChanged += (_, _) => RefreshHint();
+        _name.TextChanged += (_, _) => RefreshHint();
 
         _note.MaxLength = MaxNoteLength;
         _note.PlaceholderText = "Why this place matters (optional)";
@@ -121,6 +134,7 @@ public sealed class BookmarkFormPage : UserControl
         _body.Children.Add(Row("Name", _name));
         _body.Children.Add(_nameProblem);
         _body.Children.Add(Row("Note", _note));
+        _body.Children.Add(new StackPanel { Spacing = 6, Children = { _global, _globalHint } });
 
         var cancel = new Button { Content = "CANCEL", Height = TypeScale.MinimumTarget };
         cancel.Click += (_, _) => _nav.Back();
@@ -147,8 +161,31 @@ public sealed class BookmarkFormPage : UserControl
         };
     }
 
+    private void RefreshHint()
+    {
+        var who = _surface.Commander?.Invoke()?.Identity.Name is { Length: > 0 } name
+            ? $"CMDR {name.ToUpperInvariant()}"
+            : "this Commander";
+
+        var typed = (_name.Text ?? string.Empty).Trim();
+        var called = typed.Length > 0 ? typed : _chosen?.Place ?? _chosen?.System ?? "Home";
+        var ticked = _global.IsChecked == true;
+
+        _globalHint.Text = (_existing?.IsGlobal ?? false, ticked) switch
+        {
+            (true, true) =>
+                $"A change here is a change for every Commander. Untick it and it becomes {who}'s own; the others stop seeing it.",
+            (true, false) =>
+                $"Saved like this, only {who} sees it. The other Commanders stop seeing it.",
+            (false, true) =>
+                $"Every Commander on this PC sees it, says “set course for” its name and finds it on the Galaxy map. A Commander who already has a bookmark of their own called “{called}” keeps theirs.",
+            _ => $"Only {who} sees it. Tick to share it with every Commander on this PC.",
+        };
+    }
+
     private void Refresh()
     {
+        RefreshHint();
         _save.IsEnabled = _chosen is not null;
 
         _where.Text = _chosen switch
@@ -299,7 +336,8 @@ public sealed class BookmarkFormPage : UserControl
             place.Kind,
             place.Place,
             place.SystemAddress,
-            note.Length == 0 ? null : note);
+            note.Length == 0 ? null : note,
+            _global.IsChecked == true);
 
         var saved = _existing is null ? store.Add(fid, bookmark) : store.Update(fid, ownName, bookmark);
 
