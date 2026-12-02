@@ -1010,6 +1010,9 @@ public sealed class AppHost : IDisposable
     /// <summary>The same store, for the panel page that lists, renames and deletes a bookmark (#490).</summary>
     public BookmarkStore? Bookmarks => _bookmarks;
 
+    /// <summary>The systems each Commander pinned on the Galaxy map (#2788).</summary>
+    public D47.Core.Knowledge.PinStore? Pins { get; private set; }
+
     public SurfaceMarks SurfaceMarks { get; private set; } = new();
 
     public D47.Core.Knowledge.EarlierFinds EarlierFinds { get; private set; } = new();
@@ -1348,6 +1351,11 @@ public sealed class AppHost : IDisposable
         var bookmarks = new BookmarkStore(foundations.Data("bookmarks.json"), files, foundations.Log<BookmarkStore>());
 
         bookmarks.Load();
+
+        // The systems each Commander pinned on the Galaxy map (#2788).
+        var pins = new D47.Core.Knowledge.PinStore(foundations.Data("pins.json"), files, foundations.Log<D47.Core.Knowledge.PinStore>());
+
+        pins.Load();
 
         var savedSearches = new D47.Core.Knowledge.SavedSearchStore(foundations.Data("saved-searches.json"), files, foundations.Log<D47.Core.Knowledge.SavedSearchStore>());
 
@@ -1877,6 +1885,7 @@ public sealed class AppHost : IDisposable
             Autonomous = autonomous,
             BackfillGoals = BackfillGoals,
             Bookmarks = bookmarks,
+            Pins = pins,
             SurfaceMarks = new SurfaceMarks(),
             SavedSearches = savedSearches,
             SearchHistory = searchHistory,
@@ -4006,6 +4015,7 @@ public sealed class AppHost : IDisposable
         host.Rescanner = new LoadoutRescanner(
             gameState, stores.Loadouts, host.Files, stores.JournalDirectory, loggerFactory, () => DateTimeOffset.Now);
         host._bookmarks = stores.Bookmarks;
+        host.Pins = stores.Pins;
         host.SurfaceMarks = stores.SurfaceMarks;
         host.EarlierFinds = services.EarlierFinds;
         host.SurveyedBiology = services.SurveyedBiology;
@@ -4826,6 +4836,8 @@ public sealed class AppHost : IDisposable
         public required Action BackfillGoals { get; init; }
 
         public required BookmarkStore Bookmarks { get; init; }
+
+        public required D47.Core.Knowledge.PinStore Pins { get; init; }
 
         public required SurfaceMarks SurfaceMarks { get; init; }
 

@@ -20,7 +20,7 @@ namespace D47.App.Panel;
 /// The Astrometrics tab's Galaxy map (#1406): where the Commander has been, where they are and the route Elite
 /// plotted, over Elite's regions. Every control is a button or a checkbox, so each one is pressed by a tap on the big panel.
 /// </summary>
-public sealed class GalaxyMapPage : UserControl
+public sealed partial class GalaxyMapPage : UserControl
 {
     public const double WindowMapHeight = 560;
     public const double PanelMapHeight = 376;
@@ -80,6 +80,7 @@ public sealed class GalaxyMapPage : UserControl
     private readonly GalaxyMapLayersMemory? _memory;
     private readonly PanelPrompts? _prompts;
     private readonly GalaxySearchBoard? _searches;
+    private readonly PinStore? _pins;
 
     private readonly GalaxyMapView _map = new();
     private readonly Segment _framing = new() { ItemsSource = ["Galaxy", "Here", "Route"] };
@@ -92,6 +93,7 @@ public sealed class GalaxyMapPage : UserControl
     private readonly CheckBox _reportedSystems = Marked(StarChartKind.ReportedSystems, _ => ReportedSystemsDrawing);
     private readonly CheckBox _engineers;
     private readonly CheckBox _bookmarkMarks;
+    private readonly CheckBox _pinMarks;
     private readonly CheckBox _carrierMark;
     private readonly CheckBox _shipMarks;
     private readonly CheckBox _unvisited;
@@ -181,7 +183,8 @@ public sealed class GalaxyMapPage : UserControl
         GalaxyMapLayersMemory? layers = null,
         PanelPrompts? prompts = null,
         StarChartKind? chart = null,
-        GalaxySearchBoard? searches = null)
+        GalaxySearchBoard? searches = null,
+        PinStore? pins = null)
     {
         _travel = travel;
         _commander = commander;
@@ -199,10 +202,12 @@ public sealed class GalaxyMapPage : UserControl
         _memory = layers;
         _prompts = prompts;
         _searches = searches;
+        _pins = pins;
         _layers = layers?.Read() ?? new GalaxyMapLayers();
 
         _engineers = Marked(StarChartKind.Engineers, live => MarkDrawing(GalaxyMapMarkKind.Engineer, live));
         _bookmarkMarks = Marked(StarChartKind.Bookmarks, live => MarkDrawing(GalaxyMapMarkKind.Bookmark, live));
+        _pinMarks = Marked(StarChartKind.Pins, live => MarkDrawing(GalaxyMapMarkKind.Pin, live));
         _carrierMark = Marked(StarChartKind.Carrier, live => MarkDrawing(GalaxyMapMarkKind.Carrier, live));
         _shipMarks = Marked(StarChartKind.Ships, live => MarkDrawing(GalaxyMapMarkKind.Ships, live));
         _unvisited = Marked(StarChartKind.Unvisited, UnvisitedDrawing);
@@ -228,6 +233,7 @@ public sealed class GalaxyMapPage : UserControl
         }
 
         BuildStrip();
+        BuildPinRow();
         Rail();
 
         _counts.MaxWidth = double.PositiveInfinity;
@@ -264,6 +270,13 @@ public sealed class GalaxyMapPage : UserControl
         _map.Focusable = !_headset;
         _map.KeyDown += OnMapKeyDown;
         _map.PointerPressed += (_, _) => _map.Focus();
+        _map.Picked += star =>
+        {
+            if (star is not null && !_pinSearching)
+            {
+                ClearPinRow();
+            }
+        };
         _map.Picked += Strip;
         _clear.Click += (_, _) => _map.Clear();
         _plotted.Click += (_, _) => ShowPlan(null);
@@ -271,6 +284,12 @@ public sealed class GalaxyMapPage : UserControl
         _centre.Click += (_, _) => CentreOnSelected();
         _bookmark.Click += (_, _) => BookmarkSelected();
         _map.Redrawn += Legend;
+
+        if (!_headset)
+        {
+            _map.MenuAsked += OpenMenu;
+            AddHandler(PointerPressedEvent, (_, e) => CloseMenuOutside(e), Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        }
 
         Refresh();
 
@@ -298,6 +317,11 @@ public sealed class GalaxyMapPage : UserControl
             _searches.Extended += OnSearchAnswered;
         }
 
+        if (_pins is not null)
+        {
+            _pins.Changed += OnPinsChanged;
+        }
+
         Open();
 
         if (!_headset)
@@ -322,6 +346,13 @@ public sealed class GalaxyMapPage : UserControl
             _searches.Posted -= OnSearchAnswered;
             _searches.Extended -= OnSearchAnswered;
         }
+
+        if (_pins is not null)
+        {
+            _pins.Changed -= OnPinsChanged;
+        }
+
+        CloseMenu();
     }
 
     private void OnSearchAnswered(GalaxySearchKind kind) => OnBookmarksChanged();
@@ -541,6 +572,7 @@ public sealed class GalaxyMapPage : UserControl
         (StarChartKind.Regions, _regions),
         (StarChartKind.Engineers, _engineers),
         (StarChartKind.Bookmarks, _bookmarkMarks),
+        (StarChartKind.Pins, _pinMarks),
         (StarChartKind.Carrier, _carrierMark),
         (StarChartKind.Ships, _shipMarks),
         (StarChartKind.Unvisited, _unvisited),
@@ -885,6 +917,14 @@ public sealed class GalaxyMapPage : UserControl
             }
         }
 
+        if (Shows(StarChartKind.Pins) && _pins is not null && fid.Length > 0)
+        {
+            foreach (var pin in _pins.For(fid))
+            {
+                marks.Add(new GalaxyMapMark(GalaxyMapMarkKind.Pin, pin.System, pin.At, []));
+            }
+        }
+
         if (Shows(StarChartKind.Carrier) && !anotherCommander && commander?.Carrier is { StarSystem: { Length: > 0 } carrierSystem } held)
         {
             if (PositionIn(carrierSystem) is { } at)
@@ -1066,6 +1106,9 @@ public sealed class GalaxyMapPage : UserControl
 
         switch (e.Key)
         {
+            case Keys.Escape when _menu.IsVisible:
+                CloseMenu();
+                break;
             case Keys.Left:
                 Step(view => view.Pan(-1, 0));
                 break;
@@ -1175,10 +1218,7 @@ public sealed class GalaxyMapPage : UserControl
         _stripFor = star?.Name;
         _stripFacts.IsVisible = true;
 
-        foreach (var covered in _replaced)
-        {
-            covered.Opacity = star is null ? 1 : 0;
-        }
+        Cover();
 
         if (star is null)
         {
@@ -1244,6 +1284,7 @@ public sealed class GalaxyMapPage : UserControl
     {
         GalaxyMapMarkKind.Engineer => mark.Names.Count == 1 ? "Engineer" : "Engineers",
         GalaxyMapMarkKind.Bookmark => mark.Names.Count == 1 ? "Bookmark" : "Bookmarks",
+        GalaxyMapMarkKind.Pin => "Pin",
         GalaxyMapMarkKind.Carrier => "Your carrier",
         GalaxyMapMarkKind.GuardianBeacon => "Guardian beacon",
         GalaxyMapMarkKind.GuardianSite => "Guardian site",
@@ -1369,6 +1410,7 @@ public sealed class GalaxyMapPage : UserControl
 
     private void Moved()
     {
+        CloseMenu();
         _framing.SelectedIndex = -1;
         Zoom();
     }
@@ -1681,6 +1723,7 @@ public sealed class GalaxyMapPage : UserControl
     {
         GalaxyMapMarkKind.Engineer => "Engineer",
         GalaxyMapMarkKind.Bookmark => "Bookmark",
+        GalaxyMapMarkKind.Pin => "Pin",
         GalaxyMapMarkKind.Carrier => "Your carrier",
         GalaxyMapMarkKind.GuardianBeacon => "Guardian beacon",
         GalaxyMapMarkKind.GuardianSite => "Guardian site",
@@ -1845,6 +1888,11 @@ public sealed class GalaxyMapPage : UserControl
 
         var grid = new Grid { Children = { _map, frame } };
 
+        if (!_headset)
+        {
+            grid.Children.Add(_menu);
+        }
+
         _planBand = new Border
         {
             IsVisible = false,
@@ -1983,7 +2031,7 @@ public sealed class GalaxyMapPage : UserControl
 
         Place(page, Toolbar(), 0, 0);
         Place(page, body, 0, 1);
-        Place(page, new StackPanel { Spacing = 10, Children = { new Grid { Children = { under, _strip } }, _unplaced } }, 0, 2);
+        Place(page, new StackPanel { Spacing = 10, Children = { new Grid { Children = { under, _strip, _pinRow } }, _unplaced } }, 0, 2);
 
         return page;
     }
@@ -2158,6 +2206,7 @@ public sealed class GalaxyMapPage : UserControl
         {
             GalaxyMapMarkKind.Engineer => (new (double X, double Y)[] { (-1.5, -5.5), (1.5, -5.5), (1.5, -1.5), (5.5, -1.5), (5.5, 1.5), (1.5, 1.5), (1.5, 5.5), (-1.5, 5.5), (-1.5, 1.5), (-5.5, 1.5), (-5.5, -1.5), (-1.5, -1.5) }, ThemeManager.WhiteKey),
             GalaxyMapMarkKind.Bookmark => (new (double X, double Y)[] { (-4, -5.5), (4, -5.5), (4, 5.5), (0, 2), (-4, 5.5) }, ThemeManager.CyanKey),
+            GalaxyMapMarkKind.Pin => (GalaxyMapView.Tack, ThemeManager.CyanKey),
             GalaxyMapMarkKind.Carrier => (new (double X, double Y)[] { (-7, 0), (-2, 0), (-2, -4), (2, -4), (2, 0), (7, 0), (7, 4), (-7, 4) }, ThemeManager.YellowKey),
             GalaxyMapMarkKind.GuardianBeacon => (new (double X, double Y)[] { (0, -7), (3, -4), (3, 6), (-3, 6), (-3, -4) }, ThemeManager.AKey),
             GalaxyMapMarkKind.GuardianSite => (new (double X, double Y)[] { (0, -7), (3, -4), (3, 2.5), (6, 2.5), (6, 6), (-6, 6), (-6, 2.5), (-3, 2.5), (-3, -4) }, ThemeManager.AKey),
@@ -2196,6 +2245,7 @@ public sealed class GalaxyMapPage : UserControl
         StarChartKind.ReportedSystems => ReportedSystemsDrawing,
         StarChartKind.Engineers => MarkDrawing(GalaxyMapMarkKind.Engineer, () => true),
         StarChartKind.Bookmarks => MarkDrawing(GalaxyMapMarkKind.Bookmark, () => true),
+        StarChartKind.Pins => MarkDrawing(GalaxyMapMarkKind.Pin, () => true),
         StarChartKind.Carrier => MarkDrawing(GalaxyMapMarkKind.Carrier, () => true),
         StarChartKind.Ships => MarkDrawing(GalaxyMapMarkKind.Ships, () => true),
         StarChartKind.GuardianBeacons => MarkDrawing(GalaxyMapMarkKind.GuardianBeacon, () => true),

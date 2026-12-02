@@ -11,6 +11,7 @@ public enum StarChartKind
     Regions,
     Engineers,
     Bookmarks,
+    Pins,
     Carrier,
     Ships,
     Unvisited,
@@ -56,11 +57,11 @@ public static class StarCharts
     public static IReadOnlyList<StarChartKind> All { get; } = Enum.GetValues<StarChartKind>();
 
     /// <summary>
-    /// The kinds on a map with nothing saved: every kind but the fixed charts, the exobiology fill, the star density and reported systems pictures, the mission destinations,
-    /// the first discoveries, the deaths and the search answers, which a request adds.
+    /// The kinds on a map with nothing saved: every kind but the fixed charts, the pins, the exobiology fill, the star density and reported systems pictures, the mission destinations,
+    /// the first discoveries, the deaths and the search answers, which a request or the first pin adds.
     /// </summary>
     public static IReadOnlyList<StarChartKind> Default { get; } =
-        [.. All.Where(kind => !IsFixed(kind) && kind is not (StarChartKind.Exobiology or StarChartKind.StarDensity or StarChartKind.ReportedSystems or StarChartKind.MissionDestinations or StarChartKind.FirstDiscovered or StarChartKind.Deaths) && SearchOf(kind) is null)];
+        [.. All.Where(kind => !IsFixed(kind) && kind is not (StarChartKind.Pins or StarChartKind.Exobiology or StarChartKind.StarDensity or StarChartKind.ReportedSystems or StarChartKind.MissionDestinations or StarChartKind.FirstDiscovered or StarChartKind.Deaths) && SearchOf(kind) is null)];
 
     /// <summary>Whether <paramref name="kind"/> draws a fixed list of systems that d47 carries.</summary>
     public static bool IsFixed(StarChartKind kind) => kind is StarChartKind.GuardianBeacons or StarChartKind.GuardianSites or StarChartKind.FarmingSites;
@@ -116,6 +117,7 @@ public static class StarCharts
         StarChartKind.Regions => new("Regions", null, StarChartShape.Area, Galaxy),
         StarChartKind.Engineers => new("Engineers", "Engineer", StarChartShape.Points, Galaxy),
         StarChartKind.Bookmarks => new("Bookmarks", "Bookmark", StarChartShape.Points, Yours),
+        StarChartKind.Pins => new("Pins", "Pin", StarChartShape.Points, Yours),
         StarChartKind.Carrier => new("Carrier", "Fleet carrier", StarChartShape.Points, Yours),
         StarChartKind.Ships => new("Ships", "Ship", StarChartShape.Points, Yours),
         StarChartKind.Unvisited => new("Unvisited", null, StarChartShape.Points, Galaxy),

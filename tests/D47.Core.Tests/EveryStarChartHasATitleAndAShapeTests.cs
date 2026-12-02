@@ -22,7 +22,7 @@ public class EveryStarChartHasATitleAndAShapeTests
     public void TheKindsAreListedInSwitchOrder()
     {
         Assert.Equal(
-            ["Travels", "Route", "Regions", "Engineers", "Bookmarks", "Carrier", "Ships", "Unvisited", "Guardian beacons", "Guardian sites", "Farming sites", "Exobiology", "Star density", "Reported systems", "Missions", "First discovered", "Deaths", "Systems search", "Stations search", "Bodies search", "Signals search", "Outfitting search", "Rares search"],
+            ["Travels", "Route", "Regions", "Engineers", "Bookmarks", "Pins", "Carrier", "Ships", "Unvisited", "Guardian beacons", "Guardian sites", "Farming sites", "Exobiology", "Star density", "Reported systems", "Missions", "First discovered", "Deaths", "Systems search", "Stations search", "Bodies search", "Signals search", "Outfitting search", "Rares search"],
             StarCharts.All.Select(kind => StarCharts.Info(kind).Title));
     }
 
@@ -44,6 +44,7 @@ public class EveryStarChartHasATitleAndAShapeTests
     {
         Assert.Equal("Engineer", StarCharts.Info(StarChartKind.Engineers).Mark);
         Assert.Equal("Bookmark", StarCharts.Info(StarChartKind.Bookmarks).Mark);
+        Assert.Equal("Pin", StarCharts.Info(StarChartKind.Pins).Mark);
         Assert.Equal("Fleet carrier", StarCharts.Info(StarChartKind.Carrier).Mark);
         Assert.Equal("Ship", StarCharts.Info(StarChartKind.Ships).Mark);
         Assert.Equal("Guardian beacon", StarCharts.Info(StarChartKind.GuardianBeacons).Mark);
@@ -67,7 +68,7 @@ public class EveryStarChartHasATitleAndAShapeTests
     public void YourChartsAndTheGalaxysChartsAreGroupedApart()
     {
         Assert.Equal(
-            [StarChartKind.Travels, StarChartKind.Route, StarChartKind.Bookmarks, StarChartKind.Carrier, StarChartKind.Ships, StarChartKind.MissionDestinations, StarChartKind.FirstDiscovered, StarChartKind.Deaths],
+            [StarChartKind.Travels, StarChartKind.Route, StarChartKind.Bookmarks, StarChartKind.Pins, StarChartKind.Carrier, StarChartKind.Ships, StarChartKind.MissionDestinations, StarChartKind.FirstDiscovered, StarChartKind.Deaths],
             StarCharts.All.Where(kind => StarCharts.Info(kind).Group == StarCharts.Yours));
         Assert.Equal(
             [StarChartKind.Regions, StarChartKind.Engineers, StarChartKind.Unvisited, StarChartKind.FarmingSites, StarChartKind.Exobiology, StarChartKind.StarDensity, StarChartKind.ReportedSystems],
@@ -97,8 +98,9 @@ public class EveryStarChartHasATitleAndAShapeTests
     {
         Assert.Equal([StarChartKind.GuardianBeacons, StarChartKind.GuardianSites, StarChartKind.FarmingSites], StarCharts.All.Where(StarCharts.IsFixed));
         Assert.Equal(
-            StarCharts.All.Where(kind => !StarCharts.IsFixed(kind) && kind is not (StarChartKind.Exobiology or StarChartKind.StarDensity or StarChartKind.ReportedSystems or StarChartKind.MissionDestinations or StarChartKind.FirstDiscovered or StarChartKind.Deaths) && StarCharts.SearchOf(kind) is null),
+            StarCharts.All.Where(kind => !StarCharts.IsFixed(kind) && kind is not (StarChartKind.Pins or StarChartKind.Exobiology or StarChartKind.StarDensity or StarChartKind.ReportedSystems or StarChartKind.MissionDestinations or StarChartKind.FirstDiscovered or StarChartKind.Deaths) && StarCharts.SearchOf(kind) is null),
             StarCharts.Default);
+        Assert.Equal(8, StarCharts.Default.Count);
     }
 
     [Fact]

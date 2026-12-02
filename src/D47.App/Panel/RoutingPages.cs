@@ -98,6 +98,9 @@ public sealed record RoutingSurface(
     /// <summary>The last answer of each galaxy search, which the Galaxy map's search layers draw.</summary>
     public GalaxySearchBoard? Searches { get; init; }
 
+    /// <summary>The systems each Commander pinned on the Galaxy map; no pins without it.</summary>
+    public PinStore? Pins { get; init; }
+
     /// <summary>The routes each Commander saved; no saving or Saved routes page without it.</summary>
     public SavedRouteBook? SavedRoutes { get; init; }
 }

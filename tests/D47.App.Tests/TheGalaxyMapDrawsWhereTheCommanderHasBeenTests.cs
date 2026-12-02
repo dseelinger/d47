@@ -51,6 +51,8 @@ public class TheGalaxyMapDrawsWhereTheCommanderHasBeenTests
         public GalaxyMapLayersMemory? Layers { get; set; }
 
         public GalaxySearchBoard Searches { get; } = new();
+
+        public PinStore Pins { get; } = new("pins.json", new MemoryFileSystem(), NullLogger<PinStore>.Instance);
     }
 
     private static JournalEvent Event(string line)
@@ -195,6 +197,7 @@ public class TheGalaxyMapDrawsWhereTheCommanderHasBeenTests
             MapLookups = game.Lookups,
             GalaxyLayers = game.Layers,
             Searches = game.Searches,
+            Pins = game.Pins,
         });
     }
 
@@ -1029,6 +1032,15 @@ public class TheGalaxyMapDrawsWhereTheCommanderHasBeenTests
 
         public Dictionary<string, string> OnlyNear { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>What a search centred on a point answers, nearest first.</summary>
+        public IReadOnlyList<SystemSummary> NearestToPoint { get; set; } = [];
+
+        /// <summary>Holds each search centred on a point until it is set; null answers at once.</summary>
+        public TaskCompletionSource? PointHeld { get; set; }
+
+        /// <summary>The searches centred on a point, in the order asked.</summary>
+        public List<GalaxyQuery> PointSearches { get; } = [];
+
         public static string Near(int index) => $"Wregoe Near {index}";
 
         public static StarPosition NearAt(int index) => new(
@@ -1040,6 +1052,11 @@ public class TheGalaxyMapDrawsWhereTheCommanderHasBeenTests
         {
             Interlocked.Increment(ref _calls);
             Interlocked.Increment(ref _searches);
+
+            if (query.ReferencePosition is not null)
+            {
+                return PointSearchAsync(query);
+            }
 
             if (Failing || query.Criteria.Count > 0 || query.Size != GalaxyQuery.MaxSize)
             {
@@ -1056,6 +1073,23 @@ public class TheGalaxyMapDrawsWhereTheCommanderHasBeenTests
             ];
 
             return Task.FromResult(new GalaxySearchResult(query.ReferenceSystem, 100, systems));
+        }
+
+        private async Task<GalaxySearchResult> PointSearchAsync(GalaxyQuery query)
+        {
+            lock (PointSearches)
+            {
+                PointSearches.Add(query);
+            }
+
+            if (PointHeld is { } held)
+            {
+                await held.Task.ConfigureAwait(false);
+            }
+
+            return Failing
+                ? throw new GalaxyUnavailableException("The galaxy search reported a server error.")
+                : new GalaxySearchResult(null, NearestToPoint.Count, NearestToPoint);
         }
 
         public Task<StarPosition?> PositionAsync(string system, CancellationToken cancellationToken)

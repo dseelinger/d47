@@ -223,7 +223,8 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
                         surface.GalaxyLayers,
                         host.Prompts,
                         _chartAsked,
-                        surface.Searches);
+                        surface.Searches,
+                        surface.Pins);
 
                     _chartAsked = null;
 

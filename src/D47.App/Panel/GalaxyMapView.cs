@@ -21,6 +21,7 @@ public enum GalaxyMapMarkKind
 {
     Engineer,
     Bookmark,
+    Pin,
     Carrier,
     Ships,
     GuardianBeacon,
@@ -68,6 +69,9 @@ public sealed record GalaxyMapScene(
     public static GalaxyMapScene Empty { get; } = new(true, null, null, -1, null, null);
 }
 
+/// <summary>What is under a point of the map: a drawn system, and whether that is a pin's mark; no system over empty map.</summary>
+public sealed record GalaxyMapUnder(GalaxyMapStar? Star, bool Pin);
+
 /// <summary>What the last rebuild put in view, for the legend under the map.</summary>
 public sealed record GalaxyMapDrawn(
     bool Travels,
@@ -107,7 +111,8 @@ public sealed record GalaxyMapDrawn(
 /// On the desktop the wheel zooms one step, a left drag turns and tilts the map as the hull viewer's does, and a right
 /// or middle drag pans. A left press and release at one point, on the desktop or the
 /// big panel, selects the nearest system drawn whose centre is inside a <see cref="TapSide"/> px square
-/// on the tap, or clears the selection. The selection stays while its system is not drawn.
+/// on the tap, or clears the selection. The selection stays while its system is not drawn. A right press and
+/// release at one point on the desktop raises <see cref="MenuAsked"/>.
 /// </remarks>
 public sealed class GalaxyMapView : Control
 {
@@ -137,6 +142,10 @@ public sealed class GalaxyMapView : Control
     private static readonly (double X, double Y)[] Cross = [(-1.5, -5.5), (1.5, -5.5), (1.5, -1.5), (5.5, -1.5), (5.5, 1.5), (1.5, 1.5), (1.5, 5.5), (-1.5, 5.5), (-1.5, 1.5), (-5.5, 1.5), (-5.5, -1.5), (-1.5, -1.5)];
     private static readonly (double X, double Y)[] RibbonHalo = [(-5.5, -7), (5.5, -7), (5.5, 8.5), (0, 4.5), (-5.5, 8.5)];
     private static readonly (double X, double Y)[] Ribbon = [(-4, -5.5), (4, -5.5), (4, 5.5), (0, 2), (-4, 5.5)];
+    private static readonly (double X, double Y)[] TackHalo = [(-6, -8), (6, -8), (6, -2.5), (3, -2.5), (3, 0.5), (1.5, 8), (-1.5, 8), (-3, 0.5), (-3, -2.5), (-6, -2.5)];
+
+    /// <summary>The pin's ink: a flat head on a shaft that ends in a point.</summary>
+    internal static readonly (double X, double Y)[] Tack = [(-4.5, -6.5), (4.5, -6.5), (4.5, -4), (1.5, -4), (1.5, 0.5), (0, 6.5), (-1.5, 0.5), (-1.5, -4), (-4.5, -4)];
     private static readonly (double X, double Y)[] HullHalo = [(-8.5, -1.5), (-3.5, -1.5), (-3.5, -5.5), (3.5, -5.5), (3.5, -1.5), (8.5, -1.5), (8.5, 5.5), (-8.5, 5.5)];
     private static readonly (double X, double Y)[] Hull = [(-7, 0), (-2, 0), (-2, -4), (2, -4), (2, 0), (7, 0), (7, 4), (-7, 4)];
     private static readonly (double X, double Y)[] ChevronHalo = [(0, -8.5), (7.5, 6.5), (0, 3.8), (-7.5, 6.5)];
@@ -200,6 +209,7 @@ public sealed class GalaxyMapView : Control
     private MouseButton _pressedButton;
     private GalaxyViewport? _pressedView;
     private bool _dragging;
+    private StarPosition? _planePoint;
 
     public GalaxyMapView()
     {
@@ -218,6 +228,25 @@ public sealed class GalaxyMapView : Control
 
     /// <summary>Raised after each rebuild, with what is in view.</summary>
     public event Action<GalaxyMapDrawn>? Redrawn;
+
+    /// <summary>Raised on the desktop when the right button is released where it was pressed, with the point.</summary>
+    public event Action<Point>? MenuAsked;
+
+    /// <summary>The point of the galactic plane marked with four legs; null for none. Not drawn edge-on.</summary>
+    public StarPosition? PlanePoint
+    {
+        get => _planePoint;
+        set
+        {
+            if (_planePoint == value)
+            {
+                return;
+            }
+
+            _planePoint = value;
+            InvalidateVisual();
+        }
+    }
 
     /// <summary>Pixels at the bottom of the map that something else covers; the scale bar sits above them.</summary>
     public double BottomInset
@@ -374,13 +403,34 @@ public sealed class GalaxyMapView : Control
         _selectedAt = Screen(_selected.At);
     }
 
-    private void Pick(Point at)
+    /// <summary>What is under <paramref name="at"/>: a pin's mark within the <see cref="TapSide"/> px square, else the system a tap there selects.</summary>
+    public GalaxyMapUnder Under(Point at)
     {
-        var near = _layout.Targets.Where(target => Math.Abs(target.At.X - at.X) <= TapSide / 2 && Math.Abs(target.At.Y - at.Y) <= TapSide / 2).ToList();
+        var pins = _layout.Marks.Where(mark => mark.Kind == GalaxyMapMarkKind.Pin && Near(mark.At, at)).ToList();
+
+        if (GalaxyMapHit.Nearest([.. pins.Select(mark => (mark.At.X, mark.At.Y))], (at.X, at.Y), double.MaxValue) is { } pin)
+        {
+            return new GalaxyMapUnder(pins[pin].Star, true);
+        }
+
+        return new GalaxyMapUnder(Nearest(at), false);
+    }
+
+    private static bool Near(Point target, Point at) => Math.Abs(target.X - at.X) <= TapSide / 2 && Math.Abs(target.Y - at.Y) <= TapSide / 2;
+
+    /// <summary>The nearest system drawn whose centre is inside the <see cref="TapSide"/> px square on <paramref name="at"/>, or null.</summary>
+    private GalaxyMapStar? Nearest(Point at)
+    {
+        var near = _layout.Targets.Where(target => Near(target.At, at)).ToList();
         var index = GalaxyMapHit.Nearest([.. near.Select(target => (target.At.X, target.At.Y))], (at.X, at.Y), double.MaxValue);
 
-        _selected = index is { } i ? near[i].Star : null;
-        _selectedAt = index is { } j ? Screen(near[j].Star.At) : null;
+        return index is { } i ? near[i].Star : null;
+    }
+
+    private void Pick(Point at)
+    {
+        _selected = Nearest(at);
+        _selectedAt = _selected is { } star ? Screen(star.At) : null;
         _selectedDrawn = true;
 
         InvalidateVisual();
@@ -599,6 +649,11 @@ public sealed class GalaxyMapView : Control
             {
                 CentrePoint(context, picked, _selectedVisited);
             }
+        }
+
+        if (PlanePoint is { } plane && !EdgeOn)
+        {
+            PlaneMark(context, Screen(plane));
         }
 
         if (_fitInset is null)
@@ -1061,6 +1116,7 @@ public sealed class GalaxyMapView : Control
         {
             GalaxyMapMarkKind.Engineer => (-7.0, -7.0, 7.0, 7.0),
             GalaxyMapMarkKind.Bookmark => (-5.5, -7.0, 5.5, 8.5),
+            GalaxyMapMarkKind.Pin => (-6.0, -8.0, 6.0, 8.0),
             GalaxyMapMarkKind.Carrier => (-8.5, -5.5, 8.5, 5.5),
             GalaxyMapMarkKind.GuardianBeacon => (-4.6, -9.6, 4.6, 7.6),
             GalaxyMapMarkKind.GuardianSite => (-7.6, -9.6, 7.6, 7.6),
@@ -1104,6 +1160,7 @@ public sealed class GalaxyMapView : Control
         {
             GalaxyMapMarkKind.Engineer => (CrossHalo, Cross, ThemeManager.WhiteKey),
             GalaxyMapMarkKind.Bookmark => (RibbonHalo, Ribbon, ThemeManager.CyanKey),
+            GalaxyMapMarkKind.Pin => (TackHalo, Tack, ThemeManager.CyanKey),
             GalaxyMapMarkKind.Carrier => (HullHalo, Hull, ThemeManager.YellowKey),
             GalaxyMapMarkKind.GuardianBeacon => (PylonHalo, Pylon, ThemeManager.AKey),
             GalaxyMapMarkKind.GuardianSite => (TowerHalo, Tower, ThemeManager.AKey),
@@ -1203,6 +1260,7 @@ public sealed class GalaxyMapView : Control
         {
             GalaxyMapMarkKind.Engineer => (Cross, ThemeManager.WhiteKey),
             GalaxyMapMarkKind.Bookmark => (Ribbon, ThemeManager.CyanKey),
+            GalaxyMapMarkKind.Pin => (Tack, ThemeManager.CyanKey),
             GalaxyMapMarkKind.Carrier => (Hull, ThemeManager.YellowKey),
             GalaxyMapMarkKind.GuardianBeacon => (Pylon, ThemeManager.AKey),
             GalaxyMapMarkKind.GuardianSite => (Tower, ThemeManager.AKey),
@@ -1270,6 +1328,25 @@ public sealed class GalaxyMapView : Control
                 open.BeginFigure(new Point(x, y - (sy * BracketLeg)), false);
                 open.LineTo(new Point(x, y));
                 open.LineTo(new Point(x - (sx * BracketLeg), y));
+                open.EndFigure(false);
+            }
+        }
+
+        context.DrawGeometry(null, new Pen(Brush(ThemeManager.BgKey), 3.5, lineCap: PenLineCap.Square), geometry);
+        context.DrawGeometry(null, new Pen(Brush(ThemeManager.WhiteKey), 1.5, lineCap: PenLineCap.Square), geometry);
+    }
+
+    /// <summary>Four 5 px legs 3 px clear of <paramref name="at"/>, in the selection brackets' pen.</summary>
+    private void PlaneMark(DrawingContext context, Point at)
+    {
+        var geometry = new StreamGeometry();
+
+        using (var open = geometry.Open())
+        {
+            foreach (var (dx, dy) in new[] { (0, -1), (0, 1), (-1, 0), (1, 0) })
+            {
+                open.BeginFigure(new Point(at.X + (dx * 3), at.Y + (dy * 3)), false);
+                open.LineTo(new Point(at.X + (dx * 8), at.Y + (dy * 8)));
                 open.EndFigure(false);
             }
         }
@@ -1475,6 +1552,10 @@ public sealed class GalaxyMapView : Control
         if (tapped && e.InitialPressMouseButton == MouseButton.Left)
         {
             Pick(e.GetPosition(this));
+        }
+        else if (tapped && e.InitialPressMouseButton == MouseButton.Right && !PanelView.OnHeadset(this))
+        {
+            MenuAsked?.Invoke(e.GetPosition(this));
         }
     }
 

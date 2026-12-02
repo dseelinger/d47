@@ -477,6 +477,7 @@ public partial class MainWindow : Window
                 MapLookups = new GalaxyMapLookups(host.Loggers.CreateLogger<GalaxyMapLookups>()),
                 GalaxyLayers = new GalaxyMapLayersMemory(host.ViewState),
                 Searches = host.GalaxySearches,
+                Pins = host.Pins,
             };
 
             Panel.EnableRouting(Routing);

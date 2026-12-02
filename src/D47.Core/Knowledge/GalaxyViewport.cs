@@ -162,6 +162,25 @@ public sealed record GalaxyViewport(double CentreX, double CentreZ, double Light
         return (width / 2 + (at.Across - centre.Across) * scale, height / 2 - (at.Up - centre.Up) * scale);
     }
 
+    /// <summary>The point of the galactic plane (Y = 0) drawn at the screen point given; null edge-on, where the plane has no height.</summary>
+    public StarPosition? OnPlane(double x, double y, double width, double height)
+    {
+        var cosTilt = Math.Cos(Tilt * Degrees);
+
+        if (cosTilt < 1e-6)
+        {
+            return null;
+        }
+
+        var scale = Scale(width, height);
+        var centre = Face(new StarPosition(CentreX, CentreY, CentreZ));
+        var across = centre.Across + (x - (width / 2)) / scale;
+        var up = (centre.Up - (y - (height / 2)) / scale) / cosTilt;
+        var h = Heading * Degrees;
+
+        return new StarPosition((across * Math.Cos(h)) + (up * Math.Sin(h)), 0, (-across * Math.Sin(h)) + (up * Math.Cos(h)));
+    }
+
     private ((double X, double Y, double Z) R, (double X, double Y, double Z) U) Axes()
     {
         var h = Heading * Degrees;

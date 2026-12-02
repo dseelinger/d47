@@ -1,4 +1,4 @@
----
+﻿---
 title: Route planning
 group: Knowledge
 nav_order: 106
@@ -272,7 +272,16 @@ Reported systems, are laid under the marks; they come with d47 and are as old as
   while it is turned or tilted, and at 90° it marks the galactic plane with a line. GALAXY, HERE and
   ROUTE keep the turn and tilt.
 - On the desktop the mouse wheel zooms, a left drag turns and tilts the map, and a right or middle
-  drag pans it. A left click without a drag selects a system. None of this works on the headset.
+  drag pans it. A left click without a drag selects a system. A right click without a drag opens a
+  menu at the pointer whose first line names what is under it. **Pin here** on empty map marks the
+  point of the galactic plane under the pointer, finds the system nearest it with galaxy search and
+  pins that system; on a system the map draws it pins that system with no search. On a pin the menu
+  offers **Remove pin**, which deletes it at once. Pin here is greyed, with a line saying why, when
+  the map is edge-on, when the point is past the galaxy's edge, when d47 does not know who is
+  flying, when galaxy search is off and no system is under the pointer, and while the last Pin here
+  is still searching. While the search runs the row under the map says so; a search that fails or
+  finds nothing adds no pin, and the row says which, with **Retry** after a failure and ✕ to clear
+  it. After a pin is added its system is selected. None of this works on the headset.
 - On the desktop the map has keyboard focus when the page opens and when you click it. The arrow
   keys pan a quarter of the view, **+** and **−** zoom a step, **[** and **]** turn it, **Page Up**
   and **Page Down** tilt it, and **Home** is Top down.
@@ -302,6 +311,11 @@ Reported systems, are laid under the marks; they come with d47 and are as old as
   this page centred on the system with it selected, at the zoom, heading and tilt the map has. The selection is marked
   even where no layer draws the system: the white brackets, the name and a centre point, a grey
   outline for a system the Commander has not visited and a small accent square for one they have.
+- **Pins**, in the **Yours** group after **Bookmarks**, draws a cyan tack on each system the
+  Commander pinned, at the position stored with the pin, which can be above or below the plane.
+  Pins are kept per Commander across a restart and are drawn on the headset too. The layer is off
+  the map until the first pin, which puts it on the map ticked. Selecting a pinned system names
+  **Pin** in the strip.
 - **Exobiology**, in the **Galaxy** group on the Layers picker, fills each region's ground by how many
   species d47's exobiology catalogue lists for it: the range from the fewest to the most is divided
   into four equal steps, drawn in the accent mixed into the background at 14, 24, 34 and 46%. The

@@ -71,9 +71,9 @@ public class TheGalaxyMapsLayersAreChosenOnAPickerTests
         Assert.Contains("GALAXY", words);
         Assert.Contains("GUARDIAN", words);
         Assert.Contains("LAST SEARCH", words);
-        Assert.Equal(23, boxes.Count);
-        Assert.All(boxes, box => Assert.Equal(AutomationProperties.GetName(box) is not ("Guardian beacons" or "Guardian sites" or "Farming sites" or "Exobiology" or "Star density" or "Reported systems" or "Missions" or "First discovered" or "Deaths" or "Systems search" or "Stations search" or "Bodies search" or "Signals search" or "Outfitting search" or "Rares search"), box.IsChecked));
-        Assert.Equal(23, picker.GetVisualDescendants().OfType<Glyph>().Count());
+        Assert.Equal(24, boxes.Count);
+        Assert.All(boxes, box => Assert.Equal(AutomationProperties.GetName(box) is not ("Pins" or "Guardian beacons" or "Guardian sites" or "Farming sites" or "Exobiology" or "Star density" or "Reported systems" or "Missions" or "First discovered" or "Deaths" or "Systems search" or "Stations search" or "Bodies search" or "Signals search" or "Outfitting search" or "Rares search"), box.IsChecked));
+        Assert.Equal(24, picker.GetVisualDescendants().OfType<Glyph>().Count());
         Assert.False(picker.GetControl<Button>("DefaultButton").IsVisible);
     }
 
@@ -152,6 +152,6 @@ public class TheGalaxyMapsLayersAreChosenOnAPickerTests
 
         Assert.True(Tap(surface, panel, LayersTile(page)));
         var picker = panel.GetVisualDescendants().OfType<PickerPage>().Single();
-        Assert.Equal(23, picker.GetVisualDescendants().OfType<CheckBox>().Count());
+        Assert.Equal(24, picker.GetVisualDescendants().OfType<CheckBox>().Count());
     }
 }
