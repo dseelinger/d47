@@ -26,6 +26,8 @@
     <EmbeddedResource Include="Knowledge\SystemNames.tsv" LogicalName="D47.Core.SystemNames" />
     <EmbeddedResource Include="Knowledge\Exobiology.tsv" LogicalName="D47.Core.Exobiology" />
     <EmbeddedResource Include="Knowledge\Regions.tsv" LogicalName="D47.Core.Regions" />
+    <EmbeddedResource Include="Knowledge\StarsEstimated.bin" LogicalName="D47.Core.StarsEstimated" />
+    <EmbeddedResource Include="Knowledge\SystemsReported.bin" LogicalName="D47.Core.SystemsReported" />
     <EmbeddedResource Include="Knowledge\Codex.tsv" LogicalName="D47.Core.Codex" />
     <EmbeddedResource Include="Knowledge\CodexBodies.tsv" LogicalName="D47.Core.CodexBodies" />
     <EmbeddedResource Include="Knowledge\Geology.tsv" LogicalName="D47.Core.Geology" />

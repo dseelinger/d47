@@ -17,12 +17,17 @@ public static class GalacticRegions
 {
     private const string ResourceName = "D47.Core.Regions";
 
-    private const double X0 = -49985;
-    private const double Z0 = -24105;
+    /// <summary>The x and z of the grid's first cell edge, in light years.</summary>
+    public const double X0 = -49985;
+
+    /// <inheritdoc cref="X0"/>
+    public const double Z0 = -24105;
+
     private const int Scale = 83;
     private const int GridsPerLy = 4096;
 
-    private const double CellLy = (double)GridsPerLy / Scale;
+    /// <summary>The side of a grid cell, in light years.</summary>
+    public const double CellLy = (double)GridsPerLy / Scale;
 
     private static readonly Lazy<Map> Loaded = new(Load, LazyThreadSafetyMode.ExecutionAndPublication);
     private static readonly Lazy<IReadOnlyList<RegionRun>> AllRuns = new(BuildRuns, LazyThreadSafetyMode.ExecutionAndPublication);
