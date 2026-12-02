@@ -100,6 +100,7 @@ public static class CalloutCapability
     public const string FighterKey = "callouts.fighter";
     public const string DockingPadKey = "callouts.dockingPad";
     public const string StationDamageKey = "callouts.stationDamage";
+    public const string PadTooSmallKey = "callouts.padTooSmall";
     public const string SessionLengthKey = "callouts.sessionLength";
     public const string SessionLengthHoursKey = "callouts.sessionLengthHours";
     public const string CarrierUpkeepKey = "callouts.carrierUpkeep";
@@ -1416,6 +1417,21 @@ public static class CalloutCapability
                 "damaged stations",
                 s => s.Callouts.StationDamage,
                 (s, v) => s with { Callouts = s.Callouts with { StationDamage = v } }),
+
+            Toggle(
+                PadTooSmallKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Your core › Exploring, group Exploration callouts, and find Pad too small (on "
+                + "by default). Select a station that has no pad your ship fits, or accept a mission to one: D47 "
+                + "says so before the trip. Say \"stop warning about small pads\": the row shows off and that is no "
+                + "longer said. Say \"start warning about small pads\" and the row shows on. The row is absent "
+                + "while Speak without being asked is off.",
+                "Pad too small",
+                "Before the trip, when the station you select or a mission names has no pad your ship fits.",
+                "pad-too-small",
+                "small pads",
+                s => s.Callouts.PadTooSmall,
+                (s, v) => s with { Callouts = s.Callouts with { PadTooSmall = v } }),
 
             Toggle(
                 CommunityKey,

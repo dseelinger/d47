@@ -316,6 +316,7 @@ public static class ShippedCallouts
             .Add(new FighterCallout())
             .Add(new DockingCallout())
             .Add(new StationDamageCallout())
+            .Add(new PadTooSmallCallout(loggers.CreateLogger<PadTooSmallCallout>()))
 
             // A remark on the subject the core aboard pays attention to (#611).
             .Add(new DomainCallout())
@@ -460,6 +461,10 @@ public static class ShippedCallouts
                     hazards.StarSystems = services.StarSystems;
                     break;
 
+                case PadTooSmallCallout pads:
+                    pads.StarSystems = services.StarSystems;
+                    break;
+
                 case EarlierFindsCallout earlier:
                     earlier.Community = services.CommunityBiology;
                     earlier.Store = services.EarlierFinds;
@@ -601,6 +606,7 @@ public static class ShippedCallouts
         engine.SetEnabled("fighter", callouts.Fighter, now);
         engine.SetEnabled("docking", callouts.DockingPad, now);
         engine.SetEnabled("station-damage", callouts.StationDamage, now);
+        engine.SetEnabled("pad-too-small", callouts.PadTooSmall, now);
         engine.SetEnabled("domain", callouts.Domain, now);
         engine.SetEnabled("notable-ships", callouts.NotableShips, now);
         engine.SetEnabled("carrier-fuel", callouts.CarrierFuel, now);

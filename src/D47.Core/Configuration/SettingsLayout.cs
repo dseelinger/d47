@@ -318,6 +318,7 @@ public static class SettingsLayout
                                 E("callouts.homeSystem", under: true),
                                 E("callouts.dockingPad"),
                                 E("callouts.stationDamage"),
+                                E("callouts.padTooSmall"),
                                 E("callouts.lore"),
                                 E("callouts.loreCooldownDays", under: true),
                                 E("callouts.discovery"),

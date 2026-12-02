@@ -884,6 +884,9 @@ public sealed record CalloutSettings
     /// <summary>A station that is under attack, damaged, under repairs or abandoned, said on docking (#1060).</summary>
     public bool StationDamage { get; init; } = true;
 
+    /// <summary>A warning, before the trip, when the station selected or named by a mission has no pad the ship fits.</summary>
+    public bool PadTooSmall { get; init; } = true;
+
     /// <summary>A warning when the own carrier's tritium is under two full jumps (#834).</summary>
     public bool CarrierFuel { get; init; } = true;
 

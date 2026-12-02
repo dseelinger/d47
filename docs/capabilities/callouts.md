@@ -435,6 +435,22 @@ station's own "Docking request granted". It is dropped if you dock, cancel, are 
 before then, and a second grant replaces the first. Nothing is said at a fleet carrier, an outpost,
 a surface port or a settlement.
 
+#### Pad too small {#pad-too-small}
+
+Before the trip, when the station you are heading for has no pad your ship fits, your core says so
+once ([#2782](https://github.com/dseelinger/d47/issues/2782)). It is on by default.
+
+```text
+Hutton Orbital has no large pad. The Type-9 needs one.
+```
+
+It is said at two moments: when a station becomes your selected target, and when you accept a mission
+whose destination is a station. The station's pads come from the galaxy record, which is asked in
+the background, so the line follows the selection by a moment. The same station is not said twice in
+a row; selecting it again after another target, or swapping ships, says it again. Nothing is said
+when the station or its pads are not in the record, when D47 does not know your ship's pad size, at a
+fleet carrier or a settlement, or when a station was already selected as D47 started.
+
 #### Station damage {#station-damage}
 
 When you dock at a station that is under attack, damaged, under repairs or abandoned, your core says
