@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: The page that asks which one of a module you mean, such as "Which Planetary Vehicle Hangar?" after choosing a module for a ship's slot, lists its variants again. Each row shows the module, its code, mass, power and price; before, the rows were there but drew no text, so the table under the header looked empty.
+
 Added: Each launch starts the In Ship transcript with one line from the core inviting you to the D47 Discord: "Join the D47 Discord to ask questions, report bugs and meet the other Commanders." It is written and not spoken, and "D47 Discord" in it opens the community page. The Callouts row that turns off the spoken Discord mention is now called Mention the Discord and turns off both. Neither line appears while Speak without being asked is off.
 
 Changed: On Search › Systems and Search › Stations, the controlling faction's state is chosen with CHOOSE STATES, as services are, in place of a dropdown. The page lists the 21 states with a tick box each, and the states chosen show as tiles under the button; pressing a tile removes that state, and CLEAR empties them. A search with several states finds the systems or stations whose controlling faction is in any one of them. A list from a High Grade Emission tile or a spoken search shows every state it names that the form offers, and drops only the ones it does not.

@@ -380,14 +380,15 @@ public sealed class PanelPrompts : IHearsText
 
                 foreach (var key in tabled)
                 {
-                    var row = new Button
+                    // Dressed as a list row: its cells take their ink from the row's NameBrush and SecondaryBrush.
+                    var row = ListRow.Dress(new Button
                     {
                         Content = table.Row(key),
                         HorizontalAlignment = HorizontalAlignment.Stretch,
                         HorizontalContentAlignment = HorizontalAlignment.Stretch,
                         MinHeight = TypeScale.MinimumTarget,
                         Padding = new Thickness(12, 6),
-                    };
+                    });
 
                     var option = byKey[key];
                     row.Click += (_, _) => chosen(option);

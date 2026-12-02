@@ -120,4 +120,55 @@ public class TheVariantPickerIsATableWithWeightTests
         Assert.Equal(variants[0].Symbol, picked!.Key);
         window.Close();
     }
+
+    [AvaloniaTheory]
+    [InlineData("Planetary Vehicle Hangar")]
+    [InlineData("Guardian FSD Booster")]
+    [InlineData("Fuel Scoop")]
+    [InlineData("Pulse Laser")]
+    [InlineData("Frame Shift Drive")]
+    public void OnThePanelPageEveryVariantRowDrawsItsTextInAnInk(string module)
+    {
+        using var look = AppLook.Put();
+        var panel = new PanelView { DataContext = new PanelViewModel() };
+        var window = new Window { Content = panel, Width = 1400, Height = 900 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        var variants = Variants(module);
+        var columns = ShipsMode.VariantColumns(variants);
+
+        panel.Prompts.Choose(
+            new ChoiceRequest(
+                "loadout.variant",
+                "Which one",
+                $"Which {module}?",
+                "Compartment 7 (size 4).",
+                [
+                    new(string.Empty, $"Any {module} — I do not mind which") { Pinned = true },
+                    .. variants.Select(variant => new ChoiceOption(variant.Symbol, variant.Name + " " + variant.Size)),
+                ],
+                null,
+                ChoiceSurface.Page)
+            {
+                Searchable = true,
+                Columns = columns,
+            },
+            _ => { });
+        Dispatcher.UIThread.RunJobs();
+        window.SaveFrame("variant-page-" + module.Replace(" ", "-", StringComparison.Ordinal) + ".png");
+
+        var rows = panel.GetVisualDescendants().OfType<Button>().Where(button => button.Content is TableGrid).ToList();
+
+        Assert.Equal(variants.Count, rows.Count);
+        Assert.All(rows, row =>
+        {
+            var cells = row.GetVisualDescendants().OfType<TextBlock>().Where(text => text.Text is { Length: > 0 }).ToList();
+
+            Assert.Equal(columns.Count, cells.Count);
+            Assert.All(cells, cell => Assert.True(cell.Foreground is not null, $"'{cell.Text}' has no ink"));
+        });
+
+        window.Close();
+    }
 }
