@@ -136,7 +136,8 @@ D47.Core.Knowledge.Orrery.Position(D47.Core.Knowledge.OrbitNode, System.DateTime
 D47.Core.Knowledge.OutfitterStation.ReportedAt
 D47.Core.Knowledge.RareIndex.Built
 D47.Core.Knowledge.RareIndex.FarPricesAt
-D47.Core.Knowledge.StarDensityVolume
+D47.Core.Knowledge.StarDensityVolume.DumpDate
+D47.Core.Knowledge.StarDensityVolume.Level(int, int, int)
 D47.Core.Knowledge.Vector3d.Length
 D47.Core.Listening.ListenGate.Capturing
 D47.Core.Listening.ListenGate.ModelLoading

@@ -20,6 +20,7 @@ namespace D47.App.Tests;
 /// <summary>
 /// The Galaxy map rasterised offscreen, as the big panel draws it at any zoom, is the same pixels as the map in a window
 /// (#2795). A pixel the map's edge passes through is left out: at a fractional zoom it is shaded slightly differently.
+/// A view where the window draws the density pictures in 3D is left out: the big panel draws them flat (#2797).
 /// </summary>
 public class TheBigPanelGalaxyMapDrawsWhatTheWindowDrawsTests
 {
@@ -36,6 +37,11 @@ public class TheBigPanelGalaxyMapDrawsWhatTheWindowDrawsTests
             {
                 foreach (var (heading, tilt) in new (double, double)[] { (0, 0), (15, 30), (330, 60), (45, 75) })
                 {
+                    if (scene != "regions" && GalaxyMapSlab.For(across, tilt, bigPanel: false) == DensityDrawing.ThreeD)
+                    {
+                        continue;
+                    }
+
                     foreach (var zoom in new[] { 1, 1.37 })
                     {
                         views.Add(scene, across, heading, tilt, zoom);

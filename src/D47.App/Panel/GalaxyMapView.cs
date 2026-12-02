@@ -130,6 +130,8 @@ public sealed class GalaxyMapView : Control
     private const double AngleBaseline = 20;
     private const double PlaneInset = 10;
     private const double PlaneGap = 6;
+    private const double PlatePadAcross = 6;
+    private const double PlatePadUp = 2;
     private const double BracketHalf = 12;
     private const double BracketLeg = 6;
     private const double BracketGap = 8;
@@ -195,6 +197,8 @@ public sealed class GalaxyMapView : Control
     private StreamGeometry? _unvisited;
     private StreamGeometry? _discovered;
     private readonly GalaxyMapPictures.Buffer _pictureBuffer = new();
+    private readonly GalaxyMapSlab _starSlab = new(DensityGrid.EstimatedStars);
+    private readonly GalaxyMapSlab _reportedSlab = new(DensityGrid.ReportedSystems);
     private GalaxyMapLayout _layout = GalaxyMapLayout.Empty;
     private Size _builtFor;
     private bool _stale = true;
@@ -338,6 +342,13 @@ public sealed class GalaxyMapView : Control
     {
         base.OnSizeChanged(e);
         Invalidate();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _starSlab.Drop();
+        _reportedSlab.Drop();
     }
 
     private double Scale => Math.Min(Bounds.Width, Bounds.Height) / _viewport.LightYearsAcross;
@@ -528,12 +539,26 @@ public sealed class GalaxyMapView : Control
             (size.Width / 2) - (centre.Across * scale),
             (size.Height / 2) + (centre.Up * scale));
 
-        var pictures = DrawPictures(context, size);
+        var density = Density;
+        var pictures = DrawPictures(context, size, density);
         var borders = _scene.Regions && !EdgeOn ? Borders(Seen(size, scale, centre)) : null;
 
         if (pictures is not null)
         {
             context.Custom(pictures.Finish);
+        }
+
+        if (density == DensityDrawing.ThreeD)
+        {
+            if (_scene.StarDensity)
+            {
+                _starSlab.Draw(context, _viewport, size, Colour(InkKey(DensityGrid.EstimatedStars)), Screen, InvalidateVisual);
+            }
+
+            if (_scene.ReportedSystems)
+            {
+                _reportedSlab.Draw(context, _viewport, size, Colour(InkKey(DensityGrid.ReportedSystems)), Screen, InvalidateVisual);
+            }
         }
 
         if (_scene.Regions)
@@ -705,14 +730,17 @@ public sealed class GalaxyMapView : Control
             Brush(ThemeManager.GreyKey),
             letterSpacing: 11 * 0.06);
 
-        plane.Draw(context, new Point(PlaneInset, y - PlaneGap - plane.Height));
+        var at = new Point(PlaneInset, y - PlaneGap - plane.Height);
+
+        context.FillRectangle(Brush(ThemeManager.BgKey), new Rect(at, new Size(plane.Width, plane.Height)).Inflate(new Thickness(PlatePadAcross, PlatePadUp)));
+        plane.Draw(context, at);
     }
 
     /// <summary>
     /// Draws the ground and the density pictures. Offscreen it starts them through <see cref="GalaxyMapPictures"/> and
     /// returns them, to be finished before anything is drawn over them.
     /// </summary>
-    private GalaxyMapPictures? DrawPictures(DrawingContext context, Size size)
+    private GalaxyMapPictures? DrawPictures(DrawingContext context, Size size, DensityDrawing density)
     {
         if (EdgeOn)
         {
@@ -728,12 +756,12 @@ public sealed class GalaxyMapView : Control
             AddGrid(pictures, size, GroundImage(Colour(ThemeManager.MapGroundKey), steps), BitmapInterpolationMode.None);
         }
 
-        if (_scene.StarDensity)
+        if (_scene.StarDensity && density == DensityDrawing.Flat)
         {
             AddGrid(pictures, size, DensityImage(DensityGrid.EstimatedStars, Colour(InkKey(DensityGrid.EstimatedStars))), BitmapInterpolationMode.HighQuality);
         }
 
-        if (_scene.ReportedSystems)
+        if (_scene.ReportedSystems && density == DensityDrawing.Flat)
         {
             AddGrid(pictures, size, DensityImage(DensityGrid.ReportedSystems, Colour(InkKey(DensityGrid.ReportedSystems))), BitmapInterpolationMode.HighQuality);
         }
@@ -821,7 +849,11 @@ public sealed class GalaxyMapView : Control
     public static string InkKey(DensityGrid grid) =>
         grid == DensityGrid.EstimatedStars ? ThemeManager.WhiteKey : ThemeManager.BlueKey;
 
-    private bool DensityDrawn => !EdgeOn && (_scene.StarDensity || _scene.ReportedSystems);
+    private bool DensityDrawn => Density != DensityDrawing.None && (_scene.StarDensity || _scene.ReportedSystems);
+
+    /// <summary>How the density pictures are drawn in this view; the big panel is drawn offscreen and stays flat.</summary>
+    private DensityDrawing Density =>
+        GalaxyMapSlab.For(_viewport.LightYearsAcross, _viewport.Tilt, OffscreenSurface.GetRasterised(this) || PanelView.OnHeadset(this));
 
     /// <summary>Kept per grid and ink colour, so a redraw does not rebuild it.</summary>
     private static WriteableBitmap DensityImage(DensityGrid grid, Color colour)
