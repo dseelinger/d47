@@ -86,6 +86,22 @@ public sealed class TheRegionGridCanBeDrawnTests
     }
 
     [Fact]
+    public void NoTwoBordersMeetEndToEndInOneRowOrColumn()
+    {
+        var borders = GalacticRegions.Borders();
+
+        foreach (var line in borders.GroupBy(edge => edge.Z0 == edge.Z1 ? (Across: true, At: edge.Z0) : (Across: false, At: edge.X0)))
+        {
+            var pieces = line.Select(edge => line.Key.Across ? (From: edge.X0, To: edge.X1) : (From: edge.Z0, To: edge.Z1)).OrderBy(piece => piece.From).ToList();
+
+            for (var i = 1; i < pieces.Count; i++)
+            {
+                Assert.True(pieces[i].From - pieces[i - 1].To > 1e-6, $"two borders meet at {pieces[i].From} on the line at {line.Key.At}");
+            }
+        }
+    }
+
+    [Fact]
     public void NoBorderRunsThroughTheMiddleOfARegion()
     {
         var label = GalacticRegions.LabelAt(GalacticRegions.IdOf("Inner Orion Spur")!.Value)!.Value;

@@ -167,17 +167,19 @@ public sealed class GalaxyMapView : Control
     private const double HollowPen = 1.5;
     private const double HollowHalo = 4.5;
 
+    /// <summary>The px past each side of the view a border is still drawn from; more than the pen's half width and its anti-aliasing.</summary>
+    private const double BorderSlack = 2;
+
     private static (Color Colour, Color[]? Steps, WriteableBitmap Image)? _plainGround;
     private static (Color Colour, Color[]? Steps, WriteableBitmap Image)? _filledGround;
     private static readonly (Color Colour, WriteableBitmap Image)?[] _densityImages = new (Color, WriteableBitmap)?[2];
-    private static StreamGeometry? _borders;
-    private static StreamGeometry? _angledBorders;
-    private static (double Heading, double Tilt) _angledFor;
     private static IReadOnlyList<(int Id, string Name, StarPosition At)>? _regionNames;
 
     private GalaxyMapScene _scene = GalaxyMapScene.Empty;
     private GalaxyViewport _viewport = GalaxyViewport.WholeGalaxy;
 
+    private StreamGeometry? _borders;
+    private (double Heading, double Tilt, Rect Seen) _bordersFor;
     private StreamGeometry? _legs;
     private (double Heading, double Tilt) _legsFor;
     private StreamGeometry? _visited;
@@ -499,7 +501,7 @@ public sealed class GalaxyMapView : Control
             {
                 using (context.PushTransform(toScreen))
                 {
-                    context.DrawGeometry(null, new Pen(Brush(ThemeManager.Line2Key), 1 / scale), Borders(_viewport));
+                    context.DrawGeometry(null, new Pen(Brush(ThemeManager.Line2Key), 1 / scale), Borders(Seen(size, scale, centre)));
                 }
             }
 
@@ -881,20 +883,26 @@ public sealed class GalaxyMapView : Control
         return new Point(across, up);
     }
 
-    /// <summary>Every region border in the view's face coordinates; the set at rest and the last turned set are kept.</summary>
-    private static StreamGeometry Borders(GalaxyViewport viewport)
+    /// <summary>The part of the plane in face coordinates that is on screen, with <see cref="BorderSlack"/> px to spare each side.</summary>
+    private static Rect Seen(Size size, double scale, (double Across, double Up) centre)
     {
-        var angles = (viewport.Heading, viewport.Tilt);
-        var atRest = angles == (0, 0);
+        var slack = BorderSlack / scale;
 
-        if (atRest && _borders is { } still)
-        {
-            return still;
-        }
+        return new Rect(
+            centre.Across - (size.Width / 2 / scale) - slack,
+            centre.Up - (size.Height / 2 / scale) - slack,
+            (size.Width / scale) + (2 * slack),
+            (size.Height / scale) + (2 * slack));
+    }
 
-        if (!atRest && _angledBorders is { } turned && _angledFor == angles)
+    /// <summary>The region borders with any part inside <paramref name="seen"/>, in the view's face coordinates; the last set is kept.</summary>
+    private StreamGeometry Borders(Rect seen)
+    {
+        var key = (_viewport.Heading, _viewport.Tilt, seen);
+
+        if (_borders is { } kept && _bordersFor == key)
         {
-            return turned;
+            return kept;
         }
 
         var geometry = new StreamGeometry();
@@ -903,20 +911,24 @@ public sealed class GalaxyMapView : Control
         {
             foreach (var edge in GalacticRegions.Borders())
             {
-                open.BeginFigure(Faced(viewport, new StarPosition(edge.X0, 0, edge.Z0)), false);
-                open.LineTo(Faced(viewport, new StarPosition(edge.X1, 0, edge.Z1)));
+                var from = Faced(_viewport, new StarPosition(edge.X0, 0, edge.Z0));
+                var to = Faced(_viewport, new StarPosition(edge.X1, 0, edge.Z1));
+
+                if (Math.Max(from.X, to.X) < seen.Left || Math.Min(from.X, to.X) > seen.Right
+                    || Math.Max(from.Y, to.Y) < seen.Top || Math.Min(from.Y, to.Y) > seen.Bottom)
+                {
+                    continue;
+                }
+
+                open.BeginFigure(from, false);
+                open.LineTo(to);
                 open.EndFigure(false);
             }
         }
 
-        if (atRest)
-        {
-            return _borders = geometry;
-        }
+        _bordersFor = key;
 
-        _angledFor = angles;
-
-        return _angledBorders = geometry;
+        return _borders = geometry;
     }
 
     /// <summary>Each region's id, name and label point, largest region first.</summary>

@@ -48,7 +48,7 @@ public static class GalacticRegions
     /// <summary>Every run of cells with a region, row by row.</summary>
     public static IReadOnlyList<RegionRun> Runs() => AllRuns.Value;
 
-    /// <summary>Every cell edge where the region changes, outside the grid counting as no region.</summary>
+    /// <summary>Every run of cell edges along one row or column where the region changes, outside the grid counting as no region.</summary>
     public static IReadOnlyList<RegionEdge> Borders() => AllEdges.Value;
 
     /// <summary>The centre of the region's cell nearest the mean of its cells, or null for an unknown number.</summary>
@@ -180,6 +180,9 @@ public static class GalacticRegions
         var edges = new List<RegionEdge>();
         var below = new int[width];
         var above = new int[width];
+        var openFrom = new int[width + 1];
+
+        Array.Fill(openFrom, -1);
 
         for (var pz = 0; pz <= rows.Count; pz++)
         {
@@ -221,10 +224,24 @@ public static class GalacticRegions
                     var left = px == 0 ? 0 : above[px - 1];
                     var right = px == width ? 0 : above[px];
 
-                    if (left != right)
+                    if (left != right && openFrom[px] < 0)
                     {
-                        var x = X0 + px * CellLy;
-                        edges.Add(new RegionEdge(x, z, x, z + CellLy));
+                        openFrom[px] = pz;
+                    }
+                    else if (left == right && openFrom[px] >= 0)
+                    {
+                        edges.Add(Vertical(px, openFrom[px], pz));
+                        openFrom[px] = -1;
+                    }
+                }
+            }
+            else
+            {
+                for (var px = 0; px <= width; px++)
+                {
+                    if (openFrom[px] >= 0)
+                    {
+                        edges.Add(Vertical(px, openFrom[px], pz));
                     }
                 }
             }
@@ -233,6 +250,13 @@ public static class GalacticRegions
         }
 
         return edges;
+
+        static RegionEdge Vertical(int px, int fromRow, int toRow)
+        {
+            var x = X0 + px * CellLy;
+
+            return new RegionEdge(x, Z0 + fromRow * CellLy, x, Z0 + toRow * CellLy);
+        }
     }
 
     private sealed record Map(
