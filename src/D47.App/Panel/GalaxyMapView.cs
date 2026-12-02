@@ -37,8 +37,8 @@ public enum GalaxyMapMarkKind
     RaresResult,
 }
 
-/// <summary>One kind of marker in one system, with the names the strip lists; one mark is drawn however many names it holds.</summary>
-public sealed record GalaxyMapMark(GalaxyMapMarkKind Kind, string System, StarPosition At, IReadOnlyList<string> Names);
+/// <summary>One kind of marker in one system, with the names the strip lists and an optional note after them; one mark is drawn however many names it holds.</summary>
+public sealed record GalaxyMapMark(GalaxyMapMarkKind Kind, string System, StarPosition At, IReadOnlyList<string> Names, string? Note = null);
 
 /// <summary>What the galaxy map draws; a null part is not drawn.</summary>
 /// <param name="Reached">The index in <paramref name="Route"/> of the stop the Commander is on, or -1.</param>

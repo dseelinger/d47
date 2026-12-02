@@ -87,6 +87,9 @@ which remains Frontier's in every case.
                            each galactic region; the names are Frontier's game data under the rules
                            quoted above. With Earlier biology finds on, the app asks
                            Canonn's query API for the codex entries logged in the system you are in.
+                           src/D47.Core/Knowledge/GuardianSites.tsv is also generated from Canonn's
+                           guardian_structures.json, in the same bucket; the table takes from it
+                           the body name and the structure layout name.
 
     taleden/EDSY           Code CC BY-NC 4.0. Its header states that the Elite
                            Dangerous game logic and data in the file remain the

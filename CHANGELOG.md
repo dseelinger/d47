@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: The Galaxy map strip for a Guardian site now says what the site gives, after the counts: Weapon, Module or Vessel blueprints and the item that opens the data terminal (a Guardian Relic or an Ancient Key), no blueprints for ruins and tiny structures, or blueprints not known where d47 does not know the layout. The table also takes layouts from Canonn's list, so more structures name one, Stickyhand among them, and 23 bodies counted as ruins are now counted as structures.
+
 Added: The hull picker under Plan a ship you do not own has two more columns, Nomad Capable and Rhino Capable, offered under ADD A COLUMN. Each says Yes when the hull can fit the hangar that carries that vehicle (a Vessel Hangar for the Nomad, a Large Planetary Vehicle Hangar for the Rhino), No when it cannot, and a dash for a hull with no slot list. Neither is drawn until you add it.
 
 Added: The Galaxy map has two new layers in the Layers picker, Star density and Reported systems. Star density draws the stars the game estimates across the galaxy in white, so the spiral arms and the gaps between them show. Reported systems draws how many systems Commanders have reported, in blue, so the routes they fly and the places few have been show. Both come with d47 and are as old as the release; the legend gives the date for Reported systems. Say "show star density" or "show reported systems" to add one.

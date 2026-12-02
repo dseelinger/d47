@@ -856,7 +856,7 @@ public sealed class GalaxyMapPage : UserControl
             {
                 var first = system.First();
 
-                marks.Add(new GalaxyMapMark(GalaxyMapMarkKind.GuardianSite, first.System, first.At, GuardianSites.Counted(system)));
+                marks.Add(new GalaxyMapMark(GalaxyMapMarkKind.GuardianSite, first.System, first.At, GuardianSites.Counted(system), GuardianSites.Gives(system)));
             }
         }
 
@@ -1220,7 +1220,14 @@ public sealed class GalaxyMapPage : UserControl
             label.VerticalAlignment = VerticalAlignment.Center;
 
             var names = Chrome(13, ThemeManager.WhiteKey);
-            names.Inlines = [.. Names(mark.Names)];
+            var runs = Names(mark.Names).ToList();
+
+            if (mark.Note is { } note)
+            {
+                runs.Add(White(" · " + note));
+            }
+
+            names.Inlines = [.. runs];
 
             _stripKinds.Children.Add(new StackPanel
             {

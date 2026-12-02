@@ -18,6 +18,10 @@ public static class GuardianSites
 {
     private const string ResourceName = "D47.Core.GuardianSites";
 
+    private const string None = "no blueprints";
+
+    private const string Unknown = "blueprints not known";
+
     private static readonly Lazy<IReadOnlyList<GuardianSite>> Loaded =
         new(Load, LazyThreadSafetyMode.ExecutionAndPublication);
 
@@ -46,6 +50,39 @@ public static class GuardianSites
 
         return said;
     }
+
+    /// <summary>What the structures among <paramref name="bodies"/> give, for the strip after the counts: the blueprint type and the item that opens the data terminal.</summary>
+    public static string Gives(IEnumerable<GuardianSite> bodies)
+    {
+        var said = new List<string>();
+
+        foreach (var site in bodies.Where(site => site.Kind == GuardianSiteKind.Structure))
+        {
+            var clauses = site.Layouts.Count == 0 ? [Unknown] : site.Layouts.Select(Gives).Distinct();
+
+            foreach (var clause in clauses.Where(clause => !said.Contains(clause)))
+            {
+                said.Add(clause);
+            }
+        }
+
+        if (said.Count > 1)
+        {
+            said.Remove(None);
+        }
+
+        return said.Count == 0 ? None : string.Join("; ", said);
+    }
+
+    /// <summary>What a structure of <paramref name="layout"/> gives; unknown for a layout not in the table.</summary>
+    public static string Gives(string layout) => layout switch
+    {
+        "Lacrosse" or "Crossroads" or "Fistbump" => None,
+        "Bear" or "Bowl" or "Hammerbot" => "Weapon blueprints, needs a Guardian Relic",
+        "Turtle" => "Module blueprints, needs a Guardian Relic",
+        "Squid" or "Robolobster" or "Stickyhand" => "Vessel blueprints, needs an Ancient Key",
+        _ => Unknown,
+    };
 
     public static IReadOnlyList<GuardianSite> Parse(TextReader reader)
     {

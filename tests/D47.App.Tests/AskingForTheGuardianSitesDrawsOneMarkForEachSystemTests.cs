@@ -77,6 +77,24 @@ public class AskingForTheGuardianSitesDrawsOneMarkForEachSystemTests
         var picked = page.Map().TapAt(SiteMarks(page).Single(mark => mark.Star.Name == TwoBodies).At);
 
         Assert.Equal(TwoBodies, picked?.Name);
-        Assert.Contains("GUARDIAN SITE: 1 body with ruins and 1 with a structure", page.StripKinds());
+        Assert.Contains("GUARDIAN SITE: 1 body with ruins and 1 with a structure · Weapon blueprints, needs a Guardian Relic", page.StripKinds());
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Synuefe EU-Q c21-10", "1 body with a structure · Weapon blueprints, needs a Guardian Relic")]
+    [InlineData("HIP 36781", "1 body with a structure · Vessel blueprints, needs an Ancient Key")]
+    [InlineData("Col 173 Sector QU-O d6-25", "1 body with a structure · no blueprints")]
+    [InlineData("Synuefe XR-H d11-102", "2 bodies with ruins · no blueprints")]
+    [InlineData("Col 173 Sector WF-N d7-52", "1 body with a structure · blueprints not known")]
+    public void TheStripSaysWhatTheSiteGives(string system, string said)
+    {
+        var game = Played();
+        game.Layers = SavedLayers();
+        var page = Opened(game);
+
+        var picked = page.Map().TapAt(SiteMarks(page).Single(mark => mark.Star.Name == system).At);
+
+        Assert.Equal(system, picked?.Name);
+        Assert.Contains("GUARDIAN SITE: " + said, page.StripKinds());
     }
 }

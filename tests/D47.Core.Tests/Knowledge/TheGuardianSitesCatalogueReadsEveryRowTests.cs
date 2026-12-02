@@ -93,4 +93,55 @@ public class TheGuardianSitesCatalogueReadsEveryRowTests
 
     private static GuardianSite Site(GuardianSiteKind kind, int index) =>
         new("Example", 1, new StarPosition(1, 2, 3), $"Example {kind} {index}", kind, []);
+
+    [Theory]
+    [InlineData("Lacrosse", "no blueprints")]
+    [InlineData("Crossroads", "no blueprints")]
+    [InlineData("Fistbump", "no blueprints")]
+    [InlineData("Bear", "Weapon blueprints, needs a Guardian Relic")]
+    [InlineData("Bowl", "Weapon blueprints, needs a Guardian Relic")]
+    [InlineData("Hammerbot", "Weapon blueprints, needs a Guardian Relic")]
+    [InlineData("Turtle", "Module blueprints, needs a Guardian Relic")]
+    [InlineData("Squid", "Vessel blueprints, needs an Ancient Key")]
+    [InlineData("Robolobster", "Vessel blueprints, needs an Ancient Key")]
+    [InlineData("Stickyhand", "Vessel blueprints, needs an Ancient Key")]
+    [InlineData("Unheard of", "blueprints not known")]
+    public void EachLayoutSaysWhatItGives(string layout, string said)
+    {
+        Assert.Equal(said, GuardianSites.Gives(layout));
+        Assert.Equal(said, GuardianSites.Gives([Layout(layout)]));
+    }
+
+    [Fact]
+    public void AStructureWithNoKnownLayoutDoesNotSayNoBlueprints()
+    {
+        Assert.Equal("blueprints not known", GuardianSites.Gives([Site(GuardianSiteKind.Structure, 0)]));
+    }
+
+    [Fact]
+    public void RuinsGiveNoBlueprintsAndAStructureInTheSystemSpeaksForIt()
+    {
+        var ruin = Site(GuardianSiteKind.Ruin, 0);
+
+        Assert.Equal("no blueprints", GuardianSites.Gives([ruin, ruin]));
+        Assert.Equal("Weapon blueprints, needs a Guardian Relic", GuardianSites.Gives([ruin, Layout("Bear"), Layout("Lacrosse")]));
+        Assert.Equal("Weapon blueprints, needs a Guardian Relic", GuardianSites.Gives([Layout("Bear"), Layout("Bowl")]));
+        Assert.Equal("Weapon blueprints, needs a Guardian Relic; Vessel blueprints, needs an Ancient Key", GuardianSites.Gives([Layout("Bear"), Layout("Squid")]));
+    }
+
+    [Fact]
+    public void TheTableHasEveryStructureCanonnListsAndAStickyhand()
+    {
+        var structures = GuardianSites.All.Where(site => site.Kind == GuardianSiteKind.Structure).ToList();
+
+        Assert.True(structures.Count >= 165, structures.Count.ToString());
+        Assert.True(structures.Count(site => site.Layouts.Count > 0) >= 162);
+        Assert.Contains(structures, site => site.Layouts.Contains("Stickyhand"));
+        Assert.Equal(GuardianSiteKind.Structure, GuardianSites.All.Single(site => site.Body == "Col 173 Sector DH-K b25-2 A 5").Kind);
+        Assert.Equal(GuardianSiteKind.Structure, GuardianSites.All.Single(site => site.Body == "Wregoe JM-L c21-5 A 1").Kind);
+        Assert.Empty(GuardianSites.All.Single(site => site.Body == "Wregoe BU-Y b2-0 1 c").Layouts);
+    }
+
+    private static GuardianSite Layout(string layout) =>
+        new("Example", 1, new StarPosition(1, 2, 3), "Example 1", GuardianSiteKind.Structure, [layout]);
 }
