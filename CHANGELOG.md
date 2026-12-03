@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: In a story chapter that sends you to see a sight, such as a nebula or a named body, the reason given for the trip is written to tie it to the story: its premise, what the chapter is after, a member of the cast, or what an earlier stop found. Before, the reason was only that you went to see the sight, or there was none.
+
 Fixed: Asked why you are going somewhere in a story, D47 and the story's cast give the objective's reason on every step of it. On the second place of an objective that sends you to two, they said they had no reason for the trip.
 
 Fixed: A podcast, book or video plays again after you say a phrase that moves the panel, such as a page name, "scroll down" or a Find phrase. It stayed paused until the next question to D47, and a newly started episode stayed silent too.

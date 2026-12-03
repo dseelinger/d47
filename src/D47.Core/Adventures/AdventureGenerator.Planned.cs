@@ -718,10 +718,15 @@ public sealed partial class AdventureGenerator
                 && (trigger.Kind == TriggerKind.Arrive || mission.DestinationStation is not { Length: > 0 } station || string.Equals(station, trigger.Station, StringComparison.OrdinalIgnoreCase)))
             : null;
 
+    /// <summary>What a sight objective's reason is told to say.</summary>
+    private const string SightReason =
+        " Seeing the sight is not by itself a reason: this objective's reason ties the trip to the chapter's premise, want or stake, a cast member, "
+        + "or what an earlier objective found; on the objective the turn falls on, it may tie the trip to where the turn happens, without saying what the turn reveals.";
+
     /// <summary>What a planned objective is for, as the lines writer is told it; empty for a drawn activity or a story stop.</summary>
     private static string PurposeLine(PlannedObjective objective, AdventureStory? story) => objective.Purpose switch
     {
-        PlannedPurpose.Sight => " It goes to see one of the chapter's sights" + (story?.Sights?.FirstOrDefault(sight => objective.Steps.Any(step => AtSight(sight, step))) is { } seen ? $": {seen.Name}." : "."),
+        PlannedPurpose.Sight => " It goes to see one of the chapter's sights" + (story?.Sights?.FirstOrDefault(sight => objective.Steps.Any(step => AtSight(sight, step))) is { } seen ? $": {seen.Name}." : ".") + SightReason,
         PlannedPurpose.Goal => story?.Goals?.FirstOrDefault(goal => goal.Objective is { } wanted && objective.Steps.Any(step => step.Kind == wanted.Kind)) is { } goal
             ? $" It is the chapter's Goals objective, working the Commander's goal \"{goal.Name}\"."
             : " It is the chapter's Goals objective.",
