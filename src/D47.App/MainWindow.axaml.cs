@@ -132,6 +132,8 @@ public partial class MainWindow : Window
     private AvailableUpdate? _availableUpdate;
     private bool _turnInFlight;
 
+    private readonly D47.App.Voice.AnsweredWithoutATurn? _withoutATurn;
+
     /// <summary>Whether the input waiting in the ask box got there by being spoken.</summary>
     private bool _spoken;
 
@@ -184,6 +186,16 @@ public partial class MainWindow : Window
 
         if (host is not null)
         {
+            // In this order: "back" during a walkthrough means the previous step (#577), and Find comes after
+            // the navigation and scroll phrases (#1473).
+            _withoutATurn = new D47.App.Voice.AnsweredWithoutATurn(
+                host.Voice,
+                () => _turnInFlight,
+                phrase => host.Walk(phrase),
+                phrase => host.PanelRouting.Navigate(phrase),
+                phrase => host.PanelRouting.Scroll(phrase),
+                phrase => host.PanelRouting.Find(phrase));
+
             PushToTalkGesture = () => host.Settings.Current.Listening.PushToTalkKey;
             CommsPushToTalkGesture = () => host.Settings.Current.Listening.CommsPushToTalkKey;
         }
@@ -1446,7 +1458,7 @@ public partial class MainWindow : Window
     /// <summary>Runs <paramref name="input"/> as a turn; a chat-box command leaves the ask box as it was.</summary>
     private async Task AskAsync(string? input, InputSource source, PttTarget target)
     {
-        if (_host is null || string.IsNullOrEmpty(input))
+        if (_host is null || _withoutATurn is not { } withoutATurn || string.IsNullOrEmpty(input))
         {
             return;
         }
@@ -1465,35 +1477,11 @@ public partial class MainWindow : Window
         // meet — and the hint retires on "has asked at all", not on "has used this control".
         MarkAsked();
 
-        // Ahead of navigation, so "back" during a walkthrough means the previous step (#577).
-        if (_host.Walk(input) is { } step)
-        {
-            ClearAskBox();
-            _model.Append($"\n\n> {input}\n{step}\n");
-            return;
-        }
-
         // Asked before the in-flight gate, never after.
-        if (_host.PanelRouting.Navigate(input) is { } moved)
+        if (withoutATurn.Phrase(input, source) is { } said)
         {
             ClearAskBox();
-            _model.Append($"\n\n> {input}\n{moved}\n");
-            return;
-        }
-
-        // And moving the page rather than the panel (#34).
-        if (_host.PanelRouting.Scroll(input) is { } scrolled)
-        {
-            ClearAskBox();
-            _model.Append($"\n\n> {input}\n{scrolled}\n");
-            return;
-        }
-
-        // And showing where a setting or page is, after the navigation and scroll phrases (#1473).
-        if (_host.PanelRouting.Find(input) is { } found)
-        {
-            ClearAskBox();
-            _model.Append($"\n\n> {input}\n{found}\n");
+            _model.Append($"\n\n> {input}\n{said}\n");
             return;
         }
 
@@ -1512,6 +1500,7 @@ public partial class MainWindow : Window
             // Two writes rather than one interpolation, because they are two voices.
             _model.Append(input, voice: TranscriptVoice.Commander, sourceKey: PanelViewModel.TagFor(target));
             _model.Append(stopped.Content);
+            withoutATurn.Ended(source);
             return;
         }
 

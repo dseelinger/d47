@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: A podcast, book or video plays again after you say a phrase that moves the panel, such as a page name, "scroll down" or a Find phrase. It stayed paused until the next question to D47, and a newly started episode stayed silent too.
+
 Added: Star density and Reported systems on the Galaxy map in the window are drawn with their height, at true scale, at 6,400 or 1,600 light years across and a tilt of 45° or more. Tilted, each shows as a layer with a top and a bottom; edge-on, the disc is drawn from the side, to half the view's width in front of and behind the centre, and the GALACTIC PLANE label is drawn on a plate in the map's background colour, so it can be read over the picture. At other zooms and lower tilts, and on the big panel in the headset, the pictures stay flat.
 
 Changed: Star density and Reported systems on the Galaxy map are made from the Spansh dump of 2 December 2026, where they were made from the one of 19 November; the Reported systems legend gives the new date.
