@@ -124,6 +124,28 @@ public sealed record AdventureStanding
     public BeatStep? CurrentObjective =>
         CurrentBeat is not null && StepsOf(Current) is { Count: > 0 } steps ? steps[Math.Min(CurrentStep, steps.Count - 1)] : null;
 
+    /// <summary>The reason of the step the story is waiting on, or of the nearest earlier step in its beat that has one; null when none does.</summary>
+    public string? CurrentReason
+    {
+        get
+        {
+            if (CurrentBeat is null || StepsOf(Current) is not { Count: > 0 } steps)
+            {
+                return null;
+            }
+
+            for (var step = Math.Min(CurrentStep, steps.Count - 1); step >= 0; step--)
+            {
+                if (!string.IsNullOrWhiteSpace(steps[step].Reason))
+                {
+                    return steps[step].Reason?.Trim();
+                }
+            }
+
+            return null;
+        }
+    }
+
     /// <summary>The current beat narrowed to the step the story is waiting on, or null.</summary>
     public AdventureBeat? CurrentStepBeat =>
         CurrentBeat is { } beat && CurrentObjective is { } step ? beat with { Steps = [step] } : null;
