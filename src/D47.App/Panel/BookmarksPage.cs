@@ -56,6 +56,9 @@ public sealed class BookmarksPage : UserControl
     /// <summary>The key of the page that edits <paramref name="bookmark"/>.</summary>
     public static string EditKey(Bookmark bookmark) => EditPrefix + bookmark.Name;
 
+    /// <summary>The crumb of the page that edits <paramref name="bookmark"/>.</summary>
+    public static NavCrumb EditCrumb(Bookmark bookmark) => Crumb(EditKey(bookmark), bookmark.Name);
+
     /// <summary>The name of the bookmark an edit page's key names, or null.</summary>
     public static string? EditOf(string key) =>
         key.StartsWith(EditPrefix, StringComparison.Ordinal) ? key[EditPrefix.Length..] : null;
@@ -184,7 +187,7 @@ public sealed class BookmarksPage : UserControl
         edit.Click += (_, _) =>
         {
             _surface.Reply.Text = null;
-            _nav.Drill(Crumb(EditKey(bookmark), bookmark.Name));
+            _nav.Drill(EditCrumb(bookmark));
         };
         tiles.Children.Add(edit);
 

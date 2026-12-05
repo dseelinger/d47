@@ -8,12 +8,13 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using D47.App.Controls;
 using D47.App.Theming;
+using D47.Core.Conversation;
 using D47.Core.Journal;
 using D47.Core.Knowledge;
 
 namespace D47.App.Panel;
 
-/// <summary>The Galaxy map's right-click menu in the window, Pin here and Remove pin, and the row under the map that a pin search takes (#2788).</summary>
+/// <summary>The Galaxy map's right-click menu in the window, its pin and bookmark rows, and the row under the map that a pin search takes (#2788).</summary>
 public sealed partial class GalaxyMapPage
 {
     public const string MenuName = "Galaxy map";
@@ -28,6 +29,10 @@ public sealed partial class GalaxyMapPage
     public const string NoCommanderReason = "Pins are kept per Commander, and d47 does not know yet who is flying.";
     public const string NoSearchReason = "Finding the nearest system needs galaxy search, which is off. A system drawn on the map can still be pinned.";
     public const string StillSearchingReason = "Still finding the nearest system for the last pin.";
+    public const string NoSystemToBookmarkReason = "A bookmark needs a system the map draws.";
+    public const string NoCommanderToBookmarkReason = "Bookmarks are kept per Commander, and d47 does not know yet who is flying.";
+    public const string EditWord = "Edit";
+    public const string DeleteWord = "Delete";
     public const string FindingNearest = "Finding the system nearest that point…";
     public const string PinNotAdded = "Pin not added";
     public const string SearchFailed = "Galaxy search did not answer, so d47 could not find the system nearest that point.";
@@ -163,15 +168,15 @@ public sealed partial class GalaxyMapPage
         // Another surface put Pins on the map; this one follows.
         if (_memory is { } memory && !_layers.Ticked(StarChartKind.Pins) && memory.Read().Ticked(StarChartKind.Pins))
         {
-            TickPins();
+            TickLayer(StarChartKind.Pins);
             return;
         }
 
         Refresh();
     }
 
-    /// <summary>Puts Pins on the map ticked, over the layers as last saved by any surface, and turns the rail to it.</summary>
-    private void TickPins()
+    /// <summary>Puts <paramref name="kind"/> on the map ticked, over the layers as last saved by any surface, and turns the rail to it.</summary>
+    private void TickLayer(StarChartKind kind)
     {
         if (_memory is not null)
         {
@@ -179,10 +184,10 @@ public sealed partial class GalaxyMapPage
             _range.SelectedIndex = _layers.Range;
         }
 
-        _layers.Tick(StarChartKind.Pins, true);
-        ChooseLayers([.. _layers.OnMap, StarChartKind.Pins]);
+        _layers.Tick(kind, true);
+        ChooseLayers([.. _layers.OnMap, kind]);
 
-        _railPage = GalaxyMapRailPages.PageOf(_layers.OnMap.Count, _layers.OnMap.ToList().IndexOf(StarChartKind.Pins));
+        _railPage = GalaxyMapRailPages.PageOf(_layers.OnMap.Count, _layers.OnMap.ToList().IndexOf(kind));
         Rail();
     }
 
@@ -193,69 +198,117 @@ public sealed partial class GalaxyMapPage
         return at.X >= extent.X0 && at.X <= extent.X1 && at.Z >= extent.Z0 && at.Z <= extent.Z1;
     }
 
-    /// <summary>Opens the menu at <paramref name="at"/>: what is under the pointer, and Pin here or Remove pin.</summary>
+    /// <summary>Opens the menu at <paramref name="at"/>: what is under the pointer, then the pin and bookmark rows for it.</summary>
     private void OpenMenu(Point at)
     {
         var under = _map.Under(at);
         var plane = _map.Viewport.OnPlane(at.X, at.Y, _map.Bounds.Width, _map.Bounds.Height);
         var fid = _commander()?.Identity.FrontierId ?? string.Empty;
+        var bookmarks = under.Star is { } system ? BookmarksIn(system.Name) : [];
+        var rows = new List<(Button Row, string? Reason)>();
 
-        string? reason = null;
-
-        if (!under.Pin)
+        if (bookmarks.Count > 0)
         {
-            reason = plane is null ? EdgeOnReason
-                : plane is { } point && !InsideTheGalaxy(point) ? OutsideReason
-                : fid.Length == 0 || _pins is null ? NoCommanderReason
-                : under.Star is null && _galaxy() is null ? NoSearchReason
-                : _pinSearching ? StillSearchingReason
-                : null;
-        }
+            foreach (var bookmark in bookmarks)
+            {
+                var edit = MenuRow($"{EditWord} {bookmark.Name}");
+                edit.Click += (_, _) =>
+                {
+                    CloseMenu();
+                    BookmarkEditAsked?.Invoke(bookmark);
+                };
+                rows.Add((edit, null));
 
-        var row = Press(under.Pin ? RemovePin : PinHere, MenuWidth);
-        row.Width = double.NaN;
-        row.HorizontalAlignment = HorizontalAlignment.Stretch;
-        row.HorizontalContentAlignment = HorizontalAlignment.Left;
-        row.Padding = new Thickness(12, 0);
-        row.IsEnabled = reason is null;
+                var delete = MenuRow($"{DeleteWord} {bookmark.Name}");
+                delete.Classes.Add("destructive");
+                delete.Click += (_, _) =>
+                {
+                    CloseMenu();
+                    _bookmarks?.Delete(fid, bookmark.Name);
+                };
+                rows.Add((delete, null));
+            }
+        }
+        else
+        {
+            if (!under.Pin)
+            {
+                var reason = plane is null ? EdgeOnReason
+                    : plane is { } point && !InsideTheGalaxy(point) ? OutsideReason
+                    : fid.Length == 0 || _pins is null ? NoCommanderReason
+                    : under.Star is null && _galaxy() is null ? NoSearchReason
+                    : _pinSearching ? StillSearchingReason
+                    : null;
+
+                var pinHere = MenuRow(PinHere);
+                pinHere.Click += (_, _) =>
+                {
+                    CloseMenu();
+
+                    if (under.Star is { } drawn)
+                    {
+                        AddPin(new Pin(drawn.Name, AddressOf(drawn.Name), drawn.At, _now()));
+                    }
+                    else if (plane is { } point)
+                    {
+                        _ = SearchForPinAsync(point);
+                    }
+                };
+                rows.Add((pinHere, reason));
+            }
+
+            if (_bookmarks is not null)
+            {
+                var bookmark = MenuRow(Bookmark);
+                bookmark.Click += (_, _) =>
+                {
+                    CloseMenu();
+
+                    if (under.Star is { } drawn)
+                    {
+                        BookmarkSystem(drawn);
+                    }
+                };
+                rows.Add((bookmark, under.Star is null ? NoSystemToBookmarkReason : fid.Length == 0 ? NoCommanderToBookmarkReason : null));
+            }
+        }
 
         if (under.Pin)
         {
-            row.Classes.Add("destructive");
+            var remove = MenuRow(RemovePin);
+            remove.Classes.Add("destructive");
+            remove.Click += (_, _) =>
+            {
+                CloseMenu();
+
+                if (under.Star is { } pinned)
+                {
+                    _pins?.Remove(fid, pinned.Name);
+                }
+            };
+            rows.Add((remove, null));
         }
 
-        row.Click += (_, _) =>
+        var lines = new StackPanel { Spacing = 2, Children = { MenuHead(under, plane) } };
+
+        foreach (var (row, reason) in rows)
         {
-            CloseMenu();
+            row.IsEnabled = reason is null;
+            lines.Children.Add(row);
 
-            if (under.Pin && under.Star is { } pinned)
+            if (reason is not null)
             {
-                _pins?.Remove(fid, pinned.Name);
+                var why = RoutingKit.Ink(reason, 13, ThemeManager.GreyKey, wrap: true);
+                why.FontFamily = new FontFamily(Fonts.ProseFamily);
+                why.MaxWidth = double.PositiveInfinity;
+                why.LineHeight = 13 * 1.4;
+                why.Margin = new Thickness(10, 4, 10, 8);
+                lines.Children.Add(why);
             }
-            else if (under.Star is { } drawn)
-            {
-                AddPin(new Pin(drawn.Name, AddressOf(drawn.Name), drawn.At, _now()));
-            }
-            else if (plane is { } point)
-            {
-                _ = SearchForPinAsync(point);
-            }
-        };
-
-        var lines = new StackPanel { Spacing = 2, Children = { MenuHead(under, plane), row } };
-
-        if (reason is not null)
-        {
-            var why = RoutingKit.Ink(reason, 13, ThemeManager.GreyKey, wrap: true);
-            why.FontFamily = new FontFamily(Fonts.ProseFamily);
-            why.MaxWidth = double.PositiveInfinity;
-            why.LineHeight = 13 * 1.4;
-            why.Margin = new Thickness(10, 4, 10, 8);
-            lines.Children.Add(why);
         }
 
         _menu.Child = lines;
-        _menu.Width = reason is null ? MenuWidth : MenuWidthWithReason;
+        _menu.Width = rows.Any(row => row.Reason is not null) ? MenuWidthWithReason : MenuWidth;
         _menu.IsVisible = true;
         _menu.Measure(new Size(_menu.Width, double.PositiveInfinity));
 
@@ -269,6 +322,33 @@ public sealed partial class GalaxyMapPage
         {
             _map.PlanePoint = under.Star is null ? plane : null;
         }
+    }
+
+    /// <summary>Raised by a bookmark's Edit row with the bookmark to edit.</summary>
+    public event Action<Bookmark>? BookmarkEditAsked;
+
+    /// <summary>The bookmarks the shown Commander has in <paramref name="system"/>, global ones included, newest first.</summary>
+    private IReadOnlyList<Bookmark> BookmarksIn(string system)
+    {
+        var fid = _commander()?.Identity.FrontierId ?? string.Empty;
+
+        return _bookmarks is null || fid.Length == 0
+            ? []
+            : [.. _bookmarks.For(fid).Where(bookmark => string.Equals(bookmark.System, system, StringComparison.OrdinalIgnoreCase))];
+    }
+
+    /// <summary>A 44 px row the menu's width, its label at the left and trimmed when long.</summary>
+    private static Button MenuRow(string label)
+    {
+        var row = Press(label, MenuWidth);
+        row.Content = new TextBlock { Text = label.ToUpperInvariant(), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        row.Width = double.NaN;
+        row.HorizontalAlignment = HorizontalAlignment.Stretch;
+        row.HorizontalContentAlignment = HorizontalAlignment.Left;
+        row.Padding = new Thickness(12, 0);
+        ToolTip.SetTip(row, label);
+
+        return row;
     }
 
     /// <summary>The 24 px line naming what is under the pointer.</summary>
@@ -355,7 +435,7 @@ public sealed partial class GalaxyMapPage
 
         if (!_layers.Ticked(StarChartKind.Pins))
         {
-            TickPins();
+            TickLayer(StarChartKind.Pins);
         }
 
         _pins.Add(fid, pin);

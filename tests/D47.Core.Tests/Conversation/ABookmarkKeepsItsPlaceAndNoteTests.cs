@@ -69,6 +69,28 @@ public class ABookmarkKeepsItsPlaceAndNoteTests
     }
 
     [Fact]
+    public void AStoredPositionSurvivesAReloadAndARename()
+    {
+        var store = Store();
+        store.Add("F1", new Bookmark("Far", "Hop 4", At, At: new StarPosition(-112.5, 37.25, 128.75)));
+
+        Assert.True(store.Rename("F1", "Far", "Further"));
+
+        var bookmark = Assert.Single(Loaded().For("F1"));
+        Assert.Equal("Further", bookmark.Name);
+        Assert.Equal(new StarPosition(-112.5, 37.25, 128.75), bookmark.At);
+    }
+
+    [Fact]
+    public void ABookmarkWithNoPositionWritesNone()
+    {
+        Store().Add("F1", new Bookmark("Home", "Sol", At));
+
+        Assert.DoesNotContain("\"at\"", _files.ReadText(Path_), StringComparison.Ordinal);
+        Assert.Null(Assert.Single(Loaded().For("F1")).At);
+    }
+
+    [Fact]
     public void AnUnknownKindSurvivesAReloadAsUnknown()
     {
         Store().Add("F1", new Bookmark("Dock", "Sol", At, null, "Somewhere", Address));

@@ -235,6 +235,7 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
                     }
 
                     galaxyPage.PlanChosen += kind => _planOnMap = kind;
+                    galaxyPage.BookmarkEditAsked += bookmark => host.Nav.Drill(PanelTab.Astrometrics, BookmarksPage.EditCrumb(bookmark));
 
                     // Taking the picker can rebuild the page before the choice reaches it.
                     galaxyPage.LayersChosen += kinds =>

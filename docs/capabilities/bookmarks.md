@@ -153,6 +153,8 @@ The Bookmarks page lists each bookmark with its kind, place, system, date and no
 
 ADD opens a page. Type in **Location** and, with Spansh on, matching systems, bodies and stations are listed with their kind; pick one. For a body or station the system is shown under the field. USE MY TARGET fills the location from what you have targeted in Elite. **Name** left empty takes the place's own name, and **Note** is one line of up to 200 characters. The **Global: every Commander on this PC** checkbox under Note makes the bookmark global; a line under it says what saving will do. A Commander who has a bookmark of their own with the same name sees their own and not the global one, and unticking Global makes the bookmark the editing Commander's own. EDIT opens the same page filled in, with SAVE.
 
+The Galaxy map's right-click menu, in the window, bookmarks a system the map draws and edits or deletes the bookmarks in a system.
+
 ### Deleting one
 
 > "delete bookmark Current CG"

@@ -49,9 +49,12 @@ public class TheGalaxyMapMenuPinsASystemTests
 
         Assert.Equal(["ON THE GALACTIC PLANE"], Head(page));
         Assert.True(Row(page, GalaxyMapPage.PinHere).IsEnabled);
-        Assert.Null(Reason(page));
+        Assert.Null(Reason(page, GalaxyMapPage.PinHere));
         Assert.Equal(plane, map.PlanePoint);
-        Assert.Equal(new Thickness(at.X - GalaxyMapPage.MenuWidth, at.Y, 0, 0), Menu(page).Margin);
+
+        // The disabled Bookmark row's reason line widens the menu (#2800).
+        Assert.Equal(GalaxyMapPage.NoSystemToBookmarkReason, Reason(page, GalaxyMapPage.Bookmark));
+        Assert.Equal(new Thickness(at.X - GalaxyMapPage.MenuWidthWithReason, at.Y, 0, 0), Menu(page).Margin);
 
         Press(window, Row(page, GalaxyMapPage.PinHere));
         Until(() => game.Pins.For("F1").Count == 1 && map.Selected is not null);
@@ -216,7 +219,7 @@ public class TheGalaxyMapMenuPinsASystemTests
         RightClick(map, at - new Point(80, 0));
 
         Assert.False(Row(page, GalaxyMapPage.PinHere).IsEnabled);
-        Assert.Equal(GalaxyMapPage.StillSearchingReason, Reason(page));
+        Assert.Equal(GalaxyMapPage.StillSearchingReason, Reason(page, GalaxyMapPage.PinHere));
         Assert.Equal(GalaxyMapPage.MenuWidthWithReason, Menu(page).Width);
 
         game.Galaxy.PointHeld.SetResult();
@@ -231,32 +234,32 @@ public class TheGalaxyMapMenuPinsASystemTests
         var map = page.Map();
 
         RightClick(map, Empty(map));
-        Assert.Equal(GalaxyMapPage.NoSearchReason, Reason(page));
+        Assert.Equal(GalaxyMapPage.NoSearchReason, Reason(page, GalaxyMapPage.PinHere));
         Assert.False(Row(page, GalaxyMapPage.PinHere).IsEnabled);
 
         map.View(map.Viewport with { Tilt = 90 });
         Dispatcher.UIThread.RunJobs();
         RightClick(map, Empty(map));
         Assert.Equal(["NO POINT ON THE PLANE"], Head(page));
-        Assert.Equal(GalaxyMapPage.EdgeOnReason, Reason(page));
+        Assert.Equal(GalaxyMapPage.EdgeOnReason, Reason(page, GalaxyMapPage.PinHere));
         Assert.Null(map.PlanePoint);
 
         RightClick(map, map.Projected(Hop4));
         Assert.Equal(["HOP 4"], Head(page));
         Assert.False(Row(page, GalaxyMapPage.PinHere).IsEnabled);
-        Assert.Equal(GalaxyMapPage.EdgeOnReason, Reason(page));
+        Assert.Equal(GalaxyMapPage.EdgeOnReason, Reason(page, GalaxyMapPage.PinHere));
 
         map.View(GalaxyViewport.WholeGalaxy);
         Dispatcher.UIThread.RunJobs();
         RightClick(map, new Point(4, map.Bounds.Height / 2));
         Assert.Equal(["OUTSIDE THE GALAXY"], Head(page));
-        Assert.Equal(GalaxyMapPage.OutsideReason, Reason(page));
+        Assert.Equal(GalaxyMapPage.OutsideReason, Reason(page, GalaxyMapPage.PinHere));
 
         game.Commander = new CommanderGameState(new CommanderIdentity(string.Empty, string.Empty));
         game.GalaxyOffered = true;
         page.Refresh();
         RightClick(map, new Point(map.Bounds.Width / 2, map.Bounds.Height / 2));
-        Assert.Equal(GalaxyMapPage.NoCommanderReason, Reason(page));
+        Assert.Equal(GalaxyMapPage.NoCommanderReason, Reason(page, GalaxyMapPage.PinHere));
     }
 
     [AvaloniaFact]
@@ -320,7 +323,7 @@ public class TheGalaxyMapMenuPinsASystemTests
         map.View(map.Viewport with { Tilt = 90 });
         Dispatcher.UIThread.RunJobs();
         RightClick(map, at - new Point(40, 40));
-        Assert.Equal(GalaxyMapPage.EdgeOnReason, Reason(page));
+        Assert.Equal(GalaxyMapPage.EdgeOnReason, Reason(page, GalaxyMapPage.PinHere));
         Capture(window, "galaxy-map-menu-edge-on.png");
 
         map.View(map.Viewport with { Tilt = 0 });
@@ -382,7 +385,7 @@ public class TheGalaxyMapMenuPinsASystemTests
         Assert.DoesNotContain("Hop 4 Far", game.Galaxy.PositionsAsked);
     }
 
-    private static void RightClick(GalaxyMapView map, Point at)
+    internal static void RightClick(GalaxyMapView map, Point at)
     {
         var window = (Window)TopLevel.GetTopLevel(map)!;
         var inWindow = map.TranslatePoint(at, window)!.Value;
@@ -392,7 +395,7 @@ public class TheGalaxyMapMenuPinsASystemTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static void Press(Window window, Control control)
+    internal static void Press(Window window, Control control)
     {
         var centre = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
 
@@ -401,12 +404,12 @@ public class TheGalaxyMapMenuPinsASystemTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static Border Menu(GalaxyMapPage page) =>
+    internal static Border Menu(GalaxyMapPage page) =>
         page.GetVisualDescendants().OfType<Border>().Single(border => AutomationProperties.GetName(border) == GalaxyMapPage.MenuName);
 
-    private static IEnumerable<Button> Rows(GalaxyMapPage page) => Menu(page).GetVisualDescendants().OfType<Button>();
+    internal static IEnumerable<Button> Rows(GalaxyMapPage page) => Menu(page).GetVisualDescendants().OfType<Button>();
 
-    private static Button Row(GalaxyMapPage page, string label)
+    internal static Button Row(GalaxyMapPage page, string label)
     {
         Assert.True(Menu(page).IsVisible);
 
@@ -414,12 +417,17 @@ public class TheGalaxyMapMenuPinsASystemTests
     }
 
     /// <summary>The head line's words, in order.</summary>
-    private static IReadOnlyList<string> Head(GalaxyMapPage page) =>
+    internal static IReadOnlyList<string> Head(GalaxyMapPage page) =>
         [.. ((StackPanel)((StackPanel)Menu(page).Child!).Children[0]).Children.OfType<TextBlock>().Select(GalaxyMapOnScreen.Words)];
 
-    /// <summary>The line under a disabled row, or null.</summary>
-    private static string? Reason(GalaxyMapPage page) =>
-        ((StackPanel)Menu(page).Child!).Children.OfType<TextBlock>().Select(GalaxyMapOnScreen.Words).SingleOrDefault();
+    /// <summary>The line under the row named <paramref name="label"/>, or null.</summary>
+    internal static string? Reason(GalaxyMapPage page, string label)
+    {
+        var lines = ((StackPanel)Menu(page).Child!).Children;
+        var row = lines.IndexOf(Row(page, label));
+
+        return row + 1 < lines.Count && lines[row + 1] is TextBlock why ? GalaxyMapOnScreen.Words(why) : null;
+    }
 
     private static Button Tile(GalaxyMapPage page, string name) =>
         page.GetVisualDescendants().OfType<Button>().Single(button => AutomationProperties.GetName(button) == name && button.IsEffectivelyVisible);
@@ -427,7 +435,7 @@ public class TheGalaxyMapMenuPinsASystemTests
     private static bool Shown(GalaxyMapPage page, string name) =>
         page.GetVisualDescendants().OfType<Control>().Any(control => AutomationProperties.GetName(control) == name && control.IsEffectivelyVisible);
 
-    private static void Until(Func<bool> done)
+    internal static void Until(Func<bool> done)
     {
         var stop = DateTime.UtcNow.AddSeconds(10);
 

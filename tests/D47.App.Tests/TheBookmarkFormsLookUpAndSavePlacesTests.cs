@@ -245,6 +245,38 @@ public class TheBookmarkFormsLookUpAndSavePlacesTests
         page.Window.Close();
     }
 
+    /// <summary>An edit keeps the position the Galaxy map stored while the system stays, and drops it when the system changes (#2800).</summary>
+    [AvaloniaFact]
+    public void AnEditKeepsAStoredPositionOnlyWhileTheSystemStays()
+    {
+        var page = Open();
+        var mapped = new StarPosition(1, 2, 3);
+        page.Store.Add("F1", new Bookmark("Mapped", "Sol", At, At: mapped));
+        Dispatcher.UIThread.RunJobs();
+
+        EditMapped(page);
+        Box(page, "Note").Text = "Still Sol";
+        Click(Named(page, "SAVE"));
+
+        Assert.Equal(mapped, Assert.Single(page.Store.For("F1"), bookmark => bookmark.Name == "Mapped").At);
+
+        EditMapped(page);
+        TypeLocation(page, "Dec");
+        Pick(page, "Deciat");
+        Until(() => Named(page, "SAVE").IsEnabled);
+        Click(Named(page, "SAVE"));
+
+        var moved = Assert.Single(page.Store.For("F1"), bookmark => bookmark.Name == "Mapped");
+        Assert.Equal("Deciat", moved.System);
+        Assert.Null(moved.At);
+
+        page.Window.Close();
+    }
+
+    private static void EditMapped(Page page) =>
+        Click(page.Panel.GetVisualDescendants().OfType<Button>()
+            .First(button => Avalonia.Automation.AutomationProperties.GetName(button) == "Edit Mapped"));
+
     /// <summary>A name that collides is refused with the validation message and nothing changes.</summary>
     [AvaloniaFact]
     public void ACollidingNameIsRefusedUnderTheField()

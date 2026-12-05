@@ -359,14 +359,20 @@ public sealed partial class GalaxyMapPage : UserControl
 
     private void OnBookmarksChanged()
     {
-        if (Dispatcher.UIThread.CheckAccess())
+        if (!Dispatcher.UIThread.CheckAccess())
         {
-            Refresh();
+            Dispatcher.UIThread.Post(OnBookmarksChanged);
+            return;
         }
-        else
+
+        // Another surface put Bookmarks on the map; this one follows.
+        if (_memory is { } memory && !_layers.Ticked(StarChartKind.Bookmarks) && memory.Read().Ticked(StarChartKind.Bookmarks))
         {
-            Dispatcher.UIThread.Post(Refresh);
+            TickLayer(StarChartKind.Bookmarks);
+            return;
         }
+
+        Refresh();
     }
 
     /// <summary>Draws the shown Commander's last plan of <paramref name="kind"/> in place of the plotted route, or the plotted route for null.</summary>
@@ -906,7 +912,7 @@ public sealed partial class GalaxyMapPage : UserControl
         {
             foreach (var system in _bookmarks.For(fid).GroupBy(bookmark => bookmark.System, StringComparer.OrdinalIgnoreCase))
             {
-                if (PositionIn(system.Key) is { } at)
+                if ((system.FirstOrDefault(bookmark => bookmark.At is not null)?.At ?? PositionIn(system.Key)) is { } at)
                 {
                     marks.Add(new GalaxyMapMark(GalaxyMapMarkKind.Bookmark, system.Key, at, [.. system.Select(bookmark => bookmark.Name)]));
                 }
@@ -1391,14 +1397,44 @@ public sealed partial class GalaxyMapPage : UserControl
 
     private void BookmarkSelected()
     {
+        if (_map.Selected is { } star)
+        {
+            BookmarkSystem(star);
+        }
+    }
+
+    /// <summary>
+    /// Bookmarks <paramref name="star"/> under its own name at the position the map drew it, puts Bookmarks on the map
+    /// ticked, removes the system's pin once it has a bookmark, selects it and says what happened on the strip.
+    /// </summary>
+    private void BookmarkSystem(GalaxyMapStar star)
+    {
         var fid = _commander()?.Identity.FrontierId ?? string.Empty;
 
-        if (_map.Selected is not { } star || _bookmarks is null || fid.Length == 0)
+        if (_bookmarks is null || fid.Length == 0)
         {
             return;
         }
 
-        var added = _bookmarks.Add(fid, star.Name, star.Name, _now());
+        ClearPinRow();
+
+        if (!_layers.Ticked(StarChartKind.Bookmarks))
+        {
+            TickLayer(StarChartKind.Bookmarks);
+        }
+
+        var pin = _pins?.Find(fid, star.Name);
+        var added = _bookmarks.Add(fid, new Bookmark(star.Name, star.Name, _now(), SystemAddress: pin?.SystemAddress ?? AddressOf(star.Name), At: star.At));
+
+        if (BookmarksIn(star.Name).Count > 0)
+        {
+            _pins?.Remove(fid, star.Name);
+        }
+
+        if (_map.Selected is not { } selected || !string.Equals(selected.Name, star.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            _map.Select(new GalaxyMapStar(star.Name, star.At));
+        }
 
         _stripResult.Text = added
             ? $"Bookmarked {star.Name}."

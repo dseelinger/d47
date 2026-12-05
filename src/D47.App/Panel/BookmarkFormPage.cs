@@ -337,7 +337,8 @@ public sealed class BookmarkFormPage : UserControl
             place.Place,
             place.SystemAddress,
             note.Length == 0 ? null : note,
-            _global.IsChecked == true);
+            _global.IsChecked == true,
+            _existing is { At: { } at } && string.Equals(_existing.System, place.System, StringComparison.OrdinalIgnoreCase) ? at : null);
 
         var saved = _existing is null ? store.Add(fid, bookmark) : store.Update(fid, ownName, bookmark);
 

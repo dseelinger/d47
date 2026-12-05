@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
+using D47.Core.Journal;
 using D47.Core.Storage;
 using Microsoft.Extensions.Logging;
 
@@ -16,7 +17,8 @@ public enum BookmarkKind
 /// <summary>
 /// A system, body or station a Commander named, so they can plot a course to its system by saying the name
 /// (#488). <see cref="System"/> is the system to plot to; <see cref="Kind"/> is null when not known.
-/// <see cref="IsGlobal"/> marks one shared by every Commander on this install.
+/// <see cref="IsGlobal"/> marks one shared by every Commander on this install. <see cref="At"/> is the position
+/// the Galaxy map drew the system at when the bookmark was made there; null otherwise.
 /// </summary>
 public sealed record Bookmark(
     string Name,
@@ -26,7 +28,8 @@ public sealed record Bookmark(
     string? Place = null,
     long? SystemAddress = null,
     string? Note = null,
-    bool IsGlobal = false);
+    bool IsGlobal = false,
+    StarPosition? At = null);
 
 /// <summary>
 /// Per Commander Frontier id, the systems they have named, and the global bookmarks every Commander sees. Kept between sessions at
@@ -128,7 +131,8 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
             bookmark.Place,
             bookmark.SystemAddress,
             bookmark.Note,
-            isGlobal);
+            isGlobal,
+            bookmark.At is { } at ? new StarPosition(at.X, at.Y, at.Z) : null);
 
     /// <summary>
     /// This Commander's bookmarks and the global ones, newest first. A global bookmark whose name is also one
@@ -148,10 +152,6 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
             ];
         }
     }
-
-    /// <summary>Adds a bookmark. False, and no change, when this Commander already has that name.</summary>
-    public bool Add(string frontierId, string name, string system, DateTimeOffset at) =>
-        Add(frontierId, new Bookmark(name, system, at));
 
     /// <summary>
     /// Adds a bookmark, global when <see cref="Bookmark.IsGlobal"/> is set. False, and no change, when the name
@@ -313,6 +313,7 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
             Place = bookmark.Place,
             SystemAddress = bookmark.SystemAddress,
             Note = bookmark.Note,
+            At = bookmark.At is { } at ? new PositionRecord { X = at.X, Y = at.Y, Z = at.Z } : null,
         };
 
     private void Write(Dictionary<string, Dictionary<string, Bookmark>> merged, Dictionary<string, Bookmark> shared)
@@ -373,5 +374,16 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
         public long? SystemAddress { get; set; }
 
         public string? Note { get; set; }
+
+        public PositionRecord? At { get; set; }
+    }
+
+    private sealed class PositionRecord
+    {
+        public double X { get; set; }
+
+        public double Y { get; set; }
+
+        public double Z { get; set; }
     }
 }
