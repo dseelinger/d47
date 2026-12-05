@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: In a list where a click highlights a row and a button takes it, such as the hull picker ("Which ship do you intend to buy?"), a double-click on a row takes it, the same as highlighting it and pressing the button. The same list for on-foot kits and kit modifications works the same way. A refused row shows the refusal under the list. A click on the scroll bar or the header takes nothing, and the headset still highlights with the ray and takes with the button.
+
 Fixed: Searching for the Anaconda Mk II in the station search, the Outfitting tab, "find nearest station" and outfitting routes goes to Spansh like any other ship. It was refused with "No shipyard in the station index sells the Anaconda Mk II", though Spansh lists thousands.
 
 Changed: A story objective names a mission family the way the mission board does: "Liberate or surface recovery missions" for the rescue family, "VIP passenger missions" where it read "passenger v i p", and "on-foot" and "long-distance" with a hyphen. The hand-off line for a family opens with the same words, so it no longer names the family twice in two ways. The mission-types answer says the rescue family is titled Liberate, Surface Recovery or Surface Retrieval.

@@ -2,10 +2,12 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using D47.App.Controls;
 using D47.App.Theming;
 using D47.Core.Interface;
@@ -1050,6 +1052,7 @@ public sealed class PanelPrompts : IHearsText
         private readonly ArrangedTable<string>? _table;
         private readonly Border? _header;
         private readonly StackPanel _arranger = new();
+        private string? _pressed;
 
         public PickPage(PanelPrompts host, EntryRequest request, Action<string> done)
         {
@@ -1134,6 +1137,11 @@ public sealed class PanelPrompts : IHearsText
             _state = Muted(string.Empty);
 
             _list.SelectionChanged += (_, _) => Sync();
+            _list.AddHandler(
+                InputElement.PointerPressedEvent,
+                OnRowPressed,
+                RoutingStrategies.Tunnel,
+                handledEventsToo: true);
             _list.KeyDown += (_, e) =>
             {
                 if (e.Key == Avalonia.Input.Key.Enter)
@@ -1330,6 +1338,33 @@ public sealed class PanelPrompts : IHearsText
         }
 
         private void Sync() => _commit.IsEnabled = _list.SelectedItem is string;
+
+        /// <summary>The second left press of a double-click on a row takes that row, as the commit button would.</summary>
+        private void OnRowPressed(object? sender, PointerPressedEventArgs args)
+        {
+            if (!args.GetCurrentPoint(_list).Properties.IsLeftButtonPressed
+                || (args.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not { Content: string value })
+            {
+                _pressed = null;
+                return;
+            }
+
+            if (args.ClickCount == 1)
+            {
+                _pressed = value;
+                return;
+            }
+
+            var first = _pressed;
+            _pressed = null;
+
+            if (args.ClickCount == 2
+                && !args.KeyModifiers.HasFlag(KeyModifiers.Control)
+                && string.Equals(first, value, StringComparison.Ordinal))
+            {
+                Commit(value);
+            }
+        }
 
         private void CommitHighlighted()
         {
