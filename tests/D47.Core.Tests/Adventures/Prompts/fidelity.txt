@@ -24,7 +24,7 @@ Objectives:
    Lines: "Page 2 of the ledger is open."
 3. Part three (the last objective: its lines are the ending) — arrive: Fixture Beta
    Confirms: the ship arrived in that system — not why, what is there, or what the Commander did on the way
-   Then — complete 3 on foot production heist missions
+   Then — complete 3 on-foot production heist missions
    Confirms: missions of this family were handed in, as many as the objective counts, wherever they were taken or flown — not their targets, the targets' standing, how they went, what was at their sites or in their cargo, or what they paid
    Lines (spoken after its last step): "Page 3 of the ledger is open."
 

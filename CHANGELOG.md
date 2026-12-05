@@ -10,6 +10,8 @@
 
 Fixed: Searching for the Anaconda Mk II in the station search, the Outfitting tab, "find nearest station" and outfitting routes goes to Spansh like any other ship. It was refused with "No shipyard in the station index sells the Anaconda Mk II", though Spansh lists thousands.
 
+Changed: A story objective names a mission family the way the mission board does: "Liberate or surface recovery missions" for the rescue family, "VIP passenger missions" where it read "passenger v i p", and "on-foot" and "long-distance" with a hyphen. The hand-off line for a family opens with the same words, so it no longer names the family twice in two ways. The mission-types answer says the rescue family is titled Liberate, Surface Recovery or Surface Retrieval.
+
 Changed: In a story chapter that sends you to see a sight, such as a nebula or a named body, the reason given for the trip is written to tie it to the story: its premise, what the chapter is after, a member of the cast, or what an earlier stop found. Before, the reason was only that you went to see the sight, or there was none.
 
 Fixed: Asked why you are going somewhere in a story, D47 and the story's cast give the objective's reason on every step of it. On the second place of an objective that sends you to two, they said they had no reason for the trip.

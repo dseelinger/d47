@@ -73,7 +73,42 @@ public static class MissionFamilies
         && !IsSetAside(name)
         && (string.IsNullOrWhiteSpace(family) || name.StartsWith(family.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The family in words — "courier" for <c>Mission_Courier</c>, "on foot" for <c>Mission_OnFoot</c> — or empty for none.</summary>
+    private static readonly Dictionary<string, string> Labels = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Mission_Massacre"] = "massacre",
+        ["Mission_Assassinate"] = "assassination",
+        ["Mission_Courier"] = "courier",
+        ["Mission_Delivery"] = "delivery",
+        ["Mission_Collect"] = "collect",
+        ["Mission_Mining"] = "mining",
+        ["Mission_Sightseeing"] = "sightseeing",
+        ["Mission_Salvage"] = "salvage",
+        ["Mission_Piracy"] = "piracy",
+        ["Mission_PassengerBulk"] = "passenger",
+        ["Mission_PassengerVIP"] = "VIP passenger",
+        ["Mission_LongDistanceExpedition"] = "long-distance expedition",
+        ["Mission_Rescue"] = "liberate or surface recovery",
+        ["Mission_Smuggle"] = "smuggling",
+        ["Mission_OnFoot_Massacre"] = "on-foot massacre",
+        ["Mission_OnFoot_Onslaught"] = "on-foot onslaught",
+        ["Mission_OnFoot_Assassination"] = "on-foot assassination",
+        ["Mission_OnFoot_Defence"] = "on-foot defence",
+        ["Mission_OnFoot_Delivery"] = "on-foot delivery",
+        ["Mission_OnFoot_Collect"] = "on-foot collect",
+        ["Mission_OnFoot_Salvage"] = "on-foot salvage",
+        ["Mission_OnFoot_Reboot"] = "on-foot reboot",
+        ["Mission_OnFoot_RebootRestore"] = "on-foot restore",
+        ["Mission_OnFoot_Smuggle"] = "on-foot smuggling",
+        ["Mission_OnFoot_Heist"] = "on-foot heist",
+        ["Mission_OnFoot_ProductionHeist"] = "on-foot production heist",
+        ["Mission_OnFoot_Sabotage"] = "on-foot sabotage",
+        ["Mission_OnFoot_AssassinationIllegal"] = "illegal on-foot assassination",
+        ["Mission_OnFoot_MassacreIllegal"] = "illegal on-foot massacre",
+        ["Mission_OnFoot_OnslaughtIllegal"] = "illegal on-foot onslaught",
+        ["Mission_OnFoot_SalvageIllegal"] = "illegal on-foot salvage",
+    };
+
+    /// <summary>The family's label — "courier" for <c>Mission_Courier</c>, "VIP passenger" for <c>Mission_PassengerVIP</c> — derived from the name when it has none; empty for no family.</summary>
     public static string Word(string? family)
     {
         if (string.IsNullOrWhiteSpace(family))
@@ -82,6 +117,11 @@ public static class MissionFamilies
         }
 
         var rest = family.Trim();
+
+        if (Labels.TryGetValue(rest, out var label))
+        {
+            return label;
+        }
 
         if (rest.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
         {

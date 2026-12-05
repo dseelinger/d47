@@ -38,7 +38,7 @@ public static class MissionHowTo
         ["Mission_LongDistanceExpedition"] =
             "Long-distance expedition missions are flown and need passenger cabins: carry the passengers on a long trip to the destination the mission names, where it completes.",
         ["Mission_Rescue"] =
-            "Rescue missions are flown: recover the named people or goods in the destination system, from a target ship or a surface site, and hand them in at the station that issued the mission.",
+            "Liberate or surface recovery missions are flown, and the board titles them \"Liberate\", \"Surface Recovery\" or \"Surface Retrieval\": recover the named people or goods in the destination system, from a target ship or a surface site, and hand them in at the station that issued the mission.",
         ["Mission_Salvage"] =
             "Salvage missions are flown: find the named items in the destination system, scoop them into the hold and hand them in at the station that issued the mission.",
         ["Mission_OnFoot_Salvage"] =
