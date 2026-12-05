@@ -1081,6 +1081,7 @@ internal static class SpanshResponse
         // Which timestamp depends on what was asked for, and both are worth having: a shipyard seen last year
         // and an outfitting bay seen last week are different kinds of answer.
         StockLastSeen = Timestamp(element, "outfitting_updated_at") ?? Timestamp(element, "shipyard_updated_at"),
+        ShipyardLastSeen = Timestamp(element, "shipyard_updated_at"),
 
         Services = ReadServiceNames(element),
         ControllingFaction = String(element, "controlling_minor_faction"),

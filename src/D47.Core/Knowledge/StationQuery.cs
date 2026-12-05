@@ -82,6 +82,9 @@ public sealed record StationSummary
     /// <summary>When the service last saw this station's stock.</summary>
     public DateTimeOffset? StockLastSeen { get; init; }
 
+    /// <summary>When the service last saw this station's shipyard.</summary>
+    public DateTimeOffset? ShipyardLastSeen { get; init; }
+
     /// <summary>The services the station offers, in the service's spelling.</summary>
     public IReadOnlyList<string> Services { get; init; } = [];
 

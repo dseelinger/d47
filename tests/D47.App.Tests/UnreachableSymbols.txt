@@ -128,7 +128,9 @@ D47.Core.Knowledge.CodexKinds.Lineage(D47.Core.Knowledge.CodexTable, string)
 D47.Core.Knowledge.CodexKinds.OfSpansh(D47.Core.Knowledge.BodyProfile)
 D47.Core.Knowledge.CodexVariants.Of(string)
 D47.Core.Knowledge.CommodityBoard.Posted
+D47.Core.Knowledge.HullStock
 D47.Core.Knowledge.ICommunityBiology.SystemRecordAsync(string, System.Threading.CancellationToken)
+D47.Core.Knowledge.IShipyardStock
 D47.Core.Knowledge.MaterialTraderTable.All
 D47.Core.Knowledge.OrbitNode.AxialTilt
 D47.Core.Knowledge.Orrery.Place(D47.Core.Knowledge.OrbitNode, System.DateTimeOffset, int)
@@ -136,6 +138,7 @@ D47.Core.Knowledge.Orrery.Position(D47.Core.Knowledge.OrbitNode, System.DateTime
 D47.Core.Knowledge.OutfitterStation.ReportedAt
 D47.Core.Knowledge.RareIndex.Built
 D47.Core.Knowledge.RareIndex.FarPricesAt
+D47.Core.Knowledge.ShipyardStock
 D47.Core.Knowledge.StarDensityVolume.DumpDate
 D47.Core.Knowledge.StarDensityVolume.Level(int, int, int)
 D47.Core.Knowledge.Vector3d.Length
@@ -158,6 +161,7 @@ D47.Core.Utilities.AlarmStore.Changed
 D47.Core.Vr.VrLifecycle.Changed
 D47.Core.Watches.WatchStore.Changed
 D47.Knowledge.CanonnBiologyService.SystemRecordAsync(string, System.Threading.CancellationToken)
+D47.Knowledge.EdsmShipyardStock
 D47.Vr.SteamVrRuntime.Beam
 D47.Vr.SteamVrRuntime.Cursor
 D47.Core.Viewing.WatchStore.Remove(string, string)

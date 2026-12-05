@@ -75,7 +75,7 @@ internal static class SpanshStationsSearchManifest
         ["results[].ships[].name"] = To("Stations[].Shipyard.Ships[].Name"),
         ["results[].ships[].price"] = To("Stations[].Shipyard.Ships[].Price"),
         ["results[].ships[].symbol"] = To("Stations[].Shipyard.Ships[].Symbol"),
-        ["results[].shipyard_updated_at"] = To("Stations[].StockLastSeen"),
+        ["results[].shipyard_updated_at"] = To("Stations[].ShipyardLastSeen"),
         ["results[].small_pads"] = To("Stations[].SmallPads"),
         ["results[].state"] = To("Stations[].State"),
         ["results[].system_id64"] = To("Stations[].SystemAddress"),
