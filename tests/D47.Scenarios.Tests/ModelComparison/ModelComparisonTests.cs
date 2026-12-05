@@ -53,7 +53,7 @@ public class ModelComparisonTests
                     new LlmStreamEvent.Completed(LlmUsage.None, LlmStopReason.Completed)),
                 Path.Combine(output, "dry-spend.jsonl"),
                 cap)
-            : new MeteredLlmProvider(Compose(LlmProviderCatalog.AnthropicId), Path.Combine(output, "spend.jsonl"), cap);
+            : new MeteredLlmProvider(Routed(models), Path.Combine(output, "spend.jsonl"), cap);
 
         var services = new ScenarioServices
         {
@@ -153,14 +153,17 @@ public class ModelComparisonTests
         Log($"done; spent ${meter.Spent:0.0000}");
     }
 
-    /// <summary>Every journal line in the folder, oldest file first, that parses.</summary>
+    /// <summary>Every journal line in the folder, oldest file first, that parses; readable while Elite writes the newest.</summary>
     internal static List<JournalEvent> Journal(string folder)
     {
         var events = new List<JournalEvent>();
 
         foreach (var file in Directory.EnumerateFiles(folder, "Journal.*.log").Order(StringComparer.Ordinal))
         {
-            foreach (var line in File.ReadLines(file))
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+
+            while (reader.ReadLine() is { } line)
             {
                 if (line.Length > 0 && JournalEvent.TryParse(line, NullLogger.Instance, out var parsed) && parsed is not null)
                 {
@@ -205,6 +208,34 @@ public class ModelComparisonTests
         return LlmProviderFactory.Create(info, key ?? throw new InvalidOperationException(
                    $"No {info.Name} key: set D47_COMPARE_KEY, D47_COMPARE_OPENAI_KEY or D47_COMPARE_SECRETS_FROM."), info.DefaultEndpoint)
                ?? throw new InvalidOperationException(LlmProviderFactory.ReasonForNoClient(info));
+    }
+
+    /// <summary>One provider per catalog entry the models need, each request sent to the one that offers its model.</summary>
+    internal static ModelRoutedProvider Routed(IReadOnlyList<string> models)
+    {
+        foreach (var model in models)
+        {
+            _ = ProviderOf(model);
+        }
+
+        var clients = new Dictionary<string, ILlmProvider>(StringComparer.Ordinal);
+
+        ILlmProvider ForModel(string model)
+        {
+            var id = ProviderOf(model);
+
+            lock (clients)
+            {
+                if (!clients.TryGetValue(id, out var client))
+                {
+                    clients[id] = client = Compose(id);
+                }
+
+                return client;
+            }
+        }
+
+        return new ModelRoutedProvider(ForModel, models[0]);
     }
 
     /// <summary>The catalog provider that offers <paramref name="model"/>, or the local endpoint for a local model.</summary>
