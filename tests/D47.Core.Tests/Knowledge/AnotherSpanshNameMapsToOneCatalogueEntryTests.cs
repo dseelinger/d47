@@ -49,8 +49,4 @@ public class AnotherSpanshNameMapsToOneCatalogueEntryTests
         Assert.Equal(["Fuel Scoop"], OutfittingCatalogue.ModuleNames("Fuel Scoop"));
         Assert.Equal(["Python MkII"], OutfittingCatalogue.ShipNames("Python MkII"));
     }
-
-    [Fact]
-    public void EveryUnlistedShipIsInTheCatalogue() =>
-        Assert.All(OutfittingCatalogue.UnlistedShips, ship => Assert.Contains(ship, OutfittingCatalogue.Ships));
 }

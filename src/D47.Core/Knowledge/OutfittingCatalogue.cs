@@ -92,9 +92,6 @@ public static class OutfittingCatalogue
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> OtherShipNames { get; } =
         new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
 
-    /// <summary>Hulls Spansh has no shipyard listing for.</summary>
-    public static IReadOnlyList<string> UnlistedShips { get; } = ["Anaconda Mk II"];
-
     /// <summary>Module sizes, as the service spells them.</summary>
     public static IReadOnlyList<string> Classes { get; } = ["0", "1", "2", "3", "4", "5", "6", "7", "8"];
 
@@ -112,10 +109,6 @@ public static class OutfittingCatalogue
     /// <summary>The catalogue name, then every other name Spansh lists the ship under.</summary>
     public static IReadOnlyList<string> ShipNames(string ship) =>
         OtherShipNames.TryGetValue(ship, out var others) ? [ship, .. others] : [ship];
-
-    /// <summary>Whether Spansh lists no shipyard selling the ship.</summary>
-    public static bool IsUnlisted(string ship) =>
-        UnlistedShips.Contains(ship, StringComparer.OrdinalIgnoreCase);
 
     private static string? ByOtherName(string spoken)
     {

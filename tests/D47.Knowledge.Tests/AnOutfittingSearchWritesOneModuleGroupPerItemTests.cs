@@ -54,15 +54,19 @@ public class AnOutfittingSearchWritesOneModuleGroupPerItemTests
     }
 
     [Fact]
-    public void AnAnacondaMkIIIsSaidToBeSoldAtNoShipyard()
+    public void AnAnacondaMkIIIsSearchedForLikeAnyOtherHull()
     {
-        Assert.False(StationQuery.TryParse(
-            new OutfittingSearch { Items = "Anaconda Mk II", ReferenceSystem = "Sol" }, out _, out var failure));
-        Assert.Equal("No shipyard in the station index sells the Anaconda Mk II.", failure);
+        Assert.True(
+            StationQuery.TryParse(
+                new OutfittingSearch { Items = "Anaconda Mk II", ReferenceSystem = "Sol" }, out var items, out var failure),
+            failure);
+        Assert.Equal("Anaconda Mk II", items.Ship);
 
-        Assert.False(StationQuery.TryParse(
-            new StationSearch { Ship = "Anaconda Mk II", ReferenceSystem = "Sol" }, out _, out var searched));
-        Assert.Equal(failure, searched);
+        Assert.True(
+            StationQuery.TryParse(
+                new StationSearch { Ship = "Anaconda Mk II", ReferenceSystem = "Sol" }, out var single, out failure),
+            failure);
+        Assert.Equal("Anaconda Mk II", single.Ship);
     }
 
     [Fact]
