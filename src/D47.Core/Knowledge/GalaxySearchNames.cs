@@ -19,6 +19,8 @@ public sealed class GalaxySearchNames(IGalaxyService inner) : IGalaxyService
         }
     }
 
+    public IShipyardStock? ShipyardStock => inner.ShipyardStock;
+
     public async Task<GalaxySearchResult> SearchAsync(GalaxyQuery query, CancellationToken cancellationToken)
     {
         var result = await inner.SearchAsync(query, cancellationToken).ConfigureAwait(false);

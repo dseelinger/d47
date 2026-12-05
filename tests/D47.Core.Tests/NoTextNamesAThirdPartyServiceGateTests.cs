@@ -135,6 +135,9 @@ public sealed partial class NoTextNamesAThirdPartyServiceGateTests
                 case MethodDeclarationSyntax { Identifier.Text: "StockLeftOutSaid" } when relative == "D47.Core/Capabilities/Builtin/GalaxyCapability.cs":
                     return true;
 
+                case MethodDeclarationSyntax { Identifier.Text: "LeftOutSaid" } when relative == "D47.Core/Knowledge/OutfittingStockCheck.cs":
+                    return true;
+
                 // The two browser tooltips.
                 case MethodDeclarationSyntax { Identifier.Text: "TitleRow" } when relative == "D47.App/Panel/ConstructionPage.cs":
                     return true;

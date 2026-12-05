@@ -191,7 +191,7 @@ other Commanders' names and Directive 47's own panel. It is never saved, and a l
 send it again. Off by default. Inactive when no model is usable or the model in use does not read
 pictures, and the picture does not leave this machine when the endpoint is a loopback address.
 
-**Shipyard stock** — `www.edsm.net`. Asking where to buy a ship, or searching outfitting with a ship, sends the system names and market ids of up to five of the stations found, the ones nearest where you searched from, to read which hulls each shipyard last reported in stock. A station whose newer report does not list the hull is left out of the answer. No key and no identifier goes with it. There is no setting for it ([Galaxy search](galaxy.md#where-to-buy-it)).
+**Shipyard stock** — `www.edsm.net`. Asking where to buy a ship, or searching outfitting with a ship, sends the system names and market ids of up to five of the stations found, the ones nearest where you searched from, to read which hulls each shipyard last reported in stock. Planning an outfitting route with a ship sends the same for up to five of its stops. A station whose newer report does not list the hull is left out of the answer. No key and no identifier goes with it. There is no setting for it ([Galaxy search](galaxy.md#where-to-buy-it)).
 
 **BGS tick** — `tick.infomancer.uk`, every ten minutes while Elite runs or a background watch is on, for the time of the last
 background simulation tick. Nothing about you goes with it: no key, no Commander name, no position

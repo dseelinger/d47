@@ -11,6 +11,8 @@ public sealed class ShipStockCheck(IGalaxyService inner, IShipyardStock stock, T
 
     private static readonly TimeSpan DefaultBudget = TimeSpan.FromSeconds(4);
 
+    public IShipyardStock? ShipyardStock => stock;
+
     public async Task<StationSearchResult> FindStationsAsync(StationQuery query, CancellationToken cancellationToken)
     {
         if (query.Ship is not { Length: > 0 } hull)

@@ -636,6 +636,12 @@ Only stock reported within `max_report_age_hours` counts, three days when the ar
 stored plan keeps the age, the pad size and each stop's report date, and Astrometrics › Plan shows the
 age beside a Search button that plots the same list again with another age.
 
+A stop that buys a ship is checked against EDSM's last shipyard report for that station, for up to
+five stations in four seconds. Where the report is at least as new as the search's and does not list
+the hull, the station no longer sells it, and the route is planned again without it, up to three
+times. The answer names each station left out. A stop that was not checked stays, and so does every
+stop when EDSM cannot be read. A list with no ship reads nothing from EDSM.
+
 ### Notes for anyone reading the code
 
 The route endpoints have a property the search endpoints do not: **they echo back the parameters

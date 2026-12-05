@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: An outfitting route that buys a ship no longer sends you to a station whose latest shipyard report on EDSM does not list the hull. Up to five of the route's stops are checked, the route is planned again without a station that is out of stock, and the answer names each station left out.
+
 Added: The Galaxy map's right-click menu in the window has bookmark rows. Bookmark on a system the map draws bookmarks it under its own name, as the strip's BOOKMARK tile does, and puts Bookmarks on the map. On a system that has bookmarks the menu offers Edit and Delete for each, labelled with its name: Edit opens its edit page, and Delete deletes it at once. A bookmark replaces a pin: bookmarking a pinned system, from the menu or the strip, removes the pin, and a bookmarked system is not offered Pin here. A bookmark made on the map keeps the position the map drew the system at, so it is drawn there after a restart even with galaxy search off.
 
 Fixed: A search for where to buy a ship no longer names a station whose latest shipyard report on EDSM does not list the hull. The nearest five stations found are checked, the answer says how many were left out, and the ship note now says the check was made. Only system names and market ids go to www.edsm.net, listed as Shipyard stock under Privacy and egress.

@@ -408,7 +408,8 @@ public static class EgressDisclosure
             "www.edsm.net",
             "Asking where to buy a ship, or searching outfitting with a ship, sends the system names and market ids of up to "
             + "five of the stations found to www.edsm.net, to read which hulls each shipyard last reported in stock. They are "
-            + "the stations nearest where you searched from. No key and no identifier goes with it.",
+            + "the stations nearest where you searched from. "
+            + "Planning an outfitting route with a ship sends the same for up to five of its stops. No key and no identifier goes with it.",
             Active: true,
             Summary: "Sends the system names and market ids of the nearest stations found for a ship."),
         RegionFirstReport => new EgressEntry(

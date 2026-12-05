@@ -927,7 +927,13 @@ public static class RouteCapability
                 .FindOutfittersAsync(items, near, maxDistance, pad, reportAge, cancellationToken)
                 .ConfigureAwait(false);
 
-            var route = OutfittingRoutePlanner.Plan(items, stations, near) with
+            var checkedRoute = await OutfittingStockCheck
+                .PlanAsync(items, stations, near, galaxy.ShipyardStock, cancellationToken)
+                .ConfigureAwait(false);
+
+            var leftOut = checkedRoute.LeftOut.Count == 0 ? string.Empty : " " + string.Join(" ", checkedRoute.LeftOut);
+
+            var route = checkedRoute.Route with
             {
                 MaxDistance = maxDistance,
                 StorageChecked = arguments.Boolean("storage_checked"),
@@ -939,7 +945,8 @@ public static class RouteCapability
             {
                 return ToolResult.Ok(
                     $"No station within {maxDistance:N0} light years of {near} sells {Join(route.NotFound)}."
-                    + GalaxyCapability.ReportAgeSaid(reportAge));
+                    + GalaxyCapability.ReportAgeSaid(reportAge)
+                    + leftOut);
             }
 
             var found = route.Wanted - route.NotFound.Count;
@@ -964,6 +971,8 @@ public static class RouteCapability
             {
                 said.Append(CultureInfo.InvariantCulture, $" Not found: {Join(route.NotFound)}.");
             }
+
+            said.Append(leftOut);
 
             return ToolResult.Ok(said.ToString()) with { Page = PageRef.Plan(RoutePlanKind.Outfitting, headline) };
         }

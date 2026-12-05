@@ -189,6 +189,9 @@ public interface IGalaxyService
         CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<OutfitterStation>>([]);
 
+    /// <summary>The second reading of a station's shipyard that checks ship answers; null where there is none.</summary>
+    IShipyardStock? ShipyardStock => null;
+
     /// <summary>
     /// Bodies matching some criteria, nearest first — the body and signal half of "Find Nearest".
     /// </summary>
