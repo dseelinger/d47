@@ -175,6 +175,9 @@ public static class EgressDisclosure
     /// <summary>The Commander's custom Chatterbox voices, kept on this PC and sent nowhere.</summary>
     public const string CustomVoices = "customvoices";
 
+    /// <summary>The stations found for a ship, checked against the shipyard lists on www.edsm.net.</summary>
+    public const string ShipyardStock = "shipyardstock";
+
     /// <summary>The Commander's spoken log entries, kept on this PC.</summary>
     public const string CaptainsLog = "captainslog";
 
@@ -188,6 +191,7 @@ public static class EgressDisclosure
         TextToSpeech,
         SpeechRecognition,
         GalaxySearch,
+        ShipyardStock,
         ColonisationPlanner,
         ColonisationProgress,
         NotablePlaces,
@@ -237,6 +241,7 @@ public static class EgressDisclosure
         TextToSpeech => "Spoken replies",
         SpeechRecognition => "Speech recognition",
         GalaxySearch => "Galaxy search",
+        ShipyardStock => "Shipyard stock",
         ColonisationPlanner => "Colonisation plans",
         ColonisationProgress => "Colonisation progress",
         NotablePlaces => "Notable places",
@@ -397,6 +402,15 @@ public static class EgressDisclosure
             + "No commander name, key or identifier goes with it. Each system is asked at most once a session.",
             Active: true,
             Summary: "The name of the system you map a biology body in. Nothing else about you goes with it."),
+        ShipyardStock => new EgressEntry(
+            ShipyardStock,
+            NameOf(ShipyardStock),
+            "www.edsm.net",
+            "Asking where to buy a ship, or searching outfitting with a ship, sends the system names and market ids of up to "
+            + "five of the stations found to www.edsm.net, to read which hulls each shipyard last reported in stock. They are "
+            + "the stations nearest where you searched from. No key and no identifier goes with it.",
+            Active: true,
+            Summary: "Sends the system names and market ids of the nearest stations found for a ship."),
         RegionFirstReport => new EgressEntry(
             RegionFirstReport,
             NameOf(RegionFirstReport),

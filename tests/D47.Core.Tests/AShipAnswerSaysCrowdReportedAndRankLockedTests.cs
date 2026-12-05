@@ -7,7 +7,7 @@ namespace D47.Core.Tests;
 
 public sealed class AShipAnswerSaysCrowdReportedAndRankLockedTests
 {
-    private const string CrowdReported = "as other Commanders' tools reported them";
+    private const string CrowdReported = "as other Commanders' tools last reported it, checked on EDSM for the nearest five stations";
 
     private static StationSearchResult Stations() => new(
         "Sol",

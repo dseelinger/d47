@@ -250,6 +250,9 @@ public sealed record StationSearchResult(
     /// <summary>Stronghold Carriers the Commander cannot dock at, dropped from the answer.</summary>
     public int LeftOut { get; init; }
 
+    /// <summary>Stations dropped because a shipyard report at least as new as the search's does not list the searched hull.</summary>
+    public int StockLeftOut { get; init; }
+
     /// <summary>Whether the Commander was pledged to a Power when the answer was made.</summary>
     public bool Pledged { get; init; }
 

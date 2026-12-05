@@ -10,6 +10,8 @@
 
 Added: The Galaxy map's right-click menu in the window has bookmark rows. Bookmark on a system the map draws bookmarks it under its own name, as the strip's BOOKMARK tile does, and puts Bookmarks on the map. On a system that has bookmarks the menu offers Edit and Delete for each, labelled with its name: Edit opens its edit page, and Delete deletes it at once. A bookmark replaces a pin: bookmarking a pinned system, from the menu or the strip, removes the pin, and a bookmarked system is not offered Pin here. A bookmark made on the map keeps the position the map drew the system at, so it is drawn there after a restart even with galaxy search off.
 
+Fixed: A search for where to buy a ship no longer names a station whose latest shipyard report on EDSM does not list the hull. The nearest five stations found are checked, the answer says how many were left out, and the ship note now says the check was made. Only system names and market ids go to www.edsm.net, listed as Shipyard stock under Privacy and egress.
+
 Added: In a list where a click highlights a row and a button takes it, such as the hull picker ("Which ship do you intend to buy?"), a double-click on a row takes it, the same as highlighting it and pressing the button. The same list for on-foot kits and kit modifications works the same way. A refused row shows the refusal under the list. A click on the scroll bar or the header takes nothing, and the headset still highlights with the ray and takes with the button.
 
 Fixed: Searching for the Anaconda Mk II in the station search, the Outfitting tab, "find nearest station" and outfitting routes goes to Spansh like any other ship. It was refused with "No shipyard in the station index sells the Anaconda Mk II", though Spansh lists thousands.

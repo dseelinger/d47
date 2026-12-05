@@ -2438,11 +2438,13 @@ public sealed class AppHost : IDisposable
             () => DateTimeOffset.Now,
             loggerFactory.CreateLogger<D47.App.Coverage.CoverageRecorder>());
 
-        var galaxy = new D47.Core.Knowledge.GalaxySearchNames(new D47.Core.Knowledge.StationPowerFilter(
-            new D47.Core.Knowledge.TraderTypeCorrection(
-                new D47.Knowledge.SpanshGalaxyService(loggerFactory.CreateLogger<D47.Knowledge.SpanshGalaxyService>()),
-                id => stores.TraderSightings.TypeOf(id) ?? D47.Core.Knowledge.MaterialTraderTable.TypeOf(id)),
-            () => gameState.Active?.Pledge));
+        var galaxy = new D47.Core.Knowledge.GalaxySearchNames(new D47.Core.Knowledge.ShipStockCheck(
+            new D47.Core.Knowledge.StationPowerFilter(
+                new D47.Core.Knowledge.TraderTypeCorrection(
+                    new D47.Knowledge.SpanshGalaxyService(loggerFactory.CreateLogger<D47.Knowledge.SpanshGalaxyService>()),
+                    id => stores.TraderSightings.TypeOf(id) ?? D47.Core.Knowledge.MaterialTraderTable.TypeOf(id)),
+                () => gameState.Active?.Pledge),
+            new D47.Knowledge.EdsmShipyardStock(loggerFactory.CreateLogger<D47.Knowledge.EdsmShipyardStock>())));
 
         var visitedStars = new VisitedStarsBook(VisitedStarsCache.DefaultFolder(), files);
         var signalIndexStore = new D47.App.Panel.SignalIndexStore(

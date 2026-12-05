@@ -191,6 +191,8 @@ other Commanders' names and Directive 47's own panel. It is never saved, and a l
 send it again. Off by default. Inactive when no model is usable or the model in use does not read
 pictures, and the picture does not leave this machine when the endpoint is a loopback address.
 
+**Shipyard stock** — `www.edsm.net`. Asking where to buy a ship, or searching outfitting with a ship, sends the system names and market ids of up to five of the stations found, the ones nearest where you searched from, to read which hulls each shipyard last reported in stock. A station whose newer report does not list the hull is left out of the answer. No key and no identifier goes with it. There is no setting for it ([Galaxy search](galaxy.md#where-to-buy-it)).
+
 **BGS tick** — `tick.infomancer.uk`, every ten minutes while Elite runs or a background watch is on, for the time of the last
 background simulation tick. Nothing about you goes with it: no key, no Commander name, no position
 and nothing from your journal. It is reached over plain HTTP, because the host answers on nothing
@@ -538,7 +540,7 @@ the answer to anything you ask.
 
 The settings panel carries one row per destination, saying the same things this page does
 {#egress-recap} {#egress-websearch} {#egress-screen} {#egress-updates} {#egress-modelcatalog} {#egress-diagnostics} {#egress-journal}
-{#egress-tts} {#egress-stt} {#egress-galaxy} {#egress-colonisationplanner} {#egress-colonisationprogress} {#egress-bgstick} {#egress-galnet} {#egress-serverstatus} {#egress-signalindex} {#egress-eddn} {#egress-rareindex} {#egress-books} {#egress-podcasts} {#egress-podcastsearch} {#egress-archivevideos} {#egress-nasavideos} {#egress-blenderfilms} {#egress-models} {#egress-chatterboxvoices} {#egress-notableplaces} {#egress-communitybiology} {#egress-regionfirstreport}
+{#egress-tts} {#egress-stt} {#egress-galaxy} {#egress-colonisationplanner} {#egress-colonisationprogress} {#egress-bgstick} {#egress-galnet} {#egress-serverstatus} {#egress-signalindex} {#egress-eddn} {#egress-rareindex} {#egress-books} {#egress-podcasts} {#egress-podcastsearch} {#egress-archivevideos} {#egress-nasavideos} {#egress-blenderfilms} {#egress-models} {#egress-chatterboxvoices} {#egress-notableplaces} {#egress-communitybiology} {#egress-regionfirstreport} {#egress-shipyardstock}
 {#egress-hullart} {#egress-codexpictures} {#egress-codexpublish} {#egress-avatarclips} {#egress-stockstories} {#egress-storyratings} {#egress-usagecounts} {#egress-webapp} {#egress-pictures} {#egress-codexcaptures} {#egress-ownvoice} {#egress-customvoices} {#egress-captainslog} {#egress-screenshots}
 {#egress-donation} — but computed live from your settings
 rather than written down once. They are read-only: not something you set, something Directive 47

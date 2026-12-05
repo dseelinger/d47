@@ -128,6 +128,13 @@ public sealed partial class NoTextNamesAThirdPartyServiceGateTests
                 case VariableDeclaratorSyntax { Identifier.Text: "Shipped" } when relative == "D47.Core/Speech/PronunciationOverrides.cs":
                     return true;
 
+                // The ship note and the sentence naming stations left out of a ship search after EDSM's shipyard report.
+                case VariableDeclaratorSyntax { Identifier.Text: "CrowdReported" } when relative == "D47.Core/Capabilities/Builtin/GalaxyCapability.cs":
+                    return true;
+
+                case MethodDeclarationSyntax { Identifier.Text: "StockLeftOutSaid" } when relative == "D47.Core/Capabilities/Builtin/GalaxyCapability.cs":
+                    return true;
+
                 // The two browser tooltips.
                 case MethodDeclarationSyntax { Identifier.Text: "TitleRow" } when relative == "D47.App/Panel/ConstructionPage.cs":
                     return true;

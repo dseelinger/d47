@@ -1484,6 +1484,7 @@ public static class GalaxyCapability
             var said = FactionNotes(corrected, result.Stations.Count == 0 ? unknown : [], known)
                        + DescribeStations(result, query)
                        + LeftOutSaid(result.LeftOut, result.Pledged)
+                       + StockLeftOutSaid(result.StockLeftOut, query.Ship)
                        + LimitRefused(askedLimit)
                        + ReportAgeSaid(reportAge);
 
@@ -1576,7 +1577,7 @@ public static class GalaxyCapability
                 result = result with { Reference = result.Reference ?? near };
             }
 
-            var said = Describe(result, query, gameState?.Invoke()?.Ranks) + LeftOutSaid(result.LeftOut, result.Pledged) + LimitRefused(askedLimit)
+            var said = Describe(result, query, gameState?.Invoke()?.Ranks) + LeftOutSaid(result.LeftOut, result.Pledged) + StockLeftOutSaid(result.StockLeftOut, query.Ship) + LimitRefused(askedLimit)
                        + ReportAgeSaid(reportAge);
 
             var posting = new GalaxySearchPosting(
@@ -2750,7 +2751,7 @@ public static class GalaxyCapability
             }
 
             return ToolResult.Ok(
-                Describe(result, query, gameState?.Invoke()?.Ranks) + LeftOutSaid(result.LeftOut, result.Pledged) + LimitRefused(askedLimit) + ReportAgeSaid(reportAge));
+                Describe(result, query, gameState?.Invoke()?.Ranks) + LeftOutSaid(result.LeftOut, result.Pledged) + StockLeftOutSaid(result.StockLeftOut, query.Ship) + LimitRefused(askedLimit) + ReportAgeSaid(reportAge));
         }
         catch (GalaxyUnavailableException ex)
         {
@@ -4069,6 +4070,12 @@ public static class GalaxyCapability
               + (pledged ? " of other Powers." : ", which dock only pledged Commanders.")
             : string.Empty;
 
+    /// <summary>One sentence naming the stations left out because their last shipyard report on EDSM lacks the hull; empty when none were.</summary>
+    internal static string StockLeftOutSaid(int leftOut, string? ship) =>
+        leftOut > 0 && ship is not null
+            ? $" Left out {leftOut} station{(leftOut == 1 ? "" : "s")} whose last shipyard report on EDSM has the {ship} out of stock."
+            : string.Empty;
+
     /// <summary>Station results as prose, with the age of the data said out loud.</summary>
     internal static string Describe(StationSearchResult result, StationQuery query, Journal.RankState? ranks = null)
     {
@@ -4140,7 +4147,7 @@ public static class GalaxyCapability
     }
 
     private const string CrowdReported =
-        "Shipyards are as other Commanders' tools reported them, so a listed hull is not always on sale.";
+        "Shipyard stock is as other Commanders' tools last reported it, checked on EDSM for the nearest five stations.";
 
     /// <summary>The navy rank a hull needs when the Commander is below it, or null.</summary>
     private static string? HullRankSaid(string ship, Journal.RankState? ranks)
