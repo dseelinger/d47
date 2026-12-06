@@ -57,12 +57,22 @@ else {
     }
 }
 
+# Each case's scaffold_script runs through `bash`, which on this PATH can be WSL's bash.exe with no
+# distro installed. Git Bash goes first for the run and the PATH is restored afterwards.
+$git = Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+$gitBin = if ($git) { Join-Path (Split-Path -Parent (Split-Path -Parent $git.Source)) 'bin' }
+if (-not $gitBin -or -not (Test-Path (Join-Path $gitBin 'bash.exe'))) {
+    throw 'Git Bash not found: the eval scaffold scripts need it. Install Git for Windows.'
+}
+$savedPath = $env:PATH
+
 $ablation = if ($Baseline) { 'with-without' } else { 'none' }
 $cap = $MaxCostUsd.ToString([System.Globalization.CultureInfo]::InvariantCulture)
 $total = 0.0
 $failed = $false
 
 Push-Location $root
+$env:PATH = "$gitBin;$savedPath"
 try {
     foreach ($name in $names) {
         $stamp = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH-mm-ssZ')
@@ -110,6 +120,7 @@ try {
     }
 }
 finally {
+    $env:PATH = $savedPath
     Pop-Location
 }
 
