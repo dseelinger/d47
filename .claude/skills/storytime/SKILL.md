@@ -20,7 +20,7 @@ A change to an already published story is a story issue for `/issue-worker`, not
 
 ## Turn the voice on first
 
-The first step of the working turn is `/claude-voice New story`. `/claude-voice off` stops it and the
+The first step of the working turn is `/voice New story`. `/voice off` stops it and the
 work carries on unchanged.
 
 ## The rules
@@ -363,7 +363,7 @@ applies except where this section says otherwise.
 ### Keep them from him
 
 - No premise, title, name, secret, twist, cast picture or image prompt appears in chat, in a
-  `/claude-voice` sentence, in a report, on an artifact or in the repository. A story is named
+  `/voice` sentence, in a report, on an artifact or in the repository. A story is named
   only by its id: level letter (`N`, `M`, `E`), length (`3D`, `1W`, `2W`, `1M`, `3M`, `6M`, `1Y`)
   and slot (`A`, `B`), as in `N-3D-A`.
 - Plain text exists only in the scratchpad and in the inputs and outputs of tool calls. Tell him
@@ -444,6 +444,6 @@ and go into the final packet.
 
 ## Finishing
 
-A turn that hands the story back for review, or publishes it, ends with the `/claude-voice` sentence
+A turn that hands the story back for review, or publishes it, ends with the `/voice` sentence
 as its last tool call, then the written report: the draft page link, what changed this round, and
 any gap found. A surprise story's report is the one in Writing one, with no link.

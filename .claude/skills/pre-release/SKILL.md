@@ -14,9 +14,9 @@ other reason.
 
 ## Turn the voice on first
 
-Before the first build, run `/claude-voice Pre-release`. The suite takes minutes and the
+Before the first build, run `/voice Pre-release`. The suite takes minutes and the
 maintainer will be doing something else while it runs. It is a default, not a fixture:
-`/claude-voice off` stops it and the run carries on unchanged.
+`/voice off` stops it and the run carries on unchanged.
 
 ## Clear what finished lanes left
 

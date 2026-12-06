@@ -79,7 +79,7 @@ How to finish:
 - There is no manual testing in this run, and these lines override /issue-worker's **Saying how to test it** and **Finishing**. Do not run /test-drive, do not write manual test steps, and do not ask for screenshots, /desktop or a device. Headless captures for your own checking are fine; do not send them.
 - Nobody can answer a question during the run. Where /issue-worker says to stop and ask, stop: your final message opens with its failure banner and states the question.
 - Once the change is committed, merged into main and pushed, stop. Your final message is the report /issue-worker's Finishing describes, from its completion line or failure banner on, without test steps. You have no wrap-up or plan tools; do not look for them.
-- Speak through /claude-voice only when something stops you from finishing: a question only the maintainer can answer, a rebase conflict, a build or test failure you cannot fix, a denied permission. Say the issue number and what you need.
+- Speak through /voice only when something stops you from finishing: a question only the maintainer can answer, a rebase conflict, a build or test failure you cannot fix, a denied permission. Say the issue number and what you need.
 - Do not speak the done sentence when the issue lands.
 ```
 
@@ -99,7 +99,7 @@ Check its issue against `main` and read the subagent's final message:
 - **Merged** (a `Fixes #N` line on `main`): ready the lane's folder for its next issue and start it,
   as step 3 says. A lane with no issue left is finished.
 - **Not merged**: the lane is paused, as `/issue-worker` defines it. Start nothing more in that
-  lane and keep the others running. Speak one sentence through `/claude-voice` naming the lane, the
+  lane and keep the others running. Speak one sentence through `/voice` naming the lane, the
   issue and what stopped it, unless the subagent already spoke it.
 
 When the issue merged, print the landing report below. Then end the turn again, as step 4 says.
@@ -150,7 +150,7 @@ final report follows it.
 Never ask whether to start a lane's next issue, in text, in the wrap-up or through the voice. The
 maintainer invoking this skill is the instruction to start every issue in every lane.
 
-When every lane is finished or paused, speak once through `/claude-voice` saying so, and write the
+When every lane is finished or paused, speak once through `/voice` saying so, and write the
 report: one row per lane with the issues merged, the issue it paused on and why, and the commits by
 hash and subject, each marked pushed or not pushed.
 

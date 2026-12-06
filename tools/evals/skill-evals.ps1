@@ -1,11 +1,12 @@
 <#
 .SYNOPSIS
     Runs the eval cases of the project skills with `claude plugin eval` and reports each case's
-    score and the cost.
+    score and the estimated cost.
 
 .DESCRIPTION
     Runs every folder under .claude\skills that has an evals\ folder, or the one named by -Skill.
-    Each case run is a paid `claude -p` child on the maintainer's credential.
+    Each case runs as a `claude -p` child on the maintainer's claude.ai login and draws on the
+    plan's usage. The cost figures are Claude Code's API-price estimate, not a charge.
 
     Results go to .claude\skills\<name>\evals\results\<timestamp>\, which git ignores. Exits 1 when
     any case scores below 1, or when a run fails or stops at the cost ceiling.
@@ -14,11 +15,11 @@
     The one skill folder to run. Without it, every skill that has an evals\ folder runs.
 
 .PARAMETER MaxCostUsd
-    The cost ceiling for each skill, in US dollars. Defaults to 5.
+    The ceiling on the estimated cost for each skill, in US dollars. Defaults to 5.
 
 .PARAMETER Baseline
     Also runs each case without the skill loaded and prints that score, for checking that a new
-    case fails without the skill. Doubles the cost.
+    case fails without the skill. Doubles the usage.
 
 .EXAMPLE
     tools\evals\skill-evals.ps1 -Skill architect

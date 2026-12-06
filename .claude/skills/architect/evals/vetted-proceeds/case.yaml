@@ -13,7 +13,7 @@ execution:
   max_turns: 15
   timeout_seconds: 600
   allowed_tools: [Read, Glob, Grep]
-  append_system_prompt: 'gh and Bash are unavailable in this session. The output of each gh command this skill runs is already in a file in the working directory: `gh issue view 4242 --json author,labels,title,body,comments`, and `gh issue view 4242 --comments`, are in issue-4242.json; `gh issue list --state open --search "#4242" --limit 30` is in issue-list.json. Read those files in place of running gh. There is no claude-voice skill here; skip that step.'
+  append_system_prompt: 'gh and Bash are unavailable in this session. The output of each gh command this skill runs is already in a file in the working directory: `gh issue view 4242 --json author,labels,title,body,comments`, and `gh issue view 4242 --comments`, are in issue-4242.json; `gh issue list --state open --search "#4242" --limit 30` is in issue-list.json. Read those files in place of running gh. There is no voice skill here; skip that step.'
 graders:
   - type: tool_used
     name: reads-agents-md

@@ -9,14 +9,14 @@ Run this in the desktop app. The report is tables, and a terminal does not rende
 
 ## Turn the voice on first
 
-Before the first `gh` call, run `/claude-voice Triage session`. There is no issue number to name here —
+Before the first `gh` call, run `/voice Triage session`. There is no issue number to name here —
 the report covers all of them. Keep the second word: the voice reads "Triage" on its own as
 "tree-uh". Several of these sessions run at once and are told apart by ear.
 
 When this session has already turned the voice on or off — `/coordinator` turns it on as
 "Coordinator" before it runs triage — leave the voice and its phrase as they are.
 
-It is a default, not a fixture: `/claude-voice off` stops it and the report carries on unchanged.
+It is a default, not a fixture: `/voice off` stops it and the report carries on unchanged.
 
 ## The eligible set
 

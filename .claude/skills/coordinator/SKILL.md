@@ -11,11 +11,11 @@ Wait for the maintainer's first instruction before doing anything. Acknowledge i
 
 ## Turn the voice on first
 
-Once the instruction lands, the first step of the working turn is `/claude-voice Coordinator`, before
+Once the instruction lands, the first step of the working turn is `/voice Coordinator`, before
 `/triage` runs. Several sessions run at once and are told apart by ear. There is no issue number in
 the phrase, because this session spans a run of issues.
 
-It is a default, not a fixture: `/claude-voice off` stops it and the work carries on unchanged.
+It is a default, not a fixture: `/voice off` stops it and the work carries on unchanged.
 
 ## Triage is the ranking authority
 

@@ -29,8 +29,8 @@ The invocation is the confirmation. Do not ask again before running the script.
 
 ## Turn the voice on first
 
-Run `/claude-voice Release`. The release takes about twenty minutes and the maintainer will be
-doing something else. `/claude-voice off` stops it and the release carries on.
+Run `/voice Release`. The release takes about twenty minutes and the maintainer will be
+doing something else. `/voice off` stops it and the release carries on.
 
 ## The checklist
 
@@ -94,12 +94,12 @@ Print the heading outside any fenced block, then speak the sentence at once, mid
 voice skill's command:
 
 ```bash
-powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME/.claude/skills/claude-voice/say.ps1" -Text "Release. d47 version zero point one one two point three is ready."
+powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME/.claude/skills/voice/say.ps1" -Text "Release. d47 version zero point one one two point three is ready."
 ```
 
 These sentences are spoken in addition to the voice skill's two moments, and do not count against
 its one sentence per turn. Echo each one in a quoted block as that skill says. After
-`/claude-voice off`, print the heading and skip the speech. `say.ps1` handles the global mute by
+`/voice off`, print the heading and skip the speech. `say.ps1` handles the global mute by
 itself.
 
 **Ready** goes out as soon as `deploy-local.ps1` finishes with `selftest passed`, before the release

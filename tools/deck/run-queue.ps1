@@ -179,7 +179,7 @@ if (-not $DryRun) {
 $unattended = @'
 This is an unattended overnight queue run. No one is at the keyboard, and the next issue starts
 when this session exits. These instructions override the issue-worker skill where they conflict:
-- Do not run /claude-voice and do not speak anything. The maintainer is asleep.
+- Do not run /voice and do not speak anything. The maintainer is asleep.
 - Do not stop to ask questions. Where the issue leaves a small choice and its text supports one
   reading, take that reading and say which you took in the commit body.
 - If the issue cannot be finished without the maintainer (a reproduction, a device, the game,
@@ -203,7 +203,7 @@ $unattendedLane = @'
 This is an unattended run of lane {LANE}. Three lanes run at the same time, each one headless
 session per issue. No one is at the keyboard, and the next issue in this lane starts when this
 session exits. These instructions override the issue-worker skill where they conflict:
-- Do not run /claude-voice and do not speak anything.
+- Do not run /voice and do not speak anything.
 - Do not stop to ask questions, anywhere in the skill. Each place the skill says to stop and ask,
   stop: do not commit or merge what is unfinished, say why in your final message, and exit. Your
   final message is copied into the maintainer's list of issues to come back to, so make it say

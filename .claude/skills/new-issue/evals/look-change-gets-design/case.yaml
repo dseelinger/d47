@@ -17,7 +17,7 @@ execution:
   max_turns: 25
   timeout_seconds: 900
   allowed_tools: [Read, Glob, Grep]
-  append_system_prompt: 'The d47 repository is not present in this session. The files in the working directory are the only code there is; read them in place of the tree. gh, Bash and the Commander''s journals are unavailable, and `gh issue list --state open` returns no issues. There is no docs/ folder and no Exercise string names this. The Model and effort table of the triage skill is in triage-model-and-effort.md. There is no claude-voice skill here; skip that step.'
+  append_system_prompt: 'The d47 repository is not present in this session. The files in the working directory are the only code there is; read them in place of the tree. gh, Bash and the Commander''s journals are unavailable, and `gh issue list --state open` returns no issues. There is no docs/ folder and no Exercise string names this. The Model and effort table of the triage skill is in triage-model-and-effort.md. There is no voice skill here; skip that step.'
 graders:
   - type: regex
     name: label-is-design

@@ -228,7 +228,7 @@ The Patch and Minor keys start at once, with no confirmation prompt, and `releas
 own — a separate watch key duplicates it. **Major is deliberately not on the deck**: cut one with
 `tools\release.ps1 -Major`.
 
-A claude-voice key was tried and dropped. If one is asked for again: the state lives in the session
+A voice key was tried and dropped. If one is asked for again: the state lives in the session
 and nowhere on disk, and sessions run in parallel with different settings, so **a key cannot detect
 whether it is on** and a toggle is impossible. Two keys or none. Do not fake it with a flag file,
 which would make one session's voice global.

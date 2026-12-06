@@ -21,11 +21,11 @@ the maintainer names one.
 
 ## Turn the voice on first
 
-Once the issue is named, the first step of the working turn is `/claude-voice Issue worker <number>`,
-the number spoken as words — `/claude-voice Issue worker sixty six` for #66. Several of these
+Once the issue is named, the first step of the working turn is `/voice Issue worker <number>`,
+the number spoken as words — `/voice Issue worker sixty six` for #66. Several of these
 sessions run at once and are told apart by ear, and the number is what tells them apart.
 
-It is a default, not a fixture: `/claude-voice off` stops it and the work carries on unchanged.
+It is a default, not a fixture: `/voice off` stops it and the work carries on unchanged.
 
 ## One issue, one checkout
 
@@ -696,7 +696,7 @@ The turn where the work lands ends in this order:
    the commit.
 3. Push, then shut down the idle .NET Host processes, as **Push** says.
 4. `/test-drive`, when the change needs manual testing.
-5. The spoken done sentence, through `/claude-voice`'s command, unless the voice was turned off. It
+5. The spoken done sentence, through `/voice`'s command, unless the voice was turned off. It
    is the last tool call of the turn.
 6. The written report, then how to test it — the exact steps, against the test drive now running.
    The report names the pushed range and every commit in it that is not this issue's, by hash and
