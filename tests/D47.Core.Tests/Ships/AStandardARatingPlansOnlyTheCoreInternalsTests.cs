@@ -104,6 +104,32 @@ public class AStandardARatingPlansOnlyTheCoreInternalsTests
         Assert.Equal("int_sensors_size6_class2", Planned(ships, build.Id, "Radar"));
     }
 
+    [Theory]
+    [InlineData("explorer_nx", "int_hyperdrive_overcharge_size8_class5")]
+    [InlineData("mandalay", "int_hyperdrive_overcharge_size5_class5")]
+    public void AnIntendedHullWithAStockScoDriveGetsAnScoDriveAtA(string hull, string drive)
+    {
+        var ships = Service(null);
+        var build = ships.Intend(hull)!;
+
+        ships.StandardA(build.Id);
+
+        Assert.Equal(drive, Planned(ships, build.Id, "FrameShiftDrive"));
+    }
+
+    [Fact]
+    public void APlannedPlainDriveStaysPlainOnAHullWithAStockScoDrive()
+    {
+        var ships = Service(null);
+        var build = ships.Intend("mandalay")!;
+
+        ships.Plan(build.Id, new SlotPlan("FrameShiftDrive", Module: "Frame Shift Drive"));
+
+        ships.StandardA(build.Id);
+
+        Assert.Equal("int_hyperdrive_size5_class5", Planned(ships, build.Id, "FrameShiftDrive"));
+    }
+
     [Fact]
     public void ArmourFuelAndEveryOtherSlotPlanAreUnchanged()
     {

@@ -263,7 +263,8 @@ are flying. Armour, the fuel tank, hardpoints, utility mounts and optional inter
 
 Each slot keeps its family: the module its plan names, else the one fitted. An SCO drive becomes an
 A-rated SCO drive, and a Guardian Hybrid Power Plant stays one. Where nothing is planned or fitted,
-or the family has no module at the slot's size and rating, the plain module is planned instead.
+the family is the hull's stock module for that slot. Where the family has no module at the slot's size
+and rating, the plain module is planned instead.
 Blueprints, grades, experimental effects and priorities already planned on a slot are kept. A slot
 already fitted with its target is not written, and the line under the heading counts it as already
 there.

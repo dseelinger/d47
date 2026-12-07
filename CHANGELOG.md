@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: Standard-A rating on a ship with nothing planned or fitted in a core internal now keeps the family of the hull's stock module. An intended Caspian Explorer gets an 8A Frame Shift Drive (SCO), where it was given a plain 8A drive that no station sells. A drive already planned on a build is not changed; pick it again on the slot.
+
 Fixed: An outfitting route that buys a ship no longer sends you to a station whose latest shipyard report on EDSM does not list the hull. Up to five of the route's stops are checked, the route is planned again without a station that is out of stock, and the answer names each station left out.
 
 Added: The Galaxy map's right-click menu in the window has bookmark rows. Bookmark on a system the map draws bookmarks it under its own name, as the strip's BOOKMARK tile does, and puts Bookmarks on the map. On a system that has bookmarks the menu offers Edit and Delete for each, labelled with its name: Edit opens its edit page, and Delete deletes it at once. A bookmark replaces a pin: bookmarking a pinned system, from the menu or the strip, removes the pin, and a bookmarked system is not offered Pin here. A bookmark made on the map keeps the position the map drew the system at, so it is drawn there after a restart even with galaxy search off.

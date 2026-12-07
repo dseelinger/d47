@@ -394,8 +394,9 @@ public sealed class ShipPlanService(
 
     /// <summary>
     /// Plans each of <see cref="StandardRatings"/> at its rating and the slot's own size, in the family the slot's
-    /// plan names, else the one fitted, else the plain module where that family has no such module. Keeps each slot
-    /// plan's engineering and priority, and writes nothing to a slot that already holds or plans its target.
+    /// plan names, else the one fitted, else the hull's stock one, and the plain module where that family has no
+    /// such module. Keeps each slot plan's engineering and priority, and writes nothing to a slot that already holds
+    /// or plans its target.
     /// </summary>
     public string StandardA(string buildId)
     {
@@ -410,6 +411,7 @@ public sealed class ShipPlanService(
         }
 
         var fitted = build.ShipId is { } shipId ? FittedModules(shipId) : [];
+        var stock = EliteSpecifications.Ship(build.Hull)?.Stock ?? [];
         var planned = 0;
         var already = 0;
 
@@ -424,12 +426,13 @@ public sealed class ShipPlanService(
             var module = fitted.FirstOrDefault(candidate =>
                 string.Equals(candidate.Slot, slotName, StringComparison.OrdinalIgnoreCase));
 
+            var offers = EliteSpecifications.ModulesFor(slot);
+
             var family = (existing?.Variant is { Length: > 0 } variant ? EliteSpecifications.Module(variant)?.Name : null)
                          ?? (existing?.Module is { Length: > 0 } named ? named : null)
                          ?? EliteSpecifications.Module(module?.Item)?.Name
+                         ?? offers.FirstOrDefault(offer => stock.Contains(offer.Symbol, StringComparer.OrdinalIgnoreCase))?.Name
                          ?? plain;
-
-            var offers = EliteSpecifications.ModulesFor(slot);
 
             ModuleSpecification? Offered(string name) => offers.FirstOrDefault(offer =>
                 string.Equals(offer.Name, name, StringComparison.OrdinalIgnoreCase)
