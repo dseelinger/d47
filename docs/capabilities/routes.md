@@ -628,7 +628,7 @@ system that sell the whole list between them, and keeps the result as an outfitt
 
 The planner takes the station that sells most of what is still needed, the nearer one on a tie, up
 to six stops, then visits them nearest-next from the reference system. An item that no station in
-range sells, or that the six stops had no room for, is named as not found. A ship's To buy tile passes `storage_checked` as false when module storage has not been seen, and the stored plan then carries a "Storage not checked" notice. It passes `max_report_age_hours` from its Max report age field, 3 days unless changed. It does not look for the
+range sells, or that the six stops had no room for, is named as not found. A station in a permit system is left out unless your navy rank or a past visit shows you hold the permit, and a starter system is always left out; an item only sold in such systems is named as not found, with the permit system. A ship's To buy tile passes `storage_checked` as false when module storage has not been seen, and the stored plan then carries a "Storage not checked" notice. It passes `max_report_age_hours` from its Max report age field, 3 days unless changed. It does not look for the
 cheapest total, because the station search carries no module prices. The answer gives the number of
 stops, the first stop and what to buy there, and the items not found.
 

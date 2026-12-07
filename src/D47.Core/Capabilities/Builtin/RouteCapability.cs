@@ -45,7 +45,8 @@ public static class RouteCapability
         BestCargoBoard? cargo = null,
         IGalaxyService? galaxy = null,
         Conversation.NeutronOffer? neutronOffer = null,
-        Func<GameStatus>? status = null) => new()
+        Func<GameStatus>? status = null,
+        VisitedStarsBook? visitedStars = null) => new()
     {
         Id = Id,
         Group = "Knowledge",
@@ -235,7 +236,7 @@ public static class RouteCapability
                     GalaxyCapability.StationReportAgeParameter,
                 ],
                 Handler = (arguments, cancellationToken) =>
-                    PlotOutfittingAsync(galaxy, commander, settings, plans, now, arguments, cancellationToken),
+                    PlotOutfittingAsync(galaxy, commander, settings, plans, now, visitedStars, arguments, cancellationToken),
             },
             new ToolDefinition
             {
@@ -859,6 +860,7 @@ public static class RouteCapability
         Configuration.SettingsService settings,
         RoutePlanBook? plans,
         Func<DateTimeOffset>? now,
+        VisitedStarsBook? visitedStars,
         ToolArguments arguments,
         CancellationToken cancellationToken)
     {
@@ -927,8 +929,15 @@ public static class RouteCapability
                 .FindOutfittersAsync(items, near, maxDistance, pad, reportAge, cancellationToken)
                 .ConfigureAwait(false);
 
+            var ranks = active?.Ranks ?? RankState.Empty;
+            var open = stations.ToLookup(found => !PermitSystemTable.ClosedTo(
+                found.Station.SystemName,
+                ranks,
+                () => found.Station.SystemAddress is { } address
+                      && visitedStars?.Find(active?.Identity.FrontierId, address).State == VisitState.Visited));
+
             var checkedRoute = await OutfittingStockCheck
-                .PlanAsync(items, stations, near, galaxy.ShipyardStock, cancellationToken)
+                .PlanAsync(items, [.. open[true]], near, galaxy.ShipyardStock, cancellationToken)
                 .ConfigureAwait(false);
 
             var leftOut = checkedRoute.LeftOut.Count == 0 ? string.Empty : " " + string.Join(" ", checkedRoute.LeftOut);
@@ -941,12 +950,22 @@ public static class RouteCapability
                 MinPad = pad,
             };
 
+            var behindPermit = items
+                .Where(item => route.NotFound.Contains(item.Display)
+                               && !open[true].Any(found => found.Sells.Contains(item))
+                               && open[false].Any(found => found.Sells.Contains(item)))
+                .ToList();
+            var permit = PermitSaid(behindPermit, [.. open[false]]);
+
             if (route.Stops.Count == 0)
             {
+                var unsold = route.NotFound.Except(behindPermit.Select(item => item.Display)).ToList();
+                var nothing = unsold.Count == 0
+                    ? string.Empty
+                    : $"No station within {maxDistance:N0} light years of {near} sells {Join(unsold)}.";
+
                 return ToolResult.Ok(
-                    $"No station within {maxDistance:N0} light years of {near} sells {Join(route.NotFound)}."
-                    + GalaxyCapability.ReportAgeSaid(reportAge)
-                    + leftOut);
+                    (nothing + permit + GalaxyCapability.ReportAgeSaid(reportAge) + leftOut).TrimStart());
             }
 
             var found = route.Wanted - route.NotFound.Count;
@@ -972,7 +991,7 @@ public static class RouteCapability
                 said.Append(CultureInfo.InvariantCulture, $" Not found: {Join(route.NotFound)}.");
             }
 
-            said.Append(leftOut);
+            said.Append(permit).Append(leftOut);
 
             return ToolResult.Ok(said.ToString()) with { Page = PageRef.Plan(RoutePlanKind.Outfitting, headline) };
         }
@@ -983,6 +1002,28 @@ public static class RouteCapability
     }
 
     private static string StopCount(int count) => count == 1 ? "1 stop" : $"{count} stops";
+
+    /// <summary>Names the closed permit systems selling <paramref name="items"/>; empty for no items.</summary>
+    private static string PermitSaid(IReadOnlyList<OutfittingItem> items, IReadOnlyList<OutfitterStation> closed)
+    {
+        if (items.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var systems = closed
+            .Where(found => items.Any(found.Sells.Contains))
+            .Select(found => found.Station.SystemName)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var named = items.Count <= 3
+            ? Join([.. items.Select(item => item.Display)])
+            : $"{string.Join(", ", items.Take(3).Select(item => item.Display))} and {items.Count - 3} more";
+
+        return $" The stations selling {named} are in {Join(systems)}, which "
+               + (systems.Count == 1 ? "needs a permit" : "need permits")
+               + " the Commander does not hold.";
+    }
 
     private static async Task<ToolResult> BestCommoditiesForAsync(
         ITradePlanService? trade,

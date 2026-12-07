@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: An outfitting route no longer stops in a permit system you cannot enter. A station there is used only when your navy rank or a past visit shows you hold the permit, and a starter system is always left out. When an item is sold only in such systems, the answer names them.
+
 Fixed: Standard-A rating on a ship with nothing planned or fitted in a core internal now keeps the family of the hull's stock module. An intended Caspian Explorer gets an 8A Frame Shift Drive (SCO), where it was given a plain 8A drive that no station sells. A drive already planned on a build is not changed; pick it again on the slot.
 
 Fixed: An outfitting route that buys a ship no longer sends you to a station whose latest shipyard report on EDSM does not list the hull. Up to five of the route's stops are checked, the route is planned again without a station that is out of stock, and the answer names each station left out.
