@@ -5,10 +5,10 @@
   with-lyrics.py --count 1 --out DIR    one song into DIR/<folder>/, for a test
   with-lyrics.py --folders a,b          only those folders
   with-lyrics.py --theme christmas      only that theme; every theme in sung.THEMES order by default
-  with-lyrics.py --revoice              sing every song whose vocal is not a clip again, in place, with its lyrics;
-                                        --until, --count, --folders and --theme limit it
+  with-lyrics.py --revoice              sing every song whose vocal is a clip again, in place, with its lyrics, in a
+                                        caption voice; --until, --count, --folders and --theme limit it
   with-lyrics.py --carol                sing every second Christmas song of each folder again, in place, with its
-                                        lyrics, as a traditional carol; the old file goes to before-carols\\ first
+                                        lyrics, as a traditional carol; the old file goes to before-rerender\\ first
   with-lyrics.py --carol --count 6 --sample DIR
                                         six of them into DIR beside the old versions, changing nothing else
 
@@ -16,13 +16,12 @@ Each theme gives every folder its count in catalogue.BRIEFS. A song counts while
 theme's sung-off folder, so a deleted song is written again. A new song goes where its theme is: the folder when
 the theme is on, sung-off\\<theme>\\ when it is off (see sung.py). The ledger is with-lyrics.tsv in the data
 folder; with-lyrics.log is the log.
-Each song is sung in the voice of one a cappella clip in voice-refs\\ in the data folder, passed to ACE-Step as
-reference audio. voice-refs\\credits.tsv lists the clips and their licences. Only a clip whose approved column is
-yes is used, and the maintainer gives that after hearing it. Its pool column is calm or combat: combat folders
-(catalogue.COMBAT) take only combat clips, the rest only calm ones, and a pool with no approved clip has its folders
-skipped. A clip's file name starts female- or male-, which is the only voice wording the caption carries. The ledger's
-vocal column names the clip. A theme in CAPTION_VOICED is sung instead in a voice the caption names, from VOCALS or
-COMBAT_VOCALS, needs no clip, and is never re-voiced.
+A theme in CAPTION_VOICED, which is every theme, is sung in ACE-Step's own voice that the caption names, from VOCALS
+or COMBAT_VOCALS, and the ledger's vocal column holds that wording. A theme outside it is sung in the voice of an
+a cappella clip in voice-refs\\ in the data folder, passed to ACE-Step as reference audio: voice-refs\\credits.tsv
+lists the clips, their licences, an approved column the maintainer sets after hearing one, and a pool column, calm
+or combat (catalogue.COMBAT folders take only combat clips). Such a song's vocal column names the clip, whose file
+name starts female- or male-.
 Nothing here touches tracks\\ or generated.txt, so the weekly publish never sees these songs.
 Shares generate.lock with the library generator, stops after the current song when STOP exists, and waits while
 Elite Dangerous is running. A usage or rate limit from Claude ends the run.
@@ -66,8 +65,8 @@ SOLO_NEEDS = {"saxophone": "saxophone", "piano": "piano", "harp": "harp", "violi
 VOICES = os.path.join(DATA, "voice-refs")
 VOICE_CREDITS = os.path.join(VOICES, "credits.tsv")
 
-# Themes sung in a caption voice from these lists rather than a clip, and never re-voiced.
-CAPTION_VOICED = {"christian"}
+# Themes sung in a caption voice from these lists rather than a clip.
+CAPTION_VOICED = set(sung.THEMES)
 VOCALS = ["warm male vocal", "breathy female vocal", "smoky female vocal", "soft male vocal", "airy female vocal",
           "rich female alto vocal", "tender male vocal", "intimate female vocal", "mellow male vocal",
           "clear male vocal", "gentle female vocal", "ethereal female vocal", "weathered male vocal",
@@ -551,46 +550,58 @@ def is_clip(vocal):
 
 
 def revoice_todo(rows, out, folders, themes, pools):
-    """(ledger index, attempt) for each song still in its folder or sung-off folder whose vocal is not a clip, in
-    ledger order, for the themes and folders given (every folder when none). A song of a theme in CAPTION_VOICED, or
-    whose pool has no approved clip, is left out."""
+    """(ledger index, attempt) for each song still in its folder or sung-off folder whose vocal is a clip, in ledger
+    order, for the themes and folders given (every folder when none)."""
     kept = {id(r) for r in present(rows, out)}
     seen, todo = {}, []
     for i, r in enumerate(rows):
         key = (sung.theme_of(r), r["folder"])
         attempt = seen[key] = seen.get(key, -1) + 1
-        if (id(r) in kept and not is_clip(r["vocal"]) and key[0] in themes and key[0] not in CAPTION_VOICED
-                and r["folder"] in catalogue.BRIEFS
-                and (not folders or r["folder"] in folders) and pools[pool_of(r["folder"])]):
+        if (id(r) in kept and is_clip(r["vocal"]) and key[0] in themes and r["folder"] in catalogue.BRIEFS
+                and (not folders or r["folder"] in folders)):
             todo.append((i, attempt))
     return todo
 
 
-def revoice_spec(rows, i, attempt, pools):
-    """The arrangement to sing ledger song i again in a clip's voice. The clip is of the gender the old vocal named
-    when its pool has one; the ledger's seed and mood are kept, the rest is drawn as for a new song. The clip is
-    drawn apart from the song's seed, because the old vocal, and so its gender, came from that seed's draw."""
-    r = rows[i]
-    gender = "female" if "female" in r["vocal"] else "male"
-    pool = pools[pool_of(r["folder"])]
-    pool = {v: p for v, p in pool.items() if gender_of(v) == gender} or pool
-    s = spec(sung.theme_of(r), r["folder"], attempt, rows[:i], pools, mood=r["mood"] or None)
+def caption_voice(r, rows, i, seed):
+    """A caption voice for ledger song i, of the gender its vocal names, other than its folder's last three. Drawn
+    apart from the song's seed, because the old vocal, and so its gender, came from that seed's draw."""
+    female = "female" in r["vocal"]
+    voices_ = [v for v in (COMBAT_VOCALS if r["folder"] in catalogue.COMBAT else VOCALS) if ("female" in v) == female]
     used = [x["vocal"] for x in rows[:i] if x["folder"] == r["folder"]][-3:]
-    voice = random.Random(f"revoice-{s['seed']}").choice(sorted(v for v in pool if v not in used) or sorted(pool))
-    singer = f"{gender_of(voice)} vocal"
-    s.update(vocal=voice, reference=pool[voice], singer=singer,
-             caption=s["caption"].replace(f", {s['singer']}, ", f", {singer}, ", 1))
+    return random.Random(f"revoice-{seed}").choice([v for v in voices_ if v not in used] or voices_)
+
+
+def revoice_spec(rows, i, attempt, pools):
+    """The arrangement to sing ledger song i again in a caption voice of the gender its old vocal named; the ledger's
+    seed and mood are kept, the rest is drawn as for a new song."""
+    r = rows[i]
+    s = spec(sung.theme_of(r), r["folder"], attempt, rows[:i], pools, mood=r["mood"] or None)
+    voice = caption_voice(r, rows, i, s["seed"])
+    s.update(vocal=voice, singer=voice, caption=s["caption"].replace(f", {s['singer']}, ", f", {voice}, ", 1))
     if r["seed"]:
         s["seed"] = int(r["seed"])
     return s
 
 
+BEFORE = os.path.join(DATA, "before-rerender")
+
+
+def keep_old(r, target):
+    """Copies a song's file to BEFORE\\<theme>\\<folder>\\ before it is sung again, unless a copy is already there."""
+    backup = os.path.join(BEFORE, sung.theme_of(r), r["folder"], r["file"])
+    if not os.path.exists(backup):
+        os.makedirs(os.path.dirname(backup), exist_ok=True)
+        shutil.copy2(target, backup)
+
+
 def revoice(rows, out, folders, themes, count, deadline):
-    """Sings each song in the ledger again in a clip's voice with its own lyrics, over its own file, and records the
-    clip in the ledger's vocal column. A file that cannot be replaced, as when it is playing, is kept and tried again
-    next run."""
+    """Sings each clip-voiced song in the ledger again in a caption voice with its own lyrics, over its own file, and
+    records the voice in the ledger's vocal column. A song --carol will sing again is left to it. A file that cannot be
+    replaced, as when it is playing, is kept and tried again next run."""
     pools = voices()
-    todo = revoice_todo(rows, out, folders, themes, pools)
+    carols = {i for i, _ in carol_todo(rows, out, folders)}
+    todo = [(i, a) for i, a in revoice_todo(rows, out, folders, themes, pools) if i not in carols]
     if count:
         todo = todo[:count]
     log(f"revoice: {len(todo)} songs to sing again" + (f", until {deadline:%Y-%m-%d %H:%M}" if deadline else ""))
@@ -613,6 +624,7 @@ def revoice(rows, out, folders, themes, count, deadline):
         try:
             if target is None:
                 raise FileNotFoundError(r["file"])
+            keep_old(r, target)
             os.replace(path, target)
         except OSError as e:
             log(f"{r['folder']}: {r['file']} not replaced: {e}")
@@ -624,7 +636,6 @@ def revoice(rows, out, folders, themes, count, deadline):
     log(f"revoice finished: {done} songs this run")
 
 
-CAROL_BACKUP = os.path.join(DATA, "before-carols")
 SECTIONS = re.compile(r"(Intro|Verse \d|Chorus|Bridge|Outro|Instrumental)$")
 
 
@@ -644,14 +655,14 @@ def carol_todo(rows, out, folders):
 
 
 def carol_spec(rows, i, attempt, pools):
-    """The arrangement to sing ledger song i again as a traditional carol: its seed, duration and clip are kept, and
-    the folder's style, instruments, key and mood are replaced with a carol's."""
+    """The arrangement to sing ledger song i again as a traditional carol: its seed and duration are kept, a clip
+    vocal becomes a caption voice of the same gender, and the folder's style, instruments, key and mood are replaced
+    with a carol's."""
     r = rows[i]
     s = spec("christmas", r["folder"], attempt, rows[:i], pools)
     combat = r["folder"] in catalogue.COMBAT
-    pool = pools[pool_of(r["folder"])]
-    if r["vocal"] in pool:
-        s.update(vocal=r["vocal"], reference=pool[r["vocal"]], singer=f"{gender_of(r['vocal'])} vocal")
+    voice = caption_voice(r, rows, i, s["seed"]) if is_clip(r["vocal"]) else r["vocal"] or s["vocal"]
+    s.update(vocal=voice, singer=voice, reference=None)
     if r["seed"]:
         s["seed"] = int(r["seed"])
     rng = random.Random(f"carol-{s['seed']}")
@@ -677,7 +688,7 @@ def carol_lyrics(lyrics):
 
 def carol(rows, out, folders, count, deadline, sample=None):
     """Sings every second Christmas song again as a traditional carol with its own lyrics, over its own file, after
-    copying the old file to CAROL_BACKUP, and marks it carol in the ledger. With sample, a directory, the new and old
+    copying the old file to BEFORE, and marks it carol in the ledger. With sample, a directory, the new and old
     versions go there instead and nothing in the music folders or the ledger changes."""
     pools = voices()
     todo = carol_todo(rows, out, folders)
@@ -712,16 +723,13 @@ def carol(rows, out, folders, count, deadline, sample=None):
                 meter = {"3": "3/4", "4": "4/4", "6": "6/8"}[s["meter"]]
                 f.write(f"{stem}\n  {s['caption']}, {s['key']}, {meter}, {s['bpm']} bpm\n\n")
         else:
-            backup = os.path.join(CAROL_BACKUP, r["folder"], r["file"])
             try:
-                if not os.path.exists(backup):
-                    os.makedirs(os.path.dirname(backup), exist_ok=True)
-                    shutil.copy2(target, backup)
+                keep_old(r, target)
                 os.replace(path, target)
             except OSError as e:
                 log(f"{r['folder']}: {r['file']} not replaced: {e}")
                 continue
-            r["style"] = "carol"
+            r["style"], r["vocal"] = "carol", s["vocal"]
             write_ledger(rows)
         done += 1
         log(f"christmas {r['folder']}: {r['file']} sung again as a carol in {time.time() - t0:.0f}s")
@@ -747,7 +755,7 @@ def main():
     ap.add_argument("--after-library", action="store_true",
                     help="run.cmd's call: keep a STOP the library generator's run left, rather than clearing it")
     ap.add_argument("--revoice", action="store_true",
-                    help="sing the ledger's songs again in clip voices, with their own lyrics, in place")
+                    help="sing the ledger's clip-voiced songs again in caption voices, with their own lyrics, in place")
     ap.add_argument("--carol", action="store_true",
                     help="sing every second Christmas song again as a traditional carol, with its own lyrics, in place")
     ap.add_argument("--sample", help="with --carol, put new and old versions in this folder and change nothing else")
