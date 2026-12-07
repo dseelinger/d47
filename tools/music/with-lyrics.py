@@ -7,6 +7,10 @@
   with-lyrics.py --theme christmas      only that theme; every theme in sung.THEMES order by default
   with-lyrics.py --revoice              sing every song whose vocal is not a clip again, in place, with its lyrics;
                                         --until, --count, --folders and --theme limit it
+  with-lyrics.py --carol                sing every second Christmas song of each folder again, in place, with its
+                                        lyrics, as a traditional carol; the old file goes to before-carols\\ first
+  with-lyrics.py --carol --count 6 --sample DIR
+                                        six of them into DIR beside the old versions, changing nothing else
 
 Each theme gives every folder its count in catalogue.BRIEFS. A song counts while its file is in the folder or in its
 theme's sung-off folder, so a deleted song is written again. A new song goes where its theme is: the folder when
@@ -52,7 +56,7 @@ LOG = os.path.join(DATA, "with-lyrics.log")
 TMP = os.path.join(DATA, "_with-lyrics_tmp")
 EXPERIMENT = os.path.join(DATA, "experiments", "lyrics")
 OWN = sung.OWN
-FIELDS = ["theme", "folder", "file", "title", "chorus", "vocal", "mood", "seed", "lyrics"]
+FIELDS = ["theme", "folder", "file", "title", "chorus", "vocal", "mood", "seed", "lyrics", "style"]
 MODEL = "opus"
 
 CUES = {"arrival-from-supercruise", "arrival-from-hyperspace", "interdiction"}
@@ -73,6 +77,23 @@ COMBAT_VOCALS = ["gritty male baritone vocal", "deep powerful male vocal", "rasp
                  "urgent gritty male vocal", "aggressive male vocal", "rough male vocal", "hoarse male vocal",
                  "breathless male vocal", "fierce female vocal", "powerful female belt vocal",
                  "dark female alto vocal", "deep ominous male vocal"]
+
+# Traditional carol arrangements for --carol: (lead, second, accompaniment), moods, keys and bpm, calm and combat.
+CAROL_VOICINGS = [("church organ melody", "handbells", "warm string ensemble"),
+                  ("acoustic guitar melody", "flute", "upright bass, light sleigh bells"),
+                  ("piano melody", "celesta", "soft strings"),
+                  ("brass quartet melody", "church organ", "timpani"),
+                  ("harp melody", "recorder", "cello"),
+                  ("music box melody", "glockenspiel", "string quartet"),
+                  ("fiddle melody", "accordion", "acoustic guitar, upright bass"),
+                  ("piano melody", "handbells", "warm strings, sleigh bells")]
+CAROL_COMBAT_VOICINGS = [("brass ensemble melody", "church organ", "timpani, snare drum"),
+                         ("string ensemble melody", "low brass", "timpani, tubular bells"),
+                         ("church organ melody", "low strings", "timpani, deep bells")]
+CAROL_MOODS = ["joyful", "reverent", "peaceful", "glad", "tender", "festive", "wondering", "warm"]
+CAROL_COMBAT_MOODS = ["solemn", "stately", "defiant", "steadfast"]
+CAROL_KEYS = ["C major", "D major", "E-flat major", "F major", "G major", "A major", "B-flat major"]
+CAROL_METERS = ["3", "4", "6"]
 
 ANGLES = ["a pilot talking to the ship", "a letter home that will arrive late", "a promise made before launch",
           "a station worker watching ships come and go", "an old wingmate remembered", "one small object in the cockpit",
@@ -187,6 +208,11 @@ def read_ledger():
             r["theme"] = "general"
         write_ledger(rows)
         log(f"ledger given a theme column: {len(rows)} songs are general")
+    if "style" not in columns:
+        for r in rows:
+            r["style"] = ""
+        write_ledger(rows)
+        log("ledger given a style column")
     return rows
 
 
@@ -471,7 +497,7 @@ def render(dit, s, lyrics):
 
     params = GenerationParams(
         task_type="text2music", thinking=False, caption=s["caption"], lyrics=lyrics, instrumental=False,
-        vocal_language="en", bpm=s["bpm"], keyscale=s["key"], duration=s["duration"],
+        vocal_language="en", bpm=s["bpm"], keyscale=s["key"], timesignature=s.get("meter", ""), duration=s["duration"],
         use_cot_caption=False, use_cot_metas=False, use_cot_language=False, reference_audio=s["reference"],
         inference_steps=50, guidance_scale=7.0, shift=3.0, seed=s["seed"])
     config = GenerationConfig(batch_size=1, audio_format="mp3", use_random_seed=False, seeds=[s["seed"]])
@@ -598,6 +624,110 @@ def revoice(rows, out, folders, themes, count, deadline):
     log(f"revoice finished: {done} songs this run")
 
 
+CAROL_BACKUP = os.path.join(DATA, "before-carols")
+SECTIONS = re.compile(r"(Intro|Verse \d|Chorus|Bridge|Outro|Instrumental)$")
+
+
+def carol_todo(rows, out, folders):
+    """(ledger index, attempt) for every second Christmas song of each folder, in ledger order, that is still present
+    and not yet a carol."""
+    kept = {id(r) for r in present(rows, out)}
+    seen, todo = {}, []
+    for i, r in enumerate(rows):
+        if sung.theme_of(r) != "christmas":
+            continue
+        attempt = seen[r["folder"]] = seen.get(r["folder"], -1) + 1
+        if (attempt % 2 == 1 and id(r) in kept and r.get("style") != "carol" and r["folder"] in catalogue.BRIEFS
+                and (not folders or r["folder"] in folders)):
+            todo.append((i, attempt))
+    return todo
+
+
+def carol_spec(rows, i, attempt, pools):
+    """The arrangement to sing ledger song i again as a traditional carol: its seed, duration and clip are kept, and
+    the folder's style, instruments, key and mood are replaced with a carol's."""
+    r = rows[i]
+    s = spec("christmas", r["folder"], attempt, rows[:i], pools)
+    combat = r["folder"] in catalogue.COMBAT
+    pool = pools[pool_of(r["folder"])]
+    if r["vocal"] in pool:
+        s.update(vocal=r["vocal"], reference=pool[r["vocal"]], singer=f"{gender_of(r['vocal'])} vocal")
+    if r["seed"]:
+        s["seed"] = int(r["seed"])
+    rng = random.Random(f"carol-{s['seed']}")
+    lead, second, accompaniment = rng.choice(CAROL_COMBAT_VOICINGS if combat else CAROL_VOICINGS)
+    mood = rng.choice(CAROL_COMBAT_MOODS if combat else CAROL_MOODS)
+    kind = "minor-key Christmas carol, hymn-like melody" if combat else "traditional Christmas carol, hymn-like melody"
+    s.update(mood=mood, arrangement=f"{lead}, {second}, {accompaniment}",
+             key=rng.choice(catalogue.MINOR if combat else CAROL_KEYS), meter=rng.choice(CAROL_METERS),
+             bpm=rng.randint(70, 96) if combat else rng.randint(76, 112),
+             caption=f"{kind}, {s['singer']}, {lead}, {second}, {accompaniment}, {mood}, acoustic instruments, "
+                     f"warm church reverb, natural recording")
+    return s
+
+
+def carol_lyrics(lyrics):
+    """The lyrics with each section tag's descriptor dropped and any other break tag made [Instrumental], so no tag
+    names an instrument the carol lacks."""
+    def tag(m):
+        name = m.group(1).split(" - ")[0].strip()
+        return f"[{name}]" if SECTIONS.match(name) else "[Instrumental]"
+    return re.sub(r"^\[([^\]]+)\]", tag, lyrics, flags=re.M)
+
+
+def carol(rows, out, folders, count, deadline, sample=None):
+    """Sings every second Christmas song again as a traditional carol with its own lyrics, over its own file, after
+    copying the old file to CAROL_BACKUP, and marks it carol in the ledger. With sample, a directory, the new and old
+    versions go there instead and nothing in the music folders or the ledger changes."""
+    pools = voices()
+    todo = carol_todo(rows, out, folders)
+    if count:
+        todo = todo[:count]
+    log(f"carol: {len(todo)} Christmas songs to sing again as carols" + (f" into {sample}" if sample else "")
+        + (f", until {deadline:%Y-%m-%d %H:%M}" if deadline else ""))
+    if not todo or generate.should_stop(deadline) or not generate.wait_for_game(deadline):
+        return
+    dit = generate.load_models()
+    if dit is None:
+        return
+    done = 0
+    for i, attempt in todo:
+        if generate.should_stop(deadline) or not generate.wait_for_game(deadline):
+            break
+        r, t0 = rows[i], time.time()
+        s = carol_spec(rows, i, attempt, pools)
+        target = next((os.path.join(root, r["folder"], r["file"]) for root in roots("christmas", out)
+                       if os.path.exists(os.path.join(root, r["folder"], r["file"]))), None)
+        if target is None:
+            continue
+        path = render(dit, s, carol_lyrics(r["lyrics"].replace("\\n", "\n")))
+        if path is None:
+            continue
+        if sample:
+            stem = f"{r['folder']} - {os.path.splitext(r['file'])[0]}"
+            os.makedirs(sample, exist_ok=True)
+            shutil.copy2(target, os.path.join(sample, f"{stem} (old).mp3"))
+            shutil.move(path, os.path.join(sample, f"{stem} (carol).mp3"))
+            with open(os.path.join(sample, "captions.txt"), "a", encoding="utf-8") as f:
+                meter = {"3": "3/4", "4": "4/4", "6": "6/8"}[s["meter"]]
+                f.write(f"{stem}\n  {s['caption']}, {s['key']}, {meter}, {s['bpm']} bpm\n\n")
+        else:
+            backup = os.path.join(CAROL_BACKUP, r["folder"], r["file"])
+            try:
+                if not os.path.exists(backup):
+                    os.makedirs(os.path.dirname(backup), exist_ok=True)
+                    shutil.copy2(target, backup)
+                os.replace(path, target)
+            except OSError as e:
+                log(f"{r['folder']}: {r['file']} not replaced: {e}")
+                continue
+            r["style"] = "carol"
+            write_ledger(rows)
+        done += 1
+        log(f"christmas {r['folder']}: {r['file']} sung again as a carol in {time.time() - t0:.0f}s")
+    log(f"carol finished: {done} songs this run")
+
+
 def theme_arg(value):
     """The themes a --theme value names, in sung.THEMES order."""
     if value == "all":
@@ -618,7 +748,12 @@ def main():
                     help="run.cmd's call: keep a STOP the library generator's run left, rather than clearing it")
     ap.add_argument("--revoice", action="store_true",
                     help="sing the ledger's songs again in clip voices, with their own lyrics, in place")
+    ap.add_argument("--carol", action="store_true",
+                    help="sing every second Christmas song again as a traditional carol, with its own lyrics, in place")
+    ap.add_argument("--sample", help="with --carol, put new and old versions in this folder and change nothing else")
     args, _ = ap.parse_known_args()
+    if args.carol and not is_own(args.out):
+        ap.error("--carol replaces the songs in the installed app's folders and takes no --out")
     if args.revoice and not is_own(args.out):
         ap.error("--revoice replaces the songs in the installed app's folders and takes no --out")
     if not is_own(args.out):
@@ -635,6 +770,9 @@ def main():
         import_experiment(args.out)
         rows = read_ledger()
         log_voice_gaps()
+        if args.carol:
+            carol(rows, args.out, set(filter(None, args.folders.split(","))), args.count, deadline, args.sample)
+            return
         if args.revoice:
             revoice(rows, args.out, set(filter(None, args.folders.split(","))), args.theme, args.count, deadline)
             return
