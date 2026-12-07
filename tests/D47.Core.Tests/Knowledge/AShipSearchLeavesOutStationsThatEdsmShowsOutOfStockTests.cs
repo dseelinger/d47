@@ -44,6 +44,28 @@ public sealed class AShipSearchLeavesOutStationsThatEdsmShowsOutOfStockTests
             task.WaitAsync(cancellationToken);
     }
 
+    private sealed class SlowAfterFive(ManualTime time) : IShipyardStock
+    {
+        private readonly TaskCompletionSource<ShipyardStock?> _never = new();
+
+        public int Read { get; private set; }
+
+        public Task<ShipyardStock?> ReadAsync(long marketId, string systemName, CancellationToken cancellationToken)
+        {
+            if (++Read <= 5)
+            {
+                return Task.FromResult<ShipyardStock?>(Lists("Python"));
+            }
+
+            if (Read == 10)
+            {
+                time.Advance(TimeSpan.FromSeconds(8));
+            }
+
+            return _never.Task.WaitAsync(cancellationToken);
+        }
+    }
+
     private static ShipyardStock Lists(params string[] ships) => new(Seen, Seen, ships);
 
     private static IReadOnlyList<StationSummary> Rows(int count) =>
@@ -72,7 +94,33 @@ public sealed class AShipSearchLeavesOutStationsThatEdsmShowsOutOfStockTests
     }
 
     [Fact]
-    public async Task NoMoreThanFiveStocksAreRead()
+    public async Task EachStationLeftOutHasTheNextOneRead()
+    {
+        var stock = new Stock(id => id <= 105 ? Lists("Python") : Lists("Krait MkII"));
+        var check = new ShipStockCheck(new Inner(Rows(20)), stock);
+
+        var result = await check.FindStationsAsync(ShipQuery(), TestContext.Current.CancellationToken);
+
+        Assert.Equal("S6", result.Stations[0].Name);
+        Assert.Equal(10, stock.Read.Count);
+        Assert.Equal(5, result.StockLeftOut);
+    }
+
+    [Fact]
+    public async Task NoMoreThanFifteenStocksAreReadAndTheRowsAfterThemAreKept()
+    {
+        var stock = new Stock(_ => Lists("Python"));
+        var check = new ShipStockCheck(new Inner(Rows(20)), stock);
+
+        var result = await check.FindStationsAsync(ShipQuery(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(15, stock.Read.Count);
+        Assert.Equal(15, result.StockLeftOut);
+        Assert.Equal(["S16", "S17", "S18", "S19", "S20"], result.Stations.Select(station => station.Name));
+    }
+
+    [Fact]
+    public async Task WhenTheFirstRoundLeavesNothingOutOnlyFiveStocksAreRead()
     {
         var stock = new Stock(_ => Lists("Krait MkII"));
         var check = new ShipStockCheck(new Inner(Rows(9)), stock);
@@ -82,6 +130,58 @@ public sealed class AShipSearchLeavesOutStationsThatEdsmShowsOutOfStockTests
         Assert.Equal(5, stock.Read.Count);
         Assert.Equal(9, result.Stations.Count);
         Assert.False(result.Uncounted);
+    }
+
+    [Fact]
+    public async Task TwoLeftOutByTheFirstRoundAreSevenReadsInAll()
+    {
+        var stock = new Stock(id => id <= 102 ? Lists("Python") : Lists("Krait MkII"));
+        var check = new ShipStockCheck(new Inner(Rows(20)), stock);
+
+        var result = await check.FindStationsAsync(ShipQuery(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(7, stock.Read.Count);
+        Assert.Equal(2, result.StockLeftOut);
+    }
+
+    [Fact]
+    public async Task ASearchForOneStationAsksForEnoughRowsToReplaceFifteen()
+    {
+        var inner = new Inner(Rows(20));
+        var check = new ShipStockCheck(inner, new Stock(_ => Lists("Krait MkII")));
+
+        await check.FindStationsAsync(ShipQuery(1), TestContext.Current.CancellationToken);
+
+        Assert.Equal(16, inner.Asked.Single().Size);
+    }
+
+    [Fact]
+    public async Task StationsNotReadOnceEdsmStopsAnsweringAreKeptAsListed()
+    {
+        var answered = 0;
+        var stock = new Stock(_ => Interlocked.Increment(ref answered) <= 7 ? Lists("Python") : null);
+        var check = new ShipStockCheck(new Inner(Rows(20)), stock);
+
+        var result = await check.FindStationsAsync(ShipQuery(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(12, stock.Read.Count);
+        Assert.Equal(7, result.StockLeftOut);
+        Assert.Equal("S8", result.Stations[0].Name);
+        Assert.Equal(10, result.Stations.Count);
+    }
+
+    [Fact]
+    public async Task ARoundCutOffByTheBudgetKeepsItsRowsAndEndsTheCheck()
+    {
+        var time = new ManualTime();
+        var stock = new SlowAfterFive(time);
+        var check = new ShipStockCheck(new Inner(Rows(20)), stock, time: time);
+
+        var result = await check.FindStationsAsync(ShipQuery(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(10, stock.Read);
+        Assert.Equal(5, result.StockLeftOut);
+        Assert.Equal("S6", result.Stations[0].Name);
     }
 
     [Fact]
@@ -131,7 +231,7 @@ public sealed class AShipSearchLeavesOutStationsThatEdsmShowsOutOfStockTests
     public async Task AReadThatOutlastsTheBudgetLeavesTheRowsAsListed()
     {
         var never = new TaskCompletionSource<ShipyardStock?>();
-        var check = new ShipStockCheck(new Inner(Rows(3)), new Hanging(never.Task), TimeSpan.FromMilliseconds(50));
+        var check = new ShipStockCheck(new Inner(Rows(3)), new Hanging(never.Task), budget: TimeSpan.FromMilliseconds(50));
 
         var result = await check.FindStationsAsync(ShipQuery(), TestContext.Current.CancellationToken);
 

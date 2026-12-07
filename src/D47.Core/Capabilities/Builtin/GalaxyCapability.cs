@@ -4147,7 +4147,7 @@ public static class GalaxyCapability
     }
 
     private const string CrowdReported =
-        "Shipyard stock is as other Commanders' tools last reported it, checked on EDSM for the nearest five stations.";
+        "Shipyard stock is as other Commanders' tools last reported it, checked on EDSM for the nearest stations, up to fifteen.";
 
     /// <summary>The navy rank a hull needs when the Commander is below it, or null.</summary>
     private static string? HullRankSaid(string ship, Journal.RankState? ranks)

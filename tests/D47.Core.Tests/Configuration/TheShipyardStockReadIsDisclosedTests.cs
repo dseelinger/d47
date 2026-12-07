@@ -13,7 +13,7 @@ public class TheShipyardStockReadIsDisclosedTests
         Assert.True(entry.Active);
         Assert.Equal("www.edsm.net", entry.Destination);
         Assert.Equal("Shipyard stock", entry.Name);
-        Assert.Contains("market ids of up to five", entry.What, StringComparison.Ordinal);
+        Assert.Contains("market ids of up to fifteen", entry.What, StringComparison.Ordinal);
     }
 
     [Fact]

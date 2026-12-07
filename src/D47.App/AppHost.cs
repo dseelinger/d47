@@ -2444,7 +2444,8 @@ public sealed class AppHost : IDisposable
                     new D47.Knowledge.SpanshGalaxyService(loggerFactory.CreateLogger<D47.Knowledge.SpanshGalaxyService>()),
                     id => stores.TraderSightings.TypeOf(id) ?? D47.Core.Knowledge.MaterialTraderTable.TypeOf(id)),
                 () => gameState.Active?.Pledge),
-            new D47.Knowledge.EdsmShipyardStock(loggerFactory.CreateLogger<D47.Knowledge.EdsmShipyardStock>())));
+            new D47.Knowledge.EdsmShipyardStock(loggerFactory.CreateLogger<D47.Knowledge.EdsmShipyardStock>()),
+            loggerFactory.CreateLogger<D47.Core.Knowledge.ShipStockCheck>()));
 
         var visitedStars = new VisitedStarsBook(VisitedStarsCache.DefaultFolder(), files);
         var signalIndexStore = new D47.App.Panel.SignalIndexStore(

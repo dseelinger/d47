@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: A ship search now checks one more station on EDSM for each one it leaves out as out of stock, up to fifteen in all. Before, only the nearest five were checked, and stations after them that do not stock the hull could head the answer.
+
 Fixed: An outfitting route no longer stops in a permit system you cannot enter. A station there is used only when your navy rank or a past visit shows you hold the permit, and a starter system is always left out. When an item is sold only in such systems, the answer names them.
 
 Fixed: Standard-A rating on a ship with nothing planned or fitted in a core internal now keeps the family of the hull's stock module. An intended Caspian Explorer gets an 8A Frame Shift Drive (SCO), where it was given a plain 8A drive that no station sells. A drive already planned on a build is not changed; pick it again on the slot.
