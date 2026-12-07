@@ -391,6 +391,7 @@ public sealed class ShipsMode(
                 new LoadoutLine(
                     $"I have no hull figures for the {build.HullName}: its speed, boost, armour, "
                     + "shields and cost are not in my table."),
+                .. MostHold(build),
             ];
         }
 
@@ -444,6 +445,8 @@ public sealed class ShipsMode(
                 hardness.ToString(CultureInfo.InvariantCulture)));
         }
 
+        lines.AddRange(MostHold(build));
+
         if (hull.Crew is > 0 and var seats)
         {
             lines.Add(Stat(
@@ -460,7 +463,52 @@ public sealed class ShipsMode(
         return lines;
     }
 
-    /// <summary>The figures that depend on what is fitted, and only for the ship being flown.</summary>
+    private static IReadOnlyList<LoadoutLine> MostHold(ShipBuild build)
+    {
+        if (EliteSpecifications.MostHold(build.Hull) is not { } most)
+        {
+            return [];
+        }
+
+        var tonnes = Tonnes(most);
+
+        return [Stat($"Up to {tonnes} tonnes of hold with racks in every compartment.", "Most hold", $"{tonnes} t")];
+    }
+
+    /// <summary>The plan's hold, for a ship with no seen loadout. Unplanned compartments count as empty.</summary>
+    private static IReadOnlyList<LoadoutLine> PlannedHold(ShipBuild build)
+    {
+        if (ShipGauges.Read(build, null).Combat is not { } combat)
+        {
+            return [];
+        }
+
+        var tonnes = Tonnes(combat.Cargo);
+
+        var lines = new List<LoadoutLine>
+        {
+            new("With the plan", LoadoutTone.Heading),
+            Stat($"{tonnes} tonnes in the racks you have planned.", "Planned hold", $"{tonnes} t"),
+        };
+
+        var unplanned = EliteSpecifications.Slots(build.Hull)
+            .Count(slot => build.For(slot.Name) is null or { IsEmpty: true } && EliteSpecifications.TakesRack(slot));
+
+        if (unplanned > 0)
+        {
+            lines.Add(new LoadoutLine(
+                unplanned == 1
+                    ? "1 compartment has no plan, so it counts as empty."
+                    : $"{unplanned.ToString(CultureInfo.InvariantCulture)} compartments have no plan, so they count as empty.",
+                LoadoutTone.Muted));
+        }
+
+        return lines;
+    }
+
+    private static string Tonnes(double tonnes) => Math.Round(tonnes).ToString("0", CultureInfo.InvariantCulture);
+
+    /// <summary>The figures that depend on what is fitted, or the plan's hold where nothing has been seen.</summary>
     private IReadOnlyList<LoadoutLine> Flying(ShipBuild build)
     {
         if (Picture(build) is not { } seen)
@@ -469,7 +517,8 @@ public sealed class ShipsMode(
             [
                 new LoadoutLine(
                     "Elite reports the loadout of the ship you are sitting in and no other, so its "
-                    + "jump range, cargo and rebuy are only known once you have been in it."),
+                    + "rebuy and value as fitted are only known once you have been in it."),
+                .. PlannedHold(build),
             ];
         }
 
@@ -505,7 +554,7 @@ public sealed class ShipsMode(
             if (combat is { Kind: FigureKind.Modelled } planned
                 && Math.Round(planned.Cargo) != cargo)
             {
-                var plannedHold = Math.Round(planned.Cargo).ToString("0", CultureInfo.InvariantCulture);
+                var plannedHold = Tonnes(planned.Cargo);
 
                 lines.Add(Stat(
                     $"{fitted} tonnes of hold, {plannedHold} with the plan.",

@@ -1393,6 +1393,59 @@ public class LoadoutTabTests
         surface.Window.Close();
     }
 
+    [AvaloniaFact]
+    public void AShipNeverBoardedShowsThePlansHoldAndTheHullsMost()
+    {
+        var surface = Open(flying: false);
+
+        var build = surface.Ships.Intend("explorer_nx")!;
+
+        surface.Ships.Plan(build.Id, new SlotPlan("Slot03_Size6", Module: "Cargo Rack") { Variant = "int_cargorack_size6_class1" });
+
+        foreach (var slot in new[]
+                 {
+                     "Slot01_Size7", "Slot02_Size6", "Slot04_Size5", "Slot09_Size4", "Slot10_Size3",
+                     "Slot11_Size2", "Slot12_Size1", "Slot13_Size1", "Slot14_Size1",
+                 })
+        {
+            surface.Ships.Plan(build.Id, new SlotPlan(slot, Module: "Fuel Scoop"));
+        }
+
+        surface.Panel.Nav.GoTo(new NavCrumb(LoadoutPages.ShipPrefix + build.Id, "Caspian Explorer"));
+        Dispatcher.UIThread.RunJobs();
+
+        var shown = Text(surface.Panel);
+
+        Assert.Contains("WITH THE PLAN", shown);
+        Assert.Contains("PLANNED HOLD", shown);
+        Assert.Contains("64 t", shown);
+        Assert.Contains("4 compartments have no plan, so they count as empty.", shown);
+        Assert.Contains("MOST HOLD", shown);
+        Assert.Contains("434 t", shown);
+
+        surface.Window.CaptureRenderedFrame()!.SaveCapture("ship-page-planned-hold.png");
+        surface.Window.Close();
+    }
+
+    [AvaloniaFact]
+    public void AShipThatHasBeenBoardedKeepsItsHoldLine()
+    {
+        var surface = Open();
+
+        Row(surface.Panel, "Bad Idea (Python)").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+
+        var shown = Text(surface.Panel);
+
+        Assert.Contains("HOLD", shown);
+        Assert.Contains("128 t", shown);
+        Assert.Contains("MOST HOLD", shown);
+        Assert.DoesNotContain("PLANNED HOLD", shown);
+
+        surface.Window.CaptureRenderedFrame()!.SaveCapture("ship-page-fitted-hold.png");
+        surface.Window.Close();
+    }
+
     /// <summary>
     /// The system a ship is parked in can be taken away on the clipboard, to be pasted into Elite's
  /// Galaxy Map search.

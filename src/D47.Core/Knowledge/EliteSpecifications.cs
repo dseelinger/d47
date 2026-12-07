@@ -500,6 +500,20 @@ public static class EliteSpecifications
         ];
     }
 
+    /// <summary>The hold in tons with the largest rack every slot accepts, or null for a hull with no layout.</summary>
+    public static double? MostHold(string? hull) =>
+        Slots(hull) is { Count: > 0 } slots
+            ? slots.Sum(slot => ModulesFor(slot)
+                .Where(IsRack)
+                .Max(rack => rack.Figure("capacity")) ?? 0)
+            : null;
+
+    /// <summary>Whether a cargo rack can go in this slot.</summary>
+    public static bool TakesRack(ShipSlot slot) => ModulesFor(slot).Any(IsRack);
+
+    private static bool IsRack(ModuleSpecification module) =>
+        string.Equals(module.Type, "icr", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The module types a slot accepts before its own restriction narrows it.</summary>
     private static IReadOnlyList<string> SlotTakes(ShipSlot slot) =>
         Loaded.Value.SlotKinds.GetValueOrDefault(slot.Kind switch

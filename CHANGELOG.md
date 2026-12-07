@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: The ship page shows cargo capacity. Under The ship, Most hold is the tonnage with the largest rack in every compartment. On a ship d47 has never been inside, Planned hold is the tonnage in the racks your plan names, with a count of the compartments that have no plan and are counted as empty.
+
 Fixed: A ship search now checks one more station on EDSM for each one it leaves out as out of stock, up to fifteen in all. Before, only the nearest five were checked, and stations after them that do not stock the hull could head the answer.
 
 Fixed: An outfitting route no longer stops in a permit system you cannot enter. A station there is used only when your navy rank or a past visit shows you hold the permit, and a starter system is always left out. When an item is sold only in such systems, the answer names them.
