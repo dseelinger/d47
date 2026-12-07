@@ -491,6 +491,8 @@ public static class EliteSpecifications
             .. Loaded.Value.Modules.Values
                 .Where(module => module.Type is { } type && wanted.Contains(type))
                 .Where(module => Fits(module, slot))
+                .Where(module => !module.Symbol.StartsWith("int_largecargorack_", StringComparison.OrdinalIgnoreCase)
+                                 || slot.Restrict.Contains("icr", StringComparer.OrdinalIgnoreCase))
                 .Where(module => module.Hulls.Count == 0
                                  || module.Hulls.Contains(slot.Hull, StringComparer.OrdinalIgnoreCase))
                 .OrderBy(module => module.Name, StringComparer.OrdinalIgnoreCase)

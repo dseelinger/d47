@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: A Mk II Cargo Rack is offered only in a Panther Clipper Mk II's or Anaconda Mk II's cargo compartments, which are the only ones Elite fits it in. It was offered in every compartment large enough. A rack already planned in another compartment is left in the plan.
+
 Added: The ship page shows cargo capacity. Under The ship, Most hold is the tonnage with the largest rack in every compartment. On a ship d47 has never been inside, Planned hold is the tonnage in the racks your plan names, with a count of the compartments that have no plan and are counted as empty.
 
 Fixed: A ship search now checks one more station on EDSM for each one it leaves out as out of stock, up to fifteen in all. Before, only the nearest five were checked, and stations after them that do not stock the hull could head the answer.
