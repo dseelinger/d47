@@ -424,6 +424,33 @@ def relax(text: str) -> str:
     return "".join(character.lower() for character in text if character.isalnum())
 
 
+def removed_module_names() -> set[str]:
+    """Relaxed names of the modules whose every `[modules]` row is `removed`."""
+    removed: dict[str, bool] = {}
+    section, columns = None, None
+
+    for line in SPECIFICATIONS.read_text(encoding="utf-8").splitlines():
+        if line.startswith("#"):
+            continue
+
+        if line.startswith("["):
+            section, columns = line.strip("[]"), None
+            continue
+
+        if columns is None:
+            columns = line.split("	")
+            continue
+
+        if section != "modules":
+            continue
+
+        cells = dict(zip(columns, line.split("	")))
+        key = relax(cells.get("name", ""))
+        removed[key] = removed.get(key, True) and cells.get("entitlement") == "removed"
+
+    return {key for key, gone in removed.items() if gone and key}
+
+
 def specification_modules() -> dict[str, set]:
     """Every module name each EDSY module type covers, read from the sibling table.
 
@@ -633,8 +660,14 @@ def main() -> None:
     respelled: list[str] = []
     counts: collections.Counter = collections.Counter()
 
+    removed = removed_module_names()
+
     for entry in entries:
         kind = kind_of(entry)
+
+        if kind in ("modification", "experimental") and relax(entry["Type"]) in removed:
+            continue
+
         counts[kind] += 1
 
         ingredients = []

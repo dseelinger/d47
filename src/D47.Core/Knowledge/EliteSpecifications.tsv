@@ -259,11 +259,11 @@ hpt_cloudscanner_size0_class2	Frame Shift Wake Scanner	0	D		1.3	0.4	24	40633				
 hpt_cloudscanner_size0_class3	Frame Shift Wake Scanner	0	C		1.3	0.8	40	121899										ufsws			range=3000;scan time=10		ufsws			
 hpt_cloudscanner_size0_class4	Frame Shift Wake Scanner	0	B		1.3	1.6	56	365698										ufsws			range=3500;scan time=10		ufsws			
 hpt_cloudscanner_size0_class5	Frame Shift Wake Scanner	0	A		1.3	3.2	48	1097095										ufsws			range=4000;scan time=10		ufsws			
-hpt_crimescanner_size0_class1	Kill Warrant Scanner	0	E		1.3	0.2	32	13544										ukws			range=2000;scan time=10		ukws			
-hpt_crimescanner_size0_class2	Kill Warrant Scanner	0	D		1.3	0.4	24	40633										ukws			range=2500;scan time=10		ukws			
-hpt_crimescanner_size0_class3	Kill Warrant Scanner	0	C		1.3	0.8	40	121899										ukws			range=3000;scan time=10		ukws			
-hpt_crimescanner_size0_class4	Kill Warrant Scanner	0	B		1.3	1.6	56	365698										ukws			range=3500;scan time=10		ukws			
-hpt_crimescanner_size0_class5	Kill Warrant Scanner	0	A		1.3	3.2	48	1097095										ukws			range=4000;scan time=10		ukws			
+hpt_crimescanner_size0_class1	Kill Warrant Scanner	0	E		1.3	0.2	32	13544										ukws			range=2000;scan time=10		ukws	removed		
+hpt_crimescanner_size0_class2	Kill Warrant Scanner	0	D		1.3	0.4	24	40633										ukws			range=2500;scan time=10		ukws	removed		
+hpt_crimescanner_size0_class3	Kill Warrant Scanner	0	C		1.3	0.8	40	121899										ukws			range=3000;scan time=10		ukws	removed		
+hpt_crimescanner_size0_class4	Kill Warrant Scanner	0	B		1.3	1.6	56	365698										ukws			range=3500;scan time=10		ukws	removed		
+hpt_crimescanner_size0_class5	Kill Warrant Scanner	0	A		1.3	3.2	48	1097095										ukws			range=4000;scan time=10		ukws	removed		
 hpt_drunkmissilerack_fixed_medium	Pack-Hound Missile Rack	2	B	Fixed	4	1.2	51	768600										hmr			damage per second=60.0;damage type=explosive;damage=7.5;fire interval=0.5;thermal load=3.6;distributor draw=0.24;armour piercing=60;clip=12;ammo=120;reload=5;rounds per shot=4			ELITE_SPECIFIC_V_POWER_200080		
 hpt_dumbfiremissilerack_fixed_large	Missile Rack	3	A	Fixed	8	1.62	64	1021500										hmr			damage per second=25.0;damage type=explosive;damage=50;fire interval=2;thermal load=3.6;distributor draw=0.24;armour piercing=60;clip=12;ammo=96;reload=5			ELITE_HORIZONS_V_PLANETARY_LANDINGS		
 hpt_dumbfiremissilerack_fixed_medium	Missile Rack	2	B	Fixed	4	1.2	51	240400										hmr			damage per second=25.0;damage type=explosive;damage=50;fire interval=2;thermal load=3.6;distributor draw=0.24;armour piercing=60;clip=12;ammo=48;reload=5					

@@ -1442,6 +1442,31 @@ def build_slots(ships: dict[str, dict]) -> list[list[str]]:
     return built
 
 
+# Symbol prefixes Frontier has removed from the game before FDevIDs' `outfitting.csv` says so.
+# Matching rows get `removed` in `entitlement` where FDevIDs' own value is empty. The other
+# generators read the mark from the table.
+REMOVED_AHEAD_OF_FDEVIDS = (
+    "hpt_crimescanner_",
+)
+
+
+def mark_removed(modules: list[list[str]]) -> None:
+    column = MODULE_COLUMNS.index("entitlement")
+
+    for prefix in REMOVED_AHEAD_OF_FDEVIDS:
+        matched = [row for row in modules if row[0].startswith(prefix)]
+
+        if not matched:
+            raise SystemExit(f"removed prefix {prefix!r} matches no module")
+
+        if all(row[column] == "removed" for row in matched):
+            print(f"FDevIDs already says removed for {prefix!r}; delete it from REMOVED_AHEAD_OF_FDEVIDS")
+
+        for row in matched:
+            if not row[column]:
+                row[column] = "removed"
+
+
 def main() -> None:
     sha, ship_paths, module_paths = coriolis_files()
 
@@ -1482,6 +1507,7 @@ def main() -> None:
     unique.update(eddb_only_modules(database, types, unique))
 
     modules = disambiguate(sorted(unique.values()))
+    mark_removed(modules)
 
     # Everything EDSY has a type for that never became a row: no `outfitting.csv` name and no
     # coriolis-data figures, so `build_modules` never saw it, and `eddb_only_modules` above

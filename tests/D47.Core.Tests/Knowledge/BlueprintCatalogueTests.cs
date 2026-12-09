@@ -13,7 +13,7 @@ public class BlueprintCatalogueTests
             .GroupBy(b => b.Kind)
             .ToDictionary(g => g.Key, g => g.Count());
 
-        Assert.Equal(786, byKind[BlueprintKind.Modification]);
+        Assert.Equal(756, byKind[BlueprintKind.Modification]);
         Assert.True(byKind[BlueprintKind.Experimental] > 140);
         Assert.True(byKind[BlueprintKind.Synthesis] > 50);
         Assert.True(byKind[BlueprintKind.Unlock] > 20);

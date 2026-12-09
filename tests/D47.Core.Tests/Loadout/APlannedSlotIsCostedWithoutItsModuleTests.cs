@@ -67,7 +67,7 @@ public class APlannedSlotIsCostedWithoutItsModuleTests
     {
         var report = PlanGap.Of([Intended("anaconda", new SlotPlan("TinyHardpoint1", "Fast Scanner", 5))], [], null);
 
-        CostedAs(report, "Kill Warrant Scanner", "Fast Scanner", 5);
+        CostedAs(report, "Manifest Scanner", "Fast Scanner", 5);
     }
 
     [Fact]

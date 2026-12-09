@@ -104,6 +104,7 @@ EXPECTED_ENGINEERS = 38
 
 OUTPUT = Path(__file__).resolve().parent.parent / "src" / "D47.Core" / "Knowledge" / "Engineers.tsv"
 MATERIALS = Path(__file__).resolve().parent.parent / "src" / "D47.Core" / "Knowledge" / "Materials.tsv"
+SPECIFICATIONS = Path(__file__).resolve().parent.parent / "src" / "D47.Core" / "Knowledge" / "EliteSpecifications.tsv"
 
 COLUMNS = [
     "id", "name", "system", "station", "tribute", "specialities",
@@ -336,6 +337,33 @@ def relax(name: str) -> str:
     return "".join(c.lower() for c in "".join(stripped) if c.isalnum())
 
 
+def removed_module_names() -> set[str]:
+    """Relaxed names of the modules whose every `[modules]` row is `removed`."""
+    removed: dict[str, bool] = {}
+    section, columns = None, None
+
+    for line in SPECIFICATIONS.read_text(encoding="utf-8").splitlines():
+        if line.startswith("#"):
+            continue
+
+        if line.startswith("["):
+            section, columns = line.strip("[]"), None
+            continue
+
+        if columns is None:
+            columns = line.split("	")
+            continue
+
+        if section != "modules":
+            continue
+
+        cells = dict(zip(columns, line.split("	")))
+        key = relax(cells.get("name", ""))
+        removed[key] = removed.get(key, True) and cells.get("entitlement") == "removed"
+
+    return {key for key, gone in removed.items() if gone and key}
+
+
 def load_material_symbols() -> dict[str, tuple[str, str]]:
     """Every tribute name a Commander could be asked for, relaxed, to its symbol and ledger.
 
@@ -494,6 +522,7 @@ def blueprints() -> tuple[dict[str, list[tuple[str, int]]], dict[str, str], set[
     so a mismatch against the id list can be reported rather than swallowed.
     """
     entries = json.loads(fetch(BLUEPRINTS))
+    removed = removed_module_names()
 
     best: dict[str, dict[str, int]] = defaultdict(dict)
     tribute: dict[str, str] = {}
@@ -520,6 +549,9 @@ def blueprints() -> tuple[dict[str, list[tuple[str, int]]], dict[str, str], set[
             if unlocked in TRIBUTE_NOTES:
                 tribute[unlocked] += f" ({TRIBUTE_NOTES[unlocked]})"
 
+            continue
+
+        if relax(kind) in removed:
             continue
 
         for engineer in blueprint.get("Engineers") or []:

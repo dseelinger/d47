@@ -62,7 +62,7 @@ public class BlueprintOfferTests
             Names("hpt_cargoscanner_size0_class1"));
 
         Assert.Contains("Fast Scanner", Names("hpt_cloudscanner_size0_class1"));
-        Assert.Contains("Wide Angle Scanner", Names("hpt_crimescanner_size0_class1"));
+        Assert.Empty(Names("hpt_crimescanner_size0_class1"));
 
         // One blueprint, and the two sources share no word for it: EDSY calls it "Expanded Radius" and
         // EDEngineer "Expanded Probe Scanning Radius".
