@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: The warning that a story mission's target settlement is a crime scene no longer adds that an Anarchy-run settlement would leave you clean. Since Law and Disorder, a Criminal faction fines and issues bounties as a lawful one does. The warning says the settlement's faction and that the job is a crime there.
+
 Fixed: A Mk II Cargo Rack is offered only in a Panther Clipper Mk II's or Anaconda Mk II's cargo compartments, which are the only ones Elite fits it in. It was offered in every compartment large enough. A rack already planned in another compartment is left in the plan.
 
 Added: The ship page shows cargo capacity. Under The ship, Most hold is the tonnage with the largest rack in every compartment. On a ship d47 has never been inside, Planned hold is the tonnage in the racks your plan names, with a count of the compartments that have no plan and are counted as empty.

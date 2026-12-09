@@ -229,7 +229,7 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
 
             yield return new Announcement(
                 $"{CrimePrefix}{targets[0].Id.ToString(System.Globalization.CultureInfo.InvariantCulture)}",
-                $"{settlement} is run by a {government} faction. This job is a crime here. An Anarchy-run settlement would leave you clean.")
+                $"{settlement} is run by a {government} faction. This job is a crime here.")
             {
                 Urgency = CalloutUrgency.Routine,
             };

@@ -70,7 +70,7 @@ public sealed class ACrimeIsWarnedOnceAtItsSettlementTests
             Accepted.AddMinutes(2), state, Approach("Hayashi Mining Exchange", "Dictatorship", Accepted.AddMinutes(2))))));
 
         Assert.Equal(
-            "Hayashi Mining Exchange is run by a Dictatorship faction. This job is a crime here. An Anarchy-run settlement would leave you clean.",
+            "Hayashi Mining Exchange is run by a Dictatorship faction. This job is a crime here.",
             warned.Text);
 
         Assert.Empty(Crimes(callout.Examine(At(
