@@ -694,6 +694,7 @@ public sealed class ShipPlanService(
         var unclaimed = storage.Modules.ToList();
         var fitted = build.ShipId is { } shipId ? FittedModules(shipId, game) : [];
         var items = new List<ShipPurchase>();
+        var removed = new List<string>();
 
         if (!build.IsOwned && OutfittingItem.TryParse(build.HullName, out var hull, out _))
         {
@@ -738,6 +739,16 @@ public sealed class ShipPlanService(
                 continue;
             }
 
+            if (plan.RemovedModule() is { } gone)
+            {
+                if (!removed.Contains(gone, StringComparer.OrdinalIgnoreCase))
+                {
+                    removed.Add(gone);
+                }
+
+                continue;
+            }
+
             var display = wantedClass is null ? name : $"{wantedClass} {name}";
 
             if ((specification?.Mount is { } mount && OutfittingItem.TryParse($"{display} {mount}", out var item, out _))
@@ -747,7 +758,7 @@ public sealed class ShipPlanService(
             }
         }
 
-        return new ShipPurchases(items, storage.IsKnown);
+        return new ShipPurchases(items, storage.IsKnown) { Removed = removed };
     }
 
     /// <summary>What is fitted on a ship right now, live where it is the one the Commander is aboard and

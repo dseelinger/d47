@@ -856,7 +856,7 @@ public static class BuildSearch
         /// </summary>
         private bool Offered(ModuleSpecification module)
         {
-            if (string.Equals(module.Entitlement, "removed", StringComparison.OrdinalIgnoreCase))
+            if (module.IsRemoved)
             {
                 return false;
             }

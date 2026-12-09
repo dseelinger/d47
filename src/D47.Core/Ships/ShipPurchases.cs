@@ -10,4 +10,8 @@ public sealed record ShipPurchase(OutfittingItem Item, string? Symbol, string? S
 
 /// <summary>What a ship plan still needs bought, and whether module storage was checked to say so.</summary>
 /// <param name="StorageChecked">False until a <c>StoredModules</c> snapshot has been seen.</param>
-public sealed record ShipPurchases(IReadOnlyList<ShipPurchase> Items, bool StorageChecked);
+public sealed record ShipPurchases(IReadOnlyList<ShipPurchase> Items, bool StorageChecked)
+{
+    /// <summary>The names of planned modules the game no longer has, each once. None is in <see cref="Items"/>.</summary>
+    public IReadOnlyList<string> Removed { get; init; } = [];
+}

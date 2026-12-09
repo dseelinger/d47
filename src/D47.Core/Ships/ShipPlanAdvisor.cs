@@ -113,10 +113,7 @@ public sealed class ShipPlanAdvisor(
 
         var tail = new List<string>();
 
-        if (read.Dropped.Count > 0)
-        {
-            tail.Add($"I left out {And(read.Dropped)}, which {(read.Dropped.Count == 1 ? "is" : "are")} not in my module table.");
-        }
+        tail.AddRange(LeftOut(read));
 
         if (credits is null)
         {
@@ -136,7 +133,7 @@ public sealed class ShipPlanAdvisor(
             Limit(explained ?? Plainly(result), tail),
             result.Changes,
             Cost(result.Plan, game),
-            read.Dropped,
+            [.. read.Dropped, .. read.Removed],
             Goal: read.Goal);
     }
 
@@ -163,17 +160,31 @@ public sealed class ShipPlanAdvisor(
 
         var tail = new List<string>();
 
-        if (read.Dropped.Count > 0)
-        {
-            tail.Add($"I left out {And(read.Dropped)}, which {(read.Dropped.Count == 1 ? "is" : "are")} not in my module table.");
-        }
+        tail.AddRange(LeftOut(read));
 
         return new BuildAdvice(
             BuildRemarkKind.BestShip,
             string.Join(" ", new[] { BestShip.Say(result, read.Goal, credits, game?.Session.Balance is not null) }.Concat(tail)),
             [],
             null,
-            read.Dropped);
+            [.. read.Dropped, .. read.Removed]);
+    }
+
+    private static string RemovedSentence(string name) =>
+        $"Frontier removed the {name} from the game, so I left it out.";
+
+    /// <summary>One sentence for the must-haves no table names, and one for each the game no longer has.</summary>
+    private static IEnumerable<string> LeftOut(Checked read)
+    {
+        if (read.Dropped.Count > 0)
+        {
+            yield return $"I left out {And(read.Dropped)}, which {(read.Dropped.Count == 1 ? "is" : "are")} not in my module table.";
+        }
+
+        foreach (var name in read.Removed)
+        {
+            yield return RemovedSentence(name);
+        }
     }
 
     private const string AskWhichRoles =
@@ -627,6 +638,11 @@ public sealed class ShipPlanAdvisor(
 
         text.AppendLine("What the To buy list costs (computed by d47; answers \"what will this cost\" and \"can I afford this\"):");
 
+        foreach (var name in purchases.Removed)
+        {
+            text.AppendLine(RemovedSentence(name));
+        }
+
         if (count == 0)
         {
             text.AppendLine("Nothing is left to buy.");
@@ -712,7 +728,7 @@ public sealed class ShipPlanAdvisor(
         long? Credits,
         bool? Engineering);
 
-    private sealed record Checked(BuildGoal Goal, IReadOnlyList<string> Dropped);
+    private sealed record Checked(BuildGoal Goal, IReadOnlyList<string> Dropped, IReadOnlyList<string> Removed);
 
     private static Answer? Read(string json)
     {
@@ -863,14 +879,23 @@ public sealed class ShipPlanAdvisor(
 
         var names = new List<string>();
         var dropped = new List<string>();
+        var removed = new List<string>();
 
         foreach (var wanted in read.MustHaves.Count > 0 || held is null ? read.MustHaves : held.MustHaves)
         {
-            var known = EliteSpecifications.Modules
-                .FirstOrDefault(module => !module.IsBulkhead && string.Equals(module.Name, wanted, StringComparison.OrdinalIgnoreCase))
-                ?.Name;
+            var rows = EliteSpecifications.Modules
+                .Where(module => !module.IsBulkhead && string.Equals(module.Name, wanted, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            var known = rows.FirstOrDefault(module => !module.IsRemoved)?.Name;
 
-            if (known is null)
+            if (known is null && rows.Count > 0)
+            {
+                if (!removed.Contains(rows[0].Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    removed.Add(rows[0].Name);
+                }
+            }
+            else if (known is null)
             {
                 if (!dropped.Contains(wanted, StringComparer.OrdinalIgnoreCase))
                 {
@@ -893,7 +918,7 @@ public sealed class ShipPlanAdvisor(
             mode.Value,
             target);
 
-        return new Checked(goal, dropped);
+        return new Checked(goal, dropped, removed);
     }
 
     private static BuildGoal? Held(IReadOnlyList<BuildRemark> exchange) =>

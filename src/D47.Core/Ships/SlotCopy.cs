@@ -12,6 +12,7 @@ public static class SlotCopy
         // hardpoint have nothing to say to each other.
         if (from.Kind != to.Kind
             || from.Kind == ShipSlotKind.Core
+            || plan.RemovedModule() is not null
             || string.Equals(from.Name, to.Name, StringComparison.OrdinalIgnoreCase))
         {
             return null;

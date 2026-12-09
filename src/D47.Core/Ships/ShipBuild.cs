@@ -43,6 +43,19 @@ public sealed record SlotPlan(
     public bool IsEmpty =>
         Blueprint is null && Grade == 0 && Experimental is null && Module is null;
 
+    /// <summary>The name of the planned module where the game no longer has it, else null.</summary>
+    public string? RemovedModule()
+    {
+        if (EliteSpecifications.Module(Variant) is { } exact)
+        {
+            return exact.IsRemoved ? exact.Name : null;
+        }
+
+        return EliteSpecifications.ModulesNamed(Module, null, null) is { Count: > 0 } rows && rows.All(row => row.IsRemoved)
+            ? rows[0].Name
+            : null;
+    }
+
     /// <summary>Every grade of a named blueprint for this plan's module: by its type when the plan has a variant, else by name.</summary>
     public IReadOnlyList<Blueprint> Recipes(string? name) =>
         Variant is { Length: > 0 } variant && EliteSpecifications.Module(variant) is { } specification

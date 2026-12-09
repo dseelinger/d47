@@ -151,6 +151,9 @@ public sealed record ModuleSpecification
     /// </summary>
     public string? Entitlement { get; init; }
 
+    /// <summary>Whether Frontier has removed the module from the game.</summary>
+    public bool IsRemoved => string.Equals(Entitlement, "removed", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Whether buying this needs a Powerplay pledge (Phase 38).</summary>
     public bool NeedsPledge =>
         Entitlement is { Length: > 0 } gate
@@ -465,7 +468,7 @@ public static class EliteSpecifications
                 string.Equals(candidate.Name, slot.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// Every module that can go in one slot, largest and best first (remediation.md 12, item 5).
+    /// Every module still in the game that can go in one slot, largest and best first (remediation.md 12, item 5).
     /// </summary>
     public static IReadOnlyList<ModuleSpecification> ModulesFor(ShipSlot slot)
     {
@@ -490,6 +493,7 @@ public static class EliteSpecifications
         [
             .. Loaded.Value.Modules.Values
                 .Where(module => module.Type is { } type && wanted.Contains(type))
+                .Where(module => !module.IsRemoved)
                 .Where(module => Fits(module, slot))
                 .Where(module => !module.Symbol.StartsWith("int_largecargorack_", StringComparison.OrdinalIgnoreCase)
                                  || slot.Restrict.Contains("icr", StringComparer.OrdinalIgnoreCase))

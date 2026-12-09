@@ -181,7 +181,7 @@ public static class PlanGap
                 }
             }
 
-            var planned = build.Slots.Where(slot => !slot.IsEmpty).ToList();
+            var planned = build.Slots.Where(slot => !slot.IsEmpty && slot.RemovedModule() is null).ToList();
 
             if (planned.Count == 0)
             {
