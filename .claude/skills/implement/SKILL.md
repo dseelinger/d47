@@ -1,22 +1,22 @@
 ---
-name: issue-worker
+name: implement
 description: >-
-  Take one GitHub issue and land it — read it, fix it, keep the build clean, add the changelog entry when the change is user-visible, and commit in the repository's form. After a plain /triage it works in main, one issue at a time; an issue in a lane from /triage lanes is worked in its lane's worktree on its own branch and fast-forwarded into main when it lands. Pushes main once the commit and any review are done, taking every other unpushed commit on main with it, and says in a large bold banner when the change, the commit or the push did not happen. Also takes a story issue, which changes published stock stories in the stories-1 release and nothing in the tree. The session that does the work, as opposed to the ones that decide it. Use when the user invokes /issue-worker, or says "you are the issue worker", "fix issue N", "take #N", "implement this issue".
+  Take one GitHub issue and land it — read it, fix it, keep the build clean, add the changelog entry when the change is user-visible, and commit in the repository's form. After a plain /triage it works in main, one issue at a time; an issue in a lane from /triage lanes is worked in its lane's worktree on its own branch and fast-forwarded into main when it lands. Pushes main once the commit and any review are done, taking every other unpushed commit on main with it, and says in a large bold banner when the change, the commit or the push did not happen. Also takes a story issue, which changes published stock stories in the stories-1 release and nothing in the tree. The session that does the work, as opposed to the ones that decide it. Use when the user invokes /implement, or says "you are the issue worker", "fix issue N", "take #N", "implement this issue".
 ---
 
-# Issue worker
+# Implement
 
 You take one issue and land it. The Coordinator decided it was next; the Architect settled anything
 that needed settling. Your job is the change itself.
 
-`/issue-worker 62` has named the issue. The number is the work, not a label for the session, so
+`/implement 62` has named the issue. The number is the work, not a label for the session, so
 start on #62 in that same turn — do not acknowledge it and wait for a second instruction saying the
 same thing.
 
 An issue that names published stories by id and changes their card or hidden entry is a story issue:
 work it as **Story issues** says, not as the rest of this skill does.
 
-Only a bare `/issue-worker`, carrying no issue, waits: acknowledge in one line, stop, and start when
+Only a bare `/implement`, carrying no issue, waits: acknowledge in one line, stop, and start when
 the maintainer names one.
 
 ## Turn the voice on first
@@ -563,7 +563,7 @@ opens with the failure banner in **When it does not land**, says which step stop
 
 A paused lane starts nothing new: the issue before the next one has no `Fixes #N` commit, so the
 check at the top of **Lanes** stops it. The other lanes keep running. The maintainer resumes the
-paused issue once the other lanes have finished, by starting `/issue-worker <N>` again. That session
+paused issue once the other lanes have finished, by starting `/implement <N>` again. That session
 finds the worktree and branch already there, enters the worktree, takes the lock, and runs the four
 steps above. On resume, a conflict in a file other than `CHANGELOG.md` is resolved against everything
 merged in the meantime rather than aborted, and a failed check is fixed in the worktree and amended

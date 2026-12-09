@@ -8,7 +8,7 @@
 # Run /triage overnight first, then start this from a plain console, not from inside a Claude
 # session. tools\deck\run-lanes.ps1 starts one of these per lane after /triage lanes overnight.
 #
-# Each session runs /issue-worker on the model, effort and advisor triage chose, with manual
+# Each session runs /implement on the model, effort and advisor triage chose, with manual
 # testing, the voice and every question to the maintainer switched off. Issues that are closed on
 # GitHub or labelled needs-repro are skipped. An issue that does not end in a commit on main
 # carrying "Fixes #N" is recorded as not landed, with the session's final message, in
@@ -178,7 +178,7 @@ if (-not $DryRun) {
 
 $unattended = @'
 This is an unattended overnight queue run. No one is at the keyboard, and the next issue starts
-when this session exits. These instructions override the issue-worker skill where they conflict:
+when this session exits. These instructions override the implement skill where they conflict:
 - Do not run /voice and do not speak anything. The maintainer is asleep.
 - Do not stop to ask questions. Where the issue leaves a small choice and its text supports one
   reading, take that reading and say which you took in the commit body.
@@ -202,7 +202,7 @@ when this session exits. These instructions override the issue-worker skill wher
 $unattendedLane = @'
 This is an unattended run of lane {LANE}. Three lanes run at the same time, each one headless
 session per issue. No one is at the keyboard, and the next issue in this lane starts when this
-session exits. These instructions override the issue-worker skill where they conflict:
+session exits. These instructions override the implement skill where they conflict:
 - Do not run /voice and do not speak anything.
 - Do not stop to ask questions, anywhere in the skill. Each place the skill says to stop and ask,
   stop: do not commit or merge what is unfinished, say why in your final message, and exit. Your
@@ -317,7 +317,7 @@ try {
         }
 
         $sessionId = [guid]::NewGuid().ToString()
-        $cliArgs = @('-p', "/issue-worker $n", '--session-id', $sessionId) + $sessionArgs
+        $cliArgs = @('-p', "/implement $n", '--session-id', $sessionId) + $sessionArgs
         $log = Join-Path $logs "$n.log"
         Report "$(Get-Date -Format HH:mm) #$n on $model/$effort${advised}: $title"
 
@@ -346,7 +346,7 @@ try {
                 break
             }
             Report "  $(Get-Date -Format HH:mm) #$n resuming session $sessionId."
-            $cliArgs = @('-p', "The previous turn stopped at the usage limit. Carry on with /issue-worker $n from where it stopped. If you had already decided not to commit, keep that decision, say so and exit.",
+            $cliArgs = @('-p', "The previous turn stopped at the usage limit. Carry on with /implement $n from where it stopped. If you had already decided not to commit, keep that decision, say so and exit.",
                          '--resume', $sessionId) + $sessionArgs
         }
 

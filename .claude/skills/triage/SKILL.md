@@ -63,20 +63,21 @@ line `Fixes #N`. An eligible issue with a needed issue that is not done is **wai
 
 ## The size each issue names
 
-/architect and /new-issue end each body with a line `Size: /issue-worker, Sonnet, medium effort.`
-Older issues state the size in other forms, all on a line that names `/issue-worker`:
+/architect and /new-issue end each body with a line `Size: /implement, Sonnet, medium effort.`
+Issues filed before the skill was renamed say `/issue-worker` in that line. Older issues state the
+size in other forms, all on a line that names `/issue-worker`:
 
 - ``Worked with `/issue-worker`. Sonnet 5.5, medium effort.``
 - ``- `/issue-worker`, Sonnet, low effort.``
 - `- **Skill:** /issue-worker. Opus 5.5, high: …`
 - `Model: Sonnet 5.5, effort high. Skill: /issue-worker.`
 
-Read every issue's size in one more call. It takes the first `Size:` or `/issue-worker` line that
+Read every issue's size in one more call. It takes the first `Size:`, `/implement` or `/issue-worker` line that
 names a model, and prints the model, the first effort after it, and `opus` where the line names an
 Opus advisor:
 
 ```bash
-gh issue list --state open --limit 300 --json number,body --jq '.[] | .number as $n | [.body | scan("(?mi)^.*(?:^[-* ]*Size:|/issue-worker).*$")] | map(select(test("(?i)opus|sonnet|haiku"))) | first // empty | . as $l | capture("(?i)(?<m>opus|sonnet|haiku).*?[^a-z](?<e>xhigh|low|medium|high|max)([^a-z]|$)") | "\($n): \(.m | ascii_downcase) \(.e | ascii_downcase)\(if ($l | test("(?i)opus advisor|advisor[^.]*opus")) then " opus" else "" end)"'
+gh issue list --state open --limit 300 --json number,body --jq '.[] | .number as $n | [.body | scan("(?mi)^.*(?:^[-* ]*Size:|/(?:issue-worker|implement)(?:[^-]|$)).*$")] | map(select(test("(?i)opus|sonnet|haiku"))) | first // empty | . as $l | capture("(?i)(?<m>opus|sonnet|haiku).*?[^a-z](?<e>xhigh|low|medium|high|max)([^a-z]|$)") | "\($n): \(.m | ascii_downcase) \(.e | ascii_downcase)\(if ($l | test("(?i)opus advisor|advisor[^.]*opus")) then " opus" else "" end)"'
 ```
 
 An issue that prints nothing is sized from **Model and effort** below. An issue that prints a size
@@ -220,7 +221,7 @@ lanes and writes none.
 
 A lane is a list of issues worked in order, one session per issue on that issue's own model and
 effort, on its own branch in the lane's worktree, and merged into `main` when it lands
-(`/issue-worker` defines how). The next issue in a lane starts once the one before it has merged.
+(`/implement` defines how). The next issue in a lane starts once the one before it has merged.
 Lanes run at the same time as each other.
 
 **Every eligible issue goes into a lane**, except under `overnight`, where only the issues the
@@ -283,7 +284,7 @@ once every issue in it has merged, whichever lane ran it.
 When an issue's rebase onto `main` conflicts in a file other than `CHANGELOG.md`, the issue worker
 aborts the rebase and stops, leaving the worktree and branch in place. That lane is paused: its
 next issue does not start, because the issue before it has no `Fixes #N` commit. The other lanes
-keep running. The maintainer resumes the paused issue with `/issue-worker <N>`, usually once the
+keep running. The maintainer resumes the paused issue with `/implement <N>`, usually once the
 other lanes have finished, so the conflict is resolved once against everything they merged. The
 Issue key given that lane's letter also starts the paused issue, since it is the lane's first issue
 with no `Fixes #N` commit.
@@ -392,7 +393,7 @@ Markdown, and short. Three parts:
    - [#1232](https://github.com/dseelinger/d47/issues/1232) Proton on the Steam Deck — a spike, and needs the Deck
 
 No launch lines. The Stream Deck's Issue key starts a session from the grid below, with
-`/issue-worker` as its opening command, so the finish line that skill defines is in its first
+`/implement` as its opening command, so the finish line that skill defines is in its first
 message. A pasted line would bypass the skill. Given a lane letter instead of an issue number, the
 same key starts that lane's next issue — the first one with no `Fixes #N` commit on `main` — on
 that issue's model, effort and advisor.
@@ -408,7 +409,7 @@ the model, effort and advisor chosen here, so a row missing from this file is a 
 on the defaults.
 
 The main checkout is the first entry of `git worktree list`, whichever worktree this session runs
-in. The deck tools and `/issue-worker` read the file there, so a copy written inside a worktree is
+in. The deck tools and `/implement` read the file there, so a copy written inside a worktree is
 never read. Get the path, then pass it to the Write tool as an absolute path:
 
 ```bash

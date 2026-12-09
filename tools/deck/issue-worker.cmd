@@ -42,4 +42,4 @@ set ADVISOR_ARG=
 if "%ADVISOR%"=="opus" set ADVISOR_ARG=--advisor opus
 
 cd /d "%DIR%"
-claude -n "#%KEY%" --model %MODEL% --effort %EFFORT% %ADVISOR_ARG% "/issue-worker %KEY%"
+claude -n "#%KEY%" --model %MODEL% --effort %EFFORT% %ADVISOR_ARG% "/implement %KEY%"

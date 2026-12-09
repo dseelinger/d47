@@ -67,7 +67,7 @@ you recommend. Starting the work is a different session — yours is the one tha
 ## Output
 
 One recommendation, not a survey: the issue, and its model, effort and advisor, if it has one. No
-launch line — the Stream Deck's Issue key starts the session with `/issue-worker` and reads the
+launch line — the Stream Deck's Issue key starts the session with `/implement` and reads the
 model, effort and advisor from `.claude/triage-state.json`, which uses `/triage`'s table for all
 three. Where the issue you recommend has no row there, say so: the key would start it on
 `sonnet`/`medium` with no advisor, and `/triage` has to run again first.

@@ -23,7 +23,7 @@ maintainer will be doing something else while it runs. It is a default, not a fi
 The maintainer runs `/pre-release` only once the lanes and issues for the release are done. Do not
 check for running lanes or ask whether to wait for one.
 
-Before the build, remove what `/issue-worker` leaves behind after a merge. Do it without asking.
+Before the build, remove what `/implement` leaves behind after a merge. Do it without asking.
 
 ```bash
 git worktree prune
@@ -134,7 +134,7 @@ Push `main` and nothing else — no tags, no other branch. The push is also what
 whose commit carries a `Fixes` trailer, so list what went by subject, including commits this
 session did not write; they are going out under the same version.
 
-Local `issue-worker` commits go out with the push. Do not ask whether their reviews have run: a
+Local `implement` commits go out with the push. Do not ask whether their reviews have run: a
 green suite is the go-ahead, and the push happens without a question.
 
 ## What else refuses the release

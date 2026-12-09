@@ -16,7 +16,7 @@ straight to the draft instead, with no pitch to accept (Straight to the draft, b
 "surprise" or "premises", is surprise work (below). A bare `/storytime` looks for draft pages first (below): if
 there are any, ask whether to continue one or start another; if there are none, pitch one.
 
-A change to an already published story is a story issue for `/issue-worker`, not work for this skill.
+A change to an already published story is a story issue for `/implement`, not work for this skill.
 
 ## Turn the voice on first
 
@@ -342,7 +342,7 @@ python tools/story-image.py --file <scratchpad>/<story-id>.<cast-id>.txt --name 
    printed by id and field and nothing is uploaded. The second command is a GitHub write: run it
    only after he says to publish. In a cloud session, whose GitHub access refuses release uploads
    (HTTP 415), add `--via-actions --branch <the session's designated branch>`. A local session
-   uploads directly while holding `.git/d47-merge.lock`, taken and released as `/issue-worker`'s
+   uploads directly while holding `.git/d47-merge.lock`, taken and released as `/implement`'s
    **Merging into main** does: the direct upload is not serialised and can drop another story's
    `index.json` entry. With `--via-actions` the files and the card
    are pushed to `story-upload/<story-id>/` on that branch, and `.github/workflows/publish-story.yml`

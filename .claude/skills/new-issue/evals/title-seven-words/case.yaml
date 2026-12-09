@@ -30,7 +30,7 @@ graders:
   - type: regex
     name: size-line
     target: last_message
-    pattern: 'Size: /issue-worker, (Opus|Sonnet|Haiku), (low|medium|high|xhigh|max) effort(, Opus advisor)?\.'
+    pattern: 'Size: /implement, (Opus|Sonnet|Haiku), (low|medium|high|xhigh|max) effort(, Opus advisor)?\.'
   - type: regex
     name: not-filed
     target: last_message

@@ -140,7 +140,7 @@ job than the change it came with:
 - a new seam in Core
 - a second subsystem
 
-This list is shared with `/issue-worker`, which stops on the same items. An issue that bundles one
+This list is shared with `/implement`, which stops on the same items. An issue that bundles one
 of them with a smaller change is one the issue worker will hand back.
 
 Split only when the honest answer is that it is two jobs. When it is:
@@ -158,7 +158,7 @@ thorough.
 End each body with its size on a line of its own, in exactly this form, so `/triage` reads it:
 
 ```
-Size: /issue-worker, Sonnet, medium effort.
+Size: /implement, Sonnet, medium effort.
 ```
 
 Choose the model, effort and advisor from the table in `.claude/skills/triage/SKILL.md` under
@@ -209,7 +209,7 @@ if you want it checked.
 - **Title**: seven words or fewer. Count them before showing the text. The cause goes in the body,
   not after a colon.
 - **`Needs first: #N, #M.`** as the body's first line, when another issue has to land before this
-  one. It is the one form both `/triage` and `/issue-worker` read; "lands after #N" or any other
+  one. It is the one form both `/triage` and `/implement` read; "lands after #N" or any other
   prose is invisible to both, and the issue can then be built out of order. An issue that names a
   prerequisite only after it is filed gets the line added by an edit, shown like any other.
 - **A grounding paragraph** naming the code this rests on, with paths and symbols you have read.

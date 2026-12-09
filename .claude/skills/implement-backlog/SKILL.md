@@ -1,12 +1,12 @@
 ---
 name: implement-backlog
-description: Run /triage lanes, then work every lane without the maintainer — each issue a background subagent started from here on the model and effort the grid gives it, running /issue-worker in its lane's worktree, and the lane's next issue started as soon as the one before it has merged into main. Subagents do no manual testing and speak only when something stops them. Use when the user invokes /implement-backlog, /implement-backlog <N> for N lanes, or says "implement the backlog", "triage and implement", "triage and run the lanes", "work the lanes without me".
+description: Run /triage lanes, then work every lane without the maintainer — each issue a background subagent started from here on the model and effort the grid gives it, running /implement in its lane's worktree, and the lane's next issue started as soon as the one before it has merged into main. Subagents do no manual testing and speak only when something stops them. Use when the user invokes /implement-backlog, /implement-backlog <N> for N lanes, or says "implement the backlog", "triage and implement", "triage and run the lanes", "work the lanes without me".
 ---
 
 # Implement backlog
 
 `/triage lanes` and then the lanes themselves, run from this session. Everything `/triage` and
-`/issue-worker` say still holds; this file covers only what differs.
+`/implement` say still holds; this file covers only what differs.
 
 Each issue runs as a background subagent of this session, not as a session of its own. A
 subagent's completion notice starts a turn here, and that turn can start the lane's next issue
@@ -25,7 +25,7 @@ in the same turn without asking.
 An issue whose body says Claude Design comes first but that carries no `needs-design` has been
 designed: the label came off when the design was accepted. Never put `needs-design` back on it,
 leave it out of a lane, or tell the maintainer it will pause for want of a design. Check the label
-history (`/issue-worker`, under **One issue, one checkout**, has the command) and the archived `Design <N>`
+history (`/implement`, under **One issue, one checkout**, has the command) and the archived `Design <N>`
 session, then give the issue's prompt one paragraph saying where the design is: the design system
 card and the canvas it links.
 
@@ -60,25 +60,25 @@ Then start the issue with the `Agent` tool:
 - `model`: the grid's `opus`, `sonnet` or `haiku` as it is. `effort`: the grid's token as it is.
   This skill asks for both, which is what the tool requires before `effort` may be set.
 - No `isolation`. The lane folder is the worktree; one the tool creates is not the folder or branch
-  `/issue-worker` and the merge steps look for.
+  `/implement` and the merge steps look for.
 - `description`: `Lane <letter>: #<N>`.
 - `prompt`: the block below, with the number, lane letter, lane folder and main checkout filled in.
 
 ```
-Run /issue-worker <N> to land issue #<N>. If the Skill tool is not available to you, read <main checkout>/.claude/skills/issue-worker/SKILL.md and follow it.
+Run /implement <N> to land issue #<N>. If the Skill tool is not available to you, read <main checkout>/.claude/skills/implement/SKILL.md and follow it.
 
 This issue is in lane <letter> of a lanes run that works without the maintainer. Other lanes run at the same time and merge into main too.
 
 Where to work:
 - Work only in the lane folder, <lane folder>, which is on branch issue/<N>. Never edit the main checkout, <main checkout>.
 - Your shell starts in the main checkout, and cd does not carry from one Bash call to the next. Start every Bash and PowerShell command with a cd to the lane folder, or use git -C <lane folder>. Give Read, Edit, Write, Grep and Glob absolute paths inside the lane folder.
-- /issue-worker's checkout check (git rev-parse --show-toplevel), run from the lane folder, finds it on issue/<N>: work there and merge into main as its Lanes section says. Never call EnterWorktree or ExitWorktree.
-- Where /issue-worker says to delegate to an agent and you cannot, do the step yourself.
+- /implement's checkout check (git rev-parse --show-toplevel), run from the lane folder, finds it on issue/<N>: work there and merge into main as its Lanes section says. Never call EnterWorktree or ExitWorktree.
+- Where /implement says to delegate to an agent and you cannot, do the step yourself.
 
 How to finish:
-- There is no manual testing in this run, and these lines override /issue-worker's **Saying how to test it** and **Finishing**. Do not run /test-drive, do not write manual test steps, and do not ask for screenshots, /desktop or a device. Headless captures for your own checking are fine; do not send them.
-- Nobody can answer a question during the run. Where /issue-worker says to stop and ask, stop: your final message opens with its failure banner and states the question.
-- Once the change is committed, merged into main and pushed, stop. Your final message is the report /issue-worker's Finishing describes, from its completion line or failure banner on, without test steps. You have no wrap-up or plan tools; do not look for them.
+- There is no manual testing in this run, and these lines override /implement's **Saying how to test it** and **Finishing**. Do not run /test-drive, do not write manual test steps, and do not ask for screenshots, /desktop or a device. Headless captures for your own checking are fine; do not send them.
+- Nobody can answer a question during the run. Where /implement says to stop and ask, stop: your final message opens with its failure banner and states the question.
+- Once the change is committed, merged into main and pushed, stop. Your final message is the report /implement's Finishing describes, from its completion line or failure banner on, without test steps. You have no wrap-up or plan tools; do not look for them.
 - Speak through /voice only when something stops you from finishing: a question only the maintainer can answer, a rebase conflict, a build or test failure you cannot fix, a denied permission. Say the issue number and what you need.
 - Do not speak the done sentence when the issue lands.
 ```
@@ -98,7 +98,7 @@ Check its issue against `main` and read the subagent's final message:
 
 - **Merged** (a `Fixes #N` line on `main`): ready the lane's folder for its next issue and start it,
   as step 3 says. A lane with no issue left is finished.
-- **Not merged**: the lane is paused, as `/issue-worker` defines it. Start nothing more in that
+- **Not merged**: the lane is paused, as `/implement` defines it. Start nothing more in that
   lane and keep the others running. Speak one sentence through `/voice` naming the lane, the
   issue and what stopped it, unless the subagent already spoke it.
 
@@ -157,5 +157,5 @@ hash and subject, each marked pushed or not pushed.
 ## What this does not do
 
 It never edits files, merges, pushes or resolves a conflict itself; the subagents do that through
-`/issue-worker`. The lane folders it readies are the only thing it adds to the repository. It does
-not resume a paused lane: the maintainer does that with `/issue-worker <N>`.
+`/implement`. The lane folders it readies are the only thing it adds to the repository. It does
+not resume a paused lane: the maintainer does that with `/implement <N>`.
