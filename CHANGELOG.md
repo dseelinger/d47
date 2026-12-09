@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+New: d47 knows the Copperhead: its figures, slots, stock fitting and five armour grades. It also knows the FSD Destabiliser Mine Launcher, Scanner Scrambler, Manifest Scan Neutraliser, Emissions Sink Stabiliser and the 5D Mk II Cargo Rack, which also fits the Copperhead's cargo compartments. The new modules have no mass or power figures yet.
+
 Fixed: The Kill Warrant Scanner is marked removed, as Frontier's Law and Disorder release removes it. d47 no longer offers engineering for it or lists it among any engineer's specialities, and says it is no longer obtainable.
 
 Fixed: The warning that a story mission's target settlement is a crime scene no longer adds that an Anarchy-run settlement would leave you clean. Since Law and Disorder, a Criminal faction fines and issues bounties as a lawful one does. The warning says the settlement's faction and that the job is a crime there.

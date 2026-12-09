@@ -89,9 +89,10 @@ from curated_ships import ARX_EARLY_ACCESS, MANUFACTURERS
 
 FDEV_IDS = "https://raw.githubusercontent.com/EDCD/FDevIDs/master/"
 
-# The branch of EDCD/FDevIDs#114, which adds the Anaconda Mk II. Its rows are read for ids
-# `FDEV_IDS` lacks. Set to None once the PR merges; the run says when that has happened.
-FDEV_IDS_PENDING = "https://raw.githubusercontent.com/bgol/FDevIDs/EDCD/"
+# The branch of EDCD/FDevIDs#116, which names the size 5 and 6 corrosion resistant cargo racks.
+# Its rows are read for ids `FDEV_IDS` lacks. Set to None once the PR merges; the run says when
+# that has happened.
+FDEV_IDS_PENDING = "https://raw.githubusercontent.com/Pixelfck/FDevIDs/chore-addLargeCorrosionCargeRacks/"
 
 CORIOLIS_RAW = "https://raw.githubusercontent.com/EDCD/coriolis-data/master/"
 
@@ -367,7 +368,7 @@ def build_ships(
     for identity in shipyard:
         symbol = identity["symbol"].lower()
 
-        ship = by_edid.get(int(identity["id"]))
+        ship = by_edid.get(int(identity["id"])) if identity["id"] else None
         properties = (ship.get("properties") or {}) if ship else {}
         slots = (ship.get("slots") or {}) if ship else {}
         edsy = edsy_hulls.get(symbol) or {}
@@ -1450,6 +1451,76 @@ REMOVED_AHEAD_OF_FDEVIDS = (
 )
 
 
+def edsy_identities(
+    database: str, shipyard: list[dict], outfitting: list[dict]
+) -> tuple[list[dict], list[dict]]:
+    """`shipyard.csv` and `outfitting.csv` rows, in FDevIDs' shape, for hulls and modules EDSY
+    names and FDevIDs does not yet.
+
+    A hull EDSY gives no `fdid` gets an empty id. A module with no `fdid` is reported and left
+    out, because `outfitting` is keyed by id.
+    """
+    hulls = {row["symbol"].lower() for row in shipyard}
+    modules = {row["symbol"].lower() for row in outfitting}
+    generic = dict(entries(section(database, "module")))
+    ships, parts, idless = [], [], []
+
+    def field(cell: str, key: str) -> str:
+        found = re.search(r"\b%s\s*:\s*'([^']*)'" % key, cell) or re.search(
+            r"\b%s\s*:\s*(\d+)" % key, cell)
+        return found.group(1) if found else ""
+
+    def part(cell: str, name: str, ship: str) -> None:
+        symbol, fdid = field(cell, "fdname"), field(cell, "fdid")
+
+        if not symbol or symbol.lower() in modules:
+            return
+
+        if not fdid:
+            idless.append(symbol)
+            return
+
+        modules.add(symbol.lower())
+        parts.append({
+            "id": fdid, "symbol": symbol, "category": "", "name": name, "mount": "",
+            "guidance": "", "ship": ship, "class": field(cell, "class") or "1",
+            "rating": field(cell, "rating") or "I", "entitlement": "",
+        })
+
+    block = section(database, "ship")
+
+    for found in re.finditer(r"\n\t\t *\d+\s*:\s*\{", block):
+        end = block.find("\n\t\t},", found.end())
+        whole = block[found.end(): end if end > 0 else len(block)]
+        stock = whole.find("stock:")
+        head = whole[: stock if stock >= 0 else len(whole)]
+        symbol, name = field(head, "fdname"), field(head, "name")
+
+        if not symbol or symbol.lower() in hulls:
+            continue
+
+        ships.append({"id": field(head, "fdid"), "symbol": symbol, "name": name, "entitlement": ""})
+        armoury = re.search(r"module:\{(.*?)\n\t\t\t\},", whole, re.S)
+
+        for key, cell in entries(armoury.group(1) if armoury else ""):
+            part(cell, field(generic.get(key, ""), "name"), name)
+
+    for _, cell in entries(section(database, "module")):
+        if field(cell, "fdname").lower().startswith(("hpt_", "int_")):
+            part(cell, re.sub(r" \(Cap: \d+\)$", "", field(cell, "name")), "")
+
+    print(f"From EDSY ahead of FDevIDs: {len(ships)} hulls, {len(parts)} modules"
+          + ("" if ships or parts else "; FDevIDs has caught up, so edsy_identities can go"))
+
+    for row in ships + parts:
+        print(f"  {row['symbol']} {row['name']}")
+
+    if idless:
+        print("Named by EDSY with no fdid, so not written: " + ", ".join(sorted(idless)))
+
+    return ships, parts
+
+
 def mark_removed(modules: list[list[str]]) -> None:
     column = MODULE_COLUMNS.index("entitlement")
 
@@ -1470,7 +1541,12 @@ def mark_removed(modules: list[list[str]]) -> None:
 def main() -> None:
     sha, ship_paths, module_paths = coriolis_files()
 
+    database = edsy_database()
+    shipyard = rows("shipyard.csv")
     identities = rows("outfitting.csv")
+    early_ships, early_modules = edsy_identities(database, shipyard, identities)
+    shipyard += early_ships
+    identities += early_modules
     outfitting = {int(row["id"]): row for row in identities}
 
     # The same rows keyed the other way, so a module coriolis-data gives no usable id for can
@@ -1479,10 +1555,9 @@ def main() -> None:
 
     documents = ship_documents(ship_paths)
 
-    database = edsy_database()
     hulls = edsy_ships(database)
 
-    ships, unkeyed = build_ships(documents, rows("shipyard.csv"), hulls)
+    ships, unkeyed = build_ships(documents, shipyard, hulls)
     generic, mismatched, unnamed, duplicated = build_modules(
         module_paths, outfitting, by_symbol)
     unnamed = inherit_family_names(generic, unnamed)

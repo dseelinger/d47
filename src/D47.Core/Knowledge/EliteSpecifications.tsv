@@ -10,15 +10,15 @@
 # modules/, and their names carry the hull because every hull has a
 # Lightweight Alloy. Class and rating are placeholders for armour and are dropped.
 # Game data is Frontier's, used under their media usage rules — see NOTICE.
-# Ships: 49. Modules: 1221, of which bulkheads 247. Known but unmeasured: 0.
-# Slots: 1290 across 49 hulls. Modules with no type: 11.
+# Ships: 50. Modules: 1234, of which bulkheads 252. Known but unmeasured: 0.
+# Slots: 1318 across 50 hulls. Modules with no type: 11.
 # coriolis-data tree 0db9234b5b9c. EDSY eddb.js as of the same day.
-# Built: 2026-11-21.
+# Built: 2026-12-09.
 [ships]
 symbol	name	manufacturer	pad	speed	boost	armour	shields	hardness	hull_mass	fuel	crew	masslock	cost	hardpoints	internals	requirement	stock
 adder	Adder	Zorgon Peterson	small	220	320	90	60	35	35	0.36	2	7	40833	2,1,1	3,3,2,2,1,1,1		hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,adder_armour_grade1,int_powerplant_size3_class1,int_engine_size3_class1,int_hyperdrive_size3_class1,int_lifesupport_size1_class1,int_powerdistributor_size2_class1,int_sensors_size3_class1,int_fueltank_size3_class3,int_cargorack_size2_class1,int_shieldgenerator_size3_class1,int_cargorack_size1_class1,int_supercruiseassist,int_dockingcomputer_advanced
 anaconda	Anaconda	Faulcon DeLacy	large	180	240	525	350	65	400	1.07	4	23	142456440	4,3,3,3,2,2,1,1	7,6,6,6,5,5,5,4,4,4,2,1		hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,anaconda_armour_grade1,int_powerplant_size8_class1,int_engine_size7_class1,int_hyperdrive_size6_class1,int_lifesupport_size5_class1,int_powerdistributor_size8_class1,int_sensors_size8_class1,int_fueltank_size5_class3,int_cargorack_size6_class1,int_cargorack_size5_class1,int_shieldgenerator_size6_class1,int_cargorack_size4_class1,int_cargorack_size1_class1,int_supercruiseassist
-anacondamkii	Anaconda Mk II	Faulcon DeLacy	large	190	250	745	450	65	940	1.08	4			4,3,3,3,3,1,1	8,7,7,5,5,5,4,4,3,2,1	arx-early-access	hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,anacondamkii_armour_grade1_default,int_powerplant_size8_class1,int_engine_size7_class1,int_hyperdrive_overcharge_size8_class1,int_lifesupport_size5_class1,int_powerdistributor_size8_class1,int_sensors_size8_class1,int_fueltank_size6_class3,int_cargorack_size7_class1,int_cargorack_size6_class1,int_shieldgenerator_size7_class1,int_cargorack_size4_class1,int_supercruiseassist,int_dockingcomputer_advanced
+anacondamkii	Anaconda Mk II	Faulcon DeLacy	large	190	250	745	450	65	940	1.08	4	24		4,3,3,3,3,1,1	8,7,7,5,5,5,4,4,3,2,1	arx-early-access	hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,anacondamkii_armour_grade1_default,int_powerplant_size8_class1,int_engine_size7_class1,int_hyperdrive_overcharge_size8_class1,int_lifesupport_size5_class1,int_powerdistributor_size8_class1,int_sensors_size8_class1,int_fueltank_size6_class3,int_cargorack_size7_class1,int_cargorack_size6_class1,int_shieldgenerator_size7_class1,int_cargorack_size4_class1,int_supercruiseassist,int_dockingcomputer_advanced
 asp	Asp Explorer	Lakon	medium	250	340	210	140	52	280	0.63	2	11	6145793	2,2,1,1,1,1	6,5,3,3,3,2,2,1		hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,asp_armour_grade1,int_powerplant_size5_class1,int_engine_size5_class1,int_hyperdrive_size5_class1,int_lifesupport_size4_class1,int_powerdistributor_size4_class1,int_sensors_size5_class1,int_fueltank_size5_class3,int_cargorack_size5_class1,int_shieldgenerator_size5_class1,int_cargorack_size2_class1,int_cargorack_size1_class1,int_supercruiseassist
 asp_scout	Asp Scout	Lakon	medium	270	360	180	120	52	140	0.47	2	8	3819823	2,2,1,1	5,4,3,3,2,2,1		hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,asp_scout_armour_grade1,int_powerplant_size4_class1,int_engine_size4_class1,int_hyperdrive_size4_class1,int_lifesupport_size3_class1,int_powerdistributor_size4_class1,int_sensors_size4_class1,int_fueltank_size4_class3,int_cargorack_size3_class1,int_cargorack_size3_class1,int_shieldgenerator_size3_class1,int_supercruiseassist
 belugaliner	Beluga Liner	Saud Kruger	large	200	280	280	280	60	950	0.81	4	18	79694761	2,2,2,2,2	6,6,6,6,5,5,4,3,3,3,3,1		hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,belugaliner_armour_grade1,int_powerplant_size6_class1,int_engine_size7_class1,int_hyperdrive_size7_class1,int_lifesupport_size8_class1,int_powerdistributor_size6_class1,int_sensors_size5_class1,int_fueltank_size7_class3,int_shieldgenerator_size6_class1,int_cargorack_size5_class1,int_passengercabin_size6_class2,int_passengercabin_size6_class2,int_passengercabin_size4_class2,int_passengercabin_size4_class2,int_cargorack_size3_class1,int_cargorack_size2_class1,int_supercruiseassist
@@ -47,6 +47,7 @@ krait_mkii	Krait Mk II	Faulcon DeLacy	medium	240	330	220	220	55	320	0.63	3	16	44
 lakonminer	Type-11 Prospector	Lakon	medium	270	365	350	275	58	320	0.77	3	16	66346710	3,2,2,2,1,1,1,1	6,6,6,5,5,4,3,2,1,1		hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,lakonminer_armour_grade1,int_powerplant_size6_class1,int_engine_size5_class1,int_hyperdrive_overcharge_size5_class1,int_lifesupport_size3_class1,int_powerdistributor_size7_class1,int_sensors_size3_class1,int_fueltank_size5_class3,int_cargorack_size5_class1,int_cargorack_size5_class1,int_shieldgenerator_size5_class1,int_dockingcomputer_advanced,int_supercruiseassist
 mamba	Mamba	Zorgon Peterson	medium	310	380	230	270	70	250	0.5	2	12	55442918	4,3,3,1,1	5,4,3,2,2,1		hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,mamba_armour_grade1,int_powerplant_size6_class1,int_engine_size5_class1,int_hyperdrive_size4_class1,int_lifesupport_size4_class1,int_powerdistributor_size6_class1,int_sensors_size4_class1,int_fueltank_size3_class3,int_cargorack_size4_class1,int_shieldgenerator_size4_class1,int_cargorack_size2_class1,int_supercruiseassist
 mandalay	Mandalay	Zorgon Peterson	medium	280	350	230	220	55	190	0.52	2	11	16527192	2,2,2,2,1,1	6,5,4,4,3,3,2,1,1,1		hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,mandalay_armour_grade1,int_powerplant_size5_class1,int_engine_size5_class1,int_hyperdrive_overcharge_size5_class3,int_lifesupport_size4_class1,int_powerdistributor_size5_class1,int_sensors_size5_class1,int_fueltank_size5_class3,int_cargorack_size5_class1,int_shieldgenerator_size5_class1,int_cargorack_size3_class1,int_supercruiseassist
+mediumsmuggler01	Copperhead	Faulcon DeLacy	medium	270	400	215	220	55	280	0.63	3			3,3,2,2,2,2	6,6,5,5,5,5,4,4,2,1	arx-early-access	hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,mediumsmuggler01_armour_grade1,int_powerplant_size6_class1,int_engine_size6_class1,int_hyperdrive_overcharge_size5_class1,int_lifesupport_size4_class1,int_powerdistributor_size7_class1,int_sensors_size6_class1,int_fueltank_size5_class3,int_shieldgenerator_size6_class1,int_cargorack_size5_class1,int_cargorack_size5_class1,int_cargorack_size4_class1,int_cargorack_size3_class1,int_supercruiseassist,int_dockingcomputer_advanced
 mediumtransport01	Lynx Highliner	Zorgon Peterson	medium	285	350	350	200	55	260	0.75	2	16	67992080	3,2,2,2,2	6,5,4,4,3,2,1		hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,mediumtransport01_armour_grade1,int_powerplant_size5_class1,int_engine_size6_class1,int_hyperdrive_overcharge_size5_class1,int_lifesupport_size6_class1,int_powerdistributor_size5_class1,int_sensors_size3_class1,int_fueltank_size5_class3,int_shieldgenerator_size5_class1,int_passengercabin_size5_class1,int_passengercabin_size5_class1,int_passengercabin_size4_class1,int_passengercabin_size4_class1,int_supercruiseassist,int_dockingcomputer_advanced
 orca	Orca	Saud Kruger	large	300	380	220	220	55	290	0.79	2	16	47800723	3,2,2	6,5,5,5,4,3,2,2,1		hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,orca_armour_grade1,int_powerplant_size5_class1,int_engine_size6_class1,int_hyperdrive_size5_class1,int_lifesupport_size6_class1,int_powerdistributor_size5_class1,int_sensors_size4_class1,int_fueltank_size5_class3,int_passengercabin_size6_class1,int_passengercabin_size4_class1,int_cargorack_size4_class1,int_shieldgenerator_size5_class1,int_cargorack_size3_class1,int_supercruiseassist
 panthermkii	Panther Clipper Mk II	Zorgon Peterson	large	180	250	620	350	70	1200	1.16	4	27	286905678	3,3,2,2,2,2,1,1,1,1	8,7,6,6,6,5,5,4,2,1		hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,panthermkii_armour_grade1,int_powerplant_size8_class1,int_engine_size8_class1,int_hyperdrive_overcharge_size7_class1,int_lifesupport_size5_class1,int_powerdistributor_size7_class1,int_sensors_size5_class1,int_fueltank_size7_class3,int_cargorack_size7_class1,int_shieldgenerator_size7_class1,int_cargorack_size5_class1,int_cargorack_size5_class1,int_dockingcomputer_advanced,int_supercruiseassist
@@ -276,6 +277,9 @@ hpt_flakmortar_fixed_medium	Remote Release Flak Launcher	2	B	Fixed	4	1.2	51	2618
 hpt_flakmortar_turret_medium	Remote Release Flak Launcher	2	B	Turreted	4	1.2	51	1259200										hex			damage per second=17.0;damage type=explosive;damage=34;fire interval=2;damage falls off from=100000;thermal load=3.6;distributor draw=0.24;armour piercing=60;clip=1;ammo=32;reload=2			ELITE_HORIZONS_V_PLANETARY_LANDINGS		
 hpt_flechettelauncher_fixed_medium	Remote Release Flechette Launcher	2	B	Fixed	4	1.2	51	353761										hex			damage per second=6.5;damage type=kinetic;damage=13;fire interval=2;thermal load=3.6;distributor draw=0.24;armour piercing=80;clip=1;ammo=72;reload=2			ELITE_HORIZONS_V_FLECHETTE_FIXED_MEDIUM		
 hpt_flechettelauncher_turret_medium	Remote Release Flechette Launcher	2	B	Turreted	4	1.2	51	1279200										hex			damage per second=6.5;damage type=kinetic;damage=13;fire interval=2;thermal load=3.6;distributor draw=0.24;armour piercing=70;clip=1;ammo=72;reload=2			ELITE_HORIZONS_V_FLECHETTE_TURRET_MEDIUM		
+hpt_fsddestabiliserminelauncher_fixed_large	FSD Destabiliser Mine Launcher	3	I	Fixed														hm								
+hpt_fsddestabiliserminelauncher_fixed_medium	FSD Destabiliser Mine Launcher	2	I	Fixed														hm								
+hpt_fsddestabiliserminelauncher_fixed_small	FSD Destabiliser Mine Launcher	1	I	Fixed														hm								
 hpt_guardian_gausscannon_fixed_medium	Guardian Gauss Cannon	2	B	Fixed	4	2.61	42	543801										hexgg			damage per second=46.39;damage type=thermal;damage=38.5;fire interval=0.83;range=3000;damage falls off from=1500;thermal load=25;distributor draw=7.2;armour piercing=140;clip=1;ammo=80;reload=1;shots per burst=1		hex	ELITE_HORIZONS_V_GUARDIAN_GAUSS_FIXED_MEDIUM		
 hpt_guardian_gausscannon_fixed_small	Guardian Gauss Cannon	1	D	Fixed	2	1.91	40	167250										hexgg			damage per second=26.51;damage type=thermal;damage=22;fire interval=0.83;range=3000;damage falls off from=1500;thermal load=15;distributor draw=3.8;armour piercing=140;clip=1;ammo=80;reload=1		hex	ELITE_HORIZONS_V_GUARDIAN_GAUSS_FIXED_SMALL		
 hpt_guardian_plasmalauncher_fixed_large	Guardian Plasma Charger	3	C	Fixed	8	3.1	51	1423301										hexgp			damage per second=35.0;damage type=absolute;damage=7;fire interval=0.2;range=3000;damage falls off from=1000;thermal load=6.2;distributor draw=2.42;armour piercing=95;clip=15;ammo=200;reload=3		hex	ELITE_HORIZONS_V_GUARDIAN_PLASMA_FIXED_LARGE		
@@ -292,6 +296,7 @@ hpt_guardian_shardcannon_turret_medium	Guardian Shard Cannon	2	D	Turreted	4	1.16
 hpt_guardian_shardcannon_turret_small	Guardian Shard Cannon	1	F	Turreted	2	0.72	34	502000										hexgs			damage per second=22.0;damage type=thermal;damage=1.1;fire interval=0.6;range=1700;damage falls off from=1700;thermal load=0.6;distributor draw=0.36;armour piercing=30;clip=5;ammo=180;reload=5;rounds per shot=12		hex	ELITE_HORIZONS_V_GUARDIAN_SHARD_TURRET_SMALL		
 hpt_heatsinklauncher_turret_tiny	Heat Sink Launcher	0	I	Turreted	1.3	0.2	20	3500										uhsl			fire interval=5;distributor draw=2;clip=1;ammo=3;reload=10;duration=10					
 hpt_human_extraction_fixed_medium	Sub-Surface Extraction Missile	2	B	Fixed	4	1	50	822091										hmtm			damage per second=2.5;damage type=explosive;damage=5;fire interval=2;thermal load=2.9;distributor draw=0.21;armour piercing=25;clip=1;ammo=96;reload=2					
+hpt_manifestscanneutraliser	Manifest Scan Neutraliser	0	E															uex	mediumsmuggler01							
 hpt_minelauncher_fixed_medium	Mine Launcher	2	I	Fixed	4	0.4	51	294080										hm			damage per second=44.0;damage type=50% explosive, 50% thermal;damage=44;fire interval=1;thermal load=7.5;distributor draw=0;armour piercing=60;clip=3;ammo=72;reload=6.6					
 hpt_minelauncher_fixed_small	Mine Launcher	1	I	Fixed	2	0.4	40	24260										hm			damage per second=44.0;damage type=50% explosive, 50% thermal;damage=44;fire interval=1;thermal load=5;distributor draw=0;armour piercing=60;clip=1;ammo=36;reload=2					
 hpt_minelauncher_fixed_small_impulse	Shock Mine Launcher	1	I	Fixed	2	0.4	40	36390										hm			damage per second=32.0;damage type=50% explosive, 50% thermal;damage=32;fire interval=1;thermal load=5;distributor draw=0;armour piercing=60;clip=1;ammo=36;reload=2					
@@ -370,6 +375,7 @@ hpt_pulselaserburst_turret_small	Burst Laser	1	G	Turreted	2	0.6	40	52800								
 hpt_railgun_fixed_medium	Rail Gun	2	B	Fixed	4	1.63	51	412800										hrg			damage per second=20.44;damage type=67% thermal, 33% kinetic;damage=41.5;fire interval=0.83;range=3000;damage falls off from=1000;thermal load=20;distributor draw=5.11;armour piercing=100;clip=1;ammo=80;reload=1					
 hpt_railgun_fixed_medium_burst	Imperial Hammer Rail Gun	2	B	Fixed	4	1.63	51	619200										hrg			damage per second=61.39;damage type=67% thermal, 33% kinetic;damage=31.4;fire interval=0.001;range=3000;damage falls off from=1000;thermal load=11;distributor draw=2;armour piercing=100;clip=3;ammo=240;reload=1.2;shots per burst=3;burst rate=6			ELITE_SPECIFIC_V_POWER_200010		
 hpt_railgun_fixed_small	Rail Gun	1	D	Fixed	2	1.15	40	51600										hrg			damage per second=12.7;damage type=67% thermal, 33% kinetic;damage=23.25;fire interval=0.63;range=3000;damage falls off from=1000;thermal load=12;distributor draw=2.69;armour piercing=100;clip=1;ammo=80;reload=1					
+hpt_scanjammer	Scanner Scrambler	0	F															uex								
 hpt_shieldbooster_size0_class1	Shield Booster	0	E		0.5	0.2	25	10000						0	0	0		usb			shield boost=0.04					
 hpt_shieldbooster_size0_class2	Shield Booster	0	D		1	0.5	35	23000						0	0	0		usb			shield boost=0.08					
 hpt_shieldbooster_size0_class3	Shield Booster	0	C		2	0.7	40	53000						0	0	0		usb			shield boost=0.12					
@@ -411,8 +417,8 @@ int_cargorack_size8_class1	Cargo Rack	8	E		0			3829866										icr			capacity=2
 int_corrosionproofcargorack_size1_class1	Corrosion Resistant Cargo Rack	1	E		0			6250										icr			capacity=1	Specialised storage rack for use in automated cargo transfer system that can resist the effects of corrosive cargo.		ELITE_HORIZONS_V_PLANETARY_LANDINGS		
 int_corrosionproofcargorack_size1_class2	Corrosion Resistant Cargo Rack	1	F		0			0										icr			capacity=2	Specialised storage rack for use in automated cargo transfer system that can resist the effects of corrosive cargo.		ELITE_HORIZONS_V_PLANETARY_LANDINGS		
 int_corrosionproofcargorack_size4_class1	Corrosion Resistant Cargo Rack	4	E		0			94330										icr			capacity=16	Specialised storage rack for use in automated cargo transfer system that can resist the effects of corrosive cargo.		ELITE_HORIZONS_V_CORROSIONCARGO_SIZE4		
-int_corrosionproofcargorack_size5_class1	Corrosion Resistant Cargo Rack	5	E		0			0										icr			capacity=32	Specialised storage rack for use in automated cargo transfer system that can resist the effects of corrosive cargo.				
-int_corrosionproofcargorack_size6_class1	Corrosion Resistant Cargo Rack	6	E		0			0										icr			capacity=64	Specialised storage rack for use in automated cargo transfer system that can resist the effects of corrosive cargo.				
+int_corrosionproofcargorack_size5_class1	Corrosion Resistant Cargo Rack	5	E		0			0										icr			capacity=32	Specialised storage rack for use in automated cargo transfer system that can resist the effects of corrosive cargo.		ELITE_HORIZONS_V_PLANETARY_LANDINGS		
+int_corrosionproofcargorack_size6_class1	Corrosion Resistant Cargo Rack	6	E		0			0										icr			capacity=64	Specialised storage rack for use in automated cargo transfer system that can resist the effects of corrosive cargo.		ELITE_HORIZONS_V_PLANETARY_LANDINGS		
 int_detailedsurfacescanner_tiny	Detailed Surface Scanner	1	I		0	0		250000										iss				Advanced stellar body scanner used during exploration.	iss			
 int_dockingcomputer_advanced	Advanced Docking Computer	1	E		0	0.45	10	13507										ifa				Allows assisted docking and launch at all starports and outposts.	ifa_dc			
 int_dockingcomputer_standard	Standard Docking Computer	1	E		0	0.39	10	4500										ifa				Allows assisted docking sequence at all starports and outposts.	ifa_dc			
@@ -786,9 +792,10 @@ int_largebuggybay_size4_class3	Large Planetary Vehicle Hangar	4	F		20	1.2	30	129
 int_largebuggybay_size4_class3_free	Large Planetary Vehicle Hangar (free)	4	F		20	1.2	30	0										ipvh	anaconda anacondamkii belugaliner cutter explorer_nx federation_corvette federation_gunship independant_trader krait_mkii lakonminer panthermkii type9 type9_military typex_2					ELITE_V_LARGEBUGGYBAY_FREE		
 int_largebuggybay_size6_class3	Large Planetary Vehicle Hangar	6	F		34	1.8	30	1036800										ipvh	anaconda anacondamkii belugaliner cutter explorer_nx federation_corvette federation_gunship independant_trader krait_mkii lakonminer panthermkii type9 type9_military typex_2					ELITE_HORIZONS_V_PLANETARY_LANDINGS		
 int_largebuggybay_size6_class3_free	Large Planetary Vehicle Hangar (free)	6	F		34	1.8	30	0										ipvh	anaconda anacondamkii belugaliner cutter explorer_nx federation_corvette federation_gunship independant_trader krait_mkii lakonminer panthermkii type9 type9_military typex_2					ELITE_V_LARGEBUGGYBAY_FREE		
-int_largecargorack_size6_class1	Mk II Cargo Rack	6	D		0			587400										icr	anacondamkii panthermkii		capacity=96					
-int_largecargorack_size7_class1	Mk II Cargo Rack	7	D		0			1958680										icr	anacondamkii panthermkii		capacity=192	Panther Clipper storage rack for use in automated cargo transfer system.				
-int_largecargorack_size8_class1	Mk II Cargo Rack	8	D		0			4929317										icr	anacondamkii panthermkii		capacity=384	Panther Clipper storage rack for use in automated cargo transfer system.				
+int_largecargorack_size5_class1	Mk II Cargo Rack	5	D		0			190000										icr	anacondamkii mediumsmuggler01 panthermkii		capacity=48					
+int_largecargorack_size6_class1	Mk II Cargo Rack	6	D		0			587400										icr	anacondamkii mediumsmuggler01 panthermkii		capacity=96					
+int_largecargorack_size7_class1	Mk II Cargo Rack	7	D		0			1958680										icr	anacondamkii mediumsmuggler01 panthermkii		capacity=192	Panther Clipper storage rack for use in automated cargo transfer system.				
+int_largecargorack_size8_class1	Mk II Cargo Rack	8	D		0			4929317										icr	anacondamkii mediumsmuggler01 panthermkii		capacity=384	Panther Clipper storage rack for use in automated cargo transfer system.				
 int_lifesupport_size1_class1	Life Support	1	E		1.3	0.32	32	517										cls			oxygen=300	Regulates habitable ship atmosphere and provides emergency reservoir for pilot's Remlock system.				
 int_lifesupport_size1_class1_free	Life Support (free)	1	E																							
 int_lifesupport_size1_class2	Life Support	1	D		0.5	0.36	36	1293										cls			oxygen=450	Regulates habitable ship atmosphere and provides emergency reservoir for pilot's Remlock system.				
@@ -1115,6 +1122,7 @@ int_shieldgenerator_size1_class1	Shield Generator	1	E		1.3	0.72	32	300	25					0.
 int_shieldgenerator_size1_class2	Shield Generator	1	D		0.5	0.96	24	1240	25					0.4	-0.2	0.5		isg			distributor draw=0.6;minimum mass=13;maximum mass=63;multiplier at minimum=0.4;multiplier at optimal=0.9;multiplier at maximum=1.4;regeneration when broken=1.6;regeneration=1	Forms a continually regenerating protective energy shield around the vessel.	isg			
 int_shieldgenerator_size1_class3	Shield Generator	1	C		1.3	1.2	40	5140	25					0.4	-0.2	0.5		isg			distributor draw=0.6;minimum mass=13;maximum mass=63;multiplier at minimum=0.5;multiplier at optimal=1;multiplier at maximum=1.5;regeneration when broken=1.6;regeneration=1	Forms a continually regenerating protective energy shield around the vessel.	isg			
 int_shieldgenerator_size1_class3_fast	Bi-Weave Shield Generator	1	C		1.3	1.2	40	7713	25					0.4	-0.2	0.5		isg			distributor draw=0.6;minimum mass=13;maximum mass=63;multiplier at minimum=0.4;multiplier at optimal=0.9;multiplier at maximum=1.4;regeneration when broken=2.4;regeneration=1.8	An alternative shield generator that sacrifices overall shield strength for a much faster recharge rate.	isg			
+int_shieldgenerator_size1_class4	Shield Generator	1	B															isg					isg			
 int_shieldgenerator_size1_class5	Shield Generator	1	A		1.3	1.68	48	88075	25					0.4	-0.2	0.5		isg			distributor draw=0.6;minimum mass=13;maximum mass=63;multiplier at minimum=0.7;multiplier at optimal=1.2;multiplier at maximum=1.7;regeneration when broken=1.6;regeneration=1	Forms a continually regenerating protective energy shield around the vessel.	isg			
 int_shieldgenerator_size1_class5_strong	Prismatic Shield Generator	1	A		2.5	2.52	48	132200	25					0.4	-0.2	0.5		isg			distributor draw=0.6;minimum mass=13;maximum mass=63;multiplier at minimum=1;multiplier at optimal=1.5;multiplier at maximum=2;regeneration when broken=1.2;regeneration=1	An alternative shield generator that has higher than normal strength but requires a higher power draw and weight allowance.	isg	ELITE_SPECIFIC_V_POWER_200020		
 int_shieldgenerator_size2_class1	Shield Generator	2	E		2.5	0.9	41	1978	55					0.4	-0.2	0.5		isg			distributor draw=0.6;minimum mass=28;maximum mass=138;multiplier at minimum=0.3;multiplier at optimal=0.8;multiplier at maximum=1.3;regeneration when broken=1.6;regeneration=1	Forms a continually regenerating protective energy shield around the vessel.	isg			
@@ -1167,6 +1175,7 @@ int_shieldgenerator_size8_class3_fast	Bi-Weave Shield Generator	8	C		160	4	150	2
 int_shieldgenerator_size8_class4	Shield Generator	8	B		256	4.8	210	54195495	1800					0.4	-0.2	0.5		isg			distributor draw=0.6;minimum mass=900;maximum mass=4500;multiplier at minimum=0.6;multiplier at optimal=1.1;multiplier at maximum=1.6;regeneration when broken=9.6;regeneration=2.4	Forms a continually regenerating protective energy shield around the vessel.	isg			
 int_shieldgenerator_size8_class5	Shield Generator	8	A		160	5.6	180	162586486	1800					0.4	-0.2	0.5		isg			distributor draw=0.6;minimum mass=900;maximum mass=4500;multiplier at minimum=0.7;multiplier at optimal=1.2;multiplier at maximum=1.7;regeneration when broken=9.6;regeneration=2.4	Forms a continually regenerating protective energy shield around the vessel.	isg			
 int_shieldgenerator_size8_class5_strong	Prismatic Shield Generator	8	A		320	8.4	180	243879730	1800					0.4	-0.2	0.5		isg			distributor draw=0.6;minimum mass=900;maximum mass=4500;multiplier at minimum=1;multiplier at optimal=1.5;multiplier at maximum=2;regeneration when broken=5.4;regeneration=1.4	An alternative shield generator that has higher than normal strength but requires a higher power draw and weight allowance.	isg	ELITE_SPECIFIC_V_POWER_200020		
+int_silentrunning_mkii_size2_class3	Emissions Sink Stabiliser	2	F															iex	mediumsmuggler01				iex			
 int_stellarbodydiscoveryscanner_advanced	Advanced Discovery Scanner	1	C		2		40	1545000										isbs					isbs	removed		
 int_stellarbodydiscoveryscanner_intermediate	Intermediate Discovery Scanner	1	D		2		40	505000										isbs					isbs	removed		
 int_stellarbodydiscoveryscanner_standard	Basic Discovery Scanner	1	E		2		40	1000										isbs					isbs	removed		
@@ -1197,6 +1206,11 @@ mandalay_armour_grade2	Mandalay Reinforced Alloy				19			6191367					1.52	-0.2	0
 mandalay_armour_grade3	Mandalay Military Grade Composite				38			13930575					2.5	-0.2	0	-0.4	0	cbh	mandalay					ELITE_V_MANDALAY		
 mandalay_armour_mirrored	Mandalay Mirrored Surface Composite				38			32922590					2.5	-0.75	0.5	-0.5	0	cbh	mandalay					ELITE_V_MANDALAY		
 mandalay_armour_reactive	Mandalay Reactive Surface Composite				38			36482626					2.5	0.25	-0.4	0.2	0	cbh	mandalay					ELITE_V_MANDALAY		
+mediumsmuggler01_armour_grade1	Copperhead Lightweight Alloy				0			0					0.8	-0.2	0	-0.4		cbh	mediumsmuggler01							
+mediumsmuggler01_armour_grade2	Copperhead Reinforced Alloy				26			29299890					1.52	-0.2	0	-0.4		cbh	mediumsmuggler01							
+mediumsmuggler01_armour_grade3	Copperhead Military Grade Composite				53			65924760					2.5	-0.2	0	-0.4		cbh	mediumsmuggler01							
+mediumsmuggler01_armour_mirrored	Copperhead Mirrored Surface Composite				53			155802170					2.5	-0.75	0.5	-0.5		cbh	mediumsmuggler01							
+mediumsmuggler01_armour_reactive	Copperhead Reactive Surface Composite				53			172649610					2.5	0.25	-0.4	0.2		cbh	mediumsmuggler01							
 mediumtransport01_armour_grade1	Lynx Highliner Lightweight Alloy				0			0					0.8	-0.2	0	-0.4		cbh	mediumtransport01					ELITE_V_MEDIUM_TRANSPORT_01		
 mediumtransport01_armour_grade2	Lynx Highliner Reinforced Alloy				26			27715790					1.52	-0.2	0	-0.4		cbh	mediumtransport01					ELITE_V_MEDIUM_TRANSPORT_01		
 mediumtransport01_armour_grade3	Lynx Highliner Military Grade Composite				53			62360520					2.5	-0.2	0	-0.4		cbh	mediumtransport01					ELITE_V_MEDIUM_TRANSPORT_01		
@@ -2139,6 +2153,34 @@ mandalay	Slot07_Size2	optional	2
 mandalay	Slot08_Size1	optional	1	
 mandalay	Slot09_Size1	optional	1	
 mandalay	Slot10_Size1	optional	1	
+mediumsmuggler01	LargeHardpoint1	hardpoint	3	
+mediumsmuggler01	LargeHardpoint2	hardpoint	3	
+mediumsmuggler01	MediumHardpoint1	hardpoint	2	
+mediumsmuggler01	MediumHardpoint2	hardpoint	2	
+mediumsmuggler01	MediumHardpoint3	hardpoint	2	
+mediumsmuggler01	MediumHardpoint4	hardpoint	2	
+mediumsmuggler01	TinyHardpoint1	utility	0	
+mediumsmuggler01	TinyHardpoint2	utility	0	
+mediumsmuggler01	TinyHardpoint3	utility	0	
+mediumsmuggler01	TinyHardpoint4	utility	0	
+mediumsmuggler01	Armour	core	1	
+mediumsmuggler01	PowerPlant	core	6	
+mediumsmuggler01	MainEngines	core	6	
+mediumsmuggler01	FrameShiftDrive	core	5	
+mediumsmuggler01	LifeSupport	core	4	
+mediumsmuggler01	PowerDistributor	core	7	
+mediumsmuggler01	Radar	core	6	
+mediumsmuggler01	FuelTank	core	5	
+mediumsmuggler01	Slot01_Size6	optional	6	
+mediumsmuggler01	Slot02_Size6	optional	6	
+mediumsmuggler01	Slot03_Size5	optional	5	
+mediumsmuggler01	Slot04_Size5	optional	5	
+mediumsmuggler01	Slot05_Size5	optional	5	
+mediumsmuggler01	Slot06_Size5	optional	5	
+mediumsmuggler01	Slot07_Size4	optional	4	
+mediumsmuggler01	Slot08_Size4	optional	4	
+mediumsmuggler01	Slot09_Size2	optional	2	
+mediumsmuggler01	Slot10_Size1	optional	1	
 mediumtransport01	LargeHardpoint1	hardpoint	3	
 mediumtransport01	MediumHardpoint1	hardpoint	2	
 mediumtransport01	MediumHardpoint2	hardpoint	2	
@@ -2624,4 +2666,3 @@ int_passengercabin_size3_class0	ipc
 int_passengercabin_size4_class0	ipc
 int_passengercabin_size5_class0	ipc
 int_passengercabin_size6_class0	ipc
-int_shieldgenerator_size1_class4	isg
