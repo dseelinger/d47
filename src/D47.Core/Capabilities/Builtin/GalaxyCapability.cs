@@ -506,7 +506,7 @@ public static class GalaxyCapability
                     + "— cargo carried in tonnes, never an engineering material. A rare good answers "
                     + "with its one selling station and the quantity currently on offer there. For "
                     + "something that may not be for sale, use how_to_get. For a station by service "
-                    + "(Vista Genomics, Universal Cartographics, Interstellar Factors), use search_stations.",
+                    + "(Vista Genomics, Universal Cartographics), use search_stations.",
                 Parameters =
                 [
                     ToolParameter.Text(

@@ -24,7 +24,7 @@ public class TheWatchGrammarReadsEachWayOfAskingTests
 
     [Theory]
     [InlineData("black market", "Black Market")]
-    [InlineData("an Interstellar Factors", "Interstellar Factors")]
+    [InlineData("an outfitting", "Outfitting")]
     [InlineData("outfitting", "Outfitting")]
     [InlineData("a refuel", "Refuel")]
     [InlineData("repair", "Repair")]
@@ -91,7 +91,7 @@ public class TheWatchGrammarReadsEachWayOfAskingTests
     [InlineData("stop watching for a material trader", "Material Trader", null)]
     [InlineData("Stop watching for a manufactured material trader.", "Material Trader", "Manufactured")]
     [InlineData("delete the watch for a guardian technology broker", "Technology Broker", "Guardian")]
-    [InlineData("stop watching for interstellar factors", "Interstellar Factors", null)]
+    [InlineData("stop watching for vista genomics", "Vista Genomics", null)]
     public void TheStopFormDeletes(string said, string service, string? kind)
     {
         Assert.Equal(new WatchReading.Delete(service, kind), WatchPhrase.Read(said));
@@ -101,6 +101,7 @@ public class TheWatchGrammarReadsEachWayOfAskingTests
     [InlineData("tell me the next time we're in a system with a coffee shop", "a coffee shop")]
     [InlineData("let me know the next time I'm in a system with an anarchy faction", "an anarchy faction")]
     [InlineData("stop watching for pirates", "pirates")]
+    [InlineData("tell me the next time we're in a system with interstellar factors", "interstellar factors")]
     public void AnUnknownServiceIsDeclinedWithTheWordsSaid(string said, string words)
     {
         Assert.Equal(new WatchReading.Declined(words), WatchPhrase.Read(said));
@@ -121,7 +122,7 @@ public class TheWatchGrammarReadsEachWayOfAskingTests
     public void ADeclinedReplyNamesThePhraseAndWhatCanBeWatched()
     {
         Assert.Equal(
-            "I can watch for a station service, Commander, such as a material trader, a technology broker or Interstellar Factors. A coffee shop is not one of them.",
+            "I can watch for a station service, Commander, such as a material trader or a technology broker. A coffee shop is not one of them.",
             WatchVoice.Declined("a coffee shop"));
     }
 }

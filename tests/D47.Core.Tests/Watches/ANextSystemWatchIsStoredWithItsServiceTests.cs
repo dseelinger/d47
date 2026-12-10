@@ -74,6 +74,38 @@ public class ANextSystemWatchIsStoredWithItsServiceTests
     }
 
     [Fact]
+    public void AStoredWatchForARemovedServiceIsHeldNeverMatchesAndCanBeDeleted()
+    {
+        var files = new MemoryFileSystem();
+        files.WriteText(
+            WatchesFile,
+            """{"watches":[{"id":"7b1f0c55-8d0e-4a53-9a55-0d3f4a6f2b11","name":"Fines","kind":"nextSystem","service":"Interstellar Factors"}]}""");
+
+        var store = Store(files);
+        store.Poll();
+
+        var watch = Assert.Single(store.Watches);
+        Assert.Empty(store.Problems);
+
+        var station = new StationSummary
+        {
+            Name = "Old Port",
+            SystemName = "Kremainn",
+            Type = "Orbis Starport",
+            Services = ["Interstellar Factors Contact"],
+        };
+        Assert.Null(WatchRule.Arrival(watch, "Kremainn", [station]));
+
+        Assert.Null(store.Update(watch with { Enabled = false }));
+        Assert.NotNull(store.Add(watch with { Id = Guid.NewGuid() }));
+        Assert.True(store.Delete(watch.Id));
+
+        var reader = Store(files);
+        reader.Poll();
+        Assert.Empty(reader.Watches);
+    }
+
+    [Fact]
     public void TheLimitCoversEveryKind()
     {
         var store = Store(new MemoryFileSystem());

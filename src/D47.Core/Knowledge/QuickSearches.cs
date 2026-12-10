@@ -21,7 +21,6 @@ public static class QuickSearches
         Of("encoded material trader", Stations, ("material_trader", "Encoded")),
         Of("guardian technology broker", Stations, ("technology_broker", "Guardian")),
         Of("human technology broker", Stations, ("technology_broker", "Human")),
-        Of("interstellar factors", Stations, ("services", "Interstellar Factors")),
         Of("universal cartographics", Stations, ("services", "Universal Cartographics")),
         Of("vista genomics", Stations, ("services", "Vista Genomics")),
         Of("black market", Stations, ("services", "Black Market")),

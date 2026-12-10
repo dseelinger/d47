@@ -174,7 +174,7 @@ public sealed class TheSystemPageListsItsStationsTests
         var profile = Ltt7786Profile();
 
         Assert.Equal(
-            [82, 1, 5, 9, 39, 0, 0, 8, 6, 82, 81, 18],
+            [82, 1, 5, 9, 0, 0, 8, 6, 82, 81, 18],
             StationService.All.Select(service => profile.Stations.Count(service.OfferedBy)));
     }
 
@@ -192,7 +192,7 @@ public sealed class TheSystemPageListsItsStationsTests
         var markets = int.Parse(Showing(panel).Split(' ')[1], System.Globalization.CultureInfo.InvariantCulture);
         Assert.InRange(markets, 1, 83);
 
-        Tick(panel, "Interstellar factors");
+        Tick(panel, "Rearm");
         var both = int.Parse(Showing(panel).Split(' ')[1], System.Globalization.CultureInfo.InvariantCulture);
         Assert.InRange(both, 1, markets - 1);
         Assert.Equal(both, Rows(panel).Count);

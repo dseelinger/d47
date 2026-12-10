@@ -186,6 +186,21 @@ public class ANextSystemWatchSpeaksOnArrivalTests
     }
 
     [Fact]
+    public void AStoredWatchForARemovedServiceAsksForNothingAndSaysNothing()
+    {
+        var files = new MemoryFileSystem();
+        files.WriteText(
+            WatchesFile,
+            """{"watches":[{"name":"Fines","kind":"nextSystem","service":"Interstellar Factors","checkRoute":true}]}""");
+        var rig = Build(files);
+        rig.Store.Poll();
+        Assert.Single(rig.Store.Watches);
+
+        Assert.Empty(rig.Arrive("Kremainn", Now));
+        Assert.Empty(rig.Galaxy.Asked);
+    }
+
+    [Fact]
     public void TheQueryAsksForEveryFixedStationInTheArrivedSystem()
     {
         var rig = Build();

@@ -131,10 +131,10 @@ public class ASavedSearchRunsByItsNameTests
     [Fact]
     public void AQuickSearchNameIsRefused()
     {
-        var outcome = Save(Store(), "interstellar factors");
+        var outcome = Save(Store(), "vista genomics");
 
         Assert.False(outcome.Saved);
-        Assert.Equal("\"interstellar factors\" is a quick search already. Choose another name.", outcome.Message);
+        Assert.Equal("\"vista genomics\" is a quick search already. Choose another name.", outcome.Message);
     }
 
     [Fact]

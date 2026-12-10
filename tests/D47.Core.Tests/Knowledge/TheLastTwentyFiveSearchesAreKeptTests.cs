@@ -22,7 +22,7 @@ public class TheLastTwentyFiveSearchesAreKeptTests
 
     private SearchHistory Store() => new(StorePath, _files, NullLogger<SearchHistory>.Instance);
 
-    private static Dictionary<string, string> Args(string services = "Interstellar Factors") =>
+    private static Dictionary<string, string> Args(string services = "Vista Genomics") =>
         new(StringComparer.Ordinal) { ["services"] = services };
 
     private static StationSearchResult Stations() =>
@@ -216,7 +216,7 @@ public class TheLastTwentyFiveSearchesAreKeptTests
     public void ASearchIsDescribedInOneLine()
     {
         Assert.Equal(
-            "Stations · Interstellar Factors · near Sol",
+            "Stations · Vista Genomics · near Sol",
             SearchWords.Describe("search_stations", Args(), "Sol"));
         Assert.Equal(
             "Systems · Anarchy · Outbreak · near Sol",
@@ -285,8 +285,19 @@ public class TheLastTwentyFiveSearchesAreKeptTests
 
         var entry = Assert.Single(history.All());
         Assert.Equal("search_stations", entry.Tool);
-        Assert.Equal("Interstellar Factors", entry.Arguments["services"]);
+        Assert.Equal("Vista Genomics", entry.Arguments["services"]);
         Assert.IsType<StationSearchResult>(entry.Result);
+    }
+
+    [Fact]
+    public async Task ASearchKeptWithARemovedServiceAnswersThatTheServiceIsUnknown()
+    {
+        var (_, tool) = Tool("search_stations");
+
+        var result = await Run(tool, Args("Interstellar Factors"));
+
+        Assert.True(result.IsError);
+        Assert.StartsWith("'Interstellar Factors' is not a station service I know.", result.Content, StringComparison.Ordinal);
     }
 
     [Fact]

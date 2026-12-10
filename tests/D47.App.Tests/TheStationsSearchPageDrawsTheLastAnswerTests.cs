@@ -40,7 +40,7 @@ public sealed class TheStationsSearchPageDrawsTheLastAnswerTests
                 LargePads = 2,
                 MediumPads = 4,
                 ControllingFaction = "Pilots Federation Local Branch",
-                Services = ["Market", "Black Market", "Interstellar Factors Contact", "Shipyard"],
+                Services = ["Market", "Black Market", "Restock", "Shipyard"],
                 UpdatedAt = AskedAt,
             },
             new StationSummary
@@ -182,20 +182,20 @@ public sealed class TheStationsSearchPageDrawsTheLastAnswerTests
         var picker = panel.GetVisualDescendants().OfType<PickerPage>().Single();
         Assert.Contains(StationSearchPage.ServicesHelp, VisibleText(picker));
 
-        TakeServices(panel, "Interstellar Factors", "Black Market");
+        TakeServices(panel, "Rearm", "Black Market");
 
         var tiles = page.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains(StationSearchPage.ServiceClass)).ToList();
-        Assert.Equal(["Black Market", "Interstellar Factors"], tiles.Select(tile => (string)tile.Tag!));
+        Assert.Equal(["Black Market", "Rearm"], tiles.Select(tile => (string)tile.Tag!));
 
         Press(Named(panel, GalaxySearchPage.RunName));
 
         var asked = Assert.Single(world.Galaxy.Asked);
-        Assert.Equal(["Black Market", "Interstellar Factors Contact"], asked.Services);
-        Assert.Equal("Black Market, Interstellar Factors", page.FormArguments()["services"]);
+        Assert.Equal(["Black Market", "Restock"], asked.Services);
+        Assert.Equal("Black Market, Rearm", page.FormArguments()["services"]);
 
         Press(tiles[0]);
 
-        Assert.Equal("Interstellar Factors", page.FormArguments()["services"]);
+        Assert.Equal("Rearm", page.FormArguments()["services"]);
 
         window.Close();
     }
@@ -228,12 +228,12 @@ public sealed class TheStationsSearchPageDrawsTheLastAnswerTests
     public void TheAskedForColumnListsOnlyTheAskedForServicesEachStationHas()
     {
         var world = new World();
-        world.Board.Post(Posting(new Dictionary<string, string> { ["services"] = "Black Market, Interstellar Factors" }, TwoStations));
+        world.Board.Post(Posting(new Dictionary<string, string> { ["services"] = "Black Market, Rearm" }, TwoStations));
         var (panel, window) = Shown(world);
 
         var rows = Rows(panel);
         Assert.Equal(2, rows.Count);
-        Assert.Contains("Black Market, Interstellar Factors", VisibleText(rows[0]));
+        Assert.Contains("Black Market, Rearm", VisibleText(rows[0]));
         Assert.DoesNotContain(VisibleText(rows[0]), text => text.Contains("Shipyard", StringComparison.Ordinal));
         Assert.Contains("Black Market", VisibleText(rows[1]));
         Assert.DoesNotContain(VisibleText(rows[1]), text => text.Contains("Refuel", StringComparison.Ordinal));
@@ -400,7 +400,7 @@ public sealed class TheStationsSearchPageDrawsTheLastAnswerTests
         using var look = AppLook.Put();
 
         var world = new World();
-        world.Board.Post(Posting(new Dictionary<string, string> { ["services"] = "Black Market, Interstellar Factors" }, TwoStations));
+        world.Board.Post(Posting(new Dictionary<string, string> { ["services"] = "Black Market, Rearm" }, TwoStations));
         var (_, window) = Shown(world);
 
         using var frame = window.CaptureRenderedFrame()!;

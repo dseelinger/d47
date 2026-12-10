@@ -1062,9 +1062,8 @@ You owe Turner Research Group 1,000 credits in bounties on foot.
 ```
 
 One line per arrival, naming the largest debt, and at most once an hour for each system. A payment
-at an Interstellar Factors contact or a security office clears that faction's debt in full. Paying a
-faction's bounties also clears its on-foot fines. Losing a ship clears its debts, and selling a ship
-clears them too; dying on foot does not clear on-foot debts. Nothing is said while d47 is catching up
+clears that faction's debt in full. Paying a faction's bounties also clears its on-foot fines. Losing a
+ship clears its debts, and selling a ship clears them too; dying on foot does not clear on-foot debts. Nothing is said while d47 is catching up
 on older journals. Switching this off silences this warning and nothing else.
 
 #### Sampling progress {#sampling}

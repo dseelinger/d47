@@ -18,8 +18,8 @@ public sealed class WatchVoice(
     {
         var words = string.IsNullOrWhiteSpace(said) ? "That" : char.ToUpperInvariant(said.Trim()[0]) + said.Trim()[1..];
 
-        return "I can watch for a station service, Commander, such as a material trader, a technology broker or "
-               + $"Interstellar Factors. {words} is not one of them.";
+        return "I can watch for a station service, Commander, such as a material trader or "
+               + $"a technology broker. {words} is not one of them.";
     }
 
     /// <summary>Stores a next-system watch and says so; when the Commander is in a system that already has a match, names the station.</summary>

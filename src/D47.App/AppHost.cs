@@ -3204,7 +3204,7 @@ public sealed class AppHost : IDisposable
                 // find_nearest_station, plus "refresh" while the page that draws it is up.
                 .Concat(stores.CommunityGoalSearch.Phrases())
 
-                // And the fixed quick searches, such as "interstellar factors search" (#812).
+                // And the fixed quick searches, such as "black market search" (#812).
                 .Concat(D47.Core.Knowledge.QuickSearches.Phrases())
                 .Concat(D47.Core.Knowledge.QuickSearches.CoursePhrases())
 

@@ -7,7 +7,7 @@ public static class SearchWords
 {
     private static readonly HashSet<string> NotFilters = new(StringComparer.Ordinal) { "near", "limit" };
 
-    /// <summary>The kind, the filters and the reference, such as "Stations · Interstellar Factors · near Sol".</summary>
+    /// <summary>The kind, the filters and the reference, such as "Stations · Black Market · near Sol".</summary>
     public static string Describe(string tool, IReadOnlyDictionary<string, string> arguments, string? reference)
     {
         if (tool == "describe_system")

@@ -73,7 +73,7 @@ public class SearchStationsAnswersByTypeServicesAndPadsTests
     [Fact]
     public void EveryOfferedServiceParsesAndAnUnknownOneIsRefusedWithTheWholeList()
     {
-        Assert.Equal(37, StationQuery.ServiceNames.Count);
+        Assert.Equal(36, StationQuery.ServiceNames.Count);
 
         foreach (var service in StationQuery.ServiceNames)
         {
@@ -94,7 +94,13 @@ public class SearchStationsAnswersByTypeServicesAndPadsTests
             "'Dock' is not a station service I know. It has to be one of: "
             + $"{string.Join(", ", StationQuery.ServiceNames.Select(known => known.Name))}.",
             refusal);
-        Assert.Equal(37, refusal.Split(", ").Length);
+        Assert.Equal(36, refusal.Split(", ").Length);
+
+        Assert.False(StationQuery.TryParse(
+            new StationSearch { ReferenceSystem = "Sol", Services = "Interstellar Factors" },
+            out _,
+            out var removed));
+        Assert.StartsWith("'Interstellar Factors' is not a station service I know.", removed, StringComparison.Ordinal);
     }
 
     [Theory]

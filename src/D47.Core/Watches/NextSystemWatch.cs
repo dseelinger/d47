@@ -14,7 +14,6 @@ public static class NextSystemWatch
     public static IReadOnlyList<string> Services { get; } =
     [
         "Black Market",
-        "Interstellar Factors",
         MaterialTrader,
         "Outfitting",
         "Refuel",
@@ -24,6 +23,11 @@ public static class NextSystemWatch
         "Universal Cartographics",
         "Vista Genomics",
     ];
+
+    private const string RemovedFromTheGame = "Interstellar Factors";
+
+    /// <summary>Whether the game removed <paramref name="service"/>. A stored watch for it is kept so that it can be deleted.</summary>
+    public static bool IsRemoved(string? service) => service is not null && Same(service.Trim(), RemovedFromTheGame);
 
     /// <summary>The <see cref="StationQuery.ServiceNames"/> entry for <paramref name="service"/>, ignoring case; null when there is none.</summary>
     public static StationServiceName? ServiceFor(string? service) =>
@@ -44,7 +48,7 @@ public static class NextSystemWatch
     public static string? KindFor(string? service, string? kind) =>
         string.IsNullOrWhiteSpace(kind) ? null : KindsOf(service).FirstOrDefault(known => Same(known, kind.Trim()));
 
-    /// <summary>"Manufactured material trader", "Technology broker" or "Interstellar Factors"; also the default name.</summary>
+    /// <summary>"Manufactured material trader", "Technology broker" or "Vista Genomics"; also the default name.</summary>
     public static string ServiceName(string service, string? kind)
     {
         ArgumentNullException.ThrowIfNull(service);
@@ -61,7 +65,7 @@ public static class NextSystemWatch
         return string.IsNullOrWhiteSpace(kind) ? char.ToUpperInvariant(lower[0]) + lower[1..] : $"{kind.Trim()} {lower}";
     }
 
-    /// <summary>The service with "a" or "an" before it; a name ending in s, such as Interstellar Factors, takes none.</summary>
+    /// <summary>The service with "a" or "an" before it; a name ending in s, such as Vista Genomics, takes none.</summary>
     public static string Said(string service, string? kind)
     {
         var name = ServiceName(service, kind);

@@ -120,7 +120,7 @@ public sealed class WatchStore(string path, IFileSystem files, ILogger<WatchStor
 
             Poll();
 
-            if (Refusal(watch) is { } reason)
+            if (StoredRefusal(watch) is { } reason)
             {
                 return reason;
             }
@@ -268,6 +268,10 @@ public sealed class WatchStore(string path, IFileSystem files, ILogger<WatchStor
         return threshold < 0 ? "the threshold is negative." : null;
     }
 
+    /// <summary><see cref="Refusal"/>, except that a stored watch for a service the game removed is held.</summary>
+    private static string? StoredRefusal(Watch watch) =>
+        watch.Kind == WatchKind.NextSystem && NextSystemWatch.IsRemoved(watch.Service) ? null : Refusal(watch);
+
     private static string? NextSystemRefusal(Watch watch)
     {
         if (NextSystemWatch.ServiceFor(watch.Service) is not { } service)
@@ -395,7 +399,7 @@ public sealed class WatchStore(string path, IFileSystem files, ILogger<WatchStor
                 line.FiredSystem,
                 line.FiredAt);
 
-            if (Refusal(watch) is { } reason)
+            if (StoredRefusal(watch) is { } reason)
             {
                 problems.Add(new WatchProblem(where, reason));
                 continue;

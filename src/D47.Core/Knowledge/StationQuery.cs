@@ -411,7 +411,6 @@ public sealed record StationQuery
         new("Refuel", "Refuel"),
         new("Repair", "Repair"),
         new("Rearm", "Restock"),
-        new("Interstellar Factors", "Interstellar Factors Contact"),
         new("Material Trader", "Material Trader"),
         new("Technology Broker", "Technology Broker"),
         new("Universal Cartographics", "Universal Cartographics"),

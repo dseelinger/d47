@@ -38,7 +38,7 @@ public class QuickGalaxySearchesRunByVoiceTests
     }
 
     [Theory]
-    [InlineData("interstellar factors search", "search_stations", "services", "Interstellar Factors")]
+    [InlineData("pioneer supplies search", "search_stations", "services", "Pioneer Supplies")]
     [InlineData("nearest black market", "search_stations", "services", "Black Market")]
     [InlineData("run the anarchy outbreak search", "search_systems", "government", "Anarchy")]
     [InlineData("find the nearest raw material trader", "search_stations", "material_trader", "Raw")]
@@ -53,6 +53,14 @@ public class QuickGalaxySearchesRunByVoiceTests
         Assert.Equal(GalaxyCapability.Id, match.CapabilityId);
         Assert.Equal(tool, match.ToolName);
         Assert.Equal(value, match.Arguments.Values[key]);
+    }
+
+    [Fact]
+    public void ARemovedServiceIsNotAQuickSearch()
+    {
+        var router = new KeywordRouter(TestSurface.For(new MemoryInstall()).Registry, QuickSearches.Phrases);
+
+        Assert.Null(router.MatchToolCommand("interstellar factors search"));
     }
 
     [Fact]

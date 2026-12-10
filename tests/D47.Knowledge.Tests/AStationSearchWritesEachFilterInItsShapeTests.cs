@@ -23,12 +23,12 @@ public class AStationSearchWritesEachFilterInItsShapeTests
     [Fact]
     public void ServicesAreOneObjectPerServiceSoAStationMustHaveEveryOne()
     {
-        var services = Filters(new StationSearch { Services = "Material Trader, rearm, Interstellar Factors" })
+        var services = Filters(new StationSearch { Services = "Material Trader, rearm, Vista Genomics" })
             .GetProperty("services");
 
         Assert.Equal(JsonValueKind.Array, services.ValueKind);
         Assert.Equal(
-            ["Material Trader", "Restock", "Interstellar Factors Contact"],
+            ["Material Trader", "Restock", "Vista Genomics"],
             services.EnumerateArray().Select(service => Assert.Single(Values(service.GetProperty("name")))));
     }
 

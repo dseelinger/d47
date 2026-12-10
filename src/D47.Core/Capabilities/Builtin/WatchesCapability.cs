@@ -22,7 +22,6 @@ public static class WatchesCapability
     private static readonly string[] VoiceServices =
     [
         "Black Market",
-        "Interstellar Factors",
         NextSystemWatch.MaterialTrader,
         "Outfitting",
         "Refuel",

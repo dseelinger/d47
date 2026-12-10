@@ -36,7 +36,6 @@ public static partial class WatchPhrase
             $@"^(?:(?<kind>human|guardian) )?(?:technology|tech) brokers?(?: (?:for|of) (?<after>human|guardian)(?: technology)?)?$",
             Options)),
         ("Black Market", new Regex(@"^black ?markets?$", Options)),
-        ("Interstellar Factors", new Regex(@"^interstellar factors(?: contact)?$", Options)),
         ("Outfitting", new Regex(@"^outfitting(?: station)?$", Options)),
         ("Refuel", new Regex(@"^refuel(?:l?ing)?(?: station)?$", Options)),
         ("Repair", new Regex(@"^repairs?(?: station)?$", Options)),

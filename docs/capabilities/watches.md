@@ -54,7 +54,7 @@ nav_order: 165
 The tool `list_watches` lists the watches in `data\watches.json`. It is open to the AI model as well as
 to you, because it changes nothing. A stock or Community Goal watch is added, changed or deleted on the Watches page.
 A next-system watch is also added by saying or typing "tell me the next time we're in a system with" a service, and
-deleted with "stop watching for" a service. The services are Black Market, Interstellar Factors, Material Trader
+deleted with "stop watching for" a service. The services are Black Market, Material Trader
 (also "materials trader" or "mats trader"), Outfitting, Refuel, Repair, Shipyard, Technology Broker (also "tech broker"),
 Universal Cartographics and Vista Genomics. A kind (Raw, Manufactured, Encoded, Human or Guardian) may come before or
 after the service, and "with a large pad" sets the pad. If you are already in a system with a match, D47 names the
@@ -91,7 +91,7 @@ List the Commander's background watches: each one's name, its condition, whether
 Add a next-system watch for a station service. Reached only by saying "tell me the next time we're in a system with".
 
 ```json
-{"type":"object","properties":{"kind":{"type":"string","description":"Raw, Manufactured or Encoded for a material trader; Human or Guardian for a technology broker; left out for any.","enum":["Raw","Manufactured","Encoded","Guardian","Human"]},"pad":{"type":"string","description":"The smallest pad the station must have; left out for any.","enum":["Medium","Large"]},"service":{"type":"string","description":"The station service to watch for.","enum":["Black Market","Interstellar Factors","Material Trader","Outfitting","Refuel","Repair","Shipyard","Technology Broker","Universal Cartographics","Vista Genomics"]}},"required":["service"],"additionalProperties":false}
+{"type":"object","properties":{"kind":{"type":"string","description":"Raw, Manufactured or Encoded for a material trader; Human or Guardian for a technology broker; left out for any.","enum":["Raw","Manufactured","Encoded","Guardian","Human"]},"pad":{"type":"string","description":"The smallest pad the station must have; left out for any.","enum":["Medium","Large"]},"service":{"type":"string","description":"The station service to watch for.","enum":["Black Market","Material Trader","Outfitting","Refuel","Repair","Shipyard","Technology Broker","Universal Cartographics","Vista Genomics"]}},"required":["service"],"additionalProperties":false}
 ```
 
 #### `delete_next_system_watch`
@@ -99,7 +99,7 @@ Add a next-system watch for a station service. Reached only by saying "tell me t
 Delete a next-system watch by its service and kind. Reached only by saying "stop watching for".
 
 ```json
-{"type":"object","properties":{"kind":{"type":"string","description":"Raw, Manufactured or Encoded for a material trader; Human or Guardian for a technology broker; left out for any.","enum":["Raw","Manufactured","Encoded","Guardian","Human"]},"service":{"type":"string","description":"The station service of the watch to delete.","enum":["Black Market","Interstellar Factors","Material Trader","Outfitting","Refuel","Repair","Shipyard","Technology Broker","Universal Cartographics","Vista Genomics"]}},"required":["service"],"additionalProperties":false}
+{"type":"object","properties":{"kind":{"type":"string","description":"Raw, Manufactured or Encoded for a material trader; Human or Guardian for a technology broker; left out for any.","enum":["Raw","Manufactured","Encoded","Guardian","Human"]},"service":{"type":"string","description":"The station service of the watch to delete.","enum":["Black Market","Material Trader","Outfitting","Refuel","Repair","Shipyard","Technology Broker","Universal Cartographics","Vista Genomics"]}},"required":["service"],"additionalProperties":false}
 ```
 
 </details>

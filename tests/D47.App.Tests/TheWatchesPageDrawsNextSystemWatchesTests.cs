@@ -22,13 +22,22 @@ public class TheWatchesPageDrawsNextSystemWatchesTests
 
     private sealed record Rig(PanelView Panel, Window Window, WatchStore Store, Watch Spoken);
 
-    private static Rig Open(bool headset = false, bool galaxy = true)
+    private static Rig Open(bool headset = false, bool galaxy = true, string? stored = null)
     {
         var (_, _, paths, _, _) = TestSurface.CreateFull(coverage: () => "x");
-        var store = new WatchStore(Path.Combine(paths.Data, "watches.json"), new MemoryFileSystem(), NullLogger<WatchStore>.Instance);
+        var file = Path.Combine(paths.Data, "watches.json");
+        var files = new MemoryFileSystem();
+
+        if (stored is not null)
+        {
+            files.WriteText(file, stored);
+        }
+
+        var store = new WatchStore(file, files, NullLogger<WatchStore>.Instance);
+        store.Poll();
 
         store.Add(new Watch(Guid.NewGuid(), "Trader on the way", WatchKind.NextSystem, Service: "Material Trader", ServiceKind: "Manufactured", CheckRoute: true));
-        var spoken = new Watch(Guid.NewGuid(), "Interstellar Factors", WatchKind.NextSystem, Service: "Interstellar Factors");
+        var spoken = new Watch(Guid.NewGuid(), "Vista Genomics", WatchKind.NextSystem, Service: "Vista Genomics");
         store.Add(spoken);
         store.MarkArrived(spoken.Id, "Kremainn", Fired);
 
@@ -96,7 +105,7 @@ public class TheWatchesPageDrawsNextSystemWatchesTests
         Assert.Contains("0 WATCHES", text, StringComparison.Ordinal);
         Assert.Contains("2 WATCHES · 1 ON", text, StringComparison.Ordinal);
         Assert.True(text.Contains("Material Trader · Manufactured · any pad · on arrival or on a plotted route", StringComparison.Ordinal), text);
-        Assert.Contains("Interstellar Factors · any pad · on arrival", text, StringComparison.Ordinal);
+        Assert.Contains("Vista Genomics · any pad · on arrival", text, StringComparison.Ordinal);
         Assert.Contains("Watching", text, StringComparison.Ordinal);
         Assert.Contains(WatchFired.Arrived("Kremainn", Fired, TimeZoneInfo.Local), text, StringComparison.Ordinal);
         Assert.Contains(WatchesPage.NextNote, text, StringComparison.Ordinal);
@@ -105,12 +114,28 @@ public class TheWatchesPageDrawsNextSystemWatchesTests
     }
 
     [AvaloniaFact]
+    public void AStoredWatchForARemovedServiceOpensAndIsDeleted()
+    {
+        var rig = Open(stored: """{"watches":[{"name":"Fines","kind":"nextSystem","service":"Interstellar Factors"}]}""");
+        ChooseNextSection(rig.Panel);
+
+        var row = rig.Panel.GetVisualDescendants().OfType<Button>()
+            .Single(found => Avalonia.Automation.AutomationProperties.GetName(found) == "Fines");
+        Click(row);
+
+        Assert.Single(rig.Panel.GetVisualDescendants().OfType<WatchFormPage>());
+        Press(rig.Panel, "DELETE");
+
+        Assert.DoesNotContain(rig.Store.Watches, watch => watch.Name == "Fines");
+    }
+
+    [AvaloniaFact]
     public void TickingEnabledOnAFiredRowKeepsWhereAndWhenItSpoke()
     {
         var rig = Open();
         ChooseNextSection(rig.Panel);
 
-        var box = rig.Panel.GetVisualDescendants().OfType<CheckBox>().Single(found => Avalonia.Automation.AutomationProperties.GetName(found) == "Interstellar Factors enabled");
+        var box = rig.Panel.GetVisualDescendants().OfType<CheckBox>().Single(found => Avalonia.Automation.AutomationProperties.GetName(found) == "Vista Genomics enabled");
         box.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
 

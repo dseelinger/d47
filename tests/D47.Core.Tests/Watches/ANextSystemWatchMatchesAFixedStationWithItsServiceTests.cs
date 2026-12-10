@@ -35,12 +35,12 @@ public class ANextSystemWatchMatchesAFixedStationWithItsServiceTests
     [Fact]
     public void AServiceIsMatchedByTheIndexSpellingOfItsName()
     {
-        var factors = Station("Cheranovsky City", ["Interstellar Factors Contact"]);
+        var cartographics = Station("Cheranovsky City", ["Universal Cartographics"]);
         var rearm = Station("Rearm Port", ["Restock"]);
 
-        Assert.Same(factors, WatchRule.Arrival(For("Interstellar Factors"), "Kremainn", [factors]));
+        Assert.Same(cartographics, WatchRule.Arrival(For("universal cartographics"), "Kremainn", [cartographics]));
         Assert.Same(rearm, WatchRule.Arrival(For("Rearm"), "Kremainn", [rearm]));
-        Assert.Null(WatchRule.Arrival(For("Black Market"), "Kremainn", [factors, rearm]));
+        Assert.Null(WatchRule.Arrival(For("Black Market"), "Kremainn", [cartographics, rearm]));
     }
 
     [Fact]
@@ -97,18 +97,18 @@ public class ANextSystemWatchMatchesAFixedStationWithItsServiceTests
         Assert.Equal("Manufactured material trader", NextSystemWatch.ServiceName("Material Trader", "Manufactured"));
         Assert.Equal("Material trader", NextSystemWatch.ServiceName("material trader", null));
         Assert.Equal("Guardian technology broker", NextSystemWatch.ServiceName("Technology Broker", "Guardian"));
-        Assert.Equal("Interstellar Factors", NextSystemWatch.ServiceName("Interstellar Factors", null));
+        Assert.Equal("Vista Genomics", NextSystemWatch.ServiceName("Vista Genomics", null));
 
         Assert.Equal("a Guardian technology broker", NextSystemWatch.Said("Technology Broker", "Guardian"));
         Assert.Equal("an Outfitting", NextSystemWatch.Said("Outfitting", null));
-        Assert.Equal("Interstellar Factors", NextSystemWatch.Said("Interstellar Factors", null));
+        Assert.Equal("Vista Genomics", NextSystemWatch.Said("Vista Genomics", null));
 
         Assert.Equal(
             "a station with a Manufactured material trader, any pad, in the next system",
             NextSystemWatch.Condition(For("Material Trader", "Manufactured")));
         Assert.Equal(
-            "a station with Interstellar Factors, a large pad, in the next system",
-            NextSystemWatch.Condition(For("Interstellar Factors", pad: PadSize.Large)));
+            "a station with Vista Genomics, a large pad, in the next system",
+            NextSystemWatch.Condition(For("Vista Genomics", pad: PadSize.Large)));
     }
 
     [Fact]

@@ -38,7 +38,6 @@ public sealed record StationService(string Label, string Spansh)
         new("Black market", "Black Market"),
         new("Shipyard", "Shipyard"),
         new("Outfitting", "Outfitting"),
-        new("Interstellar factors", "Interstellar Factors Contact"),
         new("Material trader", "Material Trader"),
         new("Technology broker", "Technology Broker"),
         new("Universal Cartographics", "Universal Cartographics"),

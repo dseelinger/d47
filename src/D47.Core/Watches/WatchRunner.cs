@@ -215,6 +215,9 @@ public sealed class WatchRunner
         return new WatchNotice(watch.Id, line);
     }
 
+    private static bool AwaitsAService(Watch watch) =>
+        watch is { Enabled: true, Kind: WatchKind.NextSystem } && NextSystemWatch.ServiceFor(watch.Service) is not null;
+
     /// <summary>Says what answered arrivals match, then asks about the system just arrived in.</summary>
     private List<WatchNotice> ArrivalNotices(bool allowed, DateTimeOffset now)
     {
@@ -241,7 +244,7 @@ public sealed class WatchRunner
                 continue;
             }
 
-            foreach (var watch in _store.Watches.Where(watch => watch is { Enabled: true, Kind: WatchKind.NextSystem }))
+            foreach (var watch in _store.Watches.Where(AwaitsAService))
             {
                 if (WatchRule.Arrival(watch, arrival.System, stations) is not { } station)
                 {
@@ -267,7 +270,7 @@ public sealed class WatchRunner
 
         _lastSystem = here;
 
-        if (!allowed || !_store.Watches.Any(watch => watch is { Enabled: true, Kind: WatchKind.NextSystem }))
+        if (!allowed || !_store.Watches.Any(AwaitsAService))
         {
             return notices;
         }
@@ -321,7 +324,7 @@ public sealed class WatchRunner
 
         string? waitingOn = null;
 
-        foreach (var watch in _store.Watches.Where(watch => watch is { Enabled: true, Kind: WatchKind.NextSystem, CheckRoute: true }))
+        foreach (var watch in _store.Watches.Where(watch => watch.CheckRoute && AwaitsAService(watch)))
         {
             if (_routeSaid.Contains(watch.Id) || FirstOnRoute(watch, ahead) is not { } step)
             {
