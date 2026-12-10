@@ -62,6 +62,9 @@ public sealed record ShipSpecification
     /// </summary>
     public string? Requirement { get; init; }
 
+    /// <summary>Sold for ARX only until the Commander owns one; <see cref="Cost"/> is the price of a further one.</summary>
+    public bool IsArxEarlyAccess => string.Equals(Requirement, "arx-early-access", StringComparison.Ordinal);
+
     /// <summary>The stock fitting's module symbols, one per fitted slot.</summary>
     public IReadOnlyList<string> Stock { get; init; } = [];
 

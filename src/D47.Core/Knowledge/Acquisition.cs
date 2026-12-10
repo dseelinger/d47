@@ -60,6 +60,9 @@ public sealed record Acquisition
 /// <summary>How anything a Commander names is acquired, read from the catalogues already in the tree.</summary>
 public static class AcquisitionGuide
 {
+    /// <summary>The condition on an <see cref="ShipSpecification.IsArxEarlyAccess"/> hull.</summary>
+    public const string ArxCondition = "ARX early access only, and more for credits once you own one";
+
     private static readonly string[] HumanTechBroker =
     [
         "ELITE_HORIZONS_V_PLASMASHOCK_",
@@ -158,7 +161,7 @@ public static class AcquisitionGuide
         {
             "early-adoption" => new Gating([AcquisitionMethod.Unobtainable], "Horizons early adoption only"),
 
-            "arx-early-access" => new Gating([AcquisitionMethod.Shipyard], "ARX early access only"),
+            "arx-early-access" => new Gating([AcquisitionMethod.Shipyard], ArxCondition),
 
             _ when NavalRanks.Gate(ship.Requirement) is { } gate => new Gating(
                 [AcquisitionMethod.Shipyard],

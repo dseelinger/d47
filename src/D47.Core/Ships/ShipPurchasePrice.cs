@@ -11,6 +11,9 @@ public sealed record ShipPurchasePrice(long Total, int Priced, IReadOnlyList<str
 {
     public bool AllPriced => Unpriced.Count == 0;
 
+    /// <summary>The names in <see cref="Unpriced"/> that are unowned ARX early-access hulls.</summary>
+    public IReadOnlyList<string> ArxOnly { get; init; } = [];
+
     /// <summary>Prices each item: a hull at its cost plus its stock modules, a module at its cost.</summary>
     public static ShipPurchasePrice Of(ShipPurchases purchases)
     {
@@ -19,9 +22,17 @@ public sealed record ShipPurchasePrice(long Total, int Priced, IReadOnlyList<str
         long total = 0;
         var priced = 0;
         var unpriced = new List<string>();
+        var arxOnly = new List<string>();
 
         foreach (var purchase in purchases.Items)
         {
+            if (purchase.ArxOnly)
+            {
+                arxOnly.Add(purchase.Item.Display);
+                unpriced.Add(purchase.Item.Display);
+                continue;
+            }
+
             var cost = purchase.Slot is null ? HullCost(purchase.Symbol) : ModuleCost(purchase.Symbol);
 
             if (cost is { } value)
@@ -35,7 +46,7 @@ public sealed record ShipPurchasePrice(long Total, int Priced, IReadOnlyList<str
             }
         }
 
-        return new ShipPurchasePrice(total, priced, unpriced);
+        return new ShipPurchasePrice(total, priced, unpriced) { ArxOnly = arxOnly };
     }
 
     /// <summary>The figure as the panel and the adviser write it: grouped digits, invariant culture.</summary>

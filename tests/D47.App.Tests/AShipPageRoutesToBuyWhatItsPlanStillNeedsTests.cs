@@ -228,7 +228,7 @@ public class AShipPageRoutesToBuyWhatItsPlanStillNeedsTests
         Assert.DoesNotContain("YOUR BALANCE", texts);
         Assert.DoesNotContain("At list price, before selling the modules they replace.", texts);
         Assert.Contains("NOT PRICED", texts);
-        Assert.Contains("D47 has no price for Anaconda Mk II, so this list has no figure.", texts);
+        Assert.Contains("Anaconda Mk II is ARX early access only until you own one. This list has no figure.", texts);
         Assert.DoesNotContain(bench.Page.GetVisualDescendants().OfType<Grid>(), grid => grid.Name == "ToBuyCost");
     }
 

@@ -16,6 +16,6 @@ public class AnArxOnlyHullSaysSoTests
         });
 
         Assert.Equal([AcquisitionMethod.Shipyard], acquisition.Methods);
-        Assert.Equal("ARX early access only", acquisition.Gate);
+        Assert.Equal(AcquisitionGuide.ArxCondition, acquisition.Gate);
     }
 }

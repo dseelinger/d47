@@ -56,7 +56,14 @@ public static class ChapterFit
 
         var name = Knowledge.EliteSpecifications.HullName(symbol) ?? symbol;
 
-        if (Knowledge.EliteSpecifications.Ship(symbol)?.Cost is not { } price)
+        var ship = Knowledge.EliteSpecifications.Ship(symbol);
+
+        if (ship is { IsArxEarlyAccess: true })
+        {
+            return $"a {name} is ARX early access only until the Commander owns one";
+        }
+
+        if (ship?.Cost is not { } price)
         {
             return $"d47 has no price for a {name}, which the Commander does not own";
         }

@@ -16,6 +16,8 @@ Fixed: A module removed from the game, such as the Kill Warrant Scanner, is no l
 
 Fixed: Asking where to buy the Kill Warrant Scanner, by voice or on the station search page, now says Frontier removed it from the game instead of searching and finding no station that sells one. The outfitting search page no longer suggests it as you type.
 
+Fixed: A ship sold in ARX early access, such as the Anaconda Mk II, now shows the credit price of a further one on its ship page and when you ask about it, with the condition that you must own one first. Asking which ship is best can name it once you own one. On a plan for one you do not own, the To buy list leaves the hull out of its total and says why.
+
 Fixed: The warning that a story mission's target settlement is a crime scene no longer adds that an Anarchy-run settlement would leave you clean. Since Law and Disorder, a Criminal faction fines and issues bounties as a lawful one does. The warning says the settlement's faction and that the job is a crime there.
 
 Fixed: A Mk II Cargo Rack is offered only in a Panther Clipper Mk II's or Anaconda Mk II's cargo compartments, which are the only ones Elite fits it in. It was offered in every compartment large enough. A rack already planned in another compartment is left in the plan.

@@ -457,7 +457,7 @@ goal two: one to read it and one to explain the result.
 
 Asking which ship is best names at most three hulls, best first, each with its cost and the figures for
 the roles you named. d47 leaves out hulls you cannot buy: those without a price, early-adoption and
-ARX-only hulls, and hulls behind a navy rank you do not hold. It searches each remaining hull from empty,
+ARX-only hulls you do not own, and hulls behind a navy rank you do not hold. It searches each remaining hull from empty,
 pricing every module at full cost with nothing back for stock modules, so a cost is the most it would be;
 a hull you already own costs nothing for the hull. A hull is kept only when the hull, its modules and the
 5% rebuy reserve fit the amount you named, else your balance. Each role is compared across all the hulls

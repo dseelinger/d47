@@ -32,15 +32,19 @@ public sealed record BestShipResult(IReadOnlyList<HullChoice> Kept)
 /// </summary>
 public static class BestShip
 {
-    /// <summary>Whether the Commander can buy this hull: it has a price and no unmet gate.</summary>
-    public static bool Available(ShipSpecification hull, RankState ranks)
+    /// <summary>
+    /// Whether the Commander can buy this hull: it has a price and no unmet gate. An ARX early-access hull is
+    /// available only when <paramref name="owned"/> holds it.
+    /// </summary>
+    public static bool Available(ShipSpecification hull, RankState ranks, IReadOnlySet<string> owned)
     {
         ArgumentNullException.ThrowIfNull(hull);
         ArgumentNullException.ThrowIfNull(ranks);
+        ArgumentNullException.ThrowIfNull(owned);
 
         if (hull.Cost is null
             || string.Equals(hull.Requirement, "early-adoption", StringComparison.Ordinal)
-            || string.Equals(hull.Requirement, "arx-early-access", StringComparison.Ordinal))
+            || (hull.IsArxEarlyAccess && !owned.Contains(hull.Symbol)))
         {
             return false;
         }
@@ -163,7 +167,7 @@ public static class BestShip
         long? credits,
         CancellationToken cancellationToken)
     {
-        if (!Available(hull, ranks) || EliteSpecifications.Slots(hull.Symbol).Count == 0)
+        if (!Available(hull, ranks, owned) || EliteSpecifications.Slots(hull.Symbol).Count == 0)
         {
             return null;
         }

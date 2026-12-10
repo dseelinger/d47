@@ -2658,23 +2658,36 @@ public sealed class ItemPage : LoadoutPage
         if (!price.AllPriced)
         {
             var count = price.Unpriced.Count;
-            var names = price.Unpriced.Distinct(StringComparer.Ordinal).ToList();
+            var names = price.Unpriced.Distinct(StringComparer.Ordinal).Except(price.ArxOnly, StringComparer.Ordinal).ToList();
             var shown = names.Take(3).ToList();
             var rest = names.Count - shown.Count;
 
             var listed = rest > 0
                 ? $"{string.Join(", ", shown)} and {rest} more"
-                : shown.Count == 1
-                    ? shown[0]
+                : shown.Count <= 1
+                    ? string.Concat(shown)
                     : $"{string.Join(", ", shown.Take(shown.Count - 1))} and {shown[^1]}";
+
+            var why = price.ArxOnly
+                .Select(hull => $"{hull} is ARX early access only until you own one.")
+                .ToList();
+
+            if (names.Count > 0)
+            {
+                why.Insert(0, $"D47 has no price for {listed}.");
+            }
+
+            var outcome = price.Priced == 0
+                ? "This list has no figure."
+                : $"{(count == 1 ? "It is" : "They are")} not in the figure.";
 
             controls.Add(new Notice(NoticeLevel.Warning, inline: true)
             {
                 Name = "ToBuyNotPriced",
                 Label = price.Priced == 0 ? "NOT PRICED" : count == 1 ? "1 ITEM NOT PRICED" : $"{count} ITEMS NOT PRICED",
-                Text = price.Priced == 0
+                Text = price.Priced == 0 && price.ArxOnly.Count == 0
                     ? $"D47 has no price for {listed}, so this list has no figure."
-                    : $"D47 has no price for {listed}. {(count == 1 ? "It is" : "They are")} not in the figure.",
+                    : $"{string.Join(" ", why)} {outcome}",
             });
         }
 

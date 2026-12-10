@@ -349,7 +349,7 @@ public sealed class GoalBook(
         return report.Route.FirstOrDefault();
     }
 
-    /// <summary>The cheapest obtainable hull with a price that the Commander does not own, or null.</summary>
+    /// <summary>The cheapest hull with a price that the Commander does not own and can buy for credits, or null.</summary>
     public static ShipSpecification? NextHull(CommanderGameState? live)
     {
         var owned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -365,7 +365,7 @@ public sealed class GoalBook(
         }
 
         return EliteSpecifications.Ships
-            .Where(ship => !owned.Contains(ship.Symbol) && !GoalEvaluator.IsUnobtainable(ship) && ship.Cost is > 0)
+            .Where(ship => !owned.Contains(ship.Symbol) && !GoalEvaluator.IsUnobtainable(ship) && !ship.IsArxEarlyAccess && ship.Cost is > 0)
             .OrderBy(ship => ship.Cost)
             .FirstOrDefault();
     }

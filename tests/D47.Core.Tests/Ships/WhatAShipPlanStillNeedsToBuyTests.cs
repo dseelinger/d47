@@ -89,6 +89,32 @@ public class WhatAShipPlanStillNeedsToBuyTests
         $$"""{"Name":"${{symbol}}_name;","Name_Localised":"{{localised}}","StarSystem":"Fixture Point","TransferCost":100}""";
 
     [Fact]
+    public void AnArxHullIsLeftOutOfTheTotalUntilOneIsOwned()
+    {
+        var bench = new Bench(fitted: false);
+        var build = bench.Ships.Intend("anacondamkii")!;
+
+        var unowned = ShipPurchasePrice.Of(bench.Ships.ToBuy(build));
+
+        Assert.Equal(0, unowned.Total);
+        Assert.Equal("Anaconda Mk II", Assert.Single(unowned.ArxOnly));
+        Assert.Equal(unowned.ArxOnly, unowned.Unpriced);
+
+        bench.Game.Apply(Event(
+            """
+            {"timestamp":"2026-09-10T09:07:00Z","event":"StoredShips","StationName":"Fixture Outpost",
+             "StarSystem":"Fixture Point",
+             "ShipsHere":[{"ShipID":3,"ShipType":"anacondamkii"}],"ShipsRemote":[]}
+            """));
+
+        var owned = ShipPurchasePrice.Of(bench.Ships.ToBuy(build));
+        var hull = EliteSpecifications.Ship("anacondamkii")!;
+
+        Assert.Empty(owned.ArxOnly);
+        Assert.Equal(hull.Cost!.Value + hull.Stock.Sum(symbol => EliteSpecifications.Module(symbol)!.Cost!.Value), owned.Total);
+    }
+
+    [Fact]
     public void AnUnownedHullIsPricedWithItsStockFittingAndThePlannedModules()
     {
         var bench = new Bench(fitted: false);

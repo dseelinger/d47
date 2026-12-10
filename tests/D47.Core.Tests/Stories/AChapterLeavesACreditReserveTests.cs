@@ -36,7 +36,7 @@ public sealed class AChapterLeavesACreditReserveTests
     [Fact]
     public void AHullWithNoPriceCannotBeBoughtUnlessOwned()
     {
-        var unpriced = EliteSpecifications.Ships.First(ship => ship.Cost is null).Symbol;
+        const string unpriced = "a_hull_the_table_does_not_name";
 
         Assert.Contains("no price", ChapterFit.BoardWhy(unpriced, owned: false, long.MaxValue));
         Assert.Null(ChapterFit.BoardWhy(unpriced, owned: true, 0));

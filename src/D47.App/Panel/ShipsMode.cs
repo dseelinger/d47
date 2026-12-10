@@ -458,6 +458,11 @@ public sealed class ShipsMode(
         if (hull.Cost is { } cost)
         {
             lines.Add(Stat($"Unfitted, it lists at {Credits(cost)}.", "List price", Credits(cost)));
+
+            if (hull.IsArxEarlyAccess)
+            {
+                lines.Add(new LoadoutLine($"{AcquisitionGuide.ArxCondition}.", LoadoutTone.Muted));
+            }
         }
 
         return lines;

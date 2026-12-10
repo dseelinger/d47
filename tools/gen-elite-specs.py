@@ -348,8 +348,8 @@ def build_ships(
     leaves blank. EDSY fills `pad`, `crew`, `fuel` and `masslock` where coriolis-data does not.
     A hull coriolis-data does not match takes its manufacturer from `MANUFACTURERS` in
     `curated_ships.py`. `cost` is coriolis-data's
-    `hullCost`, else EDSY's `cost`, and is empty for an `arx-early-access` hull. `stock` is
-    EDSY's alone.
+    `hullCost`, else EDSY's `cost`; for an `arx-early-access` hull it is what a further one costs in
+    credits once one is owned. `stock` is EDSY's alone.
     """
     by_edid = {ship.get("edID"): ship for ship in documents}
 
@@ -412,7 +412,7 @@ def build_ships(
             number(properties.get("reserveFuelCapacity")) or figures.get("fuelreserve", ""),
             number(properties.get("crew")) or figures.get("crew", ""),
             number(properties.get("masslock")) or figures.get("masslock", ""),
-            number(properties.get("hullCost")) or ("" if symbol in ARX_EARLY_ACCESS else figures.get("cost", "")),
+            number(properties.get("hullCost")) or figures.get("cost", ""),
             sizes_of("hardpoint", "hardpoints"),
             sizes_of("internal", "internal", unrestricted=True),
             "arx-early-access" if symbol in ARX_EARLY_ACCESS else requirement(ship) if ship else "",

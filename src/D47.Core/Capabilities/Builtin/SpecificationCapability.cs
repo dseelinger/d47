@@ -170,6 +170,11 @@ public static class SpecificationCapability
             // The hull alone.
             report.AppendLine($"Hull {ship.Cost.Value.ToString("N0", CultureInfo.InvariantCulture)} cr, "
                               + "before any modules.");
+
+            if (ship.IsArxEarlyAccess)
+            {
+                report.AppendLine($"{AcquisitionGuide.ArxCondition}.");
+            }
         }
 
         return report.ToString().TrimEnd();

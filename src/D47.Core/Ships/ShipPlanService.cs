@@ -698,7 +698,10 @@ public sealed class ShipPlanService(
 
         if (!build.IsOwned && OutfittingItem.TryParse(build.HullName, out var hull, out _))
         {
-            items.Add(new ShipPurchase(hull, build.Hull, null));
+            var arxOnly = EliteSpecifications.Ship(build.Hull) is { IsArxEarlyAccess: true } specified
+                          && !BestShip.Owned(game).Contains(specified.Symbol);
+
+            items.Add(new ShipPurchase(hull, build.Hull, null) { ArxOnly = arxOnly });
         }
 
         foreach (var plan in build.Slots)

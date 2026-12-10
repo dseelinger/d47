@@ -227,6 +227,7 @@ public class SpecificationTests
         Assert.Equal(4, mkii.Crew);
         Assert.Equal(940, mkii.HullMass);
         Assert.Equal("arx-early-access", mkii.Requirement);
+        Assert.All(EliteSpecifications.Ships.Where(ship => ship.IsArxEarlyAccess), ship => Assert.True(ship.Cost > 0));
     }
 
     [Fact]
@@ -403,6 +404,18 @@ public class SpecificationTests
         Assert.Contains("Python", result.Content, StringComparison.Ordinal);
         Assert.Contains("Needs a medium pad", result.Content, StringComparison.Ordinal);
         Assert.Contains("before any modules", result.Content, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnArxHullIsAnsweredWithItsListPriceAndTheCondition()
+    {
+        var result = await Registry().InvokeAsync(
+            "get_ship_specification",
+            Args(("ship", "Anaconda Mk II")),
+            TestContext.Current.CancellationToken);
+
+        Assert.Contains("Hull 372,041,780 cr, before any modules.", result.Content, StringComparison.Ordinal);
+        Assert.Contains(AcquisitionGuide.ArxCondition, result.Content, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -669,6 +669,11 @@ public sealed class ShipPlanAdvisor(
         if (!price.AllPriced)
         {
             line.Append(" Not priced: ").Append(string.Join(", ", price.Unpriced)).Append('.');
+
+            foreach (var hull in price.ArxOnly)
+            {
+                line.Append(CultureInfo.InvariantCulture, $" The {hull} is ARX early access only until the Commander owns one.");
+            }
         }
 
         if (state?.Session.Balance is { } balance)
