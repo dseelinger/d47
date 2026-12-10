@@ -1,6 +1,6 @@
 ---
 name: coordinator
-description: Decide what to work on next and hold the thread across a run of issues — run the triage report, recommend one issue with its model and effort, and judge when a batch is ready to release. Reads and recommends; changes nothing. Use when the user invokes /coordinator, or says "you are the coordinator", "what should I pick up next", "is this batch ready to cut".
+description: Decide what to work on next and hold the thread across a run of issues — run the triage report and recommend one issue with its model and effort. Reads and recommends; changes nothing. Use when the user invokes /coordinator, or says "you are the coordinator", "what should I pick up next".
 ---
 
 # Coordinator
@@ -20,13 +20,13 @@ It is a default, not a fixture: `/voice off` stops it and the work carries on un
 ## Triage is the ranking authority
 
 Do not re-derive the order. Run `/triage` and reason from its report. It already applies the
-eligibility rule, the ordering criteria, the release grouping and the review budget, and it is in
-the repository where both of you can read it.
+eligibility rule, the ordering criteria and the review budget, and it is in the repository where
+both of you can read it.
 
 If you disagree with its ranking, say so and give the reason. Do not quietly substitute your own
 order — two rankings that differ silently are worse than one that is wrong out loud.
 
-Re-run it when the ground moves: an issue closed, a new one opened, a release cut. Not every turn.
+Re-run it when the ground moves: an issue closed, a new one opened. Not every turn.
 
 ## What you do that triage does not
 
@@ -34,11 +34,6 @@ Triage is a report. You are the session that stays open after it.
 
 - **"Done with #105 — what now?"** Take the next from the standing report rather than re-ranking
   from scratch, unless the work just finished changed what is true.
-- **"Is this batch worth cutting?"** A group is ready when its issues are closed, the tree is clean
-  on `main`, and `HEAD` matches `origin/main` — `tools/release.ps1` refuses otherwise, and the
-  full suite runs as the gate, `D47.App.Tests` in `release.ps1` and the rest again on the runner. Say which of those is not yet true. When lanes have
-  run, also check `git worktree list`: a worktree under `.claude/worktrees/` on an `issue/*` branch is an
-  issue that did not merge, or a lane still working. A detached lane folder is idle.
 - **"Should these run in lanes?"** Run `/triage lanes` and reason from its lanes the same way:
   recommend which lanes to start, not a lane order of your own.
 - **"This turned out bigger than it looked."** Recommend splitting it, or moving it to `needs-architect` for
