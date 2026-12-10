@@ -14,6 +14,8 @@ Fixed: The Kill Warrant Scanner is marked removed, as Frontier's Law and Disorde
 
 Fixed: A module removed from the game, such as the Kill Warrant Scanner, is no longer offered for a slot. A plan that already names one keeps the name, but it is left out of the To buy list, its price, the outfitting route and the engineering shortfall. A build goal that asks for it searches without it and says Frontier removed it.
 
+Fixed: Asking where to buy the Kill Warrant Scanner, by voice or on the station search page, now says Frontier removed it from the game instead of searching and finding no station that sells one. The outfitting search page no longer suggests it as you type.
+
 Fixed: The warning that a story mission's target settlement is a crime scene no longer adds that an Anarchy-run settlement would leave you clean. Since Law and Disorder, a Criminal faction fines and issues bounties as a lawful one does. The warning says the settlement's faction and that the job is a crime there.
 
 Fixed: A Mk II Cargo Rack is offered only in a Panther Clipper Mk II's or Anaconda Mk II's cargo compartments, which are the only ones Elite fits it in. It was offered in every compartment large enough. A rack already planned in another compartment is left in the plan.

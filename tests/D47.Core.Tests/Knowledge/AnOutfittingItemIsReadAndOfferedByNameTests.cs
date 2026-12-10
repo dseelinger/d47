@@ -95,12 +95,12 @@ public class AnOutfittingItemIsReadAndOfferedByNameTests
     }
 
     [Fact]
-    public void EveryCatalogueModuleAppearsAtLeastBare()
+    public void EveryCatalogueModuleStillInTheGameAppearsAtLeastBare()
     {
         var bare = OutfittingItem.All.Where(item => item is { IsShip: false, Class: null, Rating: null })
             .Select(item => item.Name);
 
-        Assert.Empty(OutfittingCatalogue.Modules.Except(bare));
+        Assert.Equal(["Kill Warrant Scanner"], OutfittingCatalogue.Modules.Except(bare));
     }
 
     [Fact]

@@ -79,8 +79,8 @@ public sealed record OutfittingItem
     public override string ToString() => Display;
 
     /// <summary>
-    /// Every ship, every catalogue module bare, each size and rating the specification table lists, and each
-    /// mount where it lists more than one at that size and rating.
+    /// Every ship, every catalogue module not removed from the game, bare and at each size and rating the
+    /// specification table lists, and each mount where it lists more than one at that size and rating.
     /// </summary>
     public static IReadOnlyList<OutfittingItem> All => Loaded.Value.All;
 
@@ -129,6 +129,11 @@ public sealed record OutfittingItem
 
         if (module is not null && (prefixed || mount is not null || OutfittingCatalogue.MatchShip(remainder) is null))
         {
+            if (IsRemovedModule(module, out failure))
+            {
+                return false;
+            }
+
             if (mount is not null && !TryMount(module, size, rating, mount, out failure))
             {
                 return false;
@@ -152,6 +157,17 @@ public sealed record OutfittingItem
             : $"'{spoken}' is not a module or ship I know.";
 
         return false;
+    }
+
+    /// <summary>Whether Frontier removed every specification of this catalogue module, and if so says that.</summary>
+    internal static bool IsRemovedModule(string name, out string failure)
+    {
+        var rows = EliteSpecifications.Modules.Where(spec => Matches(spec, name, null, null)).ToList();
+        var removed = rows.Count > 0 && rows.All(spec => spec.IsRemoved);
+
+        failure = removed ? $"Frontier removed the {name} from the game." : string.Empty;
+
+        return removed;
     }
 
     /// <summary>Whether a module from the specification table is this item; an unstated size, rating or mount matches any.</summary>
@@ -373,12 +389,11 @@ public sealed record OutfittingItem
 
         items.AddRange(OutfittingCatalogue.Ships.Select(ship => new OutfittingItem { Name = ship, IsShip = true }));
 
-        foreach (var module in OutfittingCatalogue.Modules)
-        {
-            items.Add(new OutfittingItem { Name = module });
-        }
+        var offered = OutfittingCatalogue.Modules.Where(module => !IsRemovedModule(module, out _)).ToList();
 
-        var catalogue = OutfittingCatalogue.Modules.ToDictionary(Catalogue.Relax, name => name);
+        items.AddRange(offered.Select(module => new OutfittingItem { Name = module }));
+
+        var catalogue = offered.ToDictionary(Catalogue.Relax, name => name);
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var spec in EliteSpecifications.Modules.OrderBy(spec => spec.Class).ThenBy(spec => spec.Rating, StringComparer.Ordinal))

@@ -800,6 +800,11 @@ public sealed record StationQuery
                 failure = Unknown("module", module, OutfittingCatalogue.Near(OutfittingCatalogue.Modules, module));
                 return false;
             }
+
+            if (OutfittingItem.IsRemovedModule(matchedModule, out failure))
+            {
+                return false;
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(ship))
