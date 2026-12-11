@@ -22,6 +22,36 @@ public enum FlightMode
     OnFoot,
 }
 
+/// <summary>A read-only list that compares by its items, so records holding one compare by value.</summary>
+public sealed class EquatableList<T>(IEnumerable<T> items) : IReadOnlyList<T>, IEquatable<EquatableList<T>>
+{
+    public static readonly EquatableList<T> Empty = new([]);
+
+    private readonly T[] _items = [.. items];
+
+    public int Count => _items.Length;
+
+    public T this[int index] => _items[index];
+
+    public IEnumerator<T> GetEnumerator() => ((IEnumerable<T>)_items).GetEnumerator();
+
+    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => _items.GetEnumerator();
+
+    public bool Equals(EquatableList<T>? other) => other is not null && _items.AsSpan().SequenceEqual(other._items);
+
+    public override bool Equals(object? obj) => obj is EquatableList<T> other && Equals(other);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        foreach (var item in _items) hash.Add(item);
+        return hash.ToHashCode();
+    }
+}
+
+/// <summary>One Power's conflict progress in an unoccupied system, as written.</summary>
+public sealed record PowerConflictProgress(string Power, double Progress);
+
 /// <summary>Where a Commander is and what they are doing there (Phase 7, "Know your location").</summary>
 public sealed record JournalLocation(string? StarSystem, string? Body, bool Docked, string? StationName)
 {
@@ -93,6 +123,15 @@ public sealed record JournalLocation(string? StarSystem, string? Body, bool Dock
     /// <summary>Control score added by undermining this cycle, or null where the journal gives none.</summary>
     public long? PowerplayStateUndermining { get; init; }
 
+    /// <summary>The Powers present in the system, empty where the journal names none.</summary>
+    public EquatableList<string> Powers { get; init; } = EquatableList<string>.Empty;
+
+    /// <summary>Control progress in a controlled system as written, not clamped, or null where the journal gives none.</summary>
+    public double? PowerplayStateControlProgress { get; init; }
+
+    /// <summary>One conflict progress per Power in an unoccupied system, empty where the journal gives none.</summary>
+    public EquatableList<PowerConflictProgress> PowerplayConflictProgress { get; init; } = EquatableList<PowerConflictProgress>.Empty;
+
     /// <summary>The system's main economy as Elite words it, or null where the journal gives none.</summary>
     public string? SystemEconomy { get; init; }
 
@@ -150,6 +189,15 @@ public sealed record JournalLocation(string? StarSystem, string? Body, bool Dock
     private static StarPosition? Placed(JournalEvent journalEvent, StarPosition? current) =>
         journalEvent.String("StarSystem") is null ? current : StarPosition.Read(journalEvent.Raw);
 
+    private static EquatableList<string> PowersPresent(JournalEvent journalEvent) =>
+        new(journalEvent.Items("Powers").Where(e => e.ValueKind == System.Text.Json.JsonValueKind.String).Select(e => e.GetString()!));
+
+    private static EquatableList<PowerConflictProgress> ConflictProgress(JournalEvent journalEvent) =>
+        new(journalEvent.Items("PowerplayConflictProgress")
+            .Select(e => (Power: e.String("Power"), Progress: e.Double("ConflictProgress")))
+            .Where(c => c.Power is not null && c.Progress is not null)
+            .Select(c => new PowerConflictProgress(c.Power!, c.Progress!.Value)));
+
     private const string ColonisationShipPrefix = "$EXT_PANEL_ColonisationShip;";
 
     /// <summary>The station's name, with the colonisation ship's untranslated token removed and the localised name preferred.</summary>
@@ -183,6 +231,9 @@ public sealed record JournalLocation(string? StarSystem, string? Body, bool Dock
             PowerplayState = journalEvent.String("PowerplayState"),
             PowerplayStateReinforcement = journalEvent.Long("PowerplayStateReinforcement"),
             PowerplayStateUndermining = journalEvent.Long("PowerplayStateUndermining"),
+            Powers = PowersPresent(journalEvent),
+            PowerplayStateControlProgress = journalEvent.Double("PowerplayStateControlProgress"),
+            PowerplayConflictProgress = ConflictProgress(journalEvent),
             Population = journalEvent.Long("Population"),
             SystemEconomy = journalEvent.Named("SystemEconomy"),
             SystemFactionState = FactionState(journalEvent),
@@ -222,6 +273,9 @@ public sealed record JournalLocation(string? StarSystem, string? Body, bool Dock
             PowerplayState = journalEvent.String("PowerplayState"),
             PowerplayStateReinforcement = journalEvent.Long("PowerplayStateReinforcement"),
             PowerplayStateUndermining = journalEvent.Long("PowerplayStateUndermining"),
+            Powers = PowersPresent(journalEvent),
+            PowerplayStateControlProgress = journalEvent.Double("PowerplayStateControlProgress"),
+            PowerplayConflictProgress = ConflictProgress(journalEvent),
             Population = journalEvent.Long("Population"),
             SystemEconomy = journalEvent.Named("SystemEconomy"),
             SystemFactionState = FactionState(journalEvent),
