@@ -44,6 +44,18 @@ nav_order: 149
  <text x="20" y="152" font-size="16" fill="var(--text-muted)">Ask again later in the week to update the progress.</text>
 </svg>
 </section>
+<section>
+<h2><span class="num">4</span> Ask what your Power needs.</h2>
+<p class="say">Say "what are my powerplay orders".</p>
+<p class="expect">You hear up to three orders, each as Defend, Contest or Acquire with its system and the reason, and a count of the rest.</p>
+<svg viewBox="0 0 880 176" role="img" aria-label="A question asking for the pledged Power's orders">
+ <rect x="20" y="24" width="840" height="52" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+ <text x="44" y="57" font-size="17" fill="var(--text)">what are my powerplay orders</text>
+ <text x="836" y="57" text-anchor="end" font-size="15" fill="var(--text-muted)">Ask</text>
+ <text x="20" y="118" font-size="16" fill="var(--text-muted)">D47 fetches your Power's systems in the background once it knows where you are.</text>
+ <text x="20" y="152" font-size="16" fill="var(--text-muted)">The answer comes from the last fetch and says when it was made.</text>
+</svg>
+</section>
 </div></div>
 #### `get_powerplay_activities`
 
@@ -147,6 +159,22 @@ answered without the model: three assignments are named with their place and pro
 and it says when they were read. Assignments from an earlier cycle are not said. D47 knows progress only as
 last read, so it does not say when an assignment is complete.
 
+### Ask for your Power's orders
+
+> "what are my powerplay orders"
+> "what does my power need"
+
+Once D47 knows your pledged Power and the system you are in, it fetches two lists from spansh.co.uk in the
+background: your Power's 100 most undermined systems, and the unoccupied systems your Power is acquiring
+within 100 ly of where you are. It fetches them again at the start of each Powerplay cycle, an hour after the
+last fetch once you have changed system, and half an hour after a fetch that failed. It ranks the orders from
+those lists and from your own reading of the system you are in, which replaces an older listed record: Defend
+where undermining leads reinforcement, Contest where another Power also has progress, Acquire where your Power
+has progress alone. Records from before this cycle give no order. Three orders are named aloud with their
+reason and the rest counted; the model reads them all, with the distance from the system the search was
+centred on where it is known. After a failed fetch the answer gives the reason, then the orders from the
+older lists and when they were fetched. Asking never starts a fetch.
+
 <details markdown="1">
 <summary>The tool surface, for contributors</summary>
 
@@ -201,6 +229,15 @@ else read from the picture is stored.
 #### `get_powerplay_assignments`
 
 Reads the rows recorded for this cycle. It changes nothing and sends nothing off the machine.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
+```
+
+#### `get_powerplay_orders`
+
+Reads the orders ranked from the last background fetch of the pledged Power's systems. It changes nothing
+and starts no fetch.
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}

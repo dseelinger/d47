@@ -403,7 +403,10 @@ public static class BuiltinCapabilities
         Knowledge.ExpeditionBook? expeditions = null,
 
         // Each Commander's Powerplay assignments, as read from the screen.
-        Powerplay.PowerplayAssignmentStore? powerplayAssignments = null) =>
+        Powerplay.PowerplayAssignmentStore? powerplayAssignments = null,
+
+        // The pledged Power's last fetched lists and ranked orders, for get_powerplay_orders.
+        Func<Powerplay.PowerplayOrdersSnapshot?>? powerplayOrders = null) =>
     [
         HelpCapability.Create(
             registry,
@@ -591,7 +594,8 @@ public static class BuiltinCapabilities
             screen,
             starSystems,
             powerplayAssignments,
-            now ?? (() => DateTimeOffset.MinValue)),
+            now ?? (() => DateTimeOffset.MinValue),
+            powerplayOrders),
 
         // The donation identifier is read from the same AppPaths the diagnostics rows already take, so this
         // list keeps the shape it has — no parameter inserted in the middle, which is the one edit this file

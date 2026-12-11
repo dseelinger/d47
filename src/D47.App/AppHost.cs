@@ -765,6 +765,8 @@ public sealed class AppHost : IDisposable
 
     public D47.Core.Campaigns.CampaignFrontsWatch? CampaignFronts { get; private set; }
 
+    public D47.Core.Powerplay.PowerplayOrdersWatch? PowerplayOrders { get; private set; }
+
     public D47.Core.Campaigns.CampaignStore? Campaigns { get; private set; }
 
     public D47.Core.Campaigns.CampaignFocus? CampaignFocus { get; private set; }
@@ -3119,6 +3121,7 @@ public sealed class AppHost : IDisposable
                 guardianLogs: stores.GuardianLogs,
                 expeditions: stores.Expeditions,
                 powerplayAssignments: stores.PowerplayAssignments,
+                powerplayOrders: () => late.Host?.PowerplayOrders?.Snapshot,
                 crimes: stores.Crimes,
                 liveStatus: () => status.Current,
                 activities: stores.Activities,
@@ -4595,6 +4598,14 @@ public sealed class AppHost : IDisposable
                 // Reads the fronts that poll computed.
                 stores.CampaignFocus.Poll();
             });
+
+        var powerplayOrders = host.PowerplayOrders = new D47.Core.Powerplay.PowerplayOrdersWatch(
+            services.StarSystems.ControlledSystemsAsync,
+            services.StarSystems.AcquiredNearAsync,
+            () => gameState.Active,
+            foundations.LoggerFactory.CreateLogger<D47.Core.Powerplay.PowerplayOrdersWatch>());
+
+        tick.Add("powerplay-orders", context => powerplayOrders.Poll(context.Now));
 
         // After bgs-tick, so it reads this tick's BGS tick.
         var watches = host.Watches = new D47.Core.Watches.WatchRunner(

@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: Ask "what are my powerplay orders" or "what does my power need". Once d47 knows your pledged Power and where you are, it fetches your Power's most undermined systems and the systems it is acquiring within 100 ly in the background, and ranks the orders: Defend, Contest or Acquire, each with its system and reason. Up to three are named and the rest counted. The lists are fetched again at each new Powerplay cycle and an hour after the last fetch once you have changed system. If a fetch fails, d47 says why and gives the orders from the older lists.
+
 Added: Read your weekly Powerplay assignments from the screen. Open the Transactions tab on Elite's left panel and say "read my Powerplay assignments": with Let the model look at the screen on, D47 takes a picture and records each assignment's activity, place and progress. "What are my powerplay assignments" then names up to three with their progress, counts the rest and says when they were read. Reading again updates the progress, and last cycle's assignments are dropped.
 
 Added: Ask what counts for your Power. Say "what counts here for my power" and D47 names up to three activities, your Power's favoured ones first, and counts the rest: reinforcement in your Power's system, undermining in a rival's, acquisition in an unoccupied one. Name an activity to hear what it involves in each target. In a rival's system it adds what that Power is weak to, and in a rival's Stronghold it says which activities count against the carrier. Rows reported but not confirmed are said so.

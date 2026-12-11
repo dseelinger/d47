@@ -22,17 +22,21 @@ public static class PowerplayCapability
 
     public const string AssignmentsTool = "get_powerplay_assignments";
 
+    public const string OrdersTool = "get_powerplay_orders";
+
     private const int MaxNamed = 3;
 
     /// <param name="capture">What takes the picture <c>look_at_screen</c> takes, or null where nothing composed one.</param>
+    /// <param name="orders">The pledged Power's last fetched lists and ranked orders.</param>
     public static CapabilityDescriptor Create(
         Func<CommanderGameState?> state,
         SettingsService? settings = null,
         IScreenCapture? capture = null,
         IStarSystemService? starSystems = null,
         PowerplayAssignmentStore? assignments = null,
-        Func<DateTimeOffset>? now = null) =>
-        Build(state, settings, capture, starSystems, assignments, now ?? (() => DateTimeOffset.MinValue));
+        Func<DateTimeOffset>? now = null,
+        Func<PowerplayOrdersSnapshot?>? orders = null) =>
+        Build(state, settings, capture, starSystems, assignments, now ?? (() => DateTimeOffset.MinValue), orders ?? (() => null));
 
     /// <summary>The start of the Powerplay cycle <paramref name="now"/> falls in: Thursday 07:00 UTC.</summary>
     public static DateTimeOffset CycleStart(DateTimeOffset now) =>
@@ -46,7 +50,8 @@ public static class PowerplayCapability
         IScreenCapture? capture,
         IStarSystemService? starSystems,
         PowerplayAssignmentStore? assignments,
-        Func<DateTimeOffset> now) => new()
+        Func<DateTimeOffset> now,
+        Func<PowerplayOrdersSnapshot?> orders) => new()
     {
         Id = Id,
         Group = "Knowledge",
@@ -60,6 +65,7 @@ public static class PowerplayCapability
             "what counts here for my power",
             "read my powerplay assignments",
             "what are my powerplay assignments",
+            "what are my powerplay orders",
         ],
         Display = new CapabilityDisplay { PanelTitle = "Powerplay ranks", Order = 29, ShowOnPanel = false },
         Tools =
@@ -177,6 +183,31 @@ public static class PowerplayCapability
                     new ToolCommandPhrase("what are my power play assignments"),
                 ],
                 Handler = (_, _) => Task.FromResult(PowerplayAssignmentAnswer.Describe(state(), assignments, now())),
+            },
+            new ToolDefinition
+            {
+                Name = OrdersTool,
+                Exercise =
+                    "Pledged to a Power and in a system, wait a minute, then ask D47 \"what are my powerplay orders\". "
+                    + "It names up to three orders, each as Defend, Contest or Acquire with its system and reason, and "
+                    + "counts the rest.",
+                Description =
+                    "The pledged Power's orders, ranked by d47 from the Power's most undermined systems and the "
+                    + "unoccupied systems it is acquiring near the Commander, fetched in the background, and the "
+                    + "Commander's own reading of the current system: Defend where undermining leads reinforcement, "
+                    + "Contest where another Power also has progress, Acquire where the Power has progress alone. "
+                    + "Three are named aloud with their reason and the rest counted; the content lists them all with "
+                    + "distance where it is known, and says when the lists were fetched. The ranking is d47's; do not "
+                    + "reorder it or add orders.",
+                Commands =
+                [
+                    new ToolCommandPhrase("what are my powerplay orders"),
+                    new ToolCommandPhrase("what are my power play orders"),
+                    new ToolCommandPhrase("powerplay orders"),
+                    new ToolCommandPhrase("power play orders"),
+                    new ToolCommandPhrase("what does my power need"),
+                ],
+                Handler = (_, _) => Task.FromResult(PowerplayOrdersAnswer.Describe(state(), orders(), now())),
             },
         ],
     };

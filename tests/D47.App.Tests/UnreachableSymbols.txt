@@ -138,7 +138,6 @@ D47.Core.Knowledge.Orrery.Place(D47.Core.Knowledge.OrbitNode, System.DateTimeOff
 D47.Core.Knowledge.Orrery.Position(D47.Core.Knowledge.OrbitNode, System.DateTimeOffset)
 D47.Core.Knowledge.OutfitterStation.ReportedAt
 D47.Core.Knowledge.PowerplayActivities.FavouredBy(D47.Core.Knowledge.PowerplayTarget, string)
-D47.Core.Knowledge.PowerSystem
 D47.Core.Knowledge.RareIndex.Built
 D47.Core.Knowledge.RareIndex.FarPricesAt
 D47.Core.Knowledge.StarDensityVolume.DumpDate
@@ -153,10 +152,6 @@ D47.Core.Memory.MemoryStore.Changed
 D47.Core.Persona.ShipCoreStore.Changed
 D47.Core.Podcasts.PodcastListening.All
 D47.Core.Podcasts.PodcastPlayer.Problem
-D47.Core.Powerplay.OrderKind
-D47.Core.Powerplay.PowerplayOrder
-D47.Core.Powerplay.PowerplayOrders
-D47.Core.Powerplay.PowerplayReading
 D47.Core.Reminders.JournalReminderStore.Changed
 D47.Core.Ships.PowerPriorities.Retracted
 D47.Core.Ships.ShipBuildStore.Path
@@ -168,11 +163,5 @@ D47.Core.Viewing.WatchStore.Remove(string, string)
 D47.Core.Vr.VrLifecycle.Changed
 D47.Core.Watches.WatchStore.Changed
 D47.Knowledge.CanonnBiologyService.SystemRecordAsync(string, System.Threading.CancellationToken)
-D47.Knowledge.SpanshRequest.AcquiredNear(string, string, double)
-D47.Knowledge.SpanshRequest.ControlledBy(string)
-D47.Knowledge.SpanshRequest.WriteValueFilter(System.Text.Json.Utf8JsonWriter, string, string)
-D47.Knowledge.SpanshStarSystemService.AcquiredNearAsync(string, string, double, System.Threading.CancellationToken)
-D47.Knowledge.SpanshStarSystemService.ControlledSystemsAsync(string, System.Threading.CancellationToken)
-D47.Knowledge.SpanshStarSystemService.PowerSystemsAsync(string, System.Threading.CancellationToken)
 D47.Vr.SteamVrRuntime.Beam
 D47.Vr.SteamVrRuntime.Cursor
