@@ -25,12 +25,17 @@ public static class GuardianSiteReport
 
         if (SiteOf(approach) is not { } site)
         {
+            if (!ruin && GuardianSites.LayoutOf(approach.Name) is { } layout)
+            {
+                return live.Logs ? $"{Structure(layout)} I have no record of its logs." : Structure(layout);
+            }
+
             return $"{(ruin ? "Guardian ruins" : "Guardian structure")}. I have no record of this site.";
         }
 
         var said = ruin
             ? $"Guardian ruins, {site.Type} type."
-            : $"Guardian structure, {site.Type}. {Capitalized(GuardianSites.Gives(site.Type))}.";
+            : Structure(GuardianSites.LayoutOf(approach.Name) ?? site.Type);
 
         if (ruin ? live.Ruins : live.Logs)
         {
@@ -39,6 +44,9 @@ public static class GuardianSiteReport
 
         return ruin ? $"{said} {Counted(site.Logs.Distinct().Count())} at this site." : said;
     }
+
+    private static string Structure(string layout) =>
+        $"Guardian structure, {layout}. {Capitalized(GuardianSites.Gives(layout))}.";
 
     private static string ToDecode(GuardianLogSite site, IReadOnlySet<GuardianLogName> decoded)
     {

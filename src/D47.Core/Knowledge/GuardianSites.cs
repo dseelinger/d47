@@ -84,6 +84,31 @@ public static class GuardianSites
         _ => Unknown,
     };
 
+    /// <summary>The layout an <c>ApproachSettlement</c> name such as <c>$Ancient_Small_002:#index=1;</c> is for, or null.</summary>
+    public static string? LayoutOf(string settlement)
+    {
+        ArgumentNullException.ThrowIfNull(settlement);
+
+        var end = settlement.IndexOf(':', StringComparison.Ordinal);
+
+        return end < 1 || settlement[0] != '$'
+            ? null
+            : settlement[1..end].ToUpperInvariant() switch
+            {
+                "ANCIENT_TINY_001" => "Lacrosse",
+                "ANCIENT_TINY_002" => "Crossroads",
+                "ANCIENT_TINY_003" => "Fistbump",
+                "ANCIENT_SMALL_001" => "Hammerbot",
+                "ANCIENT_SMALL_002" => "Bear",
+                "ANCIENT_SMALL_003" => "Bowl",
+                "ANCIENT_SMALL_005" => "Turtle",
+                "ANCIENT_MEDIUM_001" => "Robolobster",
+                "ANCIENT_MEDIUM_002" => "Squid",
+                "ANCIENT_MEDIUM_003" => "Stickyhand",
+                _ => null,
+            };
+    }
+
     public static IReadOnlyList<GuardianSite> Parse(TextReader reader)
     {
         var sites = new List<GuardianSite>();

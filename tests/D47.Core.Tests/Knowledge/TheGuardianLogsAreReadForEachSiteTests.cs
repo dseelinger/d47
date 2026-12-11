@@ -71,21 +71,28 @@ public class TheGuardianLogsAreReadForEachSiteTests
         Assert.Null(GuardianLogs.Nearest(Sites(), GuardianSiteKind.Ruin, 101, "Example 1 a", 10, 20));
     }
 
-    [Fact]
-    public void AStructureIsFoundFromAnywhereOnItsBody()
+    [Theory]
+    [InlineData(-4.51, true)]
+    [InlineData(-6.49, true)]
+    [InlineData(-4.49, false)]
+    [InlineData(-6.51, false)]
+    public void AStructureIsFoundWithinOneDegreeAndNotBeyondIt(double latitude, bool found)
     {
-        var found = GuardianLogs.Nearest(Sites(), GuardianSiteKind.Structure, 100, "Example 1 a", 10, 20);
+        var site = GuardianLogs.Nearest(Sites(), GuardianSiteKind.Structure, 100, "Example 1 a", latitude, 179.99);
 
-        Assert.Equal("Bowl", found?.Type);
+        Assert.Equal(found ? "Bowl" : null, site?.Type);
     }
 
     [Fact]
-    public void NoShippedBodyHasTwoStructureSites() =>
-        Assert.All(
-            GuardianLogs.Sites
-                .Where(site => site.Kind == GuardianSiteKind.Structure)
-                .GroupBy(site => (site.Address, site.Body.ToUpperInvariant())),
-            body => Assert.Single(body));
+    public void NoTwoShippedStructureRowsOnABodyAreWithinTwoDegrees()
+    {
+        var structures = GuardianLogs.Sites.Where(site => site.Kind == GuardianSiteKind.Structure).ToList();
+
+        Assert.All(structures, site => Assert.All(
+            structures.Where(other => other != site && other.Address == site.Address
+                && other.Body.Equals(site.Body, StringComparison.OrdinalIgnoreCase)),
+            other => Assert.True(Apart(site, other) > 2, $"{site.Body} has two structure rows {Apart(site, other)} degrees apart")));
+    }
 
     [Fact]
     public void ASiteAcrossTheDateLineIsFound()
@@ -134,6 +141,15 @@ public class TheGuardianLogsAreReadForEachSiteTests
             Assert.Contains(log.First, symbols);
             Assert.True(log.Second is null || symbols.Contains(log.Second), log.Second);
         });
+    }
+
+    private static double Apart(GuardianLogSite one, GuardianLogSite other)
+    {
+        var (first, second) = (double.DegreesToRadians(one.Latitude), double.DegreesToRadians(other.Latitude));
+        var cosine = (Math.Sin(first) * Math.Sin(second))
+            + (Math.Cos(first) * Math.Cos(second) * Math.Cos(double.DegreesToRadians(other.Longitude - one.Longitude)));
+
+        return double.RadiansToDegrees(Math.Acos(Math.Clamp(cosine, -1, 1)));
     }
 
     private static List<string> Lines(string resource)

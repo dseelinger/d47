@@ -1408,12 +1408,15 @@ Guardian ruins, Beta type. Eight logs at this site.
 Guardian ruins, Beta type. Two logs here you have not decoded: two History. Bring a Guardian Casket and a Guardian Totem.
 Guardian ruins, Beta type. Nothing left to decode at this site.
 Guardian structure, Turtle. Module blueprints, needs a Guardian Relic.
+Guardian structure, Turtle. Module blueprints, needs a Guardian Relic. I have no record of its logs.
 Guardian ruins. I have no record of this site.
 ```
 
 With Ram Tah's ruins mission live, ruins give the logs you have not
 [marked decoded](guardian-logs.md) there and the items to bring, naming at most three and counting the
-rest. With the logs mission live, a structure adds the same sentence. A site is said once in a game
+rest. With the logs mission live, a structure adds the same sentence. A body can hold a second structure
+whose logs D47 does not have: there it says the layout, taken from the approach, and with the logs mission
+live that it has no record of its logs. A site is said once in a game
 session, and an approach read from the backlog at startup is not said. It reads the journal and the
 tables shipped with D47.
 

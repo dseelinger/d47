@@ -16,7 +16,9 @@ public static class GuardianLogs
 
     private const string SitesResourceName = "D47.Core.GuardianLogSites";
 
-    private const double SiteRadiusDegrees = 0.03;
+    private const double RuinRadiusDegrees = 0.03;
+
+    private const double StructureRadiusDegrees = 1;
 
     private static readonly Lazy<IReadOnlyList<GuardianLog>> LoadedLogs =
         new(() => Load(LogsResourceName, Parse), LazyThreadSafetyMode.ExecutionAndPublication);
@@ -29,8 +31,8 @@ public static class GuardianLogs
     public static IReadOnlyList<GuardianLogSite> Sites => LoadedSites.Value;
 
     /// <summary>
-    /// The ruin site nearest the position on the body, or null where none is within 0.03 degrees. A structure is
-    /// found by system and body alone: its table position is not where the journal reports the approach.
+    /// The site of this kind nearest the position on the body, or null where none is within 0.03 degrees for a ruin
+    /// or 1 degree for a structure. A body can hold a second structure the table has no row for.
     /// </summary>
     public static GuardianLogSite? SiteAt(GuardianSiteKind kind, long address, string body, double latitude, double longitude) =>
         Nearest(Sites, kind, address, body, latitude, longitude);
@@ -44,7 +46,7 @@ public static class GuardianLogs
         double longitude)
     {
         GuardianLogSite? nearest = null;
-        var closest = kind == GuardianSiteKind.Structure ? double.PositiveInfinity : SiteRadiusDegrees;
+        var closest = kind == GuardianSiteKind.Structure ? StructureRadiusDegrees : RuinRadiusDegrees;
 
         foreach (var site in sites)
         {

@@ -26,6 +26,10 @@ public class AGuardianSiteIsSaidOnApproachTests
     private static readonly (long Address, string Body, double Latitude, double Longitude) Lacrosse =
         (182443805027, "Synuefe EN-H d11-5 4 e", 58.9512, 88.5083);
 
+    /// <summary>The second Turtle on the same body, which the logs table has no row for.</summary>
+    private static readonly (long Address, string Body, double Latitude, double Longitude) OtherTurtle =
+        (22810707116, "HD 63154 B 3 a", -45.78676, -102.66016);
+
     private static readonly DateTimeOffset Start = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
 
     private sealed class World
@@ -98,8 +102,11 @@ public class AGuardianSiteIsSaidOnApproachTests
             CultureInfo.InvariantCulture,
             $$"""{"timestamp":"2026-12-11T10:00:00Z","event":"ApproachSettlement","Name":"{{name}}","SystemAddress":{{at.Address}},"BodyName":"{{at.Body}}","Latitude":{{at.Latitude + drift}},"Longitude":{{at.Longitude}}}""");
 
-    private static string Structure((long Address, string Body, double Latitude, double Longitude) at) =>
-        Approach(at, "$Ancient_Small_005:#index=1;");
+    private static string Structure(
+        (long Address, string Body, double Latitude, double Longitude) at,
+        string name = "$Ancient_Small_005:#index=1;",
+        double drift = 0) =>
+        Approach(at, name, drift);
 
     [Fact]
     public void RuinsWithoutTheRuinsMissionSayHowManyLogs()
@@ -163,7 +170,19 @@ public class AGuardianSiteIsSaidOnApproachTests
     {
         var world = new World();
 
-        Assert.Equal(["Guardian structure, Lacrosse. No blueprints."], world.Tick(false, Structure(Lacrosse)));
+        Assert.Equal(
+            ["Guardian structure, Lacrosse. No blueprints."],
+            world.Tick(false, Structure(Lacrosse, "$Ancient_Tiny_001:#index=1;")));
+    }
+
+    [Theory]
+    [InlineData("$Ancient_Small_002:#index=1;", "Guardian structure, Bear. Weapon blueprints, needs a Guardian Relic.")]
+    [InlineData("$Ancient_Small_004:#index=1;", "Guardian structure, Turtle. Module blueprints, needs a Guardian Relic.")]
+    public void TheApproachNameGivesTheLayoutAndTheRowOnlyWhereTheNameDoesNot(string name, string expected)
+    {
+        var world = new World();
+
+        Assert.Equal([expected], world.Tick(false, Structure(Turtle, name)));
     }
 
     [Fact]
@@ -182,15 +201,49 @@ public class AGuardianSiteIsSaidOnApproachTests
             StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void AStructureIsKnownByItsBodyWhereverItIsApproached()
+    [Theory]
+    [InlineData(null, "Guardian structure, Turtle. Module blueprints, needs a Guardian Relic.")]
+    [InlineData(
+        LogsMission,
+        "Guardian structure, Turtle. Module blueprints, needs a Guardian Relic. I have no record of its logs.")]
+    public async Task TheOtherStructureOnABodyHasNoRecordOfItsLogs(string? mission, string expected)
     {
         var world = new World();
 
-        Assert.Equal(
-            ["Guardian structure, Turtle. Module blueprints, needs a Guardian Relic."],
-            world.Tick(false, Structure((Turtle.Address, Turtle.Body, -50, 70))));
+        if (mission is not null)
+        {
+            world.Take(mission);
+        }
+
+        Assert.Equal([expected], world.Tick(false, Structure(OtherTurtle)));
+        Assert.Equal(expected, await world.Ask());
     }
+
+    [Fact]
+    public void EachOfTwoStructuresOnABodyIsSaidOnce()
+    {
+        var world = new World();
+
+        Assert.Single(world.Tick(false, Structure(Turtle)));
+        Assert.Single(world.Tick(false, Structure(OtherTurtle)));
+        Assert.Empty(world.Tick(false, Structure(Turtle, drift: 0.000004)));
+        Assert.Empty(world.Tick(false, Structure(OtherTurtle, drift: 0.000004)));
+    }
+
+    [Theory]
+    [InlineData("$Ancient_Tiny_001:#index=1;", "Lacrosse")]
+    [InlineData("$Ancient_Tiny_002:#index=1;", "Crossroads")]
+    [InlineData("$Ancient_Tiny_003:#index=1;", "Fistbump")]
+    [InlineData("$Ancient_Small_001:#index=1;", "Hammerbot")]
+    [InlineData("$Ancient_Small_002:#index=1;", "Bear")]
+    [InlineData("$Ancient_Small_003:#index=1;", "Bowl")]
+    [InlineData("$Ancient_Small_005:#index=1;", "Turtle")]
+    [InlineData("$Ancient_Medium_001:#index=1;", "Robolobster")]
+    [InlineData("$Ancient_Medium_002:#index=1;", "Squid")]
+    [InlineData("$Ancient_Medium_003:#index=1;", "Stickyhand")]
+    [InlineData("$ANCIENT_small_002:#index=1;", "Bear")]
+    public void AStructureNameGivesItsLayout(string name, string layout) =>
+        Assert.Equal(layout, GuardianSites.LayoutOf(name));
 
     [Fact]
     public void RuinsAwayFromEverySiteOnTheBodyHaveNoRecord()
@@ -202,7 +255,7 @@ public class AGuardianSiteIsSaidOnApproachTests
 
     [Theory]
     [InlineData("$Ancient:#index=1;", "Guardian ruins. I have no record of this site.")]
-    [InlineData("$Ancient_Tiny_001:#index=1;", "Guardian structure. I have no record of this site.")]
+    [InlineData("$Ancient_Small_004:#index=1;", "Guardian structure. I have no record of this site.")]
     public void ASiteOutsideTheTableIsSaidSo(string name, string expected)
     {
         var world = new World();
