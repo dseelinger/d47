@@ -10,6 +10,7 @@ public enum OrderKind
     Defend,
     Contest,
     Acquire,
+    Undermine,
 }
 
 /// <summary>One thing the pledged Power needs done in one system, with the sentence that says why.</summary>
@@ -36,6 +37,7 @@ public static class PowerplayOrders
     /// <summary>
     /// Defend, then Contest, then Acquire; within a kind by the order's own measure, then by system name.
     /// Within Defend, systems that end the cycle a tier lower come first, by reinforcement needed to recover.
+    /// Undermine orders are the systems <paramref name="rivals"/> control, by control points that take them below zero.
     /// A record read before <paramref name="cycleStart"/>, or with no time, gives no order.
     /// </summary>
     public static IReadOnlyList<PowerplayOrder> Of(
@@ -43,7 +45,8 @@ public static class PowerplayOrders
         IReadOnlyList<PowerSystem> controlled,
         IReadOnlyList<PowerSystem> acquiring,
         PowerplayReading? own,
-        DateTimeOffset cycleStart)
+        DateTimeOffset cycleStart,
+        IReadOnlyList<PowerSystem>? rivals = null)
     {
         ArgumentNullException.ThrowIfNull(controlled);
         ArgumentNullException.ThrowIfNull(acquiring);
@@ -55,7 +58,7 @@ public static class PowerplayOrders
 
         var records = new Dictionary<string, (PowerSystem System, DateTimeOffset? Read, bool Own)>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var system in controlled.Concat(acquiring))
+        foreach (var system in controlled.Concat(acquiring).Concat(rivals ?? []))
         {
             records.TryAdd(system.Name, (system, system.UpdatedAt, false));
         }
@@ -75,7 +78,7 @@ public static class PowerplayOrders
                 continue;
             }
 
-            var candidate = Defend(power, system, stamp, isOwn) ?? Acquiring(power, system, stamp, isOwn);
+            var candidate = Defend(power, system, stamp, isOwn) ?? Acquiring(power, system, stamp, isOwn) ?? Undermine(power, system, stamp, isOwn);
 
             if (candidate is not null)
             {
@@ -137,6 +140,24 @@ public static class PowerplayOrders
         }
 
         return new Candidate(new PowerplayOrder(OrderKind.Defend, system.Name, system.SystemAddress, reason, null, read, own), -lead, system.Distance);
+    }
+
+    private static Candidate? Undermine(string power, PowerSystem system, DateTimeOffset read, bool own)
+    {
+        if (string.IsNullOrEmpty(system.ControllingPower)
+            || string.Equals(system.ControllingPower, power, StringComparison.OrdinalIgnoreCase)
+            || PowerplayTiers.Outlook(system.State, system.ControlProgress) is not { Signed: > 0 } outlook)
+        {
+            return null;
+        }
+
+        var rival = system.ControllingPower;
+        var points = Rounded(outlook.UnderminingBelowZero);
+        var reason = outlook.State == PowerplayTiers.Exploited
+            ? $"{rival} controls it as an Exploited system. At these figures about {points} control points of undermining take it from {rival} at the cycle end."
+            : $"{rival} controls it as a {outlook.State} system. At these figures about {points} control points of undermining drop it to {PowerplayTiers.Lower(outlook.State)} at the cycle end.";
+
+        return new Candidate(new PowerplayOrder(OrderKind.Undermine, system.Name, system.SystemAddress, reason, rival, read, own), outlook.UnderminingBelowZero, system.Distance);
     }
 
     private static string Rounded(long points)

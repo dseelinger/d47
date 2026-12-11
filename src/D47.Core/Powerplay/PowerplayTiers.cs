@@ -67,7 +67,7 @@ public static class PowerplayTiers
         : string.Equals(state, Stronghold, StringComparison.OrdinalIgnoreCase) ? Stronghold
         : null;
 
-    private static string Lower(string state) => state switch
+    public static string Lower(string state) => state switch
     {
         Stronghold => Fortified,
         Fortified => Exploited,
