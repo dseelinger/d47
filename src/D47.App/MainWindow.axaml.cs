@@ -495,6 +495,7 @@ public partial class MainWindow : Window
                 GalaxyLayers = new GalaxyMapLayersMemory(host.ViewState),
                 Searches = host.GalaxySearches,
                 Pins = host.Pins,
+                Expeditions = host.Expeditions,
             };
 
             Panel.EnableRouting(Routing);

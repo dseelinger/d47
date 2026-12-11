@@ -18,6 +18,7 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
     private string? _marketAsked;
     private GalaxyMapPage? _galaxyMap;
     private RoutePlanKind? _planOnMap;
+    private bool _expeditionOnMap;
     private StarChartKind? _chartAsked;
     private GalaxyMapStar? _systemAsked;
     private bool _hasGalaxyMap;
@@ -224,7 +225,9 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
                         host.Prompts,
                         _chartAsked,
                         surface.Searches,
-                        surface.Pins);
+                        surface.Pins,
+                        surface.Expeditions,
+                        _expeditionOnMap);
 
                     _chartAsked = null;
 
@@ -235,6 +238,7 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
                     }
 
                     galaxyPage.PlanChosen += kind => _planOnMap = kind;
+                    galaxyPage.ExpeditionChosen += shown => _expeditionOnMap = shown;
                     galaxyPage.BookmarkEditAsked += bookmark => host.Nav.Drill(PanelTab.Astrometrics, BookmarksPage.EditCrumb(bookmark));
 
                     // Taking the picker can rebuild the page before the choice reaches it.
@@ -386,6 +390,15 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
         _planOnMap = kind;
         host.Nav.Show(RoutingPages.GalaxyMapRoot);
         _galaxyMap?.ShowPlan(kind);
+    }
+
+    /// <summary>Opens the Galaxy map root on the active expedition.</summary>
+    public void ShowExpeditionOnGalaxyMap()
+    {
+        _planOnMap = null;
+        _expeditionOnMap = true;
+        host.Nav.Show(RoutingPages.GalaxyMapRoot);
+        _galaxyMap?.ShowExpedition();
     }
 
     /// <summary>Whether this surface has a Galaxy map page.</summary>

@@ -1015,6 +1015,8 @@ public sealed class AppHost : IDisposable
     /// <summary>The systems each Commander pinned on the Galaxy map (#2788).</summary>
     public D47.Core.Knowledge.PinStore? Pins { get; private set; }
 
+    public D47.Core.Knowledge.ExpeditionBook? Expeditions { get; private set; }
+
     public SurfaceMarks SurfaceMarks { get; private set; } = new();
 
     public D47.Core.Knowledge.EarlierFinds EarlierFinds { get; private set; } = new();
@@ -4038,6 +4040,7 @@ public sealed class AppHost : IDisposable
             gameState, stores.Loadouts, host.Files, stores.JournalDirectory, loggerFactory, () => DateTimeOffset.Now);
         host._bookmarks = stores.Bookmarks;
         host.Pins = stores.Pins;
+        host.Expeditions = stores.Expeditions;
         host.SurfaceMarks = stores.SurfaceMarks;
         host.EarlierFinds = services.EarlierFinds;
         host.SurveyedBiology = services.SurveyedBiology;

@@ -101,6 +101,9 @@ public sealed record RoutingSurface(
     /// <summary>The systems each Commander pinned on the Galaxy map; no pins without it.</summary>
     public PinStore? Pins { get; init; }
 
+    /// <summary>The Commander's expeditions, for the Galaxy map.</summary>
+    public D47.Core.Knowledge.ExpeditionBook? Expeditions { get; init; }
+
     /// <summary>The routes each Commander saved; no saving or Saved routes page without it.</summary>
     public SavedRouteBook? SavedRoutes { get; init; }
 }

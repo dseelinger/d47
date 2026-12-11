@@ -93,6 +93,12 @@ public sealed record RouteMapStop(string System, StarPosition? Position, RouteSt
         _ => null,
     };
 
+    public static IReadOnlyList<RouteMapStop> From(Expedition expedition) =>
+        [.. expedition.Stops.Select(stop => new RouteMapStop(stop.System, stop.Position, RouteStopMarks.None))];
+
+    /// <summary>The index of the stop before the next open stop: -1 when the first is open, the last index when none is.</summary>
+    public static int ReachedIndex(Expedition expedition) => (expedition.NextIndex ?? expedition.Stops.Count) - 1;
+
     /// <summary>The index in the map's stop list of the stop <c>plan.Reached</c> names, or -1.</summary>
     public static int ReachedIndex(StoredRoutePlan plan)
     {

@@ -164,6 +164,10 @@ public sealed partial class GalaxyMapPage : UserControl
     private object? _seen;
     private RoutePlanKind? _planKind;
     private RoutePlanKind? _planDrawn;
+    private bool _expeditionAsked;
+    private Expedition? _expeditionDrawn;
+    private Expedition? _expeditionSeen;
+    private readonly ExpeditionBook? _expeditions;
     private StoredRoutePlan? _planSeen;
 
     public GalaxyMapPage(
@@ -184,7 +188,9 @@ public sealed partial class GalaxyMapPage : UserControl
         PanelPrompts? prompts = null,
         StarChartKind? chart = null,
         GalaxySearchBoard? searches = null,
-        PinStore? pins = null)
+        PinStore? pins = null,
+        ExpeditionBook? expeditions = null,
+        bool expedition = false)
     {
         _travel = travel;
         _commander = commander;
@@ -199,6 +205,8 @@ public sealed partial class GalaxyMapPage : UserControl
         _lookups = lookups ?? new GalaxyMapLookups();
         _plans = plans;
         _planKind = plan;
+        _expeditions = expeditions;
+        _expeditionAsked = expedition;
         _memory = layers;
         _prompts = prompts;
         _searches = searches;
@@ -293,7 +301,7 @@ public sealed partial class GalaxyMapPage : UserControl
 
         Refresh();
 
-        _framing.SelectedIndex = _planDrawn is not null ? RouteFraming : _position is null ? Galaxy : Here;
+        _framing.SelectedIndex = _planDrawn is not null || _expeditionDrawn is not null ? RouteFraming : _position is null ? Galaxy : Here;
         Frame(_framing.SelectedIndex);
 
         if (chart is { } asked)
@@ -320,6 +328,11 @@ public sealed partial class GalaxyMapPage : UserControl
         if (_pins is not null)
         {
             _pins.Changed += OnPinsChanged;
+        }
+
+        if (_expeditions is not null)
+        {
+            _expeditions.Changed += OnExpeditionsChanged;
         }
 
         Open();
@@ -352,7 +365,26 @@ public sealed partial class GalaxyMapPage : UserControl
             _pins.Changed -= OnPinsChanged;
         }
 
+        if (_expeditions is not null)
+        {
+            _expeditions.Changed -= OnExpeditionsChanged;
+        }
+
         CloseMenu();
+    }
+
+    private void OnExpeditionsChanged()
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(OnExpeditionsChanged);
+            return;
+        }
+
+        if (_expeditionAsked)
+        {
+            Refresh();
+        }
     }
 
     private void OnSearchAnswered(GalaxySearchKind kind) => OnBookmarksChanged();
@@ -379,7 +411,9 @@ public sealed partial class GalaxyMapPage : UserControl
     public void ShowPlan(RoutePlanKind? kind)
     {
         _planKind = kind;
+        _expeditionAsked = false;
         PlanChosen?.Invoke(kind);
+        ExpeditionChosen?.Invoke(false);
         Refresh();
 
         if (_routePoints.Count >= 2 && (kind is null || _planDrawn is not null))
@@ -388,6 +422,32 @@ public sealed partial class GalaxyMapPage : UserControl
             Frame(RouteFraming);
         }
     }
+
+    /// <summary>Draws the shown Commander's active expedition in place of the plotted route; the plotted route when there is none.</summary>
+    public void ShowExpedition()
+    {
+        if (_expeditions?.Active() is null)
+        {
+            ShowPlan(null);
+
+            return;
+        }
+
+        _planKind = null;
+        _expeditionAsked = true;
+        PlanChosen?.Invoke(null);
+        ExpeditionChosen?.Invoke(true);
+        Refresh();
+
+        if (_expeditionDrawn is not null && _routePoints.Count >= 2)
+        {
+            _framing.SelectedIndex = RouteFraming;
+            Frame(RouteFraming);
+        }
+    }
+
+    /// <summary>Raised with true when an expedition is chosen and false when a plan or the plotted route is.</summary>
+    public event Action<bool>? ExpeditionChosen;
 
     /// <summary>Raised by <see cref="ShowPlan"/> with the kind chosen, or null for the plotted route.</summary>
     public event Action<RoutePlanKind?>? PlanChosen;
@@ -402,14 +462,14 @@ public sealed partial class GalaxyMapPage : UserControl
         _ => "Carrier",
     };
 
-    private void DrawPlanBand(StoredRoutePlan? chosen)
+    private void DrawPlanBand(StoredRoutePlan? chosen, Expedition? expedition)
     {
         if (_planBand is null)
         {
             return;
         }
 
-        var shown = _planDrawn is { } kind && chosen is not null;
+        var shown = (_planDrawn is not null && chosen is not null) || expedition is not null;
         _planBand.IsVisible = shown;
 
         if (!shown)
@@ -417,9 +477,18 @@ public sealed partial class GalaxyMapPage : UserControl
             return;
         }
 
-        var word = PlanKindWord(_planDrawn!.Value);
-        _planKindWord.Text = $"{word} plan:".ToUpperInvariant();
-        _planHeadline.Text = chosen!.Headline;
+        if (expedition is not null)
+        {
+            _planKindWord.Text = "EXPEDITION:";
+            _planHeadline.Text = expedition.Name;
+        }
+        else
+        {
+            var word = PlanKindWord(_planDrawn!.Value);
+            _planKindWord.Text = $"{word} plan:".ToUpperInvariant();
+            _planHeadline.Text = chosen!.Headline;
+        }
+
         FitHeadline();
     }
 
@@ -442,6 +511,8 @@ public sealed partial class GalaxyMapPage : UserControl
         return view.Dragged(0, PlanBand / 2, side, side);
     }
 
+    private Expedition? ChosenExpedition() => _expeditionAsked ? _expeditions?.Active() : null;
+
     private StoredRoutePlan? ChosenPlan() => _planKind is { } kind ? _plans?.Last(kind) : null;
 
     /// <summary>Redraws when the Commander, their travels, their position or the route has moved; true when it did.</summary>
@@ -450,7 +521,7 @@ public sealed partial class GalaxyMapPage : UserControl
         var offDuty = _offDuty?.Invoke(OffDutyNote.Position);
 
         if (Equals(Key(_travel(), _commander(), offDuty), _seen)
-            && (offDuty is not null || ReferenceEquals(ChosenPlan(), _planSeen)))
+            && (offDuty is not null || (ReferenceEquals(ChosenPlan(), _planSeen) && ReferenceEquals(ChosenExpedition(), _expeditionSeen))))
         {
             return false;
         }
@@ -486,14 +557,17 @@ public sealed partial class GalaxyMapPage : UserControl
         var travels = TravelPicture.Of(steps, Since());
         var here = offDuty is null ? _here() : null;
         var route = offDuty is null ? _route() : NavRoute.None;
-        var chosen = offDuty is null ? ChosenPlan() : null;
-        var planStops = chosen is null ? null : RouteMapStop.From(chosen);
+        var expedition = offDuty is null ? ChosenExpedition() : null;
+        var chosen = offDuty is null && expedition is null ? ChosenPlan() : null;
+        var planStops = expedition is not null ? RouteMapStop.From(expedition) : chosen is null ? null : RouteMapStop.From(chosen);
         var planned = planStops is not null && planStops.Count(stop => stop.Position is not null) >= 2;
         var stops = planned ? planStops! : route.IsPlotted ? RouteMapStop.From(route) : [];
 
         _planSeen = chosen;
-        _planDrawn = planned ? _planKind : null;
-        DrawPlanBand(chosen);
+        _expeditionSeen = expedition;
+        _expeditionDrawn = planned ? expedition : null;
+        _planDrawn = planned && expedition is null ? _planKind : null;
+        DrawPlanBand(chosen, _expeditionDrawn);
 
         _current = here;
         _position = offDuty is null ? commander?.Location.StarPos : null;
@@ -524,7 +598,7 @@ public sealed partial class GalaxyMapPage : UserControl
             Shows(StarChartKind.Regions),
             Shows(StarChartKind.Travels) ? travels : null,
             Shows(StarChartKind.Route) && hasRoute ? stops : null,
-            planned ? RouteMapStop.ReachedIndex(chosen!) : RouteProgress.For(route, here).Index,
+            planned ? (expedition is not null ? RouteMapStop.ReachedIndex(expedition) : RouteMapStop.ReachedIndex(chosen!)) : RouteProgress.For(route, here).Index,
             _position,
             here,
             Named(steps, Since()),
