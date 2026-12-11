@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: Powerplay orders no longer go missing where many nearby systems have not been reported this cycle. d47 now asks Spansh only for systems updated since the cycle started, so the 100 results it gets are ones an order can use.
+
 Added: Contest and Acquire orders now say how far the leader is from taking the system, as whole percentages, and what the figures give at the cycle end: a Power at 100% or more takes it as Exploited, otherwise it stays Unoccupied and the progress carries on. The sentence begins "At these figures" and holds only at the figures read. With two Powers at 100% or more it gives both figures and says nothing about the cycle end. An Acquire order already at 100% ranks last among Acquire orders.
 
 Added: Powerplay orders now include Undermine orders. d47 also fetches the systems other Powers control within 100 ly of you, and each one with control progress above zero becomes an Undermine order, ranked after the other kinds, fewest control points to drop a tier first, with the controlling Power and about how much undermining drops it at the figures read. Take one and your Power's strike coordinator briefs it with the undermining activities that count, your Power's favoured ones first, up to two activities the rival is weak to, and in a Stronghold system what counts at its Stronghold Carrier.

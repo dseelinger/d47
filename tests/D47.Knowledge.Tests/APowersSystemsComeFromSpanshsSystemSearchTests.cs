@@ -43,19 +43,29 @@ public class APowersSystemsComeFromSpanshsSystemSearchTests
         }
     }
 
+    private static readonly DateTimeOffset CycleStart = new(2026, 12, 10, 7, 0, 0, TimeSpan.Zero);
+
+    private static void AssertSinceTheCycleStart(JsonElement filters)
+    {
+        var updated = filters.GetProperty("updated_at");
+        Assert.Equal(["2026-12-10T07:00:00", "2999-12-31T00:00:00"], updated.GetProperty("value").EnumerateArray().Select(value => value.GetString()));
+        Assert.Equal("<=>", updated.GetProperty("comparison").GetString());
+    }
+
     private static SpanshStarSystemService Service(HttpMessageHandler handler) =>
         new(NullLogger<SpanshStarSystemService>.Instance, new HttpClient(handler));
 
     [Fact]
     public void TheControlledRequestFiltersOnThePowerAndSortsByUnderminingDescending()
     {
-        var body = JsonDocument.Parse(SpanshRequest.ControlledBy("Aisling Duval")).RootElement;
+        var body = JsonDocument.Parse(SpanshRequest.ControlledBy("Aisling Duval", CycleStart)).RootElement;
 
         Assert.Equal(
             "Aisling Duval",
             body.GetProperty("filters").GetProperty("controlling_power").GetProperty("value")[0].GetString());
         var sort = Assert.Single(body.GetProperty("sort").EnumerateArray());
         Assert.Equal("desc", sort.GetProperty("power_state_undermining").GetProperty("direction").GetString());
+        AssertSinceTheCycleStart(body.GetProperty("filters"));
         Assert.Equal(100, body.GetProperty("size").GetInt32());
         Assert.False(body.TryGetProperty("reference_system", out _));
     }
@@ -63,7 +73,7 @@ public class APowersSystemsComeFromSpanshsSystemSearchTests
     [Fact]
     public void TheAcquiredRequestAsksForUnoccupiedSystemsOfThePowerNearestFirst()
     {
-        var body = JsonDocument.Parse(SpanshRequest.AcquiredNear("Aisling Duval", "Sol", 40)).RootElement;
+        var body = JsonDocument.Parse(SpanshRequest.AcquiredNear("Aisling Duval", "Sol", 40, CycleStart)).RootElement;
 
         var filters = body.GetProperty("filters");
         Assert.Equal("Unoccupied", filters.GetProperty("power_state").GetProperty("value")[0].GetString());
@@ -71,6 +81,7 @@ public class APowersSystemsComeFromSpanshsSystemSearchTests
         Assert.Equal("40", filters.GetProperty("distance").GetProperty("max").GetString());
         var sort = Assert.Single(body.GetProperty("sort").EnumerateArray());
         Assert.Equal("asc", sort.GetProperty("distance").GetProperty("direction").GetString());
+        AssertSinceTheCycleStart(filters);
         Assert.Equal(100, body.GetProperty("size").GetInt32());
         Assert.Equal("Sol", body.GetProperty("reference_system").GetString());
     }
@@ -78,7 +89,7 @@ public class APowersSystemsComeFromSpanshsSystemSearchTests
     [Fact]
     public void TheRivalRequestAsksForTheOtherPowersSystemsNearestFirstWithNoPowerFilter()
     {
-        var body = JsonDocument.Parse(SpanshRequest.RivalsNear("Aisling Duval", "Sol", 40)).RootElement;
+        var body = JsonDocument.Parse(SpanshRequest.RivalsNear("Aisling Duval", "Sol", 40, CycleStart)).RootElement;
 
         var filters = body.GetProperty("filters");
         var controlling = filters.GetProperty("controlling_power").GetProperty("value").EnumerateArray().Select(value => value.GetString()).ToList();
@@ -92,6 +103,7 @@ public class APowersSystemsComeFromSpanshsSystemSearchTests
         Assert.False(filters.TryGetProperty("power", out _));
         var sort = Assert.Single(body.GetProperty("sort").EnumerateArray());
         Assert.Equal("asc", sort.GetProperty("distance").GetProperty("direction").GetString());
+        AssertSinceTheCycleStart(filters);
         Assert.Equal(100, body.GetProperty("size").GetInt32());
         Assert.Equal("Sol", body.GetProperty("reference_system").GetString());
     }
@@ -102,12 +114,12 @@ public class APowersSystemsComeFromSpanshsSystemSearchTests
         var answer = new Answer(HttpStatusCode.OK, Response);
         using var service = Service(answer);
 
-        var systems = await service.RivalSystemsNearAsync("Zemina Torval", "Sol", 40, TestContext.Current.CancellationToken);
+        var systems = await service.RivalSystemsNearAsync("Zemina Torval", "Sol", 40, CycleStart, TestContext.Current.CancellationToken);
 
         Assert.Equal(["Alpha", "Beta"], systems.Select(system => system.Name));
-        Assert.Equal(SpanshRequest.RivalsNear("Zemina Torval", "Sol", 40), Assert.Single(answer.Bodies));
+        Assert.Equal(SpanshRequest.RivalsNear("Zemina Torval", "Sol", 40, CycleStart), Assert.Single(answer.Bodies));
 
-        var own = await service.RivalSystemsNearAsync("Aisling Duval", "Sol", 40, TestContext.Current.CancellationToken);
+        var own = await service.RivalSystemsNearAsync("Aisling Duval", "Sol", 40, CycleStart, TestContext.Current.CancellationToken);
 
         Assert.Empty(own);
     }
@@ -118,7 +130,7 @@ public class APowersSystemsComeFromSpanshsSystemSearchTests
         using var service = Service(new Answer(HttpStatusCode.TooManyRequests, "{}"));
 
         await Assert.ThrowsAsync<GalaxyUnavailableException>(
-            () => service.RivalSystemsNearAsync("Aisling Duval", "Sol", 40, TestContext.Current.CancellationToken));
+            () => service.RivalSystemsNearAsync("Aisling Duval", "Sol", 40, CycleStart, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -126,7 +138,7 @@ public class APowersSystemsComeFromSpanshsSystemSearchTests
     {
         using var service = Service(new Answer(HttpStatusCode.OK, Response));
 
-        var systems = await service.ControlledSystemsAsync("Aisling Duval", TestContext.Current.CancellationToken);
+        var systems = await service.ControlledSystemsAsync("Aisling Duval", CycleStart, TestContext.Current.CancellationToken);
 
         Assert.Equal(2, systems.Count);
         var alpha = systems[0];
@@ -146,7 +158,7 @@ public class APowersSystemsComeFromSpanshsSystemSearchTests
     {
         using var service = Service(new Answer(HttpStatusCode.OK, Response));
 
-        var beta = (await service.AcquiredNearAsync("Aisling Duval", "Sol", 40, TestContext.Current.CancellationToken))[1];
+        var beta = (await service.AcquiredNearAsync("Aisling Duval", "Sol", 40, CycleStart, TestContext.Current.CancellationToken))[1];
 
         Assert.Equal("Beta", beta.Name);
         Assert.Null(beta.Distance);
@@ -160,11 +172,11 @@ public class APowersSystemsComeFromSpanshsSystemSearchTests
         var answer = new Answer(HttpStatusCode.OK, Response);
         using var service = Service(answer);
 
-        await service.ControlledSystemsAsync("Aisling Duval", TestContext.Current.CancellationToken);
-        await service.AcquiredNearAsync("Aisling Duval", "Sol", 40, TestContext.Current.CancellationToken);
+        await service.ControlledSystemsAsync("Aisling Duval", CycleStart, TestContext.Current.CancellationToken);
+        await service.AcquiredNearAsync("Aisling Duval", "Sol", 40, CycleStart, TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            [SpanshRequest.ControlledBy("Aisling Duval"), SpanshRequest.AcquiredNear("Aisling Duval", "Sol", 40)],
+            [SpanshRequest.ControlledBy("Aisling Duval", CycleStart), SpanshRequest.AcquiredNear("Aisling Duval", "Sol", 40, CycleStart)],
             answer.Bodies);
     }
 
@@ -174,8 +186,8 @@ public class APowersSystemsComeFromSpanshsSystemSearchTests
         using var service = Service(new Answer(HttpStatusCode.TooManyRequests, "{}"));
 
         await Assert.ThrowsAsync<GalaxyUnavailableException>(
-            () => service.ControlledSystemsAsync("Aisling Duval", TestContext.Current.CancellationToken));
+            () => service.ControlledSystemsAsync("Aisling Duval", CycleStart, TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<GalaxyUnavailableException>(
-            () => service.AcquiredNearAsync("Aisling Duval", "Sol", 40, TestContext.Current.CancellationToken));
+            () => service.AcquiredNearAsync("Aisling Duval", "Sol", 40, CycleStart, TestContext.Current.CancellationToken));
     }
 }

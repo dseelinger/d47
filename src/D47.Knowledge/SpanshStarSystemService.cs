@@ -308,23 +308,25 @@ public sealed class SpanshStarSystemService : IStarSystemService, IDisposable
         return new PowerplayNeighbourhood(Math.Max(0, sawItself ? total - 1 : total), neighbours);
     }
 
-    public Task<IReadOnlyList<PowerSystem>> ControlledSystemsAsync(string power, CancellationToken cancellationToken) =>
-        PowerSystemsAsync(SpanshRequest.ControlledBy(power), cancellationToken);
+    public Task<IReadOnlyList<PowerSystem>> ControlledSystemsAsync(string power, DateTimeOffset since, CancellationToken cancellationToken) =>
+        PowerSystemsAsync(SpanshRequest.ControlledBy(power, since), cancellationToken);
 
     public Task<IReadOnlyList<PowerSystem>> AcquiredNearAsync(
         string power,
         string system,
         double lightYears,
+        DateTimeOffset since,
         CancellationToken cancellationToken) =>
-        PowerSystemsAsync(SpanshRequest.AcquiredNear(power, system, lightYears), cancellationToken);
+        PowerSystemsAsync(SpanshRequest.AcquiredNear(power, system, lightYears, since), cancellationToken);
 
     public async Task<IReadOnlyList<PowerSystem>> RivalSystemsNearAsync(
         string power,
         string system,
         double lightYears,
+        DateTimeOffset since,
         CancellationToken cancellationToken)
     {
-        var found = await PowerSystemsAsync(SpanshRequest.RivalsNear(power, system, lightYears), cancellationToken).ConfigureAwait(false);
+        var found = await PowerSystemsAsync(SpanshRequest.RivalsNear(power, system, lightYears, since), cancellationToken).ConfigureAwait(false);
 
         return [.. found.Where(rival => !string.Equals(rival.ControllingPower, power, StringComparison.OrdinalIgnoreCase))];
     }

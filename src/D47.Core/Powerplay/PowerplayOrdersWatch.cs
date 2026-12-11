@@ -46,9 +46,9 @@ public sealed class PowerplayOrdersWatch
 
     public static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(30);
 
-    private readonly Func<string, CancellationToken, Task<IReadOnlyList<PowerSystem>>> _controlled;
-    private readonly Func<string, string, double, CancellationToken, Task<IReadOnlyList<PowerSystem>>> _acquiring;
-    private readonly Func<string, string, double, CancellationToken, Task<IReadOnlyList<PowerSystem>>> _rivals;
+    private readonly Func<string, DateTimeOffset, CancellationToken, Task<IReadOnlyList<PowerSystem>>> _controlled;
+    private readonly Func<string, string, double, DateTimeOffset, CancellationToken, Task<IReadOnlyList<PowerSystem>>> _acquiring;
+    private readonly Func<string, string, double, DateTimeOffset, CancellationToken, Task<IReadOnlyList<PowerSystem>>> _rivals;
     private readonly Func<CommanderGameState?> _gameState;
     private readonly ILogger<PowerplayOrdersWatch> _logger;
 
@@ -70,9 +70,9 @@ public sealed class PowerplayOrdersWatch
     /// <param name="acquiring">The systems a Power is acquiring near a system, as <see cref="IStarSystemService.AcquiredNearAsync"/> gives them.</param>
     /// <param name="rivals">The systems other Powers control near a system, as <see cref="IStarSystemService.RivalSystemsNearAsync"/> gives them.</param>
     public PowerplayOrdersWatch(
-        Func<string, CancellationToken, Task<IReadOnlyList<PowerSystem>>> controlled,
-        Func<string, string, double, CancellationToken, Task<IReadOnlyList<PowerSystem>>> acquiring,
-        Func<string, string, double, CancellationToken, Task<IReadOnlyList<PowerSystem>>> rivals,
+        Func<string, DateTimeOffset, CancellationToken, Task<IReadOnlyList<PowerSystem>>> controlled,
+        Func<string, string, double, DateTimeOffset, CancellationToken, Task<IReadOnlyList<PowerSystem>>> acquiring,
+        Func<string, string, double, DateTimeOffset, CancellationToken, Task<IReadOnlyList<PowerSystem>>> rivals,
         Func<CommanderGameState?> gameState,
         ILogger<PowerplayOrdersWatch> logger)
     {
@@ -235,9 +235,9 @@ public sealed class PowerplayOrdersWatch
 
         try
         {
-            var controlling = _controlled(power, CancellationToken.None);
-            var nearby = _acquiring(power, around, AcquisitionReach, CancellationToken.None);
-            var others = _rivals(power, around, AcquisitionReach, CancellationToken.None);
+            var controlling = _controlled(power, cycle, CancellationToken.None);
+            var nearby = _acquiring(power, around, AcquisitionReach, cycle, CancellationToken.None);
+            var others = _rivals(power, around, AcquisitionReach, cycle, CancellationToken.None);
 
             await Task.WhenAll(controlling, nearby, others).ConfigureAwait(false);
 

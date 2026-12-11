@@ -183,9 +183,9 @@ nothing else, because the handler gives the account. Turn it off with the Powerp
 > "what does my power need"
 
 Once D47 knows your pledged Power and the system you are in, it fetches three lists from spansh.co.uk in the
-background: your Power's 100 most undermined systems, the unoccupied systems your Power is acquiring
-within 100 ly of where you are, and up to 100 systems other Powers control within 100 ly of where you are,
-nearest first. A failure of any of the three is a failed fetch. It fetches them again at the start of each Powerplay cycle, an hour after the
+background: your Power's 100 most undermined systems reported this cycle, the unoccupied systems your Power is acquiring
+within 100 ly of where you are reported this cycle, and up to 100 systems other Powers control within 100 ly of
+where you are reported this cycle, nearest first. A failure of any of the three is a failed fetch. It fetches them again at the start of each Powerplay cycle, an hour after the
 last fetch once you have changed system, and half an hour after a fetch that failed. It ranks the orders from
 those lists and from your own reading of the system you are in, which replaces an older listed record: Defend
 where undermining leads reinforcement, Contest where another Power also has progress, Acquire where your Power
@@ -297,9 +297,9 @@ Reads the rows recorded for this cycle. It changes nothing and sends nothing off
 #### `get_powerplay_orders`
 
 Reads the orders ranked from the last background fetch of the pledged Power's systems. It changes nothing
-and starts no fetch. Its content ends with the limits of the lists: the Power's 100 most undermined systems, and
+and starts no fetch. Its content ends with the limits of the lists: the Power's 100 most undermined systems reported this cycle, and
 the unoccupied systems it is acquiring and the systems other Powers control within 100 ly of where the search
-was centred.
+was centred, reported this cycle.
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}

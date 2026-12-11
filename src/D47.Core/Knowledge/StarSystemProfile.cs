@@ -30,24 +30,24 @@ public interface IStarSystemService
     Task<PowerplayNeighbourhood> PowerplayNearAsync(string system, double lightYears, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The systems a Power controls, most undermined first, at most <see cref="PowerplayNeighbourhood.Limit"/>.
-    /// A Power controls far more systems than that, so this is the most undermined, not all of them.
+    /// The systems a Power controls that were updated since a time, most undermined first, at most
+    /// <see cref="PowerplayNeighbourhood.Limit"/>. A Power controls far more systems than that, so this is the most undermined, not all of them.
     /// </summary>
-    Task<IReadOnlyList<PowerSystem>> ControlledSystemsAsync(string power, CancellationToken cancellationToken) =>
+    Task<IReadOnlyList<PowerSystem>> ControlledSystemsAsync(string power, DateTimeOffset since, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PowerSystem>>([]);
 
     /// <summary>
-    /// The unoccupied systems a Power is acquiring within a distance of a system, nearest first, at most
-    /// <see cref="PowerplayNeighbourhood.Limit"/>.
+    /// The unoccupied systems a Power is acquiring within a distance of a system that were updated since a time,
+    /// nearest first, at most <see cref="PowerplayNeighbourhood.Limit"/>.
     /// </summary>
-    Task<IReadOnlyList<PowerSystem>> AcquiredNearAsync(string power, string system, double lightYears, CancellationToken cancellationToken) =>
+    Task<IReadOnlyList<PowerSystem>> AcquiredNearAsync(string power, string system, double lightYears, DateTimeOffset since, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PowerSystem>>([]);
 
     /// <summary>
-    /// The systems another Power controls within a distance of a system, nearest first, at most
-    /// <see cref="PowerplayNeighbourhood.Limit"/>. Systems the given Power controls are not in it.
+    /// The systems another Power controls within a distance of a system that were updated since a time, nearest first,
+    /// at most <see cref="PowerplayNeighbourhood.Limit"/>. Systems the given Power controls are not in it.
     /// </summary>
-    Task<IReadOnlyList<PowerSystem>> RivalSystemsNearAsync(string power, string system, double lightYears, CancellationToken cancellationToken) =>
+    Task<IReadOnlyList<PowerSystem>> RivalSystemsNearAsync(string power, string system, double lightYears, DateTimeOffset since, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PowerSystem>>([]);
 }
 

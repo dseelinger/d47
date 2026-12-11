@@ -594,8 +594,8 @@ internal static class SpanshRequest
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
-    /// <summary>The systems a Power controls, most undermined first, at most <see cref="PowerplayNeighbourhood.Limit"/>.</summary>
-    public static string ControlledBy(string power)
+    /// <summary>The systems a Power controls, updated since a time, most undermined first, at most <see cref="PowerplayNeighbourhood.Limit"/>.</summary>
+    public static string ControlledBy(string power, DateTimeOffset since)
     {
         var buffer = new ArrayBufferWriter<byte>();
 
@@ -604,6 +604,7 @@ internal static class SpanshRequest
             writer.WriteStartObject();
             writer.WriteStartObject("filters");
             WriteValueFilter(writer, "controlling_power", power);
+            WriteReportSince(writer, "updated_at", since);
             writer.WriteEndObject();
 
             writer.WriteStartArray("sort");
@@ -622,8 +623,8 @@ internal static class SpanshRequest
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
-    /// <summary>The unoccupied systems a Power is acquiring within a distance of a system, nearest first.</summary>
-    public static string AcquiredNear(string power, string referenceSystem, double lightYears)
+    /// <summary>The unoccupied systems a Power is acquiring within a distance of a system, updated since a time, nearest first.</summary>
+    public static string AcquiredNear(string power, string referenceSystem, double lightYears, DateTimeOffset since)
     {
         var buffer = new ArrayBufferWriter<byte>();
 
@@ -634,6 +635,7 @@ internal static class SpanshRequest
             WriteDistance(writer, lightYears);
             WriteValueFilter(writer, "power_state", "Unoccupied");
             WriteValueFilter(writer, "power", power);
+            WriteReportSince(writer, "updated_at", since);
             writer.WriteEndObject();
 
             WriteFooter(writer, null, PowerplayNeighbourhood.Limit, 0, referenceSystem);
@@ -643,8 +645,8 @@ internal static class SpanshRequest
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
-    /// <summary>The systems the Powers other than one control within a distance of a system, nearest first.</summary>
-    public static string RivalsNear(string power, string referenceSystem, double lightYears)
+    /// <summary>The systems the Powers other than one control within a distance of a system, updated since a time, nearest first.</summary>
+    public static string RivalsNear(string power, string referenceSystem, double lightYears, DateTimeOffset since)
     {
         var buffer = new ArrayBufferWriter<byte>();
 
@@ -672,6 +674,8 @@ internal static class SpanshRequest
             writer.WriteStringValue("Stronghold");
             writer.WriteEndArray();
             writer.WriteEndObject();
+
+            WriteReportSince(writer, "updated_at", since);
 
             writer.WriteEndObject();
 
@@ -974,7 +978,13 @@ internal static class SpanshRequest
             return;
         }
 
-        var cutoff = (now ?? DateTimeOffset.UtcNow).UtcDateTime.AddHours(-age);
+        WriteReportSince(writer, name, (now ?? DateTimeOffset.UtcNow).AddHours(-age));
+    }
+
+    /// <summary>Writes a date range from a time to a far-future date.</summary>
+    private static void WriteReportSince(Utf8JsonWriter writer, string name, DateTimeOffset since)
+    {
+        var cutoff = since.UtcDateTime;
 
         writer.WriteStartObject(name);
         writer.WriteStartArray("value");

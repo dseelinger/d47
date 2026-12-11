@@ -30,6 +30,7 @@ public sealed class PowerplayOrdersAreFetchedOffTheTickTests
     private readonly Queue<Func<Task>> _dispatched = new();
 
     private readonly List<string> _controlledAsked = [];
+    private readonly List<DateTimeOffset> _since = [];
 
     private readonly List<(string Power, string System, double Reach)> _acquiringAsked = [];
 
@@ -64,21 +65,24 @@ public sealed class PowerplayOrdersAreFetchedOffTheTickTests
 
     private PowerplayOrdersWatch Watch() =>
         new(
-            (power, _) =>
+            (power, since, _) =>
             {
                 _controlledAsked.Add(power);
+                _since.Add(since);
 
                 return _fail ? throw new GalaxyUnavailableException("The Powerplay search did not answer.") : Task.FromResult(_controlled);
             },
-            (power, system, reach, _) =>
+            (power, system, reach, since, _) =>
             {
                 _acquiringAsked.Add((power, system, reach));
+                _since.Add(since);
 
                 return Task.FromResult(_acquiring);
             },
-            (power, system, reach, _) =>
+            (power, system, reach, since, _) =>
             {
                 _rivalsAsked.Add((power, system, reach));
+                _since.Add(since);
 
                 return _rivalsFail
                     ? Task.FromException<IReadOnlyList<PowerSystem>>(new GalaxyUnavailableException("The rival search did not answer."))
@@ -174,6 +178,15 @@ public sealed class PowerplayOrdersAreFetchedOffTheTickTests
         Assert.Null(watch.Snapshot!.Failure);
         Assert.Empty(watch.Snapshot.Rivals);
         Assert.Equal(3, _rivalsAsked.Count);
+    }
+
+    [Fact]
+    public void EachSearchAsksOnlyForRecordsSinceTheCycleStart()
+    {
+        Fetched();
+
+        Assert.Equal(3, _since.Count);
+        Assert.All(_since, since => Assert.Equal(PowerplayCapability.CycleStart(Now), since));
     }
 
     [Fact]
