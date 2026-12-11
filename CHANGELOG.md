@@ -16,7 +16,7 @@ Changed: A story no longer picks Anarchy systems for its illegal missions. Front
 
 Fixed: d47 no longer offers Interstellar Factors, which Frontier's Law and Disorder release removed. It is gone from the quick searches, the station search, next-system watches and the system page's station filter. A watch already set for it stays on the Watches page so you can delete it, and never fires.
 
-New: d47 knows the Copperhead: its figures, slots, stock fitting and five armour grades. It also knows the FSD Destabiliser Mine Launcher, Scanner Scrambler, Manifest Scan Neutraliser, Emissions Sink Stabiliser and the 5D Mk II Cargo Rack, which also fits the Copperhead's cargo compartments. The new modules have no mass or power figures yet.
+New: d47 knows the Copperhead: its figures, slots, stock fitting, five armour grades and the picture on its card. It also knows the FSD Destabiliser Mine Launcher, Scanner Scrambler, Manifest Scan Neutraliser, Emissions Sink Stabiliser and the 5D Mk II Cargo Rack, which also fits the Copperhead's cargo compartments. The new modules have no mass or power figures yet.
 
 Fixed: The Kill Warrant Scanner is marked removed, as Frontier's Law and Disorder release removes it. d47 no longer offers engineering for it or lists it among any engineer's specialities, and says it is no longer obtainable.
 

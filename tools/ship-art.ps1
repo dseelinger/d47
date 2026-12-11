@@ -88,6 +88,7 @@ $symbols = @{
     'caspian-explorer'     = 'explorer_nx'
     'cobra-mk3'            = 'cobramkiii'
     'cobra-mk5'            = 'cobramkv'
+    'copperhead'           = 'mediumsmuggler01'
     'corsair'              = 'corsair'
     'diamondback-explorer' = 'diamondbackxl'
     'diamondback-scout'    = 'diamondback'
