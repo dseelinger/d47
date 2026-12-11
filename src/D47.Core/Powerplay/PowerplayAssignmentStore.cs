@@ -7,9 +7,13 @@ using Microsoft.Extensions.Logging;
 
 namespace D47.Core.Powerplay;
 
+/// <summary>A named system's controlling Power and Powerplay state as the star system service reported them at <paramref name="Read"/>.</summary>
+public sealed record PowerplaySystemReading(string? ControllingPower, string? State, DateTimeOffset Read);
+
 /// <summary>
 /// One row of Elite's Powerplay Assignments list as read from the screen. <see cref="Activity"/> is a table id or
-/// <see cref="PowerplayAssignmentStore.Other"/>; <see cref="System"/> is a name the star system service matched exactly.
+/// <see cref="PowerplayAssignmentStore.Other"/>; <see cref="System"/> is a name the star system service matched exactly,
+/// and <see cref="Standing"/> is that system's reading, null when it could not be read.
 /// </summary>
 public sealed record PowerplayAssignment(
     int Row,
@@ -18,7 +22,8 @@ public sealed record PowerplayAssignment(
     string? System,
     long Target,
     long Progress,
-    DateTimeOffset Read);
+    DateTimeOffset Read,
+    PowerplaySystemReading? Standing = null);
 
 /// <summary>Each Commander's Powerplay assignments for one cycle, by Frontier id, in <c>data\powerplay-assignments.json</c>.</summary>
 public sealed class PowerplayAssignmentStore(string path, IFileSystem files, ILogger<PowerplayAssignmentStore> logger)

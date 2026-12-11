@@ -3664,6 +3664,7 @@ public sealed class AppHost : IDisposable
             CampaignProposal = () => stores.CampaignFocus.Proposal,
             LiaisonVoice = faction => D47.Core.Campaigns.CampaignLiaison.Voice(faction, settings.Current.Speech, services.Speech.Casting.Of),
             PowerplayOrderStore = stores.PowerplayOrderStore,
+            PowerplayAssignments = stores.PowerplayAssignments,
             PowerplayOrders = () => late.Host?.PowerplayOrders?.Snapshot,
             HandlerVoice = power => D47.Core.Powerplay.PowerplayHandler.Voice(power, settings.Current.Speech, services.Speech.Casting.Of),
             NemesisVoice = (rival, faction) => D47.Core.Campaigns.CampaignArcs.Voice(rival, faction, settings.Current.Speech, services.Speech.Casting.Of),

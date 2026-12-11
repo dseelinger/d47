@@ -685,7 +685,7 @@ order already taken when d47 starts, and waits while you are in a fight, in supe
 in an Operation. It speaks while a stock core is aboard. Turn this one off with the Powerplay handler
 row.
 
-The handler has three more beats about the order taken, each waiting as the briefing does:
+The handler has four more beats, each waiting as the briefing does:
 
 - **Merits.** When the merits you have earned while in the order's system since you took the order
   have risen since it last said them: "You have earned N merits while in X since you took the order."
@@ -696,6 +696,18 @@ The handler has three more beats about the order taken, each waiting as the brie
   you earned while in that system that cycle, and your merits for your Power in all. It is said once,
   also when d47 starts after the cycle turned over. An order taken two or more cycles back is dropped
   without a word.
+- **Assignments.** After you have D47 read your weekly assignments (see
+  [Read your weekly assignments](powerplay.md#read-your-weekly-assignments)), once 15 seconds have passed
+  since the last row was recorded and the rows differ in activity or place from the ones last explained.
+  It says how many assignments there are, then up to three, unfinished ones first, and a count of the
+  rest. For each: what the activity involves, from the activities table; where it counts, a kind of system
+  or the named system with its state and controlling Power and how old that reading is; why, that it
+  strengthens your Power's control, weakens a rival's, or builds your Power's claim; and its progress of
+  target. A named system whose state could not be read is said by name alone. A row D47 has no entry for is
+  said as such with its progress. An assignment in the system of one of your orders adds that it is on your
+  orders. A change in progress alone does not repeat it, and assignments from an earlier cycle or already
+  recorded when d47 starts are not explained. It is built from the stored fields and the table, never from
+  text read off the picture.
 
 The merits are the ones the journal reports while you are in the system, which is where you were, not
 the system they counted for. The handler states them beside what moved and never as its cause: the

@@ -14,6 +14,7 @@ public enum HandlerBeat
     Merits,
     Standing,
     CycleReport,
+    Assignments,
 }
 
 /// <summary>
@@ -152,6 +153,23 @@ public static class PowerplayHandler
             HandlerBeat.CycleReport);
     }
 
+    /// <summary>The account of the week's assignments, from <see cref="PowerplayAssignmentFacts"/>.</summary>
+    public static PowerplayHandlerLine Assignments(
+        string power,
+        IReadOnlyList<PowerplayAssignment> rows,
+        Func<string, bool> onOrders,
+        DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(power);
+
+        return new PowerplayHandlerLine(
+            power,
+            PowerplayAssignmentFacts.Part,
+            MannerFor(power),
+            PowerplayAssignmentFacts.Of(power, rows, onOrders, now),
+            HandlerBeat.Assignments);
+    }
+
     /// <summary>The brief the model writes a handler line from: the part, the manner, the facts and the rules the line keeps.</summary>
     public static FlavourBrief Brief(PowerplayHandlerLine line)
     {
@@ -159,7 +177,7 @@ public static class PowerplayHandler
 
         var rules = "Use these facts and no others: add no number, name, place or event you were not given.";
 
-        if (line.Beat != HandlerBeat.Briefing)
+        if (line.Beat is not (HandlerBeat.Briefing or HandlerBeat.Assignments))
         {
             rules += " " + Campaigns.CampaignLiaison.NoShareRule;
         }
@@ -206,6 +224,7 @@ public static class PowerplayHandler
         HandlerBeat.Merits => "The Commander has earned merits since taking this order. Acknowledge it.",
         HandlerBeat.Standing => "What the Commander is defending has changed. Tell them.",
         HandlerBeat.CycleReport => "The Powerplay cycle has ended. Report it to the Commander.",
+        HandlerBeat.Assignments => "The Commander has just had this week's Powerplay assignments read. Explain them: what each involves, where it counts and why.",
         _ => "The Commander has just taken this order. Brief them: what it is, why, and what to do.",
     };
 

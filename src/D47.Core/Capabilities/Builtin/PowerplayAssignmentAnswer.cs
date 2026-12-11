@@ -13,9 +13,6 @@ internal static class PowerplayAssignmentAnswer
 {
     private const int MaxNamed = 3;
 
-    /// <summary>The activity whose target is in credits rather than a count.</summary>
-    private const string InCredits = "bounty-hunting";
-
     public static IReadOnlyList<string> ActivityValues { get; } =
         [.. PowerplayActivityAnswer.ActivityIds, PowerplayAssignmentStore.Other];
 
@@ -38,7 +35,9 @@ internal static class PowerplayAssignmentAnswer
         + "the activity as one of its ids, or other where none fits; the system type where the row names "
         + "reinforcement, acquisition or undermining systems; the system where it names one; and the target and "
         + "progress as whole numbers from the row's done-over-target figure. Record nothing else from the picture. "
-        + "If the list is not in the picture, record nothing and say so.";
+        + "If the list is not in the picture, record nothing and say so. "
+        + "Once the rows are recorded, answer with the number of rows you recorded and nothing else: "
+        + "D47's Powerplay handler explains them aloud.";
 
     public const string NothingRecorded =
         "No Powerplay assignments are recorded for this cycle. Open the Transactions tab on Elite's left panel, "
@@ -125,15 +124,23 @@ internal static class PowerplayAssignmentAnswer
         }
 
         string? system = null;
+        PowerplaySystemReading? standing = null;
         var dropped = false;
 
         if (arguments.Text("system") is { } named)
         {
-            system = await CheckedAsync(starSystems, named.Trim(), cancellationToken).ConfigureAwait(false);
-            dropped = system is null;
+            var match = await CheckedAsync(starSystems, named.Trim(), cancellationToken).ConfigureAwait(false);
+
+            system = match?.Name;
+            dropped = match is null;
+
+            if (match is not null)
+            {
+                standing = await StandingAsync(starSystems, match.SystemAddress, now, cancellationToken).ConfigureAwait(false);
+            }
         }
 
-        var assignment = new PowerplayAssignment(row, activity, systemType, system, target, progress, now);
+        var assignment = new PowerplayAssignment(row, activity, systemType, system, target, progress, now, standing);
 
         if (!store.Record(state.Identity.FrontierId, PowerplayCapability.CycleStart(now), assignment))
         {
@@ -183,7 +190,7 @@ internal static class PowerplayAssignmentAnswer
             : row.SystemType is { } type ? $" in {type.ToString().ToLowerInvariant()} systems"
             : "";
 
-        var unit = row.Activity == InCredits ? " credits" : "";
+        var unit = row.Activity == PowerplayAssignmentFacts.InCredits ? " credits" : "";
 
         return string.Create(CultureInfo.InvariantCulture, $"{name}{place}, {row.Progress:N0} of {row.Target:N0}{unit}");
     }
@@ -191,8 +198,27 @@ internal static class PowerplayAssignmentAnswer
     private static string NameOf(string id) =>
         PowerplayActivities.All.First(activity => activity.Id == id).Name;
 
-    /// <summary>The service's spelling of the system when it matches <paramref name="named"/> exactly; otherwise null.</summary>
-    private static async Task<string?> CheckedAsync(IStarSystemService? starSystems, string named, CancellationToken cancellationToken)
+    /// <summary>The system's controlling Power and state as the service reports them now; null when it cannot be read.</summary>
+    private static async Task<PowerplaySystemReading?> StandingAsync(
+        IStarSystemService? starSystems,
+        long address,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var profile = await starSystems!.ProfileAsync(address, cancellationToken).ConfigureAwait(false);
+
+            return profile is null ? null : new PowerplaySystemReading(profile.Powerplay?.ControllingPower, profile.Powerplay?.State, now);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The service's match for the system when it matches <paramref name="named"/> exactly; otherwise null.</summary>
+    private static async Task<SystemNameMatch?> CheckedAsync(IStarSystemService? starSystems, string named, CancellationToken cancellationToken)
     {
         if (starSystems is null || named.Length == 0)
         {
@@ -210,6 +236,6 @@ internal static class PowerplayAssignmentAnswer
             return null;
         }
 
-        return matches.FirstOrDefault(match => string.Equals(match.Name, named, StringComparison.OrdinalIgnoreCase))?.Name;
+        return matches.FirstOrDefault(match => string.Equals(match.Name, named, StringComparison.OrdinalIgnoreCase));
     }
 }

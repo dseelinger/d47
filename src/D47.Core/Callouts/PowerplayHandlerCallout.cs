@@ -24,6 +24,11 @@ public sealed class PowerplayHandlerCallout(NearbyFight fight) : ICallout
 
     public const string CycleKey = "powerplay.handler.cycle";
 
+    public const string AssignmentsKey = "powerplay.handler.assignments";
+
+    /// <summary>How long after the last row is recorded the assignments are explained.</summary>
+    public static readonly TimeSpan AssignmentsQuiet = TimeSpan.FromSeconds(15);
+
     /// <summary>The least time between two acknowledgements of merits.</summary>
     public static readonly TimeSpan MeritsGap = TimeSpan.FromMinutes(30);
 
@@ -31,6 +36,9 @@ public sealed class PowerplayHandlerCallout(NearbyFight fight) : ICallout
 
     /// <summary>The order taken by the Commander, or null where there is no store.</summary>
     public PowerplayOrderStore? Store { get; set; }
+
+    /// <summary>The Commander's recorded assignments, or null where there is no store.</summary>
+    public PowerplayAssignmentStore? Assignments { get; set; }
 
     /// <summary>The pledged Power's ranked orders, or null.</summary>
     public Func<PowerplayOrdersSnapshot?> Orders { get; set; } = () => null;
@@ -47,6 +55,7 @@ public sealed class PowerplayHandlerCallout(NearbyFight fight) : ICallout
     private DateTimeOffset? _meritsAt;
     private bool _standingPending;
     private TakenOrder? _settled;
+    private string? _explained;
 
     public IEnumerable<Announcement> Examine(CalloutContext context)
     {
@@ -123,6 +132,11 @@ public sealed class PowerplayHandlerCallout(NearbyFight fight) : ICallout
             }
         }
 
+        if (Explain(id, state, taken, context.Now, held) is { } assignments)
+        {
+            said.Add(assignments);
+        }
+
         if (Report(id, state, context.Now, held) is { } report)
         {
             said.Add(report);
@@ -140,8 +154,44 @@ public sealed class PowerplayHandlerCallout(NearbyFight fight) : ICallout
         _settled = null;
         _standingPending = false;
         _meritsAt = null;
+        _explained = Rows(id, now) is { Count: > 0 } rows ? PowerplayAssignmentFacts.Signature(rows) : null;
         _meritsSaid = taken is null ? 0 : Earned(state, taken);
         _standing.Start(taken, state, Orders(), now);
+    }
+
+    private IReadOnlyList<PowerplayAssignment> Rows(string id, DateTimeOffset now) =>
+        Assignments?.Assignments(id, PowerplayCapability.CycleStart(now)) ?? [];
+
+    /// <summary>
+    /// Explains the assignments once, when 15 seconds have passed since the last row was recorded and the rows differ in
+    /// activity or place from the ones last explained. A change in progress alone is not a difference.
+    /// </summary>
+    private Announcement? Explain(string id, CommanderGameState state, TakenOrder? taken, DateTimeOffset now, bool held)
+    {
+        var rows = Rows(id, now);
+
+        if (rows.Count == 0)
+        {
+            _explained = null;
+
+            return null;
+        }
+
+        var signature = PowerplayAssignmentFacts.Signature(rows);
+
+        if (signature == _explained || held || now - rows.Max(row => row.Read) < AssignmentsQuiet || state.Pledge.Power is not { } power)
+        {
+            return null;
+        }
+
+        _explained = signature;
+
+        var systems = (PowerplayOrdersAnswer.Usable(state, Orders())?.Orders ?? [])
+            .Select(order => order.System)
+            .Concat(taken is null ? [] : [taken.System])
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return Say(AssignmentsKey, PowerplayHandler.Assignments(power, rows, systems.Contains, now), power);
     }
 
     /// <summary>
@@ -206,6 +256,7 @@ public sealed class PowerplayHandlerCallout(NearbyFight fight) : ICallout
         _standingPending = false;
         _meritsAt = null;
         _meritsSaid = 0;
+        _explained = null;
         _standing.Clear();
     }
 

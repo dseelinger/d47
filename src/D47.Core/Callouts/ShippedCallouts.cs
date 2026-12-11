@@ -137,6 +137,8 @@ public static class ShippedCallouts
         /// <summary>The order each Commander has taken, or null.</summary>
         public D47.Core.Powerplay.PowerplayOrderStore? PowerplayOrderStore { get; init; }
 
+        public D47.Core.Powerplay.PowerplayAssignmentStore? PowerplayAssignments { get; init; }
+
         /// <summary>The pledged Power's ranked orders, or null.</summary>
         public Func<D47.Core.Powerplay.PowerplayOrdersSnapshot?> PowerplayOrders { get; init; } = () => null;
 
@@ -448,6 +450,7 @@ public static class ShippedCallouts
 
                 case PowerplayHandlerCallout handler:
                     handler.Store = services.PowerplayOrderStore;
+                    handler.Assignments = services.PowerplayAssignments;
                     handler.Orders = services.PowerplayOrders;
                     handler.Voice = services.HandlerVoice;
                     break;

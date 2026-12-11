@@ -171,6 +171,12 @@ answered without the model: three assignments are named with their place and pro
 and it says when they were read. Assignments from an earlier cycle are not said. D47 knows progress only as
 last read, so it does not say when an assignment is complete.
 
+When a system is named, D47 also looks up the system's controlling Power and Powerplay state when it records
+the row, and keeps them with the time they were read. Your Power's handler then explains the assignments aloud
+once, 15 seconds after the last row is recorded ([Powerplay handler](callouts.md#powerplay-handler)): what
+each involves, where it counts and why. After a reading the model answers with the number of rows recorded and
+nothing else, because the handler gives the account. Turn it off with the Powerplay handler row.
+
 ### Ask for your Power's orders
 
 > "what are my powerplay orders"
