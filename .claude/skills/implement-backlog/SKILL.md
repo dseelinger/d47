@@ -19,7 +19,7 @@ the slowest one.
 Invoke `/triage lanes`, or `/triage lanes <N>` when this skill was given a number. Follow it in full:
 the report, the voice, and the grid written to `.claude/triage-state.json` in the main checkout.
 
-`/triage` says it starts no work. This skill is the instruction to start it, so carry on to step 2
+`/triage lanes` starts no work. This skill is the instruction to start it, so carry on to step 2
 in the same turn without asking.
 
 An issue whose body says Claude Design comes first but that carries no `needs-design` has been

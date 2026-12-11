@@ -1,6 +1,6 @@
 ---
 name: triage
-description: Read the open GitHub issues that are ready to be implemented and report a build order — what to do next, the model and effort each is worth, and the few that are worth a code review. With "lanes", also splits every eligible issue into lanes that run in parallel — each issue its own session, on its own branch in its lane's worktree. With "overnight", leaves out every issue that needs the maintainer at the keyboard, so the grid is the unattended queue tools/deck/run-queue.ps1 works through; "lanes overnight" does both, for tools/deck/run-lanes.ps1. Reports only; files, labels and starts nothing. Use when the user invokes /triage, /triage lanes, /triage overnight or /triage lanes overnight, or says "what should I work on", "triage the issues", "what's next", "split the issues into lanes", "triage for the overnight queue".
+description: Read the open GitHub issues that are ready to be implemented and report a build order — what to do next, the model and effort each is worth, and the few that are worth a code review. With "lanes", also splits every eligible issue into lanes that run in parallel — each issue its own session, on its own branch in its lane's worktree. With "overnight", leaves out every issue that needs the maintainer at the keyboard, so the grid is the unattended queue tools/deck/run-queue.ps1 works through; "lanes overnight" does both, for tools/deck/run-lanes.ps1. Files and labels nothing. After a plain report it offers to start the next issue in a session of its own, one at a time on main, until the queue is empty. Use when the user invokes /triage, /triage lanes, /triage overnight or /triage lanes overnight, or says "what should I work on", "triage the issues", "what's next", "split the issues into lanes", "triage for the overnight queue".
 ---
 
 # Triage
@@ -413,10 +413,57 @@ echo "$(git worktree list | head -1 | cut -d' ' -f1)/.claude/triage-state.json"
   ```
 - Write the whole file each run. It is this triage's grid, not a record that accumulates.
 
-Say it was written in one line at the end of the report, with the issue count. Nothing else.
+Say it was written in one line at the end of the report, with the issue count. After a plain
+`/triage` the offer below follows it. In the other modes nothing does.
+
+## Offer the next issue
+
+Only after a plain `/triage` that the maintainer ran, in a session that has
+`mcp__ccd_session__start_session` (listed as a deferred tool counts). `lanes` and `overnight` have
+their own runners, `/coordinator` recommends and `/implement-backlog` starts its own work, so none
+of those makes this offer.
+
+Every issue is worked in the main checkout on `main`, so **one session runs at a time**. Never start
+a second while one is working, whether this session started it or not.
+
+1. **Pick.** Take the first issue in `.claude/triage-state.json`, in the order written, that is
+   still open, has no `Fixes #N` commit on `main`, and was not passed over in this session. Skip one
+   that has since gained `needs-architect`, `needs-design` or `tabled`, or that needs an issue not
+   done, and say so in one line.
+2. **Offer.** End the turn with one question on its own line, naming the issue, its model and its
+   effort: `Should I start issue 2829, Guardian logs page, in its own session on Opus, high effort?`
+   Start nothing without a yes. A yes covers that one issue. When the maintainer names an issue to
+   start instead, that is the yes for it.
+   - On a no, stop offering until the maintainer brings it up.
+   - On "skip it", pass that issue over and offer the next.
+3. **Check the tree.** Before starting, `git status --porcelain --untracked-files=no` in the main
+   checkout prints nothing, and `list_sessions` shows no other session working there. Otherwise say
+   what is in the way and wait.
+4. **Start it** with `start_session`: `initiation` `user_asked`, `context` `fresh`, `use_worktree`
+   `false`, and the grid's model and effort, the model as its full id. The prompt's first line is
+   `/implement <N>`. After it come the files the body names, whether the grid flags a review, and
+   "Work on this issue only; do not start another." The background says the work is in the main
+   checkout on `main` and names what landed just before it that touches the same code. Then end the
+   turn; a note arrives when the session finishes.
+   - Where the body says Claude Design comes first and the issue carries no `needs-design`, the
+     design is done. Name its card in the design system in the prompt.
+   - The new session cannot have a higher model or effort than this one. Where the grid asks for
+     more, say so in the offer, so the maintainer can raise this session first.
+   - `start_session` takes no advisor. Every session started this way gets the one in the user
+     settings, whatever the grid says. Where the grid names an advisor and the settings have none,
+     say so in the offer.
+5. **Check what landed.** The note is the session's report, not proof. Confirm the `Fixes #N` commit
+   is on `main` and pushed and the issue is closed, and read the diff against the body. Report it in
+   a few lines, with any manual test the session asked for.
+   - Where the grid flagged a review and the session did not run it, ask about that first and offer
+     the next issue in the turn after.
+   - Where the issue did not land, or tracked files are left uncommitted, say what stopped it and
+     offer nothing until that is settled.
+6. **Repeat from 1** until no issue in the grid is left. Then say the queue is empty and end. Do not
+   run triage again unless the maintainer asks.
 
 ## What this does not do
 
-It files nothing, labels nothing, closes nothing and starts no work. Applying a `Vetted` label or
-moving an issue to `needs-architect` is the maintainer's, and a triage that edits the queue it just read
-cannot be run twice.
+It files nothing, labels nothing and closes nothing, and it starts no issue without the maintainer's
+yes to the offer above. Applying a `Vetted` label or moving an issue to `needs-architect` is the
+maintainer's, and a triage that edits the queue it just read cannot be run twice.
