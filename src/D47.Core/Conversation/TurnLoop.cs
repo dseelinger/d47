@@ -2355,6 +2355,17 @@ public sealed class TurnLoop(
                             call.Name,
                             round);
                     }
+                    else if (pictures.Count > 0 && ReturnsImage(call.Name))
+                    {
+                        // At most one picture per question, whichever tool takes it.
+                        result = ToolResult.Error(
+                            "A picture was already taken for this question, so no other was taken. Read it from that picture.");
+
+                        logger.LogInformation(
+                            "Model called {Tool} in round {Round}: skipped, a picture was already taken this turn",
+                            call.Name,
+                            round);
+                    }
                     else
                     {
                         // The one call site that says Model.
@@ -2557,6 +2568,9 @@ public sealed class TurnLoop(
 
         return new ConversationMessage(ConversationRole.Assistant, content);
     }
+
+    private bool ReturnsImage(string toolName) =>
+        capabilities.All.Any(capability => capability.Descriptor.Tools.Any(tool => tool.ReturnsImage && tool.Name == toolName));
 
     /// <summary>The message without the parts that belong only to the turn that produced it.</summary>
     private static ConversationMessage Settled(ConversationMessage message) =>

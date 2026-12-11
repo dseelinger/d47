@@ -126,6 +126,9 @@ picture is Elite's window, or the headset's left eye while SteamVR is showing El
 There is no fixed phrase for it. The model decides to look when your question is about something
 on screen and the game state it was given does not answer it.
 
+Reading your Powerplay assignments takes the same picture under the same setting (see
+[Powerplay ranks](powerplay.md#read-your-weekly-assignments)).
+
 ### Take a picture to keep
 
 > "take a picture"

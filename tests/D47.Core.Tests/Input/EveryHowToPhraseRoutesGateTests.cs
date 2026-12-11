@@ -27,6 +27,7 @@ public partial class EveryHowToPhraseRoutesGateTests
         ("debrief", "from now on, give me the distance first"),
         ("memory", "remember that I hate mining"),
         ("screen", "what does that panel say"),
+        ("powerplay", "read my Powerplay assignments"),
         ("mining", "mining target platinum above twenty five percent"),
         ("mining", "how many limpets for ten tonnes of osmium"),
         ("system-names", "what does Praea Euq XV-B c1-42 tell you"),

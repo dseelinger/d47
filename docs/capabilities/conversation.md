@@ -713,7 +713,8 @@ Elite's window, or the headset's view when Elite is running in VR. It is held in
 one turn and never saved, and at most one is taken per question. A picture adds about 1,100 to
 1,600 input tokens to the turn, which the cost under the reply includes. [Look at the
 screen](screen.md) has the details, and the [Privacy](privacy.md#egress-screen) row says what is
-sent while it is on.
+sent while it is on. Reading your [Powerplay assignments](powerplay.md#read-your-weekly-assignments) takes
+the same picture under the same setting.
 
 The row is protected, so the model cannot turn it on. Spoken shortcuts, recognised without the
 model:

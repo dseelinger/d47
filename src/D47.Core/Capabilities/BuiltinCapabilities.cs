@@ -400,7 +400,10 @@ public static class BuiltinCapabilities
         Knowledge.GuardianLogStore? guardianLogs = null,
 
         // The expeditions each Commander has written.
-        Knowledge.ExpeditionBook? expeditions = null) =>
+        Knowledge.ExpeditionBook? expeditions = null,
+
+        // Each Commander's Powerplay assignments, as read from the screen.
+        Powerplay.PowerplayAssignmentStore? powerplayAssignments = null) =>
     [
         HelpCapability.Create(
             registry,
@@ -582,7 +585,13 @@ public static class BuiltinCapabilities
 
         MissionsCapability.Create(() => gameState.Active, now ?? (() => DateTimeOffset.MinValue), trade, settings),
 
-        PowerplayCapability.Create(() => gameState.Active),
+        PowerplayCapability.Create(
+            () => gameState.Active,
+            settings,
+            screen,
+            starSystems,
+            powerplayAssignments,
+            now ?? (() => DateTimeOffset.MinValue)),
 
         // The donation identifier is read from the same AppPaths the diagnostics rows already take, so this
         // list keeps the shape it has — no parameter inserted in the middle, which is the one edit this file

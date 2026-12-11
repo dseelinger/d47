@@ -32,6 +32,18 @@ nav_order: 149
  <text x="20" y="152" font-size="16" fill="var(--text-muted)">Modules: three named, the rest counted.</text>
 </svg>
 </section>
+<section>
+<h2><span class="num">3</span> Read your weekly assignments.</h2>
+<p class="say">Open the Transactions tab on Elite's left panel, then say "read my Powerplay assignments".</p>
+<p class="expect">D47 takes a picture of the screen and records each assignment. Later, "what are my powerplay assignments" says them with their progress.</p>
+<svg viewBox="0 0 880 176" role="img" aria-label="A request to read the Powerplay assignments from the screen">
+ <rect x="20" y="24" width="840" height="52" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+ <text x="44" y="57" font-size="17" fill="var(--text)">read my Powerplay assignments</text>
+ <text x="836" y="57" text-anchor="end" font-size="15" fill="var(--text-muted)">Ask</text>
+ <text x="20" y="118" font-size="16" fill="var(--text-muted)">It needs Let the model look at the screen on, and a model that reads pictures.</text>
+ <text x="20" y="152" font-size="16" fill="var(--text-muted)">Ask again later in the week to update the progress.</text>
+</svg>
+</section>
 </div></div>
 #### `get_powerplay_activities`
 
@@ -119,6 +131,22 @@ system it states which activities count against the carrier. A row the table mar
 reported, not confirmed. Acquisition in conflict is listed only when you ask for it, and needs a system in
 conflict, which D47 does not detect. Three activities are named aloud and the rest counted.
 
+### Read your weekly assignments
+
+> "read my Powerplay assignments"
+> "what are my powerplay assignments"
+
+The journal records nothing about the week's assignments, so D47 reads them from the screen. Open the
+Transactions tab on Elite's left panel, where Elite lists Powerplay Assignments, and ask D47 to read them.
+It takes the same picture as [Look at the screen](screen.md), under the same setting, Let the model look at
+the screen, and the model records each row as fixed fields: the activity from the table, the kind of system or
+a system name, and progress of target. A system name is kept only when the galaxy search matches it exactly,
+and is kept in the galaxy's spelling; nothing else read from the picture is kept. Reading again replaces each row, so a
+second reading updates the progress. You must be pledged to a Power. "what are my powerplay assignments" is
+answered without the model: three assignments are named with their place and progress, the rest counted,
+and it says when they were read. Assignments from an earlier cycle are not said. D47 knows progress only as
+last read, so it does not say when an assignment is complete.
+
 <details markdown="1">
 <summary>The tool surface, for contributors</summary>
 
@@ -147,6 +175,35 @@ and the Commander's location. It changes nothing and sends nothing off the machi
 
 ```json
 {"type":"object","properties":{"activity":{"type":"string","description":"One activity to ask about. Optional.","enum":["bounty-hunting","holoscreen-hacking","power-kills","retrieve-goods","scan-datalinks","sell-high-profit","sell-mined","sell-rares","transfer-classified-data","transfer-political-data","transfer-research-data","transport-commodities","upload-malware","aid-missions","flood-markets","scan-ships-wakes","exobiology-data","cartography-data","salvage","reboot-missions","commit-crimes","destroy-carrier-objects","kill-power-ships","shut-down-carrier-defences","disable-carrier-defences","disable-carrier-generators","hack-carrier-datalinks","hack-carrier-cargo-bays"]},"target":{"type":"string","description":"What the activities count towards. Defaults to where the Commander is.","enum":["Acquisition","AcquisitionConflict","Reinforcement","Undermining","StrongholdCarrier"]},"power":{"type":"string","description":"The Power to ask about. Defaults to the Power the Commander is pledged to.","enum":["Zemina Torval","Felicia Winters","Li Yong-Rui","Archon Delaine","Nakato Kaine","Jerome Archer","Denton Patreus","Pranav Antal","Yuri Grom","A. Lavigny-Duval","Edmund Mahon","Aisling Duval"]}},"required":[],"additionalProperties":false}
+```
+
+#### `read_powerplay_assignments`
+
+Takes the picture `look_at_screen` takes, under Let the model look at the screen, and returns it to the model
+with instructions to find the Powerplay Assignments list and record each row with `record_powerplay_assignment`,
+or to record nothing and say so where the list is not in the picture. The picture goes where `look_at_screen`
+sends it. Not offered to a model that does not read pictures.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
+```
+
+#### `record_powerplay_assignment`
+
+Stores one row for the pledged Commander and this cycle in `data\powerplay-assignments.json`, replacing that
+row. A system is kept only when the galaxy search matches it exactly, and in the galaxy's spelling. Nothing
+else read from the picture is stored.
+
+```json
+{"type":"object","properties":{"activity":{"type":"string","description":"The activity, or other where none fits. bounty-hunting is Bounty hunting; holoscreen-hacking is Holoscreen hacking; power-kills is Power kills; retrieve-goods is Retrieve goods; scan-datalinks is Scan datalinks; sell-high-profit is Sell high-profit goods; sell-mined is Sell mined commodities; sell-rares is Sell rare goods; transfer-classified-data is Transfer classified data; transfer-political-data is Transfer political data; transfer-research-data is Transfer research data; transport-commodities is Transport power commodities; upload-malware is Upload malware; aid-missions is Aid missions; flood-markets is Flood markets; scan-ships-wakes is Scan ships and wakes; exobiology-data is Sell exobiology data; cartography-data is Sell cartography data; salvage is Salvage; reboot-missions is Reboot missions; commit-crimes is Commit crimes; destroy-carrier-objects is Destroy carrier objects; kill-power-ships is Kill Power ships around the carrier; shut-down-carrier-defences is Shut down carrier defences; disable-carrier-defences is Disable carrier defences; disable-carrier-generators is Disable carrier generators; hack-carrier-datalinks is Hack carrier datalinks; hack-carrier-cargo-bays is Hack carrier cargo bays. Elite\u0027s \u0022Distribute Power malware\u0022 is upload-malware and \u0022Salvage cargo\u0022 is salvage.","enum":["bounty-hunting","holoscreen-hacking","power-kills","retrieve-goods","scan-datalinks","sell-high-profit","sell-mined","sell-rares","transfer-classified-data","transfer-political-data","transfer-research-data","transport-commodities","upload-malware","aid-missions","flood-markets","scan-ships-wakes","exobiology-data","cartography-data","salvage","reboot-missions","commit-crimes","destroy-carrier-objects","kill-power-ships","shut-down-carrier-defences","disable-carrier-defences","disable-carrier-generators","hack-carrier-datalinks","hack-carrier-cargo-bays","other"]},"progress":{"type":"integer","description":"The number done so far: the figure before the slash."},"row":{"type":"integer","description":"The row\u0027s position in the list, from 1 at the top to 5."},"system":{"type":"string","description":"The system the row names. Optional."},"system_type":{"type":"string","description":"The kind of system the row names, as in \u0022in reinforcement systems\u0022. Optional.","enum":["Reinforcement","Acquisition","Undermining"]},"target":{"type":"integer","description":"The number to reach: the figure after the slash."}},"required":["activity","progress","row","target"],"additionalProperties":false}
+```
+
+#### `get_powerplay_assignments`
+
+Reads the rows recorded for this cycle. It changes nothing and sends nothing off the machine.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
 ```
 
 </details>

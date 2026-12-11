@@ -194,4 +194,54 @@ public class TheScreenIsLookedAtOnlyWhenTheCommanderAllowsItTests
         Assert.True(second.IsError);
         Assert.Null(second.Image);
     }
+
+    [Fact]
+    public async Task AnotherToolThatTakesAPictureTakesNoSecondOneInTheSameTurn()
+    {
+        var install = new MemoryInstall();
+        var capture = Picture();
+        var settings = Settings(install, lookAtScreen: true);
+        var registry = CapabilityRegistry.Build(
+        [
+            ScreenCapability.Create(settings, capture),
+            PowerplayCapability.Create(() => null, settings, capture),
+        ]);
+
+        var provider = new RoundScriptedLlmProvider(
+            RoundScriptedLlmProvider.Calling("call_1", ScreenCapability.ToolName, "{}"),
+            RoundScriptedLlmProvider.Calling("call_2", PowerplayCapability.ReadAssignmentsTool, "{}"),
+            RoundScriptedLlmProvider.Saying("Reading it from the screen."));
+
+        var loop = new TurnLoop(
+            registry,
+            new KeywordRouter(registry),
+            new LlmAvailabilityState(true),
+            new SpendTracker(),
+            PriceTable.Default,
+            new RecordingLogger<TurnLoop>(),
+            provider,
+            clock: new InstantClock());
+
+        TurnResult? finished = null;
+
+        await foreach (var turnEvent in loop.RunAsync("read my powerplay assignments", cancellationToken: TestContext.Current.CancellationToken))
+        {
+            if (turnEvent is TurnEvent.Completed completed)
+            {
+                finished = completed.Result;
+            }
+        }
+
+        Assert.Equal(1, capture.Taken);
+        Assert.NotNull(finished);
+        Assert.Equal([ScreenPictures.FromWindow], finished.Pictures);
+
+        var second = provider.Requests[2].Prompt.History
+            .SelectMany(message => message.Content)
+            .OfType<ConversationContent.ToolResult>()
+            .Last();
+
+        Assert.True(second.IsError);
+        Assert.Null(second.Image);
+    }
 }

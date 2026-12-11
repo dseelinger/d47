@@ -1396,6 +1396,10 @@ public sealed class AppHost : IDisposable
 
         guardianLogs.Load();
 
+        var powerplayAssignments = new D47.Core.Powerplay.PowerplayAssignmentStore(foundations.Data("powerplay-assignments.json"), files, foundations.Log<D47.Core.Powerplay.PowerplayAssignmentStore>());
+
+        powerplayAssignments.Load();
+
         // The Commander's ship builds (Phase 26), before the history walk that looks for the ships they name.
         var shipBuilds = new ShipBuildStore(foundations.Data("ships.json"), files, foundations.Log<ShipBuildStore>());
 
@@ -1956,6 +1960,7 @@ public sealed class AppHost : IDisposable
             TravelLog = travelLog,
             FullyFound = fullyFound,
             GuardianLogs = guardianLogs,
+            PowerplayAssignments = powerplayAssignments,
             OwnScans = ownScans,
             MemoryBook = memoryBook,
             MemoryObserver = memoryObserver,
@@ -3113,6 +3118,7 @@ public sealed class AppHost : IDisposable
                 miningTargets: stores.MiningTargets,
                 guardianLogs: stores.GuardianLogs,
                 expeditions: stores.Expeditions,
+                powerplayAssignments: stores.PowerplayAssignments,
                 crimes: stores.Crimes,
                 liveStatus: () => status.Current,
                 activities: stores.Activities,
@@ -4957,6 +4963,8 @@ public sealed class AppHost : IDisposable
         public required D47.Core.Journal.FullyFoundSystems FullyFound { get; init; }
 
         public required D47.Core.Knowledge.GuardianLogStore GuardianLogs { get; init; }
+
+        public required D47.Core.Powerplay.PowerplayAssignmentStore PowerplayAssignments { get; init; }
 
         public required D47.Core.Journal.OwnScanIndex OwnScans { get; init; }
 

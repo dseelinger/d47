@@ -378,7 +378,8 @@ public static class ScreenCapability
         return $"Noted with {listed}.";
     }
 
-    private static async Task<ToolResult> LookAsync(
+    /// <summary>Takes the picture <c>look_at_screen</c> returns, or refuses with <see cref="Off"/> while the setting is off.</summary>
+    internal static async Task<ToolResult> LookAsync(
         SettingsService settings,
         IScreenCapture? capture,
         CancellationToken cancellationToken)

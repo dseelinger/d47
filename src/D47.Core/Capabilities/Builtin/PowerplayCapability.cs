@@ -1,6 +1,9 @@
 using System.Globalization;
+using D47.Core.Configuration;
+using D47.Core.Interface;
 using D47.Core.Journal;
 using D47.Core.Knowledge;
+using D47.Core.Powerplay;
 
 namespace D47.Core.Capabilities.Builtin;
 
@@ -13,9 +16,37 @@ public static class PowerplayCapability
 
     public const string ActivitiesTool = "get_powerplay_activities";
 
+    public const string ReadAssignmentsTool = "read_powerplay_assignments";
+
+    public const string RecordAssignmentTool = "record_powerplay_assignment";
+
+    public const string AssignmentsTool = "get_powerplay_assignments";
+
     private const int MaxNamed = 3;
 
-    public static CapabilityDescriptor Create(Func<CommanderGameState?> state) => new()
+    /// <param name="capture">What takes the picture <c>look_at_screen</c> takes, or null where nothing composed one.</param>
+    public static CapabilityDescriptor Create(
+        Func<CommanderGameState?> state,
+        SettingsService? settings = null,
+        IScreenCapture? capture = null,
+        IStarSystemService? starSystems = null,
+        PowerplayAssignmentStore? assignments = null,
+        Func<DateTimeOffset>? now = null) =>
+        Build(state, settings, capture, starSystems, assignments, now ?? (() => DateTimeOffset.MinValue));
+
+    /// <summary>The start of the Powerplay cycle <paramref name="now"/> falls in: Thursday 07:00 UTC.</summary>
+    public static DateTimeOffset CycleStart(DateTimeOffset now) =>
+        now.UtcDateTime < DateTime.MinValue.AddDays(8)
+            ? DateTimeOffset.MinValue
+            : CommodityLedger.Week(now, DayOfWeek.Thursday, 7).From;
+
+    private static CapabilityDescriptor Build(
+        Func<CommanderGameState?> state,
+        SettingsService? settings,
+        IScreenCapture? capture,
+        IStarSystemService? starSystems,
+        PowerplayAssignmentStore? assignments,
+        Func<DateTimeOffset> now) => new()
     {
         Id = Id,
         Group = "Knowledge",
@@ -27,6 +58,8 @@ public static class PowerplayCapability
             "what would Mahon give me",
             "when do I get the first Powerplay module",
             "what counts here for my power",
+            "read my powerplay assignments",
+            "what are my powerplay assignments",
         ],
         Display = new CapabilityDisplay { PanelTitle = "Powerplay ranks", Order = 29, ShowOnPanel = false },
         Tools =
@@ -84,6 +117,66 @@ public static class PowerplayCapability
                         PowerplayRanks.Powers),
                 ],
                 Handler = (arguments, _) => Task.FromResult(PowerplayActivityAnswer.Answer(state(), arguments)),
+            },
+            new ToolDefinition
+            {
+                Name = ReadAssignmentsTool,
+                Exercise =
+                    "With Let the model look at the screen on and the Transactions tab of Elite's left panel showing "
+                    + "Powerplay Assignments, ask D47 to read your Powerplay assignments. D47 records each row it reads, "
+                    + "and \"what are my powerplay assignments\" then says them.",
+                Description =
+                    "Take a picture of the Commander's screen, as look_at_screen does, to read Elite's Powerplay "
+                    + "Assignments list on the left panel's Transactions tab, and record each row with "
+                    + RecordAssignmentTool + ". Use it when the Commander asks D47 to read their Powerplay assignments.",
+                ReturnsImage = true,
+                Handler = (_, cancellationToken) => PowerplayAssignmentAnswer.ReadAsync(settings, capture, cancellationToken),
+            },
+            new ToolDefinition
+            {
+                Name = RecordAssignmentTool,
+                Exercise =
+                    "After D47 has read the Powerplay Assignments from the screen, ask \"what are my powerplay "
+                    + "assignments\". Each row read is named with its place and progress.",
+                Description =
+                    "Record one row of the Powerplay Assignments list read with " + ReadAssignmentsTool + ", for the "
+                    + "pledged Commander and this cycle, replacing that row. Call it once per row. A system is kept "
+                    + "only when it is a known system.",
+                Parameters =
+                [
+                    ToolParameter.Integer("row", "The row's position in the list, from 1 at the top to 5.", required: true),
+                    ToolParameter.OneOf(
+                        "activity",
+                        "The activity, or other where none fits. " + PowerplayAssignmentAnswer.ActivityNames,
+                        PowerplayAssignmentAnswer.ActivityValues,
+                        required: true),
+                    ToolParameter.OneOf(
+                        "system_type",
+                        "The kind of system the row names, as in \"in reinforcement systems\". Optional.",
+                        PowerplayAssignmentAnswer.SystemTypes),
+                    ToolParameter.Text("system", "The system the row names. Optional."),
+                    ToolParameter.Integer("target", "The number to reach: the figure after the slash.", required: true),
+                    ToolParameter.Integer("progress", "The number done so far: the figure before the slash.", required: true),
+                ],
+                Handler = (arguments, cancellationToken) =>
+                    PowerplayAssignmentAnswer.RecordAsync(state(), starSystems, assignments, now(), arguments, cancellationToken),
+            },
+            new ToolDefinition
+            {
+                Name = AssignmentsTool,
+                Exercise =
+                    "Ask D47 \"what are my powerplay assignments\". With assignments read this cycle it names up to "
+                    + "three with their place and progress, counts the rest, and says when they were read. With none "
+                    + "it says to open the Transactions tab and ask D47 to read them.",
+                Description =
+                    "The Powerplay assignments recorded for this cycle from the screen: each one's activity, place and "
+                    + "progress of target, and when they were read. Three are named aloud and the rest counted.",
+                Commands =
+                [
+                    new ToolCommandPhrase("what are my powerplay assignments"),
+                    new ToolCommandPhrase("what are my power play assignments"),
+                ],
+                Handler = (_, _) => Task.FromResult(PowerplayAssignmentAnswer.Describe(state(), assignments, now())),
             },
         ],
     };
