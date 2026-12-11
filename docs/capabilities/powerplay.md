@@ -47,7 +47,7 @@ nav_order: 149
 <section>
 <h2><span class="num">4</span> Ask what your Power needs.</h2>
 <p class="say">Say "what are my powerplay orders".</p>
-<p class="expect">You hear up to three orders, each as Defend, Contest or Acquire with its system and the reason, and a count of the rest.</p>
+<p class="expect">You hear up to three orders, each as Defend, Contest, Acquire or Undermine with its system and the reason, and a count of the rest.</p>
 <svg viewBox="0 0 880 176" role="img" aria-label="A question asking for the pledged Power's orders">
  <rect x="20" y="24" width="840" height="52" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
  <text x="44" y="57" font-size="17" fill="var(--text)">what are my powerplay orders</text>
@@ -182,13 +182,17 @@ nothing else, because the handler gives the account. Turn it off with the Powerp
 > "what are my powerplay orders"
 > "what does my power need"
 
-Once D47 knows your pledged Power and the system you are in, it fetches two lists from spansh.co.uk in the
-background: your Power's 100 most undermined systems, and the unoccupied systems your Power is acquiring
-within 100 ly of where you are. It fetches them again at the start of each Powerplay cycle, an hour after the
+Once D47 knows your pledged Power and the system you are in, it fetches three lists from spansh.co.uk in the
+background: your Power's 100 most undermined systems, the unoccupied systems your Power is acquiring
+within 100 ly of where you are, and up to 100 systems other Powers control within 100 ly of where you are,
+nearest first. A failure of any of the three is a failed fetch. It fetches them again at the start of each Powerplay cycle, an hour after the
 last fetch once you have changed system, and half an hour after a fetch that failed. It ranks the orders from
 those lists and from your own reading of the system you are in, which replaces an older listed record: Defend
 where undermining leads reinforcement, Contest where another Power also has progress, Acquire where your Power
-has progress alone. A Defend order with a control progress also says where the system ends the cycle: "At these figures" it
+has progress alone, Undermine where another Power controls the system and its control progress is above zero. An
+Undermine order names the controlling Power and says, "At these figures", about how many control points of undermining
+drop the system a tier at the cycle end, or take it from that Power when it is Exploited; Undermine orders rank last,
+fewest points first. A Defend order with a control progress also says where the system ends the cycle: "At these figures" it
 falls a tier, or stays, with the control points of reinforcement or undermining that change it, rounded up to two figures.
 That holds only at the figures read, and later merits change it. Systems that fall rank first among Defend orders.
 Records from before this cycle give no order. Three orders are named aloud with their
@@ -287,7 +291,9 @@ Reads the rows recorded for this cycle. It changes nothing and sends nothing off
 #### `get_powerplay_orders`
 
 Reads the orders ranked from the last background fetch of the pledged Power's systems. It changes nothing
-and starts no fetch.
+and starts no fetch. Its content ends with the limits of the lists: the Power's 100 most undermined systems, and
+the unoccupied systems it is acquiring and the systems other Powers control within 100 ly of where the search
+was centred.
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}

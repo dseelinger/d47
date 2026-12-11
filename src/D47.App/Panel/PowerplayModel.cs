@@ -50,7 +50,8 @@ public static class PowerplayModel
 
     public static string NoOrdersText(string power) =>
         $"{power} has no order for you. None of its {PowerplayNeighbourhood.Limit} most undermined systems is losing this cycle, "
-        + $"and no unoccupied system within {PowerplayOrdersWatch.AcquisitionReach.ToString(CultureInfo.InvariantCulture)} ly has its progress.";
+        + $"no unoccupied system within {PowerplayOrdersWatch.AcquisitionReach.ToString(CultureInfo.InvariantCulture)} ly has its progress, "
+        + "and no system another Power controls within that range has control progress left to undermine.";
 
     public static string NoPhrases(string? top) =>
         top is null
@@ -60,8 +61,9 @@ public static class PowerplayModel
     /// <summary>The line under the orders table: which lists the orders come from, then when D47 fetches again.</summary>
     public static string OrdersHint(string power, string? around, bool headset)
     {
-        var from = $"The orders come from {power}'s {PowerplayNeighbourhood.Limit} most undermined systems and from unoccupied systems within "
-            + $"{PowerplayOrdersWatch.AcquisitionReach.ToString(CultureInfo.InvariantCulture)} ly of {around ?? "where you were at the fetch"}.";
+        var from = $"The orders come from {power}'s {PowerplayNeighbourhood.Limit} most undermined systems, and from the unoccupied systems it is "
+            + $"acquiring and the systems other Powers control within {PowerplayOrdersWatch.AcquisitionReach.ToString(CultureInfo.InvariantCulture)} ly "
+            + $"of {around ?? "where you were at the fetch"}.";
 
         return headset
             ? from

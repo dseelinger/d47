@@ -10,7 +10,7 @@ namespace D47.Core.Powerplay;
 /// The pledged Power's last fetched system lists and the orders ranked from them, for one Commander. A failed fetch
 /// keeps the lists and orders from before it.
 /// </summary>
-/// <param name="Around">The system the acquisition search was centred on, or null before the first fetch succeeds.</param>
+/// <param name="Around">The system the acquisition and rival searches were centred on, or null before the first fetch succeeds.</param>
 /// <param name="ListsFetchedAt">When the lists were fetched, or null before the first fetch succeeds.</param>
 /// <param name="ComputedAt">When <paramref name="Orders"/> were last ranked, or null when they never were.</param>
 /// <param name="Failure">Why the last fetch failed, or null when it did not.</param>
@@ -24,18 +24,22 @@ public sealed record PowerplayOrdersSnapshot(
     IReadOnlyList<PowerplayOrder> Orders,
     DateTimeOffset? ComputedAt,
     string? Failure,
-    DateTimeOffset? FailedAt);
+    DateTimeOffset? FailedAt)
+{
+    /// <summary>The systems other Powers control near <see cref="Around"/>.</summary>
+    public IReadOnlyList<PowerSystem> Rivals { get; init; } = [];
+}
 
 /// <summary>
-/// Keeps <see cref="Snapshot"/> current: fetches the pledged Power's controlled systems and the systems it is acquiring
-/// near the Commander once the Power and the current system are known, again when the Commander or the Power changes,
+/// Keeps <see cref="Snapshot"/> current: fetches the pledged Power's controlled systems, the systems it is acquiring near
+/// the Commander and the systems other Powers control near the Commander once the Power and the current system are known, again when the Commander or the Power changes,
 /// at each new Powerplay cycle, <see cref="RefreshAfter"/> after the last fetch once the Commander has changed system,
 /// and <see cref="RetryAfter"/> after a failure. Ranks again when the lists or the Commander's own reading of the
 /// current system change. The fetch runs on the pool; everything else on the tick thread.
 /// </summary>
 public sealed class PowerplayOrdersWatch
 {
-    /// <summary>Light years from the Commander's system that the acquisition search reaches.</summary>
+    /// <summary>Light years from the Commander's system that the acquisition and rival searches reach.</summary>
     public const double AcquisitionReach = 100;
 
     public static readonly TimeSpan RefreshAfter = TimeSpan.FromHours(1);
@@ -44,6 +48,7 @@ public sealed class PowerplayOrdersWatch
 
     private readonly Func<string, CancellationToken, Task<IReadOnlyList<PowerSystem>>> _controlled;
     private readonly Func<string, string, double, CancellationToken, Task<IReadOnlyList<PowerSystem>>> _acquiring;
+    private readonly Func<string, string, double, CancellationToken, Task<IReadOnlyList<PowerSystem>>> _rivals;
     private readonly Func<CommanderGameState?> _gameState;
     private readonly ILogger<PowerplayOrdersWatch> _logger;
 
@@ -63,14 +68,17 @@ public sealed class PowerplayOrdersWatch
 
     /// <param name="controlled">The systems a Power controls, as <see cref="IStarSystemService.ControlledSystemsAsync"/> gives them.</param>
     /// <param name="acquiring">The systems a Power is acquiring near a system, as <see cref="IStarSystemService.AcquiredNearAsync"/> gives them.</param>
+    /// <param name="rivals">The systems other Powers control near a system, as <see cref="IStarSystemService.RivalSystemsNearAsync"/> gives them.</param>
     public PowerplayOrdersWatch(
         Func<string, CancellationToken, Task<IReadOnlyList<PowerSystem>>> controlled,
         Func<string, string, double, CancellationToken, Task<IReadOnlyList<PowerSystem>>> acquiring,
+        Func<string, string, double, CancellationToken, Task<IReadOnlyList<PowerSystem>>> rivals,
         Func<CommanderGameState?> gameState,
         ILogger<PowerplayOrdersWatch> logger)
     {
         _controlled = controlled;
         _acquiring = acquiring;
+        _rivals = rivals;
         _gameState = gameState;
         _logger = logger;
     }
@@ -137,6 +145,7 @@ public sealed class PowerplayOrdersWatch
                     Around = answer.Around,
                     Controlled = answer.Controlled,
                     Acquiring = answer.Acquiring,
+                    Rivals = answer.Rivals,
                     ListsFetchedAt = answer.At,
                     Failure = null,
                     FailedAt = null,
@@ -162,7 +171,7 @@ public sealed class PowerplayOrdersWatch
             _rank = false;
             snapshot = snapshot with
             {
-                Orders = PowerplayOrders.Of(power, snapshot.Controlled, snapshot.Acquiring, _reading, cycle),
+                Orders = PowerplayOrders.Of(power, snapshot.Controlled, snapshot.Acquiring, _reading, cycle, snapshot.Rivals),
                 ComputedAt = now,
             };
         }
@@ -221,17 +230,20 @@ public sealed class PowerplayOrdersWatch
     {
         IReadOnlyList<PowerSystem> controlled = [];
         IReadOnlyList<PowerSystem> acquiring = [];
+        IReadOnlyList<PowerSystem> rivals = [];
         string? failure = null;
 
         try
         {
             var controlling = _controlled(power, CancellationToken.None);
             var nearby = _acquiring(power, around, AcquisitionReach, CancellationToken.None);
+            var others = _rivals(power, around, AcquisitionReach, CancellationToken.None);
 
-            await Task.WhenAll(controlling, nearby).ConfigureAwait(false);
+            await Task.WhenAll(controlling, nearby, others).ConfigureAwait(false);
 
             controlled = await controlling.ConfigureAwait(false);
             acquiring = await nearby.ConfigureAwait(false);
+            rivals = await others.ConfigureAwait(false);
         }
         catch (GalaxyUnavailableException ex)
         {
@@ -244,7 +256,7 @@ public sealed class PowerplayOrdersWatch
         }
         finally
         {
-            _answers.Enqueue(new Answer(frontierId, power, around, cycle, controlled, acquiring, failure, at));
+            _answers.Enqueue(new Answer(frontierId, power, around, cycle, controlled, acquiring, rivals, failure, at));
         }
     }
 
@@ -255,6 +267,7 @@ public sealed class PowerplayOrdersWatch
         DateTimeOffset Cycle,
         IReadOnlyList<PowerSystem> Controlled,
         IReadOnlyList<PowerSystem> Acquiring,
+        IReadOnlyList<PowerSystem> Rivals,
         string? Failure,
         DateTimeOffset At);
 }

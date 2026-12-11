@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: Powerplay orders now include Undermine orders. d47 also fetches the systems other Powers control within 100 ly of you, and each one with control progress above zero becomes an Undermine order, ranked after the other kinds, fewest control points to drop a tier first, with the controlling Power and about how much undermining drops it at the figures read. Take one and your Power's strike coordinator briefs it with the undermining activities that count, your Power's favoured ones first, up to two activities the rival is weak to, and in a Stronghold system what counts at its Stronghold Carrier.
+
 Added: Commander › Powerplay shows your Power's orders and the week's assignments on the panel and the big panel. ORDERS ranks the orders with kind, system, distance, reason and the age of the reading, shows the order you took, and has TAKE on each row plus TAKE THE TOP ORDER, NEXT ORDER and DROP THE ORDER, which do what saying them does. ASSIGNMENTS lists the rows D47 last read with their progress. The page fetches and reads nothing; it shows when the lists were fetched and the assignments read.
 
 Added: Your Power's handler explains your weekly Powerplay assignments after d47 reads them: how many there are, then up to three, unfinished first, with what each involves, where it counts, why, and its progress. It says nothing again when only progress changes. d47 now keeps the controlling Power and state of a system an assignment names, with when it read them.

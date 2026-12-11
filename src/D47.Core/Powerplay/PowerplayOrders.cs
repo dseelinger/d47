@@ -24,7 +24,11 @@ public sealed record PowerplayOrder(
     string Reason,
     string? Rival,
     DateTimeOffset Read,
-    bool OwnReading);
+    bool OwnReading)
+{
+    /// <summary>The Powerplay state of an Undermine order's system, as <see cref="PowerplayTiers"/> spells it; null for other kinds.</summary>
+    public string? State { get; init; }
+}
 
 /// <summary>The Commander's own reading of the system they are in and when it was read.</summary>
 public sealed record PowerplayReading(JournalLocation Location, DateTimeOffset Read);
@@ -157,7 +161,7 @@ public static class PowerplayOrders
             ? $"{rival} controls it as an Exploited system. At these figures about {points} control points of undermining take it from {rival} at the cycle end."
             : $"{rival} controls it as a {outlook.State} system. At these figures about {points} control points of undermining drop it to {PowerplayTiers.Lower(outlook.State)} at the cycle end.";
 
-        return new Candidate(new PowerplayOrder(OrderKind.Undermine, system.Name, system.SystemAddress, reason, rival, read, own), outlook.UnderminingBelowZero, system.Distance);
+        return new Candidate(new PowerplayOrder(OrderKind.Undermine, system.Name, system.SystemAddress, reason, rival, read, own) { State = outlook.State }, outlook.UnderminingBelowZero, system.Distance);
     }
 
     private static string Rounded(long points)

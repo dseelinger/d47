@@ -82,7 +82,7 @@ public static class PowerplayOrdersAnswer
             content.Append(CultureInfo.InvariantCulture, $"\n{i + 1}. {orders[i].Kind} {orders[i].System}{distance}{mark}: {orders[i].Reason}");
         }
 
-        content.Append(CultureInfo.InvariantCulture, $"\nThe orders come from {power}'s {PowerplayNeighbourhood.Limit} most undermined systems and from unoccupied systems within {PowerplayOrdersWatch.AcquisitionReach.ToString(CultureInfo.InvariantCulture)} ly of {snapshot.Around}.");
+        content.Append(CultureInfo.InvariantCulture, $"\nThe orders come from {power}'s {PowerplayNeighbourhood.Limit} most undermined systems, and from the unoccupied systems it is acquiring and the systems other Powers control within {PowerplayOrdersWatch.AcquisitionReach.ToString(CultureInfo.InvariantCulture)} ly of {snapshot.Around}.");
         content.Append(CultureInfo.InvariantCulture, $"\nLists fetched {AsOf(fetchedAt)}.");
 
         if (snapshot.ComputedAt is { } computed)
@@ -103,7 +103,7 @@ public static class PowerplayOrdersAnswer
 
     /// <summary>The order's distance in light years from the system the lists were fetched around, or null when its list does not give one.</summary>
     public static double? DistanceOf(PowerplayOrdersSnapshot snapshot, PowerplayOrder order) =>
-        snapshot.Acquiring.Concat(snapshot.Controlled).FirstOrDefault(system =>
+        snapshot.Acquiring.Concat(snapshot.Controlled).Concat(snapshot.Rivals).FirstOrDefault(system =>
             system.Distance is not null
             && (order.SystemAddress != 0 && system.SystemAddress == order.SystemAddress
                 || string.Equals(system.Name, order.System, StringComparison.OrdinalIgnoreCase)))?.Distance;

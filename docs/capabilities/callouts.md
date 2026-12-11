@@ -676,8 +676,18 @@ involves.
 The order is to defend Lave. Undermining leads reinforcement by 1,200 this cycle. These activities count there: Sell exobiology data, Sell cartography data and Sell high-profit goods, and 13 more. Sell exobiology data: Sell exobiology data at Vista Genomics in the system.
 ```
 
+An Undermine order is briefed the same way from the undermining activities, then names up to two
+activities the controlling Power is weak to. When the system is a Stronghold, the briefing adds what counts
+at that Power's Stronghold Carrier: power kills, holoscreen hacking, bounty hunting when the Power is
+Archon Delaine, and the activities particular to the carrier; other undermining does not count against the
+carrier.
+
+```text
+The order is to undermine Ross 128. Aisling Duval controls it as a Fortified system. At these figures about 41,000 control points of undermining drop it to Exploited at the cycle end. These activities count there: Aid missions, Salvage and Transfer political data, and 11 more. Aid missions: Complete aid missions in the system. Aisling Duval is weak to Holoscreen hacking and Transfer political data.
+```
+
 The handler's part follows the kind of order: defence coordinator for Defend, field coordinator for
-Contest, expansion coordinator for Acquire. Its manner follows your Power, written in code, so it is
+Contest, expansion coordinator for Acquire, strike coordinator for Undermine. Its manner follows your Power, written in code, so it is
 the same in every session. The model rewords the facts and may add none; with no model, or when its
 line fails the checks, the facts are said as written. It speaks in the comms voice credited to
 "Handler", in a voice picked by your Power's name. It speaks when the order taken changes, not for the

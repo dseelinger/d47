@@ -33,13 +33,19 @@ public sealed class PowerplayOrdersAreFetchedOffTheTickTests
 
     private readonly List<(string Power, string System, double Reach)> _acquiringAsked = [];
 
+    private readonly List<(string Power, string System, double Reach)> _rivalsAsked = [];
+
     private CommanderGameState? _state = JournalScript.Commander("F7", "Fixture", Pledge(Me), Jump("Sol", Now.AddHours(-1)));
 
     private IReadOnlyList<PowerSystem> _controlled = [Held("Deciat", 900, 100), Held("Ross 128", 50, 900)];
 
     private IReadOnlyList<PowerSystem> _acquiring = [Open("Wolf 359", 7.8, (Me, 0.4), (Rival, 0.2))];
 
+    private IReadOnlyList<PowerSystem> _rivals = [];
+
     private bool _fail;
+
+    private bool _rivalsFail;
 
     private static string Pledge(string power) =>
         $$"""{"timestamp":"2026-12-11T09:00:00Z","event":"Powerplay","Power":"{{power}}","Rank":8,"Merits":100}""";
@@ -52,6 +58,9 @@ public sealed class PowerplayOrdersAreFetchedOffTheTickTests
 
     private static PowerSystem Open(string name, double distance, params (string Power, double Progress)[] progress) =>
         new(name, name.Length, distance, null, "Unoccupied", null, null, null, [.. progress.Select(p => p.Power)], [.. progress.Select(p => new PowerConflict(p.Power, p.Progress))], Listed);
+
+    private static PowerSystem Theirs(string name, string state, double progress, double distance) =>
+        new(name, name.Length, distance, Rival, state, progress, null, null, [Rival], [], Listed);
 
     private PowerplayOrdersWatch Watch() =>
         new(
@@ -66,6 +75,14 @@ public sealed class PowerplayOrdersAreFetchedOffTheTickTests
                 _acquiringAsked.Add((power, system, reach));
 
                 return Task.FromResult(_acquiring);
+            },
+            (power, system, reach, _) =>
+            {
+                _rivalsAsked.Add((power, system, reach));
+
+                return _rivalsFail
+                    ? Task.FromException<IReadOnlyList<PowerSystem>>(new GalaxyUnavailableException("The rival search did not answer."))
+                    : Task.FromResult(_rivals);
             },
             () => _state,
             NullLogger<PowerplayOrdersWatch>.Instance)
@@ -109,7 +126,54 @@ public sealed class PowerplayOrdersAreFetchedOffTheTickTests
 
         Assert.Single(_dispatched);
         Assert.Empty(_controlledAsked);
+        Assert.Empty(_acquiringAsked);
+        Assert.Empty(_rivalsAsked);
         Assert.Null(watch.Snapshot!.ListsFetchedAt);
+    }
+
+    [Fact]
+    public void TheRivalSearchRunsInTheDispatchedFetchCentredWhereTheAcquisitionSearchIs()
+    {
+        _rivals = [Theirs("Wyrd", "Fortified", 0.063, 12.5)];
+
+        var watch = Fetched();
+        var snapshot = watch.Snapshot!;
+
+        Assert.Equal([(Me, "Sol", 100d)], _rivalsAsked);
+        Assert.Equal(_rivals, snapshot.Rivals);
+        Assert.Equal(
+            [(OrderKind.Defend, "Deciat"), (OrderKind.Contest, "Wolf 359"), (OrderKind.Undermine, "Wyrd")],
+            snapshot.Orders.Select(order => (order.Kind, order.System)));
+    }
+
+    [Fact]
+    public void ARivalSearchThatFailsIsAFailedFetchThatKeepsTheOrdersFromBeforeIt()
+    {
+        _rivals = [Theirs("Wyrd", "Fortified", 0.063, 12.5)];
+
+        var watch = Fetched();
+
+        _rivals = [];
+        _rivalsFail = true;
+        watch.Poll(NextCycle);
+        RunDispatched();
+        watch.Poll(NextCycle.AddSeconds(1));
+
+        var snapshot = watch.Snapshot!;
+
+        Assert.Equal("The rival search did not answer.", snapshot.Failure);
+        Assert.Equal(Now, snapshot.ListsFetchedAt);
+        Assert.Equal("Wyrd", Assert.Single(snapshot.Rivals).Name);
+        Assert.Equal(3, snapshot.Orders.Count);
+
+        _rivalsFail = false;
+        watch.Poll(NextCycle.AddMinutes(31));
+        RunDispatched();
+        watch.Poll(NextCycle.AddMinutes(32));
+
+        Assert.Null(watch.Snapshot!.Failure);
+        Assert.Empty(watch.Snapshot.Rivals);
+        Assert.Equal(3, _rivalsAsked.Count);
     }
 
     [Fact]
@@ -167,6 +231,7 @@ public sealed class PowerplayOrdersAreFetchedOffTheTickTests
         watch.Poll(Now.AddHours(1).AddSeconds(1));
 
         Assert.Equal([(Me, "Sol", 100d), (Me, "Lave", 100d)], _acquiringAsked);
+        Assert.Equal([(Me, "Sol", 100d), (Me, "Lave", 100d)], _rivalsAsked);
         Assert.Equal("Lave", watch.Snapshot!.Around);
     }
 
@@ -322,7 +387,7 @@ public sealed class PowerplayOrdersAreFetchedOffTheTickTests
         Assert.Contains($"5. Contest Wolf 359 (7.8 ly from Sol): {Me} is ahead of {Rival} here.", answer.Content, StringComparison.Ordinal);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(answer.Content, "most undermined systems"));
         Assert.Contains(
-            $"The orders come from {Me}'s 100 most undermined systems and from unoccupied systems within 100 ly of Sol.",
+            $"The orders come from {Me}'s 100 most undermined systems, and from the unoccupied systems it is acquiring and the systems other Powers control within 100 ly of Sol.",
             answer.Content,
             StringComparison.Ordinal);
     }
@@ -345,6 +410,19 @@ public sealed class PowerplayOrdersAreFetchedOffTheTickTests
             StringComparison.Ordinal);
         Assert.Contains("Defend Deciat", answer.Content, StringComparison.Ordinal);
         Assert.StartsWith("The last fetch failed: The Powerplay search did not answer. These orders are from lists fetched 5 days ago.", answer.Spoken, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnUndermineOrderIsSaidWithItsDistanceFromTheRivalList()
+    {
+        _controlled = [];
+        _acquiring = [];
+        _rivals = [Theirs("Wyrd", "Fortified", 0.063, 12.5)];
+
+        var answer = Ask(Fetched(), Now);
+
+        Assert.StartsWith($"{Me} has 1 order. Undermine Wyrd: {Rival} controls it as a Fortified system.", answer.Spoken, StringComparison.Ordinal);
+        Assert.Contains($"1. Undermine Wyrd (12.5 ly from Sol): {Rival} controls it", answer.Content, StringComparison.Ordinal);
     }
 
     [Theory]

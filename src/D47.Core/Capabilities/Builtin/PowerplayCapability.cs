@@ -218,13 +218,15 @@ public static class PowerplayCapability
                 Name = OrdersTool,
                 Exercise =
                     "Pledged to a Power and in a system, wait a minute, then ask D47 \"what are my powerplay orders\". "
-                    + "It names up to three orders, each as Defend, Contest or Acquire with its system and reason, and "
+                    + "It names up to three orders, each as Defend, Contest, Acquire or Undermine with its system and reason, and "
                     + "counts the rest.",
                 Description =
-                    "The pledged Power's orders, ranked by d47 from the Power's most undermined systems and the "
-                    + "unoccupied systems it is acquiring near the Commander, fetched in the background, and the "
-                    + "Commander's own reading of the current system: Defend where undermining leads reinforcement, "
-                    + "Contest where another Power also has progress, Acquire where the Power has progress alone. "
+                    "The pledged Power's orders, ranked by d47 from the Power's most undermined systems, the "
+                    + "unoccupied systems it is acquiring near the Commander and the systems other Powers control near "
+                    + "the Commander, fetched in the background, and the Commander's own reading of the current system: "
+                    + "Defend where undermining leads reinforcement, Contest where another Power also has progress, "
+                    + "Acquire where the Power has progress alone, Undermine in systems another Power controls, "
+                    + "fewest control points of undermining to drop a tier first. "
                     + "Three are named aloud with their reason and the rest counted; the content lists them all with "
                     + "distance where it is known, and says when the lists were fetched. The ranking is d47's; do not "
                     + "reorder it or add orders.",

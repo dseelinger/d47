@@ -211,6 +211,114 @@ public sealed class ThePowerplayHandlerBriefsTheOrderTakenTests
         Assert.DoesNotContain(PowerplayActivities.ActivitiesFor(PowerplayTarget.Reinforcement).First(a => !acquisition.Any(b => b.Name == a.Name)).Name, line.Text, StringComparison.Ordinal);
     }
 
+    private static PowerplayOrder Undermine(string system, string rival, string state) =>
+        Assert.Single(PowerplayOrders.Of(
+            Me,
+            [],
+            [],
+            null,
+            Now.AddDays(-1),
+            [new PowerSystem(system, system.Length, 12, rival, state, 0.063, null, null, [rival], [], Now.AddHours(-2))]));
+
+    [Fact]
+    public void AnUndermineOrderIsBriefedByTheStrikeCoordinatorWithUnderminingActivitiesFavouredFirst()
+    {
+        var order = Undermine("Ross 128", "Aisling Duval", PowerplayTiers.Fortified);
+        var line = PowerplayHandler.Briefing(order, Me);
+        var undermining = PowerplayActivities.ActivitiesFor(PowerplayTarget.Undermining).Where(a => !a.WeakOnly).ToList();
+        var first = undermining.First(a => PowerplayActivities.IsFavoured(a, Me));
+
+        Assert.Equal("strike coordinator", line.Part);
+        Assert.Equal("strike coordinator", PowerplayHandler.PartFor(OrderKind.Undermine));
+        Assert.Equal("The order is to undermine Ross 128.", line.Facts[0]);
+        Assert.Equal(order.Reason, line.Facts[1]);
+        Assert.StartsWith($"These activities count there: {first.Name}, ", line.Facts[2], StringComparison.Ordinal);
+        Assert.EndsWith($", and {undermining.Count - 3} more.", line.Facts[2], StringComparison.Ordinal);
+        Assert.Equal($"{first.Name}: {first.Does}", line.Facts[3]);
+        Assert.DoesNotContain(PowerplayActivities.ActivitiesFor(PowerplayTarget.Undermining).First(a => a.WeakOnly).Name, line.Facts[2], StringComparison.Ordinal);
+        Assert.DoesNotContain(line.Facts, fact => fact.Contains("Stronghold Carrier", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [MemberData(nameof(Rivals))]
+    public void AnUndermineBriefingNamesUpToTwoActivitiesTheRivalIsWeakTo(string rival)
+    {
+        var line = PowerplayHandler.Briefing(Undermine("Ross 128", rival, PowerplayTiers.Exploited), Me);
+        var weak = PowerplayActivities.WeakTo(rival).Take(2).Select(a => a.Name).ToList();
+
+        Assert.NotEmpty(weak);
+        Assert.Equal(
+            weak.Count == 1 ? $"{rival} is weak to {weak[0]}." : $"{rival} is weak to {weak[0]} and {weak[1]}.",
+            Assert.Single(line.Facts, fact => fact.StartsWith($"{rival} is weak to ", StringComparison.Ordinal)));
+    }
+
+    public static TheoryData<string> Rivals() => [.. PowerplayRanks.Powers.Where(power => power != Me)];
+
+    [Fact]
+    public void AStrongholdUndermineBriefingGivesTheStrongholdCarrierRule()
+    {
+        var line = PowerplayHandler.Briefing(Undermine("Ross 128", "Aisling Duval", PowerplayTiers.Stronghold), Me);
+
+        Assert.Equal(
+            "At Aisling Duval's Stronghold Carrier only Holoscreen hacking, Power kills and the activities particular to the carrier count; other undermining does not count against the carrier.",
+            line.Facts[^1]);
+    }
+
+    [Fact]
+    public void AgainstArchonDelaineTheStrongholdCarrierRuleAddsBountyHunting()
+    {
+        var line = PowerplayHandler.Briefing(Undermine("Ross 128", "Archon Delaine", PowerplayTiers.Stronghold), Me);
+
+        Assert.Equal(
+            "At Archon Delaine's Stronghold Carrier only Bounty hunting, Holoscreen hacking, Power kills and the activities particular to the carrier count; other undermining does not count against the carrier.",
+            line.Facts[^1]);
+    }
+
+    [Theory]
+    [InlineData(PowerplayTiers.Exploited)]
+    [InlineData(PowerplayTiers.Fortified)]
+    [InlineData(PowerplayTiers.Stronghold)]
+    public void NoUndermineFactSaysTheCommandersWorkDroppedTheSystem(string state)
+    {
+        var line = PowerplayHandler.Briefing(Undermine("Ross 128", "Aisling Duval", state), Me);
+
+        Assert.DoesNotContain(line.Facts, fact => System.Text.RegularExpressions.Regex.IsMatch(
+            fact,
+            @"\byour?\b.*\b(drop|dropped|took|fell)\b",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+    }
+
+    [Fact]
+    public void TheCalloutsPageQuotesAnUndermineBriefingAsWritten()
+    {
+        var order = Assert.Single(PowerplayOrders.Of(
+            "Edmund Mahon",
+            [],
+            [],
+            null,
+            Now.AddDays(-1),
+            [new PowerSystem("Ross 128", 8, 12, "Aisling Duval", PowerplayTiers.Fortified, 0.063, null, null, ["Aisling Duval"], [], Now.AddHours(-2))]));
+
+        Assert.Equal(
+            "The order is to undermine Ross 128. Aisling Duval controls it as a Fortified system. At these figures about 41,000 control points of undermining drop it to Exploited at the cycle end. "
+            + "These activities count there: Aid missions, Salvage and Transfer political data, and 11 more. Aid missions: Complete aid missions in the system. "
+            + "Aisling Duval is weak to Holoscreen hacking and Transfer political data.",
+            PowerplayHandler.Briefing(order, "Edmund Mahon").Text);
+    }
+
+    [Fact]
+    public void TakingAnUndermineOrderIsBriefedLikeAnyOther()
+    {
+        _snapshot = Snapshot(Order(OrderKind.Defend, "Deciat"), Undermine("Ross 128", "Aisling Duval", PowerplayTiers.Fortified));
+        Started();
+        Take(OrderKind.Undermine, "Ross 128");
+
+        var said = Assert.Single(Examine());
+
+        Assert.Equal("strike coordinator", said.Handler!.Part);
+        Assert.StartsWith("The order is to undermine Ross 128. Aisling Duval controls it as a Fortified system.", said.Text, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("Aisling Duval", "warm and idealistic; you speak of the people and of freedom")]
     [InlineData("Archon Delaine", "blunt and menacing; you speak of territory, tribute and the Kumo Crew")]

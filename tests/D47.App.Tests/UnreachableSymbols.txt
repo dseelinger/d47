@@ -163,7 +163,5 @@ D47.Core.Viewing.WatchStore.Remove(string, string)
 D47.Core.Vr.VrLifecycle.Changed
 D47.Core.Watches.WatchStore.Changed
 D47.Knowledge.CanonnBiologyService.SystemRecordAsync(string, System.Threading.CancellationToken)
-D47.Knowledge.SpanshRequest.RivalsNear(string, string, double)
-D47.Knowledge.SpanshStarSystemService.RivalSystemsNearAsync(string, string, double, System.Threading.CancellationToken)
 D47.Vr.SteamVrRuntime.Beam
 D47.Vr.SteamVrRuntime.Cursor

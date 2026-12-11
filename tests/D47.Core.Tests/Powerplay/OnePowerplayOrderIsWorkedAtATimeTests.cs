@@ -249,6 +249,22 @@ public sealed class OnePowerplayOrderIsWorkedAtATimeTests
     }
 
     [Fact]
+    public void TakeTheOrderInASystemReachesAnUndermineOrder()
+    {
+        _snapshot = Snapshot(Me, Order(OrderKind.Defend, "Deciat"), Order(OrderKind.Undermine, "Ross 128"));
+        var router = new KeywordRouter(
+            CapabilityRegistry.Build([PowerplayCapability.Create(() => _state, now: () => _clock, orders: () => _snapshot, orderStore: _store)]),
+            () => PowerplayCapability.Phrases(() => _state, () => _snapshot));
+
+        var named = router.MatchToolCommand("take the order in Ross 128");
+
+        Assert.Equal(PowerplayCapability.TakeOrderTool, named?.ToolName);
+        Assert.True(named!.Arguments.TryGetString("system", out var system));
+        Assert.Equal("Taken: Undermine Ross 128. Reason for Ross 128.", Call(PowerplayCapability.TakeOrderTool, ("system", system)).Content);
+        Assert.Equal(OrderKind.Undermine, _store.Taken("F7", Me, PowerplayCapability.CycleStart(Now))!.Kind);
+    }
+
+    [Fact]
     public void NoOrderPhraseIsOfferedToAnUnpledgedCommander()
     {
         _state = JournalScript.Commander("F7", "Fixture", Pledge(Me), """{"timestamp":"2026-12-11T09:30:00Z","event":"PowerplayLeave","Power":"Edmund Mahon"}""");

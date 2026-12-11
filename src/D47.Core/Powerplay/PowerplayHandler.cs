@@ -36,6 +36,9 @@ public static class PowerplayHandler
     /// <summary>The most activities a briefing names.</summary>
     public const int MostActivities = 3;
 
+    /// <summary>The most activities an Undermine briefing names as ones the rival is weak to.</summary>
+    public const int MostWeaknesses = 2;
+
     private const string DefaultManner = "professional and courteous";
 
     private static readonly Dictionary<string, string> Manners = new(StringComparer.OrdinalIgnoreCase)
@@ -59,6 +62,7 @@ public static class PowerplayHandler
     {
         OrderKind.Defend => "defence coordinator",
         OrderKind.Contest => "field coordinator",
+        OrderKind.Undermine => "strike coordinator",
         _ => "expansion coordinator",
     };
 
@@ -68,12 +72,20 @@ public static class PowerplayHandler
 
     /// <summary>
     /// The activities that count for an order, the Power's favoured ones first and each group in table order: the
-    /// Reinforcement rows for a Defend order, the Acquisition rows for a Contest or Acquire order.
+    /// Reinforcement rows for a Defend order, the Undermining rows for an Undermine order, the Acquisition rows for a
+    /// Contest or Acquire order. Rows open against one Power only are left out.
     /// </summary>
     public static IReadOnlyList<PowerplayActivity> ActivitiesFor(OrderKind kind, string? power)
     {
+        var target = kind switch
+        {
+            OrderKind.Defend => PowerplayTarget.Reinforcement,
+            OrderKind.Undermine => PowerplayTarget.Undermining,
+            _ => PowerplayTarget.Acquisition,
+        };
+
         var rows = PowerplayActivities
-            .ActivitiesFor(kind == OrderKind.Defend ? PowerplayTarget.Reinforcement : PowerplayTarget.Acquisition)
+            .ActivitiesFor(target)
             .Where(activity => !activity.WeakOnly)
             .ToList();
 
@@ -84,7 +96,10 @@ public static class PowerplayHandler
         ];
     }
 
-    /// <summary>The briefing for the order taken: what it is, why, which activities count and what the first involves.</summary>
+    /// <summary>
+    /// The briefing for the order taken: what it is, why, which activities count and what the first involves. An
+    /// Undermine order adds what the rival is weak to and, in a Stronghold system, what counts at its Stronghold Carrier.
+    /// </summary>
     public static PowerplayHandlerLine Briefing(PowerplayOrder order, string power)
     {
         ArgumentNullException.ThrowIfNull(order);
@@ -97,11 +112,26 @@ public static class PowerplayHandler
         {
             var named = activities.Take(MostActivities).Select(activity => activity.Name).ToList();
             var rest = activities.Count - named.Count;
-            var list = named.Count == 1 ? named[0] : $"{string.Join(", ", named.Take(named.Count - 1))} and {named[^1]}";
+            var list = Joined(named);
             var more = rest > 0 ? $", and {rest.ToString(CultureInfo.InvariantCulture)} more" : string.Empty;
 
             facts.Add($"These activities count there: {list}{more}.");
             facts.Add($"{activities[0].Name}: {activities[0].Does}");
+        }
+
+        if (order.Kind == OrderKind.Undermine && order.Rival is { Length: > 0 } rival)
+        {
+            var weak = PowerplayActivities.WeakTo(rival).Take(MostWeaknesses).Select(activity => activity.Name).ToList();
+
+            if (weak.Count > 0)
+            {
+                facts.Add($"{rival} is weak to {Joined(weak)}.");
+            }
+
+            if (string.Equals(order.State, PowerplayTiers.Stronghold, StringComparison.Ordinal) && CarrierRule(rival) is { } rule)
+            {
+                facts.Add(rule);
+            }
         }
 
         return new PowerplayHandlerLine(power, PartFor(order.Kind), MannerFor(power), facts);
@@ -239,6 +269,23 @@ public static class PowerplayHandler
     {
         OrderKind.Defend => "defend",
         OrderKind.Contest => "contest",
+        OrderKind.Undermine => "undermine",
         _ => "acquire",
     };
+
+    /// <summary>The rule <see cref="PowerplayActivities.AtStrongholdCarrier"/> gives for the rival's Stronghold Carrier.</summary>
+    private static string? CarrierRule(string rival)
+    {
+        var undermining = PowerplayActivities.AtStrongholdCarrier(rival)
+            .Where(activity => activity.Target == PowerplayTarget.Undermining)
+            .Select(activity => activity.Name)
+            .ToList();
+
+        return undermining.Count == 0
+            ? null
+            : $"At {rival}'s Stronghold Carrier only {string.Join(", ", undermining)} and the activities particular to the carrier count; other undermining does not count against the carrier.";
+    }
+
+    private static string Joined(IReadOnlyList<string> items) =>
+        items.Count == 1 ? items[0] : $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}";
 }

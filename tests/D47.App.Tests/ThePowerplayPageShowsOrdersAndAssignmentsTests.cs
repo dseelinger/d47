@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -115,6 +116,26 @@ public class ThePowerplayPageShowsOrdersAndAssignmentsTests
         Assert.False(ShowsPart(page, "OLD REPORT"));
         Assert.True(Shows(page, "Deciat"));
 
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void AnUndermineRowShowsItsKindOnOneLineLikeTheOtherKinds()
+    {
+        var fixture = new Fixture
+        {
+            Snapshot = Fetched(Order(OrderKind.Defend, "Deciat"), Order(OrderKind.Acquire, "Sol"), Order(OrderKind.Undermine, "Ross 128")),
+        };
+        var (window, page) = Open(fixture);
+
+        var defend = In<TextBlock>(page).First(block => block.Text == "Defend");
+        var undermine = In<TextBlock>(page).First(block => block.Text == "Undermine");
+
+        Assert.Equal(defend.Bounds.Height, undermine.Bounds.Height);
+        Assert.NotNull(Tile(page, PowerplayPage.TakeName(fixture.Snapshot!.Orders[2])));
+
+        using var frame = window.CaptureRenderedFrame()!;
+        frame.SaveCapture("powerplay-undermine-row.png");
         window.Close();
     }
 

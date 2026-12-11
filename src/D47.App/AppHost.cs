@@ -4621,6 +4621,7 @@ public sealed class AppHost : IDisposable
         var powerplayOrders = host.PowerplayOrders = new D47.Core.Powerplay.PowerplayOrdersWatch(
             services.StarSystems.ControlledSystemsAsync,
             services.StarSystems.AcquiredNearAsync,
+            services.StarSystems.RivalSystemsNearAsync,
             () => gameState.Active,
             foundations.LoggerFactory.CreateLogger<D47.Core.Powerplay.PowerplayOrdersWatch>());
 
