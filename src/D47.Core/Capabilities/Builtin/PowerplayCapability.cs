@@ -1,5 +1,6 @@
 using System.Globalization;
 using D47.Core.Configuration;
+using D47.Core.Conversation;
 using D47.Core.Interface;
 using D47.Core.Journal;
 using D47.Core.Knowledge;
@@ -24,10 +25,17 @@ public static class PowerplayCapability
 
     public const string OrdersTool = "get_powerplay_orders";
 
+    public const string TakeOrderTool = "take_powerplay_order";
+
+    public const string NextOrderTool = "next_powerplay_order";
+
+    public const string DropOrderTool = "drop_powerplay_order";
+
     private const int MaxNamed = 3;
 
     /// <param name="capture">What takes the picture <c>look_at_screen</c> takes, or null where nothing composed one.</param>
     /// <param name="orders">The pledged Power's last fetched lists and ranked orders.</param>
+    /// <param name="orderStore">The order each Commander has taken.</param>
     public static CapabilityDescriptor Create(
         Func<CommanderGameState?> state,
         SettingsService? settings = null,
@@ -35,8 +43,27 @@ public static class PowerplayCapability
         IStarSystemService? starSystems = null,
         PowerplayAssignmentStore? assignments = null,
         Func<DateTimeOffset>? now = null,
-        Func<PowerplayOrdersSnapshot?>? orders = null) =>
-        Build(state, settings, capture, starSystems, assignments, now ?? (() => DateTimeOffset.MinValue), orders ?? (() => null));
+        Func<PowerplayOrdersSnapshot?>? orders = null,
+        PowerplayOrderStore? orderStore = null) =>
+        Build(state, settings, capture, starSystems, assignments, now ?? (() => DateTimeOffset.MinValue), orders ?? (() => null), orderStore);
+
+    /// <summary>"take the order in X" for each ranked order, while the Commander is pledged and the orders are theirs.</summary>
+    public static IEnumerable<DynamicCommand> Phrases(Func<CommanderGameState?> state, Func<PowerplayOrdersSnapshot?> orders)
+    {
+        if (PowerplayOrdersAnswer.Usable(state(), orders()) is not { } snapshot)
+        {
+            yield break;
+        }
+
+        foreach (var order in snapshot.Orders)
+        {
+            yield return new DynamicCommand(
+                $"take the order in {order.System}",
+                Id,
+                TakeOrderTool,
+                new Dictionary<string, string>(StringComparer.Ordinal) { ["system"] = order.System });
+        }
+    }
 
     /// <summary>The start of the Powerplay cycle <paramref name="now"/> falls in: Thursday 07:00 UTC.</summary>
     public static DateTimeOffset CycleStart(DateTimeOffset now) =>
@@ -51,7 +78,8 @@ public static class PowerplayCapability
         IStarSystemService? starSystems,
         PowerplayAssignmentStore? assignments,
         Func<DateTimeOffset> now,
-        Func<PowerplayOrdersSnapshot?> orders) => new()
+        Func<PowerplayOrdersSnapshot?> orders,
+        PowerplayOrderStore? orderStore) => new()
     {
         Id = Id,
         Group = "Knowledge",
@@ -66,6 +94,7 @@ public static class PowerplayCapability
             "read my powerplay assignments",
             "what are my powerplay assignments",
             "what are my powerplay orders",
+            "take the order",
         ],
         Display = new CapabilityDisplay { PanelTitle = "Powerplay ranks", Order = 29, ShowOnPanel = false },
         Tools =
@@ -207,7 +236,50 @@ public static class PowerplayCapability
                     new ToolCommandPhrase("power play orders"),
                     new ToolCommandPhrase("what does my power need"),
                 ],
-                Handler = (_, _) => Task.FromResult(PowerplayOrdersAnswer.Describe(state(), orders(), now())),
+                Handler = (_, _) => Task.FromResult(PowerplayOrdersAnswer.Describe(
+                    state(), orders(), now(), PowerplayOrderTaking.Current(state(), orderStore, now()))),
+            },
+            new ToolDefinition
+            {
+                Name = TakeOrderTool,
+                Exercise =
+                    "With orders listed by \"what are my powerplay orders\", say \"take the order\". The reply names the "
+                    + "top order's kind, system and reason, and \"what are my powerplay orders\" then names it first as the "
+                    + "one taken.",
+                Description =
+                    "Take one Powerplay order to work. With no arguments it takes the top-ranked order; with a system it "
+                    + "takes the order in that system, and says so and changes nothing when there is none. Replaces the "
+                    + "order taken before. The taken order lasts until the next Powerplay cycle. The Commander's own decision.",
+                Parameters =
+                [
+                    ToolParameter.Text("system", "The star system of the order; leave out to take the top-ranked order."),
+                ],
+                Protected = true,
+                RefusalExample = "take the order",
+                Commands = [new ToolCommandPhrase("take the order")],
+                Handler = (arguments, _) => Task.FromResult(PowerplayOrderTaking.Take(state(), orders(), orderStore, now(), arguments)),
+            },
+            new ToolDefinition
+            {
+                Name = NextOrderTool,
+                Exercise = "Say \"next order\". The reply names the order ranked after the one taken, and that order is now the one taken.",
+                Description =
+                    "Take the order ranked after the one taken, and the first order after the last. With none taken it "
+                    + "takes the top-ranked order. The Commander's own decision.",
+                Protected = true,
+                RefusalExample = "next order",
+                Commands = [new ToolCommandPhrase("next order")],
+                Handler = (_, _) => Task.FromResult(PowerplayOrderTaking.Next(state(), orders(), orderStore, now())),
+            },
+            new ToolDefinition
+            {
+                Name = DropOrderTool,
+                Exercise = "With an order taken, say \"drop the order\". The reply says the order is dropped.",
+                Description = "Stop working the order taken. The Commander's own decision.",
+                Protected = true,
+                RefusalExample = "drop the order",
+                Commands = [new ToolCommandPhrase("drop the order")],
+                Handler = (_, _) => Task.FromResult(PowerplayOrderTaking.Drop(state(), orderStore, now())),
             },
         ],
     };

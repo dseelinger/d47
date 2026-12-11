@@ -56,6 +56,18 @@ nav_order: 149
  <text x="20" y="152" font-size="16" fill="var(--text-muted)">The answer comes from the last fetch and says when it was made.</text>
 </svg>
 </section>
+<section>
+<h2><span class="num">5</span> Take one order.</h2>
+<p class="say">Say "take the order", or name a system from the list, as in "take the order in Lave".</p>
+<p class="expect">D47 says the order's kind, system and reason. "what are my powerplay orders" then names it first as the one you have taken. "next order" takes the one ranked after it, and "drop the order" lets it go.</p>
+<svg viewBox="0 0 880 176" role="img" aria-label="A request to take the top Powerplay order">
+ <rect x="20" y="24" width="840" height="52" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+ <text x="44" y="57" font-size="17" fill="var(--text)">take the order</text>
+ <text x="836" y="57" text-anchor="end" font-size="15" fill="var(--text-muted)">Ask</text>
+ <text x="20" y="118" font-size="16" fill="var(--text-muted)">Without a system it takes the top-ranked order.</text>
+ <text x="20" y="152" font-size="16" fill="var(--text-muted)">The order you take lasts until the next Powerplay cycle.</text>
+</svg>
+</section>
 </div></div>
 #### `get_powerplay_activities`
 
@@ -175,6 +187,23 @@ reason and the rest counted; the model reads them all, with the distance from th
 centred on where it is known. After a failed fetch the answer gives the reason, then the orders from the
 older lists and when they were fetched. Asking never starts a fetch.
 
+### Take one order
+
+> "take the order"
+> "take the order in Lave"
+> "next order"
+> "drop the order"
+
+You choose the order you work; D47 never chooses it for you. "take the order" takes the top-ranked order and
+"take the order in Lave" takes the order in that system, for each system the orders name. Asking for a system
+with no order says so and changes nothing. "next order" takes the order ranked after the one taken, the first
+after the last, and the top order when none is taken. "drop the order" lets it go. Taking says the order's kind,
+system and reason. These are the Commander's own decisions: the model is refused them. Your choice is kept in
+`data\powerplay-order.json` and is still taken after a restart. It ends with the Powerplay cycle, and it is
+not taken if your pledge is to another Power; the record stays in the file until the next take or drop. An
+order taken that has dropped out of the ranking stays taken, and "what are my powerplay orders" says it is
+not among the current orders. That answer names the order taken first.
+
 <details markdown="1">
 <summary>The tool surface, for contributors</summary>
 
@@ -238,6 +267,32 @@ Reads the rows recorded for this cycle. It changes nothing and sends nothing off
 
 Reads the orders ranked from the last background fetch of the pledged Power's systems. It changes nothing
 and starts no fetch.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
+```
+
+#### `take_powerplay_order`
+
+Stores the order taken for the pledged Commander and this cycle in `data\powerplay-order.json`, replacing the
+one taken before. It is refused to the model. Sends nothing off the machine.
+
+```json
+{"type":"object","properties":{"system":{"type":"string","description":"The star system of the order; leave out to take the top-ranked order."}},"required":[],"additionalProperties":false}
+```
+
+#### `next_powerplay_order`
+
+Takes the order ranked after the one taken, and the top order when none is taken. It is refused to the model.
+Sends nothing off the machine.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
+```
+
+#### `drop_powerplay_order`
+
+Removes the order taken from `data\powerplay-order.json`. It is refused to the model.
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}

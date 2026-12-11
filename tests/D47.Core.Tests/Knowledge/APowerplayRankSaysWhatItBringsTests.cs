@@ -110,10 +110,12 @@ public class APowerplayRankSaysWhatItBringsTests
     }
 
     [Fact]
-    public void TheToolIsOpenToTheModel()
+    public void TheLookupToolsAreOpenToTheModelAndTheOrderChoicesAreNot()
     {
+        string[] choices = [PowerplayCapability.TakeOrderTool, PowerplayCapability.NextOrderTool, PowerplayCapability.DropOrderTool];
         var tools = PowerplayCapability.Create(() => null).Tools;
 
-        Assert.All(tools, tool => Assert.False(tool.Protected));
+        Assert.All(tools.Where(tool => !choices.Contains(tool.Name)), tool => Assert.False(tool.Protected));
+        Assert.All(tools.Where(tool => choices.Contains(tool.Name)), tool => Assert.True(tool.Protected));
     }
 }

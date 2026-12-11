@@ -1402,6 +1402,10 @@ public sealed class AppHost : IDisposable
 
         powerplayAssignments.Load();
 
+        var powerplayOrderStore = new D47.Core.Powerplay.PowerplayOrderStore(foundations.Data("powerplay-order.json"), files, foundations.Log<D47.Core.Powerplay.PowerplayOrderStore>());
+
+        powerplayOrderStore.Load();
+
         // The Commander's ship builds (Phase 26), before the history walk that looks for the ships they name.
         var shipBuilds = new ShipBuildStore(foundations.Data("ships.json"), files, foundations.Log<ShipBuildStore>());
 
@@ -1963,6 +1967,7 @@ public sealed class AppHost : IDisposable
             FullyFound = fullyFound,
             GuardianLogs = guardianLogs,
             PowerplayAssignments = powerplayAssignments,
+            PowerplayOrderStore = powerplayOrderStore,
             OwnScans = ownScans,
             MemoryBook = memoryBook,
             MemoryObserver = memoryObserver,
@@ -3122,6 +3127,7 @@ public sealed class AppHost : IDisposable
                 expeditions: stores.Expeditions,
                 powerplayAssignments: stores.PowerplayAssignments,
                 powerplayOrders: () => late.Host?.PowerplayOrders?.Snapshot,
+                powerplayOrderStore: stores.PowerplayOrderStore,
                 crimes: stores.Crimes,
                 liveStatus: () => status.Current,
                 activities: stores.Activities,
@@ -3251,6 +3257,9 @@ public sealed class AppHost : IDisposable
 
                 // And "hold Lave" / "leave Lave alone", one set per system the campaign faction is known to be in.
                 .Concat(CampaignCapability.Phrases(stores.Campaigns, () => gameState.Active, stores.SquadronFactions, stores.CampaignSystems, stores.CampaignFocus, () => late.Host?.CampaignFronts?.Snapshot))
+
+                // And "take the order in Lave" (#2839), one per ranked Powerplay order.
+                .Concat(PowerplayCapability.Phrases(() => gameState.Active, () => late.Host?.PowerplayOrders?.Snapshot))
 
                 // And "forget 'set focus on elite'" (#171), one per phrase the flying Commander has taught
                 // d47 stands for a declared phrase.
@@ -4976,6 +4985,8 @@ public sealed class AppHost : IDisposable
         public required D47.Core.Knowledge.GuardianLogStore GuardianLogs { get; init; }
 
         public required D47.Core.Powerplay.PowerplayAssignmentStore PowerplayAssignments { get; init; }
+
+        public required D47.Core.Powerplay.PowerplayOrderStore PowerplayOrderStore { get; init; }
 
         public required D47.Core.Journal.OwnScanIndex OwnScans { get; init; }
 

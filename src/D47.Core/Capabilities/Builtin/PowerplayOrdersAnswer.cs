@@ -11,7 +11,17 @@ public static class PowerplayOrdersAnswer
 {
     private const int MaxNamed = 3;
 
-    public static ToolResult Describe(CommanderGameState? state, PowerplayOrdersSnapshot? snapshot, DateTimeOffset now)
+    /// <summary>The snapshot when it is this Commander's, for the Power they are pledged to, and its lists were fetched; otherwise null.</summary>
+    public static PowerplayOrdersSnapshot? Usable(CommanderGameState? state, PowerplayOrdersSnapshot? snapshot) =>
+        state is not null
+        && state.Pledge.IsPledged
+        && snapshot is { ListsFetchedAt: not null }
+        && string.Equals(snapshot.FrontierId, state.Identity.FrontierId, StringComparison.Ordinal)
+        && string.Equals(snapshot.Power, state.Pledge.Power, StringComparison.OrdinalIgnoreCase)
+            ? snapshot
+            : null;
+
+    public static ToolResult Describe(CommanderGameState? state, PowerplayOrdersSnapshot? snapshot, DateTimeOffset now, TakenOrder? taken = null)
     {
         var pledge = state?.Pledge ?? PowerplayPledge.None;
 
@@ -35,13 +45,26 @@ public static class PowerplayOrdersAnswer
         }
 
         var orders = snapshot.Orders;
+        var held = taken is null ? null : orders.FirstOrDefault(order => PowerplayOrderTaking.Same(order, taken));
         var said = orders.Count == 0
             ? $"{power} has no orders from the systems reported this cycle."
             : $"{power} has {Plural(orders.Count, "order")}. "
                 + string.Join(" ", orders.Take(MaxNamed).Select(Say))
                 + (orders.Count > MaxNamed ? $" And {orders.Count - MaxNamed} more." : "");
 
+        var takenLine = taken switch
+        {
+            null => null,
+            _ when held is not null => $"The order you have taken is {held.Kind} {held.System}: {held.Reason}",
+            _ => $"The order you have taken, {taken.Kind} {taken.System}, is not among the current orders.",
+        };
+
         var content = new StringBuilder();
+
+        if (takenLine is not null)
+        {
+            content.Append(takenLine).Append('\n');
+        }
 
         if (snapshot.Failure is { } failed)
         {
@@ -54,7 +77,9 @@ public static class PowerplayOrdersAnswer
         {
             var distance = Distance(snapshot, orders[i]) is { } ly ? $" ({ly})" : "";
 
-            content.Append(CultureInfo.InvariantCulture, $"\n{i + 1}. {orders[i].Kind} {orders[i].System}{distance}: {orders[i].Reason}");
+            var mark = held is not null && PowerplayOrderTaking.Same(orders[i], taken!) ? " (taken)" : "";
+
+            content.Append(CultureInfo.InvariantCulture, $"\n{i + 1}. {orders[i].Kind} {orders[i].System}{distance}{mark}: {orders[i].Reason}");
         }
 
         content.Append(CultureInfo.InvariantCulture, $"\nThe orders come from {power}'s {PowerplayNeighbourhood.Limit} most undermined systems and from unoccupied systems within {PowerplayOrdersWatch.AcquisitionReach.ToString(CultureInfo.InvariantCulture)} ly of {snapshot.Around}.");
@@ -68,6 +93,8 @@ public static class PowerplayOrdersAnswer
         var spoken = snapshot.Failure is { } failure
             ? $"The last fetch failed: {failure} {(orders.Count == 0 ? "The older lists were" : "These orders are from lists")} fetched {Ago(fetchedAt, now)}. {said}"
             : said;
+
+        spoken = takenLine is null ? spoken : $"{takenLine} {spoken}";
 
         return ToolResult.Ok(content.ToString(), spoken);
     }

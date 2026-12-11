@@ -176,6 +176,22 @@ public partial class EveryHowToPhraseRoutesGateTests
                 out var jump));
             state.Apply(jump!, null);
         }
+        Assert.True(JournalEvent.TryParse(
+            "{\"timestamp\":\"2026-08-16T09:30:00Z\",\"event\":\"Powerplay\",\"Power\":\"Edmund Mahon\",\"Rank\":8,\"Merits\":100}",
+            NullLogger.Instance,
+            out var pledge));
+        state.Apply(pledge!, null);
+        var orders = new D47.Core.Powerplay.PowerplayOrdersSnapshot(
+            commander,
+            "Edmund Mahon",
+            "Sol",
+            [],
+            [],
+            DateTimeOffset.UnixEpoch,
+            [new D47.Core.Powerplay.PowerplayOrder(D47.Core.Powerplay.OrderKind.Defend, "Lave", 1, "Fixture.", null, DateTimeOffset.UnixEpoch, false)],
+            DateTimeOffset.UnixEpoch,
+            null,
+            null);
         var marks = new SurfaceMarks();
         marks.Add(state.Surface, null, new SurfaceFix(0, 0, 1_000_000), DateTimeOffset.Parse("2026-08-16T10:30:00Z", System.Globalization.CultureInfo.InvariantCulture));
 
@@ -203,6 +219,7 @@ public partial class EveryHowToPhraseRoutesGateTests
                     },
                     () => commander))
                 .Concat(CampaignCapability.Phrases(campaigns, () => state))
+                .Concat(PowerplayCapability.Phrases(() => state, () => orders))
                 .Concat(D47.Core.Knowledge.QuickSearches.Phrases()));
     }
 
