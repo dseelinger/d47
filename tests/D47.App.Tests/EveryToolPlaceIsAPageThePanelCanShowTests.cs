@@ -53,7 +53,10 @@ public sealed class EveryToolPlaceIsAPageThePanelCanShowTests
             new D47.Core.Watches.WatchSetup(watches, new StubGalaxyService(), new StubTradePlanService())));
 
         panel.EnableRouting(new RoutingSurface(() => new NavRoute(), () => null, registry, Bookmarks: new BookmarkStore(
-            Path.Combine(paths.Data, "bookmarks.json"), fs, NullLogger<BookmarkStore>.Instance)));
+            Path.Combine(paths.Data, "bookmarks.json"), fs, NullLogger<BookmarkStore>.Instance), Commander: () => null)
+        {
+            Expeditions = new ExpeditionBook(Path.Combine(paths.Data, "expeditions.json"), fs, NullLogger<ExpeditionBook>.Instance),
+        });
 
         panel.EnableStarSystem(new StarSystemSurface(
             new NoSystems(),

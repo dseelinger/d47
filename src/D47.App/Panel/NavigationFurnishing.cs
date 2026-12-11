@@ -4,7 +4,7 @@ using D47.Core.Knowledge;
 
 namespace D47.App.Panel;
 
-/// <summary>The Astrometrics tab: Plan, Galaxy map, Bookmarks, Market, Best cargo, Trade route, On this body and Unsold data.</summary>
+/// <summary>The Astrometrics tab: Plan, Galaxy map, Bookmarks, Expeditions, Market, Best cargo, Trade route, On this body and Unsold data.</summary>
 internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteRequest carrierRoute)
 {
     private RouteProgressPage? _routeProgress;
@@ -19,6 +19,8 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
     private GalaxyMapPage? _galaxyMap;
     private RoutePlanKind? _planOnMap;
     private bool _expeditionOnMap;
+    private string? _expeditionIdOnMap;
+    private readonly ExpeditionMemory _expeditionMemory = new();
     private StarChartKind? _chartAsked;
     private GalaxyMapStar? _systemAsked;
     private bool _hasGalaxyMap;
@@ -98,6 +100,11 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
             {
                 Help = D47.Core.Capabilities.Builtin.BookmarksCapability.Id,
             });
+        }
+
+        if (surface is { Expeditions: not null, Commander: not null })
+        {
+            roots.Add(ExpeditionPages.RootCrumb);
         }
 
         // Last of the four, because it is the newest and because the three before it are the journey and this
@@ -227,7 +234,8 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
                         surface.Searches,
                         surface.Pins,
                         surface.Expeditions,
-                        _expeditionOnMap);
+                        _expeditionOnMap,
+                        _expeditionIdOnMap);
 
                     _chartAsked = null;
 
@@ -238,7 +246,11 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
                     }
 
                     galaxyPage.PlanChosen += kind => _planOnMap = kind;
-                    galaxyPage.ExpeditionChosen += shown => _expeditionOnMap = shown;
+                    galaxyPage.ExpeditionChosen += shown =>
+                    {
+                        _expeditionOnMap = shown;
+                        _expeditionIdOnMap = shown ? galaxyPage.ChosenExpeditionId : null;
+                    };
                     galaxyPage.BookmarkEditAsked += bookmark => host.Nav.Drill(PanelTab.Astrometrics, BookmarksPage.EditCrumb(bookmark));
 
                     // Taking the picker can rebuild the page before the choice reaches it.
@@ -251,6 +263,17 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
                     };
 
                     return _galaxyMap = galaxyPage;
+                }
+
+                if (ExpeditionPages.Owns(crumb.Key))
+                {
+                    return ExpeditionPages.Build(
+                        crumb,
+                        surface,
+                        host.Nav,
+                        host.Headset,
+                        _expeditionMemory,
+                        galaxyMap && surface.Travel is not null ? id => ShowExpeditionOnGalaxyMap(id) : null);
                 }
 
                 var page = RoutingPages.Build(
@@ -392,13 +415,14 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
         _galaxyMap?.ShowPlan(kind);
     }
 
-    /// <summary>Opens the Galaxy map root on the active expedition.</summary>
-    public void ShowExpeditionOnGalaxyMap()
+    /// <summary>Opens the Galaxy map root on the expedition <paramref name="id"/>, or the active one for null.</summary>
+    public void ShowExpeditionOnGalaxyMap(string? id = null)
     {
         _planOnMap = null;
         _expeditionOnMap = true;
+        _expeditionIdOnMap = id;
         host.Nav.Show(RoutingPages.GalaxyMapRoot);
-        _galaxyMap?.ShowExpedition();
+        _galaxyMap?.ShowExpedition(id);
     }
 
     /// <summary>Whether this surface has a Galaxy map page.</summary>

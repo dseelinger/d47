@@ -165,6 +165,7 @@ public sealed partial class GalaxyMapPage : UserControl
     private RoutePlanKind? _planKind;
     private RoutePlanKind? _planDrawn;
     private bool _expeditionAsked;
+    private string? _expeditionId;
     private Expedition? _expeditionDrawn;
     private Expedition? _expeditionSeen;
     private readonly ExpeditionBook? _expeditions;
@@ -190,7 +191,8 @@ public sealed partial class GalaxyMapPage : UserControl
         GalaxySearchBoard? searches = null,
         PinStore? pins = null,
         ExpeditionBook? expeditions = null,
-        bool expedition = false)
+        bool expedition = false,
+        string? expeditionId = null)
     {
         _travel = travel;
         _commander = commander;
@@ -207,6 +209,7 @@ public sealed partial class GalaxyMapPage : UserControl
         _planKind = plan;
         _expeditions = expeditions;
         _expeditionAsked = expedition;
+        _expeditionId = expeditionId;
         _memory = layers;
         _prompts = prompts;
         _searches = searches;
@@ -412,6 +415,7 @@ public sealed partial class GalaxyMapPage : UserControl
     {
         _planKind = kind;
         _expeditionAsked = false;
+        _expeditionId = null;
         PlanChosen?.Invoke(kind);
         ExpeditionChosen?.Invoke(false);
         Refresh();
@@ -423,10 +427,15 @@ public sealed partial class GalaxyMapPage : UserControl
         }
     }
 
-    /// <summary>Draws the shown Commander's active expedition in place of the plotted route; the plotted route when there is none.</summary>
-    public void ShowExpedition()
+    /// <summary>
+    /// Draws the shown Commander's expedition <paramref name="id"/>, or the active one for null, in place of the plotted
+    /// route; the plotted route when there is none.
+    /// </summary>
+    public void ShowExpedition(string? id = null)
     {
-        if (_expeditions?.Active() is null)
+        _expeditionId = id;
+
+        if (ExpeditionOf(id) is null)
         {
             ShowPlan(null);
 
@@ -448,6 +457,9 @@ public sealed partial class GalaxyMapPage : UserControl
 
     /// <summary>Raised with true when an expedition is chosen and false when a plan or the plotted route is.</summary>
     public event Action<bool>? ExpeditionChosen;
+
+    /// <summary>The id of the expedition asked for, or null for the active one.</summary>
+    internal string? ChosenExpeditionId => _expeditionId;
 
     /// <summary>Raised by <see cref="ShowPlan"/> with the kind chosen, or null for the plotted route.</summary>
     public event Action<RoutePlanKind?>? PlanChosen;
@@ -511,7 +523,10 @@ public sealed partial class GalaxyMapPage : UserControl
         return view.Dragged(0, PlanBand / 2, side, side);
     }
 
-    private Expedition? ChosenExpedition() => _expeditionAsked ? _expeditions?.Active() : null;
+    private Expedition? ChosenExpedition() => _expeditionAsked ? ExpeditionOf(_expeditionId) : null;
+
+    private Expedition? ExpeditionOf(string? id) =>
+        (id is null ? null : _expeditions?.Get(id)) ?? _expeditions?.Active();
 
     private StoredRoutePlan? ChosenPlan() => _planKind is { } kind ? _plans?.Last(kind) : null;
 

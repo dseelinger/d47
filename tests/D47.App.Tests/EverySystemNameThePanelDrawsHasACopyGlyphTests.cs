@@ -37,6 +37,7 @@ public class EverySystemNameThePanelDrawsHasACopyGlyphTests
         ["ScreenshotsPage.cs:SystemName"] = "A tile and the viewer caption inside a button or over the picture; a nested glyph would be a button in a button.",
         ["LoreDialog.cs:AddAsync"] = "A status sentence in the dialog, prose rather than a system label.",
         ["BookmarkFormPage.cs:Refresh"] = "A status line under the Location input naming the system a pick resolved to.",
+        ["ExpeditionStopPage.cs:Refresh"] = "A status line under the Add a stop form naming the system ADD will add.",
     };
 
     private static string RepositoryRoot()

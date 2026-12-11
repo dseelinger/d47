@@ -70,7 +70,10 @@ internal sealed class PanelPathFixture : IDisposable
             characters: characters);
         panel.EnableEngineers(new EngineerPlanService(builds, kit, checklists, state), ships, state, onFoot, checklists: checklists);
         panel.EnableChecklist(checklists);
-        panel.EnableRouting(new RoutingSurface(() => new NavRoute(), () => "Sol", CapabilityRegistry.Build([]), Plans: null));
+        panel.EnableRouting(new RoutingSurface(() => new NavRoute(), () => "Sol", CapabilityRegistry.Build([]), Plans: null, Commander: state)
+        {
+            Expeditions = new ExpeditionBook(Path.Combine(root, "expeditions.json"), memory(), NullLogger<ExpeditionBook>.Instance),
+        });
 
         var book = new AdventureBook(
             new AdventureStore(Path.Combine(root, "adventures.json"), memory(), NullLogger<AdventureStore>.Instance),

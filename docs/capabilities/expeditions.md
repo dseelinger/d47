@@ -174,6 +174,28 @@ Opens every skipped stop of the active expedition again and says how many. Resto
 Clears the arrival and skip of every stop of the active expedition. Like removing a stop, it is not reachable by the
 model: a misheard request would lose every arrival.
 
+### The Expeditions page
+
+The page, Astrometrics › Expeditions, lists your expeditions, each with its stops arrived of total, its next stop and its start
+date, and marks the active one. From the list you can make a new expedition, rename one, delete one, make one active
+and open one. Delete asks in the row before it deletes.
+
+An expedition's page shows the stops arrived, the distance left and the next stop, then its stops in order. Each stop
+has its leg from the stop before, its note and its state: open, next, arrived, skipped or no position. The distance
+left adds the legs into every stop that is neither arrived nor skipped; where some of those legs have no distance,
+the label says how many the figure covers. Each stop moves up or down, is skipped or un-skipped, takes a note, and is
+removed after the row asks. While any stop has no position, a warning names the first three.
+
+The page's tiles plot the next stop (on the active expedition only), show the expedition on the Galaxy map, add a
+stop, import a list, copy the stops as text, save them to a file and restart the expedition after asking. Add a stop
+takes a typed system name, a bookmark, a pin or your current system, at the end or before a stop you pick. Import a
+list takes pasted text or a file of up to 500 stops, one system to a line or a table with a System Name column and a
+Note column, and looks each name up first; a name it cannot find is kept as written. From the list it makes a new
+expedition; from an expedition it adds the stops at the end.
+
+On the headset's big panel the pages are the same, 25 stops at a time, except that opening and saving a file are done
+from the desktop window.
+
 <details markdown="1">
 <summary>The tool surface, for contributors</summary>
 

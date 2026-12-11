@@ -17,6 +17,7 @@ internal static class ToolPlaces
         ["list_rares"] = RareGoodsPage.RootKey,
         ["plot_route"] = RoutingPages.PlanRoot,
         [BookmarksCapability.ListTool] = RoutingPages.BookmarksRoot,
+        [ExpeditionCapability.ListTool] = ExpeditionPages.RootKey,
         ["get_checklist"] = CommanderFurnishing.ChecklistRoot,
         [WatchesCapability.Tool] = WatchesPage.RootKey,
     };
