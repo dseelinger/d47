@@ -34,6 +34,8 @@
     <EmbeddedResource Include="Knowledge\CodexBodies.tsv" LogicalName="D47.Core.CodexBodies" />
     <EmbeddedResource Include="Knowledge\Geology.tsv" LogicalName="D47.Core.Geology" />
     <EmbeddedResource Include="Knowledge\GuardianSites.tsv" LogicalName="D47.Core.GuardianSites" />
+    <EmbeddedResource Include="Knowledge\GuardianLogs.tsv" LogicalName="D47.Core.GuardianLogs" />
+    <EmbeddedResource Include="Knowledge\GuardianLogSites.tsv" LogicalName="D47.Core.GuardianLogSites" />
     <EmbeddedResource Include="Knowledge\PermitSystems.tsv" LogicalName="D47.Core.PermitSystems" />
     <EmbeddedResource Include="Knowledge\StarterSystems.tsv" LogicalName="D47.Core.StarterSystems" />
     <EmbeddedResource Include="Knowledge\PowerplayRanks.tsv" LogicalName="D47.Core.PowerplayRanks" />

@@ -1,0 +1,157 @@
+using System.Globalization;
+using System.Reflection;
+
+namespace D47.Core.Knowledge;
+
+/// <summary>One Guardian log and the Materials symbols of the items an obelisk needs for it; <paramref name="Second"/> is null for one item.</summary>
+public sealed record GuardianLog(GuardianSiteKind Kind, string Category, int Number, string First, string? Second);
+
+/// <summary>One Guardian site on a body, with the logs its active obelisks give.</summary>
+public sealed record GuardianLogSite(GuardianSiteKind Kind, long Address, string Body, double Latitude, double Longitude, string Type, IReadOnlyList<GuardianLog> Logs);
+
+/// <summary>The Guardian logs and the sites that give them, from the tables tools/gen-guardian-logs.py writes.</summary>
+public static class GuardianLogs
+{
+    private const string LogsResourceName = "D47.Core.GuardianLogs";
+
+    private const string SitesResourceName = "D47.Core.GuardianLogSites";
+
+    private const double SiteRadiusDegrees = 0.03;
+
+    private static readonly Lazy<IReadOnlyList<GuardianLog>> LoadedLogs =
+        new(() => Load(LogsResourceName, Parse), LazyThreadSafetyMode.ExecutionAndPublication);
+
+    private static readonly Lazy<IReadOnlyList<GuardianLogSite>> LoadedSites =
+        new(() => Load(SitesResourceName, reader => Parse(reader, All)), LazyThreadSafetyMode.ExecutionAndPublication);
+
+    public static IReadOnlyList<GuardianLog> All => LoadedLogs.Value;
+
+    public static IReadOnlyList<GuardianLogSite> Sites => LoadedSites.Value;
+
+    /// <summary>The site of this kind nearest the position on the body, or null where none is within 0.03 degrees.</summary>
+    public static GuardianLogSite? SiteAt(GuardianSiteKind kind, long address, string body, double latitude, double longitude) =>
+        Nearest(Sites, kind, address, body, latitude, longitude);
+
+    internal static GuardianLogSite? Nearest(
+        IEnumerable<GuardianLogSite> sites,
+        GuardianSiteKind kind,
+        long address,
+        string body,
+        double latitude,
+        double longitude)
+    {
+        GuardianLogSite? nearest = null;
+        var closest = SiteRadiusDegrees;
+
+        foreach (var site in sites)
+        {
+            if (site.Kind != kind || site.Address != address || !site.Body.Equals(body, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var apart = DegreesApart(site.Latitude, site.Longitude, latitude, longitude);
+
+            if (apart <= closest)
+            {
+                nearest = site;
+                closest = apart;
+            }
+        }
+
+        return nearest;
+    }
+
+    public static IReadOnlyList<GuardianLog> Parse(TextReader reader)
+    {
+        var logs = new List<GuardianLog>();
+
+        foreach (var cells in Rows(reader))
+        {
+            if (cells.Length < 4 || !int.TryParse(cells[2], CultureInfo.InvariantCulture, out var number))
+            {
+                continue;
+            }
+
+            var second = cells.Length > 4 && cells[4].Length > 0 ? cells[4] : null;
+
+            logs.Add(new GuardianLog(KindOf(cells[0]), cells[1], number, cells[3], second));
+        }
+
+        return logs;
+    }
+
+    /// <summary>Reads the sites table; a log it names that <paramref name="logs"/> lacks is left off the site.</summary>
+    public static IReadOnlyList<GuardianLogSite> Parse(TextReader reader, IReadOnlyList<GuardianLog> logs)
+    {
+        var named = logs.ToDictionary(log => (log.Kind, Name: string.Create(CultureInfo.InvariantCulture, $"{log.Category} {log.Number}")));
+        var sites = new List<GuardianLogSite>();
+
+        foreach (var cells in Rows(reader))
+        {
+            if (cells.Length < 6
+                || !long.TryParse(cells[1], CultureInfo.InvariantCulture, out var address)
+                || !double.TryParse(cells[3], CultureInfo.InvariantCulture, out var latitude)
+                || !double.TryParse(cells[4], CultureInfo.InvariantCulture, out var longitude))
+            {
+                continue;
+            }
+
+            var kind = KindOf(cells[0]);
+            var given = new List<GuardianLog>();
+
+            foreach (var name in cells.Length > 6 ? cells[6].Split(';', StringSplitOptions.RemoveEmptyEntries) : [])
+            {
+                if (named.TryGetValue((kind, name), out var log))
+                {
+                    given.Add(log);
+                }
+            }
+
+            sites.Add(new GuardianLogSite(kind, address, cells[2], latitude, longitude, cells[5], given));
+        }
+
+        return sites;
+    }
+
+    private static IEnumerable<string[]> Rows(TextReader reader)
+    {
+        while (reader.ReadLine() is { } line)
+        {
+            if (line.Length == 0 || line[0] == '#' || line.StartsWith("kind\t", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            yield return line.Split('\t');
+        }
+    }
+
+    private static GuardianSiteKind KindOf(string cell) =>
+        cell == "structure" ? GuardianSiteKind.Structure : GuardianSiteKind.Ruin;
+
+    private static double DegreesApart(double latitude, double longitude, double otherLatitude, double otherLongitude)
+    {
+        var first = double.DegreesToRadians(latitude);
+        var second = double.DegreesToRadians(otherLatitude);
+        var halfNorth = Math.Sin((second - first) / 2);
+        var halfEast = Math.Sin(double.DegreesToRadians(otherLongitude - longitude) / 2);
+        var haversine = (halfNorth * halfNorth) + (Math.Cos(first) * Math.Cos(second) * halfEast * halfEast);
+
+        return double.RadiansToDegrees(2 * Math.Asin(Math.Min(1, Math.Sqrt(haversine))));
+    }
+
+    private static IReadOnlyList<T> Load<T>(string resource, Func<TextReader, IReadOnlyList<T>> parse)
+    {
+        using var stream = typeof(GuardianLogs).GetTypeInfo().Assembly.GetManifestResourceStream(resource);
+
+        if (stream is null)
+        {
+            return [];
+        }
+
+        using var reader = new StreamReader(stream);
+
+        return parse(reader);
+    }
+}

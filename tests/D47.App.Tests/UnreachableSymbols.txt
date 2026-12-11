@@ -128,6 +128,9 @@ D47.Core.Knowledge.CodexKinds.Lineage(D47.Core.Knowledge.CodexTable, string)
 D47.Core.Knowledge.CodexKinds.OfSpansh(D47.Core.Knowledge.BodyProfile)
 D47.Core.Knowledge.CodexVariants.Of(string)
 D47.Core.Knowledge.CommodityBoard.Posted
+D47.Core.Knowledge.GuardianLog
+D47.Core.Knowledge.GuardianLogSite
+D47.Core.Knowledge.GuardianLogs
 D47.Core.Knowledge.ICommunityBiology.SystemRecordAsync(string, System.Threading.CancellationToken)
 D47.Core.Knowledge.MaterialTraderTable.All
 D47.Core.Knowledge.OrbitNode.AxialTilt
