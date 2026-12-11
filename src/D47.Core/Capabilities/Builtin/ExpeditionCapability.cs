@@ -4,7 +4,7 @@ using D47.Core.Knowledge;
 
 namespace D47.Core.Capabilities.Builtin;
 
-/// <summary>Building a list of systems to visit in order, by voice (#2819).</summary>
+/// <summary>Building a list of systems to visit in order, and flying it, by voice.</summary>
 public static class ExpeditionCapability
 {
     public const string Id = "expeditions";
@@ -21,6 +21,16 @@ public static class ExpeditionCapability
 
     public const string DeleteTool = "delete_expedition";
 
+    public const string GetTool = "get_expedition";
+
+    public const string PlotNextTool = "plot_next_expedition_stop";
+
+    public const string SkipTool = "skip_expedition_stop";
+
+    public const string RestoreTool = "restore_expedition_stops";
+
+    public const string RestartTool = "restart_expedition";
+
     public const string NoCommander = "Nobody is flying, so there are no expeditions.";
 
     public const string NoneActive = "No expedition is active. Say 'start an expedition' to begin one.";
@@ -33,7 +43,8 @@ public static class ExpeditionCapability
         Func<CommanderGameState?> commander,
         Func<DateTimeOffset> now,
         BookmarkStore? bookmarks = null,
-        IStarSystemService? starSystems = null) => new()
+        IStarSystemService? starSystems = null,
+        NavigationSurface? navigation = null) => new()
     {
         Id = Id,
         Group = "Knowledge",
@@ -145,8 +156,266 @@ public static class ExpeditionCapability
                 ],
                 Handler = (_, _) => Task.FromResult(Delete(book, frontierId())),
             },
+
+            new ToolDefinition
+            {
+                Name = GetTool,
+                Exercise =
+                    "With an expedition active, say \"expedition status\". The reply gives its name, the stops arrived "
+                    + "of total, the next stop and the distance left.",
+                Description =
+                    "Report the active expedition: its name, stops arrived of total, the number skipped, the next "
+                    + "open stop with its distance from the Commander, and the distance left through every open stop.",
+                Commands =
+                [
+                    new ToolCommandPhrase("expedition status", new Dictionary<string, string>(StringComparer.Ordinal)),
+                    new ToolCommandPhrase(
+                        "how is my expedition going", new Dictionary<string, string>(StringComparer.Ordinal)),
+                    new ToolCommandPhrase(
+                        "what is my next expedition stop", new Dictionary<string, string>(StringComparer.Ordinal)),
+                ],
+                Handler = (_, _) => Task.FromResult(Status(book, frontierId(), commander())),
+            },
+
+            new ToolDefinition
+            {
+                Name = PlotNextTool,
+                Exercise =
+                    "With an expedition active, say \"plot next expedition stop\". The next open stop is entered "
+                    + "through the galaxy map and the reply says \"Stop N of M\".",
+                Description = "Plot the next open stop of the active expedition through the galaxy map.",
+                Commands =
+                [
+                    new ToolCommandPhrase(
+                        "plot next expedition stop", new Dictionary<string, string>(StringComparer.Ordinal)),
+                ],
+                SendsInput = true,
+                Handler = (_, cancellationToken) =>
+                    PlotNextAsync(book, frontierId(), navigation, cancellationToken),
+            },
+
+            new ToolDefinition
+            {
+                Name = SkipTool,
+                Exercise =
+                    "Say \"skip the next expedition stop\". The reply names the stop skipped and the new next stop.",
+                Description = "Skip the next open stop of the active expedition.",
+                Commands =
+                [
+                    new ToolCommandPhrase(
+                        "skip the next expedition stop", new Dictionary<string, string>(StringComparer.Ordinal)),
+                ],
+                Handler = (_, _) => Task.FromResult(Skip(book, frontierId())),
+            },
+
+            new ToolDefinition
+            {
+                Name = RestoreTool,
+                Exercise =
+                    "After skipping a stop, say \"restore skipped expedition stops\". The reply says how many stops "
+                    + "were restored.",
+                Description = "Open every skipped stop of the active expedition again.",
+                Commands =
+                [
+                    new ToolCommandPhrase(
+                        "restore skipped expedition stops", new Dictionary<string, string>(StringComparer.Ordinal)),
+                ],
+                Handler = (_, _) => Task.FromResult(Restore(book, frontierId())),
+            },
+
+            new ToolDefinition
+            {
+                Name = RestartTool,
+                Exercise =
+                    "Say \"restart the expedition\". The reply names it, and \"expedition status\" then shows no stop "
+                    + "arrived or skipped.",
+                Description = "Clear the arrival and skip of every stop of the active expedition.",
+
+                // Restarting loses every arrival, and a misheard request cannot be told from one the Commander meant.
+                Protected = true,
+                Commands =
+                [
+                    new ToolCommandPhrase(
+                        "restart the expedition", new Dictionary<string, string>(StringComparer.Ordinal)),
+                ],
+                Handler = (_, _) => Task.FromResult(Restart(book, frontierId(), commander(), now())),
+            },
         ],
     };
+
+    private static ToolResult Status(ExpeditionBook? book, string fid, CommanderGameState? commander)
+    {
+        if (Active(book, fid, out var active) is { } refusal)
+        {
+            return refusal;
+        }
+
+        var stops = active.Stops;
+        var arrived = stops.Count(stop => stop.ArrivedAt is not null);
+        var skipped = stops.Count(stop => stop.Skipped);
+        var header = $"\"{active.Name}\": {arrived} of {stops.Count} stops arrived"
+            + (skipped > 0 ? $", {skipped} skipped." : ".");
+
+        if (active.NextIndex is not { } next)
+        {
+            return ToolResult.Ok($"{header} The expedition is complete.");
+        }
+
+        var here = commander?.Location.StarPos;
+        var reply = new System.Text.StringBuilder(header)
+            .Append($" Next is stop {next + 1}, {stops[next].System}");
+
+        if (here is { } start && stops[next].Position is { } nextAt)
+        {
+            reply.Append($", {start.DistanceTo(nextAt):N1} light years away");
+        }
+
+        reply.Append('.');
+
+        if (DistanceLeft(active, here) is { } left)
+        {
+            reply.Append($" {left:N1} light years left through the open stops.");
+        }
+
+        return ToolResult.Ok(reply.ToString());
+    }
+
+    /// <summary>From <paramref name="here"/> through every open stop in order; null when any position is missing.</summary>
+    private static double? DistanceLeft(Expedition expedition, StarPosition? here)
+    {
+        var total = 0.0;
+        var from = here;
+
+        foreach (var stop in expedition.Stops.Where(stop => stop.IsOpen))
+        {
+            if (from is not { } start || stop.Position is not { } at)
+            {
+                return null;
+            }
+
+            total += start.DistanceTo(at);
+            from = at;
+        }
+
+        return total;
+    }
+
+    private static async Task<ToolResult> PlotNextAsync(
+        ExpeditionBook? book, string fid, NavigationSurface? navigation, CancellationToken cancellationToken)
+    {
+        if (Active(book, fid, out var active) is { } refusal)
+        {
+            return refusal;
+        }
+
+        if (navigation is null)
+        {
+            return ToolResult.Error("Navigation isn't available.");
+        }
+
+        if (active.NextIndex is not { } next)
+        {
+            return ToolResult.Ok($"No stop is left on \"{active.Name}\". There is nothing to plot.");
+        }
+
+        var plotted = await NavigationCapability
+            .Plot(
+                new ToolArguments(
+                    new Dictionary<string, string>(StringComparer.Ordinal) { ["system"] = active.Stops[next].System }),
+                navigation,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return plotted.IsError
+            ? plotted
+            : ToolResult.Relay($"{plotted.Content} Stop {next + 1} of {active.Stops.Count}.");
+    }
+
+    private static ToolResult Skip(ExpeditionBook? book, string fid)
+    {
+        if (Active(book, fid, out var active) is { } refusal)
+        {
+            return refusal;
+        }
+
+        if (active.NextIndex is not { } next)
+        {
+            return ToolResult.Ok($"No stop is left on \"{active.Name}\" to skip.");
+        }
+
+        if (book!.SetSkipped(active.Id, next, true, fid) is not { } changed)
+        {
+            return ToolResult.Error(NoneActive);
+        }
+
+        var reply = $"Skipped stop {next + 1}, {active.Stops[next].System}.";
+
+        return ToolResult.Ok(
+            changed.NextIndex is { } following
+                ? $"{reply} The next stop is {following + 1}, {changed.Stops[following].System}."
+                : $"{reply} No stop is left.");
+    }
+
+    private static ToolResult Restore(ExpeditionBook? book, string fid)
+    {
+        if (Active(book, fid, out var active) is { } refusal)
+        {
+            return refusal;
+        }
+
+        var skipped = Enumerable.Range(0, active.Stops.Count).Where(index => active.Stops[index].Skipped).ToList();
+
+        if (skipped.Count == 0)
+        {
+            return ToolResult.Ok($"No stop of \"{active.Name}\" is skipped.");
+        }
+
+        foreach (var index in skipped)
+        {
+            book!.SetSkipped(active.Id, index, false, fid);
+        }
+
+        return ToolResult.Ok(
+            $"Restored {skipped.Count} skipped {(skipped.Count == 1 ? "stop" : "stops")} of \"{active.Name}\".");
+    }
+
+    private static ToolResult Restart(
+        ExpeditionBook? book, string fid, CommanderGameState? commander, DateTimeOffset at)
+    {
+        if (Active(book, fid, out var active) is { } refusal)
+        {
+            return refusal;
+        }
+
+        if (book!.Restart(active.Id, at, commander?.Location, fid) is not { } changed)
+        {
+            return ToolResult.Error(NoneActive);
+        }
+
+        var arrived = changed.Stops.Count(stop => stop.ArrivedAt is not null);
+
+        return ToolResult.Ok($"Restarted \"{changed.Name}\", {arrived} of {changed.Stops.Count} stops arrived.");
+    }
+
+    /// <summary>The one-sentence refusal when nobody is flying or no expedition is active; null with the expedition otherwise.</summary>
+    private static ToolResult? Active(ExpeditionBook? book, string fid, out Expedition active)
+    {
+        active = null!;
+
+        if (book is null || fid.Length == 0)
+        {
+            return ToolResult.Error(NoCommander);
+        }
+
+        if (book.Active(fid) is not { } found)
+        {
+            return ToolResult.Error(NoneActive);
+        }
+
+        active = found;
+
+        return null;
+    }
 
     private static ToolResult Start(ExpeditionBook? book, string fid, DateTimeOffset at, ToolArguments arguments)
     {

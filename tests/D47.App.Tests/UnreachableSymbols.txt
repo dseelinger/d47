@@ -134,9 +134,7 @@ D47.Core.Knowledge.ExpeditionBook.Changed
 D47.Core.Knowledge.ExpeditionBook.Get(string, string)
 D47.Core.Knowledge.ExpeditionBook.MoveStop(string, int, int, string)
 D47.Core.Knowledge.ExpeditionBook.Rename(string, string, string)
-D47.Core.Knowledge.ExpeditionBook.Restart(string, System.DateTimeOffset, D47.Core.Journal.JournalLocation, string)
 D47.Core.Knowledge.ExpeditionBook.SetNote(string, int, string, string)
-D47.Core.Knowledge.ExpeditionBook.SetSkipped(string, int, bool, string)
 D47.Core.Knowledge.ICommunityBiology.SystemRecordAsync(string, System.Threading.CancellationToken)
 D47.Core.Knowledge.MaterialTraderTable.All
 D47.Core.Knowledge.OrbitNode.AxialTilt

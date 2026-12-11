@@ -10,6 +10,8 @@
 
 Added: Build a list of systems to visit by voice. Say "start an expedition" (it is called Expedition 1, 2 and so on, or give it a name), then "add this system to the expedition" for the system you are in, or ask for a system or one of your bookmarks by name. A name that matches no system exactly adds nothing and d47 names up to three near ones. "List my expeditions" gives the stops arrived of each and which is active, and you can ask d47 to switch to another by name. "Remove the last expedition stop" and "delete this expedition" work only from your own voice, never from the language model.
 
+Added: Fly the active expedition by voice. "Expedition status" gives its name, the stops arrived of total, the next stop and how far it is, and the distance left through every open stop; a distance that needs a missing position is left out. "Plot next expedition stop" plots the next open stop through the galaxy map. "Skip the next expedition stop" skips it, and "restore skipped expedition stops" opens every skipped stop again. "Restart the expedition" clears every arrival and skip, and works only from your own voice.
+
 Added: When a jump brings you to a stop of your active expedition, d47 says which stop it is, its note and the next stop with its distance, or that the expedition is complete. Turn it off with the Expedition stops row in Settings › Your core › Exploring.
 
 Added: Ask "where is the closest place to buy a Rhino", or add a Nomad, Rhino, Scarab or Scorpion on Search › Outfitting. No source reports who sells a vehicle itself, so d47 names the nearest stations that sell a hangar that carries it, and says so. For the Scorpion the stations also have a Military economy.

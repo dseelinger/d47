@@ -679,7 +679,8 @@ public static class BuiltinCapabilities
             () => gameState.Active,
             now ?? (() => DateTimeOffset.MinValue),
             bookmarks,
-            starSystems),
+            starSystems,
+            navigation),
 
         // LAST, and it has to be last twice over (#50) - for two different reasons, which is what makes this
         // easy to get wrong twice (#83).

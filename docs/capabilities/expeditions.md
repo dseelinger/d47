@@ -141,6 +141,39 @@ The first removes the last stop of the active expedition, and the second deletes
 takes a name, and neither is reachable by the model, only by these phrases, the panel or a hotkey: a misheard
 request would remove a stop or an expedition with no way back.
 
+### Flying it
+
+> "expedition status"
+
+> "how is my expedition going"
+
+> "what is my next expedition stop"
+
+```text
+"Run": 1 of 4 stops arrived, 1 skipped. Next is stop 3, Colonia, 1,204.3 light years away. 5,830.0 light years left through the open stops.
+```
+
+The distances are straight lines from where you are, through every open stop in order. A distance that needs a
+position D47 does not have is left out. With no open stop left, D47 says the expedition is complete.
+
+> "plot next expedition stop"
+
+Plots the next open stop through the galaxy map, as "plot next riches stop" does for a route plan, and says which
+stop it is, such as "Stop 3 of 4."
+
+> "skip the next expedition stop"
+
+Skips the next open stop, names it and names the new next stop.
+
+> "restore skipped expedition stops"
+
+Opens every skipped stop of the active expedition again and says how many. Restoring one named stop is done on the page.
+
+> "restart the expedition"
+
+Clears the arrival and skip of every stop of the active expedition. Like removing a stop, it is not reachable by the
+model: a misheard request would lose every arrival.
+
 <details markdown="1">
 <summary>The tool surface, for contributors</summary>
 
@@ -187,6 +220,46 @@ Remove the last stop of the active expedition.
 #### `delete_expedition`
 
 Delete the active expedition.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
+```
+
+#### `get_expedition`
+
+Report the active expedition: its name, stops arrived of total, the number skipped, the next open stop with its distance from the Commander, and the distance left through every open stop.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
+```
+
+#### `plot_next_expedition_stop`
+
+Plot the next open stop of the active expedition through the galaxy map.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
+```
+
+#### `skip_expedition_stop`
+
+Skip the next open stop of the active expedition.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
+```
+
+#### `restore_expedition_stops`
+
+Open every skipped stop of the active expedition again.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
+```
+
+#### `restart_expedition`
+
+Clear the arrival and skip of every stop of the active expedition.
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}
