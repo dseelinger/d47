@@ -9,7 +9,7 @@ using Xunit;
 namespace D47.Core.Tests.Stories;
 
 /// <summary>
-/// The gather step reads what the drawn chapter needs and no more: Anarchy systems for a crime, war state for a bond, the supply
+/// The gather step reads what the drawn chapter needs and no more: war state for a bond, the supply
 /// of the nearest systems for a map activity, stations only for an activity done at one, and the destination of a mission held,
 /// so the planner needs no galaxy search of its own.
 /// </summary>
@@ -22,12 +22,11 @@ public sealed class AChaptersPlacesAreGatheredWithTheirFactsTests
     private static readonly AdventureStory Exploring = Story with { Slots = [new DrawnActivity(TriggerKind.Map, null, 3), new DrawnActivity(TriggerKind.Codex, null, 4)] };
 
     [Fact]
-    public async Task EachSystemCarriesItsGovernmentWarAndSupply()
+    public async Task EachSystemCarriesItsWarAndSupply()
     {
         var places = await Generator().ChapterPlacesAsync(new AdventureAsk(Story: Story), TestContext.Current.CancellationToken);
 
         Assert.True(places.System("Fixture Alpha")!.AtWar);
-        Assert.Equal("Anarchy", places.System("Fixture Beta")!.Government);
         Assert.False(places.System("Fixture Beta")!.AtWar);
         Assert.Equal(4, places.System("Fixture Alpha")!.Mappable);
         Assert.Contains(places.Stations, station => station.Name == "Alpha Port");

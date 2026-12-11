@@ -206,7 +206,7 @@ internal static class PlannedChapterWorld
         return found;
     }
 
-    /// <summary>The places around Fixture Prime: Fixture Alpha at war, Fixture Beta an Anarchy, and the mission's Fixture Second.</summary>
+    /// <summary>The places around Fixture Prime: Fixture Alpha at war, and the mission's Fixture Second.</summary>
     internal sealed class Galaxy : StubGalaxyService, IGalaxyService
     {
         private static readonly StationSummary Alpha = new()

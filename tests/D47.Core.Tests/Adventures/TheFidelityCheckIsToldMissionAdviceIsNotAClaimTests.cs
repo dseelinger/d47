@@ -5,7 +5,7 @@ using static D47.Core.Tests.Stories.PlannedChapterWorld;
 
 namespace D47.Core.Tests.Adventures;
 
-public sealed class TheFidelityCheckIsGivenTheAnarchySystemsTests
+public sealed class TheFidelityCheckIsToldMissionAdviceIsNotAClaimTests
 {
     [Fact]
     public async Task ALineTellingTheCommanderWhichMissionsToTakeStatesNothingToCheck()
@@ -20,6 +20,6 @@ public sealed class TheFidelityCheckIsGivenTheAnarchySystemsTests
         var prompt = provider.Requests.First(request => request.ResponseSchema?.Name == "story_fidelity").Prompt.History[0].Text;
         Assert.Contains("A line that tells the Commander which missions to take", prompt);
         Assert.Contains("states nothing to check", prompt);
-        Assert.Contains("A line that says the missions' targets were Anarchy-run is still a claim about how a mission went.", prompt);
+        Assert.Contains("A line that says the missions' targets were in that system is still a claim about how a mission went.", prompt);
     }
 }

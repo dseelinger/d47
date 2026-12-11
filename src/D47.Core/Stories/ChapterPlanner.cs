@@ -70,7 +70,6 @@ public static class ChapterRules
     public const string Pad = "pad";
     public const string Permit = "permit";
     public const string ClosedMarket = "closed market";
-    public const string Anarchy = "anarchy";
     public const string Frontline = "frontline";
     public const string War = "war";
     public const string PlaceBefore = "place before";
@@ -448,7 +447,6 @@ public static class ChapterPlanner
             {
                 { Kind: TriggerKind.OnFootBond } => (ChapterRules.Frontline, "a station with Frontline Solutions in a system at war, for a kill bond on foot", ChapterTags.Frontline, true),
                 { Kind: TriggerKind.Bond or TriggerKind.Conflict } => (ChapterRules.War, "a system at war, for a conflict", ChapterTags.War, false),
-                { Kind: TriggerKind.Mission } when MissionFamilies.IsIllegal(slot.Family) || CrimeObjectives.IsFamily(slot.Family) => (ChapterRules.Anarchy, "an Anarchy system, for an illegal mission", ChapterTags.Anarchy, false),
                 { PlaceBefore: true } => (ChapterRules.PlaceBefore, "a place before the activity", (string?)null, false),
                 _ => (null, null, null, false),
             };
@@ -807,7 +805,7 @@ public static class ChapterPlanner
 
         private IReadOnlyList<string> TagsOf(string name) =>
             places.System(name) is { } found
-                ? [.. string.Equals(found.Government, "Anarchy", StringComparison.OrdinalIgnoreCase) ? [ChapterTags.Anarchy] : Array.Empty<string>(), .. found.AtWar ? [ChapterTags.War] : Array.Empty<string>()]
+                ? [.. found.AtWar ? [ChapterTags.War] : Array.Empty<string>()]
                 : [];
 
         private static bool AtSight(NotablePlace sight, AdventureTrigger trigger) =>

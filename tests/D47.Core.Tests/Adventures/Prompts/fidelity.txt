@@ -11,7 +11,7 @@ What is true right now, read from the Commander's journal:
 - Credits at the last load: 40,000,000.
 - Ranks held: Combat Rank 3 of 13, Competent, Trade Rank 4 of 13, Merchant, Exploration Rank 5 of 13, Pathfinder, Mercenary Rank 0 of 13, Defenceless, Exobiology Rank 0 of 13, Directionless, CQC Rank 0 of 8, Helpless, no Imperial Navy rank, no Federal Navy rank.
 
-A line that tells the Commander which missions to take, such as a mission whose target settlement is run by an Anarchy faction, states nothing to check. A line that says the missions' targets were Anarchy-run is still a claim about how a mission went.
+A line that tells the Commander which missions to take, such as a mission whose target settlement is in a named system, states nothing to check. A line that says the missions' targets were in that system is still a claim about how a mission went.
 
 The story's ending: The ledger is closed.
 
@@ -22,7 +22,7 @@ Objectives:
 2. Part two — save your own picture for one known codex entry
    Confirms: a picture the Commander chose was saved for a codex entry — not what the picture shows
    Lines: "Page 2 of the ledger is open."
-3. Part three (the last objective: its lines are the ending) — arrive: Fixture Beta
+3. Part three (the last objective: its lines are the ending) — arrive: Roomy 4
    Confirms: the ship arrived in that system — not why, what is there, or what the Commander did on the way
    Then — complete 3 on-foot production heist missions
    Confirms: missions of this family were handed in, as many as the objective counts, wherever they were taken or flown — not their targets, the targets' standing, how they went, what was at their sites or in their cargo, or what they paid

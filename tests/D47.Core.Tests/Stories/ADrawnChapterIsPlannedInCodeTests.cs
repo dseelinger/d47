@@ -89,21 +89,17 @@ public sealed class ADrawnChapterIsPlannedInCodeTests
     }
 
     [Fact]
-    public void AnIllegalMissionFollowsAnArriveOrDockInAnAnarchySystem()
+    public void AnIllegalMissionIsPlacedWithNoAnarchySystemInReach()
     {
         var family = MissionFamilies.Illegal[0];
-        var places = Places() with { Systems = [.. Places().Systems.Select(system => system.Name == "Fixture Beta" ? system with { Government = "Anarchy" } : system)] };
 
         foreach (var seed in Seeds)
         {
-            var objective = Planned(Inputs(new DrawnActivity(TriggerKind.Mission, family, 2) { PlaceBefore = true }), places, seed).Objectives.Single(objective => objective.Purpose == PlannedPurpose.Activity);
+            var objective = Planned(Inputs(new DrawnActivity(TriggerKind.Mission, family, 2) { PlaceBefore = true }), Places(), seed).Objectives.Single(objective => objective.Purpose == PlannedPurpose.Activity);
 
             Assert.True(objective.Steps[0].Kind is TriggerKind.Arrive or TriggerKind.Dock);
-            Assert.Equal("Fixture Beta", objective.Steps[0].System);
             Assert.Equal(family, objective.Steps[1].MissionFamily);
         }
-
-        AssertRefused(ChapterRules.Anarchy, Inputs(new DrawnActivity(TriggerKind.Mission, family, 2) { PlaceBefore = true }), Places());
     }
 
     [Fact]
@@ -431,14 +427,14 @@ public sealed class ADrawnChapterIsPlannedInCodeTests
     [Fact]
     public void ATagLimitsThePlacesDrawnWhereSomeCandidateHasIt()
     {
-        var places = Places() with { Systems = [.. Places().Systems.Select(system => system.Name == "Fixture Beta" ? system with { Government = "Anarchy" } : system)] };
-        var inputs = Inputs(Bounty) with { Tags = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ChapterTags.Anarchy } };
+        var places = Places() with { Systems = [.. Places().Systems.Select(system => system.Name == "Fixture Alpha" ? system with { AtWar = true } : system)] };
+        var inputs = Inputs(Bounty) with { Tags = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ChapterTags.War } };
 
         foreach (var seed in Seeds)
         {
             Assert.All(
                 Planned(inputs, places, seed).Objectives.Where(objective => objective.Purpose == PlannedPurpose.Stop),
-                stop => Assert.Equal("Fixture Beta", stop.Steps.Single().System));
+                stop => Assert.Equal("Fixture Alpha", stop.Steps.Single().System));
         }
     }
 

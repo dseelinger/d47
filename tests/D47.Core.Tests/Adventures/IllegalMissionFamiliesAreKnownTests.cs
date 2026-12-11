@@ -7,7 +7,7 @@ using static D47.Core.Tests.Stories.PlannerWorld;
 
 namespace D47.Core.Tests.Adventures;
 
-public sealed class IllegalMissionsAreSteeredToAnarchyTests
+public sealed class IllegalMissionFamiliesAreKnownTests
 {
     [Theory]
     [InlineData("Mission_OnFoot_AssassinationIllegal_Covert_MB")]

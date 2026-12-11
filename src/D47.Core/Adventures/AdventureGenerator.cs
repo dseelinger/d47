@@ -678,8 +678,8 @@ public sealed partial class AdventureGenerator(
         text.Append(facts.Describe());
         text.AppendLine();
         text.AppendLine(
-            "A line that tells the Commander which missions to take, such as a mission whose target settlement is run by an Anarchy faction, "
-            + "states nothing to check. A line that says the missions' targets were Anarchy-run is still a claim about how a mission went.");
+            "A line that tells the Commander which missions to take, such as a mission whose target settlement is in a named system, "
+            + "states nothing to check. A line that says the missions' targets were in that system is still a claim about how a mission went.");
         text.AppendLine();
         text.AppendLine($"The story's ending: {spine.Ending}");
         text.AppendLine();
@@ -1766,12 +1766,10 @@ public sealed partial class AdventureGenerator(
 
         AdventureResolver Resolver() => new(search, facts.Standings) { ClosedMarketId = facts.ClosedMarketId, Time = Time };
 
-        var crime = !ask.CrimeRefused && slots.Any(slot => slot.Kind == TriggerKind.Mission && (MissionFamilies.IsIllegal(slot.Family) || CrimeObjectives.IsFamily(slot.Family)));
         var war = slots.Any(slot => slot.Kind is TriggerKind.Bond or TriggerKind.Conflict);
         var supply = slots.Any(slot => slot.Kind is TriggerKind.Map or TriggerKind.Signal or TriggerKind.Organic);
         var docks = Travels(ask) || ask.Rewrite is not null || ask.Story is null || slots.Any(slot => slot.PlaceBefore || (ChapterActivities.Find(slot.Kind, slot.Family, slot.Organic) is { } row && ChapterActivities.NeedsStation(row)));
 
-        var anarchyTask = crime ? AnarchyAsync(search, facts, here, cancellationToken, notes[1]) : Task.FromResult<IReadOnlyList<SystemSummary>>([]);
         var sitesTask = SitesAsync(search, facts, here, cancellationToken, notes[2]);
         var frontlineTask = slots.Any(slot => slot.Kind == TriggerKind.OnFootBond)
             ? FrontlineAsync(search, facts, here, Resolver(), cancellationToken, notes[3])
@@ -1799,10 +1797,9 @@ public sealed partial class AdventureGenerator(
         var swapTask = ask.Story is { FinaleChapter: null, Beacon.SwapSystem: { } parked } ? SwapPositionAsync(search, parked, cancellationToken, notes[13]) : Task.FromResult<StarPosition?>(null);
         var warTask = war ? AtWarNearAsync(search, facts, here, cancellationToken, notes[10]) : Task.FromResult<IReadOnlyList<SystemSummary>>([]);
 
-        await Task.WhenAll(notableTask, warTask, anarchyTask, sitesTask, frontlineTask, stationsTask, bodiesTask, inBandTask, pullTask, baseTask, sightTask, missionsTask, destinationsTask, swapTask).ConfigureAwait(false);
+        await Task.WhenAll(notableTask, warTask, sitesTask, frontlineTask, stationsTask, bodiesTask, inBandTask, pullTask, baseTask, sightTask, missionsTask, destinationsTask, swapTask).ConfigureAwait(false);
 
         var notable = notableTask.Result;
-        var anarchy = anarchyTask.Result;
         var sites = sitesTask.Result;
         var frontline = frontlineTask.Result;
         var inBand = inBandTask.Result;
@@ -1821,7 +1818,7 @@ public sealed partial class AdventureGenerator(
 
         listed.AddRange(stations.Select(station => (station.SystemName, station.SystemAddress, station.Position)));
         listed.AddRange(bodies.Select(body => (body.SystemName, body.SystemAddress, body.Position)));
-        listed.AddRange(anarchy.Concat(warTask.Result).Select(system => (system.Name, system.SystemAddress, system.Position)));
+        listed.AddRange(warTask.Result.Select(system => (system.Name, system.SystemAddress, system.Position)));
         listed.AddRange(sites.Tourist.Concat(sites.Generation).Select(site => (site.System, (long?)site.SystemAddress, (StarPosition?)null)));
         listed.AddRange(notable.Concat(sights).Select(place => (place.System, place.SystemAddress, (StarPosition?)place.Position)));
         listed.AddRange(missions.Select(stop => (stop.System, stop.SystemAddress, stop.Position)));
@@ -1868,12 +1865,10 @@ public sealed partial class AdventureGenerator(
         notes[11].AddRange(supplied.Select(found => found.Note).OfType<string>());
 
         var frontierId = state()?.Identity.FrontierId;
-        var anarchyNames = anarchy.Select(system => system.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var systems = places.Select(place =>
         {
             var system = new ChapterSystem(place.Name, place.Address, place.Position)
             {
-                Government = anarchyNames.Contains(place.Name) ? "Anarchy" : null,
                 AtWar = atWar.Contains(place.Name),
             };
 
@@ -2437,33 +2432,6 @@ public sealed partial class AdventureGenerator(
         catch (GalaxyUnavailableException ex)
         {
             notes.Add($"The galaxy search could not list Frontline Solutions stations ({ex.Message}), so the story avoids kill bonds on foot.");
-            return [];
-        }
-    }
-
-    private async Task<IReadOnlyList<SystemSummary>> AnarchyAsync(
-        IGalaxyService search, Facts facts, string here, CancellationToken cancellationToken, List<string> notes)
-    {
-        var requested = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["government"] = "Anarchy",
-            ["distance"] = $"0-{facts.RadiusLightYears.ToString("0", CultureInfo.InvariantCulture)}",
-        };
-
-        if (!GalaxyQuery.TryParse(here, requested, size: 5, out var query, out _))
-        {
-            return [];
-        }
-
-        try
-        {
-            var found = await search.SearchAsync(query, cancellationToken).ConfigureAwait(false);
-
-            return [.. found.Systems.Where(system => IsAnarchy(system.Government) && !Closed(system.Name, system.SystemAddress, facts)).Take(5)];
-        }
-        catch (GalaxyUnavailableException ex)
-        {
-            notes.Add($"The galaxy search could not list Anarchy systems ({ex.Message}), so the story avoids illegal missions.");
             return [];
         }
     }
@@ -3458,9 +3426,6 @@ public sealed partial class AdventureGenerator(
             : beats.SelectMany(beat => beat.Steps)
                 .Select(step => step.Trigger)
                 .FirstOrDefault(trigger => trigger.Kind is TriggerKind.Arrive or TriggerKind.Land or TriggerKind.Scan && sights.Any(sight => AtSight(sight, trigger)))?.System;
-
-    private static bool IsAnarchy(string? government) =>
-        string.Equals(government, "Anarchy", StringComparison.OrdinalIgnoreCase);
 
     // ---- what d47 reads rather than asks ---------------------------------------------------
 

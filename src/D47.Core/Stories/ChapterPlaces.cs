@@ -6,9 +6,6 @@ namespace D47.Core.Stories;
 /// <summary>The tags a place may carry, which a chapter's tag set and its activities limit the place draw to.</summary>
 public static class ChapterTags
 {
-    /// <summary>A system with an Anarchy government.</summary>
-    public const string Anarchy = "anarchy";
-
     /// <summary>A system at war or in civil war.</summary>
     public const string War = "war";
 
@@ -19,8 +16,6 @@ public static class ChapterTags
 /// <summary>A system a chapter may place a step in, with what the place rules read about it.</summary>
 public sealed record ChapterSystem(string Name, long? Address, StarPosition? Position)
 {
-    public string? Government { get; init; }
-
     public bool AtWar { get; init; }
 
     /// <summary>Bodies with a surface to map; null where not gathered.</summary>

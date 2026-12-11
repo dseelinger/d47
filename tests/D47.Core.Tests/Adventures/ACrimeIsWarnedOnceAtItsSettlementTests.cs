@@ -50,8 +50,8 @@ public sealed class ACrimeIsWarnedOnceAtItsSettlementTests
         return store.Active!;
     }
 
-    private static JournalEvent Approach(string settlement, string government, DateTimeOffset at) =>
-        Event($$"""{ "timestamp":"{{Stamp(at)}}", "event":"ApproachSettlement", "Name":"{{settlement}}", "StationGovernment":"$government_{{government}};", "StationGovernment_Localised":"{{government}}" }""");
+    private static JournalEvent Approach(string settlement, string government, DateTimeOffset at, string? symbol = null) =>
+        Event($$"""{ "timestamp":"{{Stamp(at)}}", "event":"ApproachSettlement", "Name":"{{settlement}}", "StationGovernment":"$government_{{symbol ?? government}};", "StationGovernment_Localised":"{{government}}" }""");
 
     private static CalloutContext At(DateTimeOffset now, CommanderGameState state, params JournalEvent[] events) =>
         new(now, false, state, GameStatus.Unknown, NavRoute.None, events);
@@ -60,7 +60,7 @@ public sealed class ACrimeIsWarnedOnceAtItsSettlementTests
         said.Where(announcement => announcement.Key.StartsWith(AdventureCallout.CrimePrefix, StringComparison.Ordinal));
 
     [Fact]
-    public void ADictatorshipSettlementIsWarnedAboutOnceAndAnAnarchyOneNever()
+    public void ADictatorshipSettlementIsWarnedAboutOnceAndACriminalOneToo()
     {
         var callout = Wired(Illegal);
         var state = State("Hayashi Mining Exchange", "Eesuola Prospecting Facility");
@@ -76,8 +76,13 @@ public sealed class ACrimeIsWarnedOnceAtItsSettlementTests
         Assert.Empty(Crimes(callout.Examine(At(
             Accepted.AddMinutes(3), state, Approach("Hayashi Mining Exchange", "Dictatorship", Accepted.AddMinutes(3))))));
 
+        var criminal = Assert.Single(Crimes(callout.Examine(At(
+            Accepted.AddMinutes(4), state, Approach("Eesuola Prospecting Facility", "Criminal", Accepted.AddMinutes(4), "Anarchy")))));
+
+        Assert.Equal("Eesuola Prospecting Facility is run by a Criminal faction. This job is a crime here.", criminal.Text);
+
         Assert.Empty(Crimes(callout.Examine(At(
-            Accepted.AddMinutes(4), state, Approach("Eesuola Prospecting Facility", "Anarchy", Accepted.AddMinutes(4))))));
+            Accepted.AddMinutes(5), state, Approach("Eesuola Prospecting Facility", "Criminal", Accepted.AddMinutes(5), "Anarchy")))));
     }
 
     [Fact]

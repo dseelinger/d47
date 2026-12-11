@@ -32,7 +32,7 @@ public sealed class ChaptersAreWrittenAroundDrawnActivitiesTests
         var at = steps.FindIndex(step => step.MissionFamily == "Mission_OnFoot_Heist");
 
         Assert.Equal(2, steps[at].Count);
-        Assert.Equal("Fixture Beta", steps[at - 1].System);
+        Assert.True(steps[at - 1].Kind is TriggerKind.Arrive or TriggerKind.Dock);
     }
 
     [Fact]

@@ -14,7 +14,7 @@ What is true right now, read from the Commander's journal:
 The chapter's objectives, in order, each with its dramatic function and what the Commander does, step by step:
 1. setup: pick up 5 cargo canisters.
 2. turn: save your own picture for one known codex entry.
-3. resolution: arrive at Fixture Beta, then complete 3 on-foot production heist missions.
+3. resolution: arrive at Roomy 4, then complete 3 on-foot production heist missions.
 The functions: the setup opens the chapter's want; a complication pushes against it; the turn is where the chapter stops being what it looked like; a setback costs the Commander something; the resolution's lines are the chapter's ending.
 The spine is built on these objectives: the premise and the want are events that happen to the Commander and the cast, the want and the turn rest on what the Commander does at them, and the turn falls on the objective marked for it. Neither the premise nor the want lists the objectives.
 

@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: A story no longer picks Anarchy systems for its illegal missions. Frontier's Law and Disorder release turned Anarchy factions into Criminal factions, which fine and issue bounties, so a crime in one is no longer ignored. Illegal missions are now placed as other missions are.
+
 Fixed: d47 no longer offers Interstellar Factors, which Frontier's Law and Disorder release removed. It is gone from the quick searches, the station search, next-system watches and the system page's station filter. A watch already set for it stays on the Watches page so you can delete it, and never fires.
 
 New: d47 knows the Copperhead: its figures, slots, stock fitting and five armour grades. It also knows the FSD Destabiliser Mine Launcher, Scanner Scrambler, Manifest Scan Neutraliser, Emissions Sink Stabiliser and the 5D Mk II Cargo Rack, which also fits the Copperhead's cargo compartments. The new modules have no mass or power figures yet.

@@ -201,8 +201,7 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
             if (journalEvent.Kind != "ApproachSettlement"
                 || journalEvent.String("Name") is not { Length: > 0 } settlement
                 || journalEvent.Named("StationGovernment") is not { Length: > 0 } government
-                || government[0] == '$'
-                || string.Equals(government, "Anarchy", StringComparison.OrdinalIgnoreCase))
+                || government[0] == '$')
             {
                 continue;
             }

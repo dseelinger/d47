@@ -31,8 +31,8 @@ internal static class PlannerWorld
         Slots = slots,
     };
 
-    public static ChapterSystem Place(string name, long address, double x, string? government = null, bool war = false) =>
-        new(name, address, new StarPosition(x, 0, 0)) { Government = government, AtWar = war };
+    public static ChapterSystem Place(string name, long address, double x, bool war = false) =>
+        new(name, address, new StarPosition(x, 0, 0)) { AtWar = war };
 
     public static StationSummary Station(string name, string system, long address, long market, double x, bool frontline = false, int large = 2) => new()
     {
