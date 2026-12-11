@@ -28,7 +28,10 @@ public static class GuardianLogs
 
     public static IReadOnlyList<GuardianLogSite> Sites => LoadedSites.Value;
 
-    /// <summary>The site of this kind nearest the position on the body, or null where none is within 0.03 degrees.</summary>
+    /// <summary>
+    /// The ruin site nearest the position on the body, or null where none is within 0.03 degrees. A structure is
+    /// found by system and body alone: its table position is not where the journal reports the approach.
+    /// </summary>
     public static GuardianLogSite? SiteAt(GuardianSiteKind kind, long address, string body, double latitude, double longitude) =>
         Nearest(Sites, kind, address, body, latitude, longitude);
 
@@ -41,7 +44,7 @@ public static class GuardianLogs
         double longitude)
     {
         GuardianLogSite? nearest = null;
-        var closest = SiteRadiusDegrees;
+        var closest = kind == GuardianSiteKind.Structure ? double.PositiveInfinity : SiteRadiusDegrees;
 
         foreach (var site in sites)
         {

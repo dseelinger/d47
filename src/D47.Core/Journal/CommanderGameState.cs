@@ -86,6 +86,9 @@ public sealed class CommanderGameState(CommanderIdentity identity)
     /// <summary>Their live missions.</summary>
     public MissionBoard Missions { get; internal set; } = MissionBoard.Empty;
 
+    /// <summary>The Guardian site they last approached, or null if none.</summary>
+    public GuardianApproach? GuardianSite { get; private set; }
+
     /// <summary>Which Power they fly for, if any (Phase 15).</summary>
     public PowerplayPledge Pledge { get; private set; } = PowerplayPledge.None;
 
@@ -368,6 +371,7 @@ public sealed class CommanderGameState(CommanderIdentity identity)
         Tallies = Tallies.Apply(journalEvent);
         CommunityGoals = CommunityGoals.Apply(journalEvent);
         Missions = Missions.Apply(journalEvent);
+        GuardianSite = GuardianApproach.From(journalEvent) ?? GuardianSite;
         Pledge = Pledge.Apply(journalEvent);
         CycleMerits = CycleMerits.Apply(journalEvent, Pledge);
         BgsWork = BgsWork.Apply(journalEvent);

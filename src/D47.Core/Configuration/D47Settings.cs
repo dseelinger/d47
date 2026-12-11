@@ -742,6 +742,9 @@ public sealed record CalloutSettings
     /// <summary>Notable stellar phenomena and Guardian or Thargoid signals, said as the FSS finds them (#2762).</summary>
     public bool UnusualSignals { get; init; } = true;
 
+    /// <summary>What a Guardian ruin or structure holds, said on approach.</summary>
+    public bool GuardianSite { get; init; } = true;
+
     /// <summary>The biology and mapping left in the system when a hyperspace jump starts.</summary>
     public bool SystemLeft { get; init; } = true;
 

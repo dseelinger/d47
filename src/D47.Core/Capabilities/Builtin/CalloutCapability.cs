@@ -43,6 +43,7 @@ public static class CalloutCapability
     public const string SamplingUnfinishedKey = "callouts.samplingUnfinished";
     public const string FssCloseKey = "callouts.fssClose";
     public const string UnusualSignalsKey = "callouts.unusualSignals";
+    public const string GuardianSiteKey = "callouts.guardianSite";
     public const string SystemLeftKey = "callouts.systemLeft";
     public const string DiscoveryKey = "callouts.discovery";
     public const string OrganicsStarsKey = "callouts.organicsStars";
@@ -604,6 +605,21 @@ public static class CalloutCapability
                 "unusual signals",
                 s => s.Callouts.UnusualSignals,
                 (s, v) => s with { Callouts = s.Callouts with { UnusualSignals = v } }),
+
+            Toggle(
+                GuardianSiteKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Your core › Exploring, group Exploration callouts, and find Guardian sites "
+                + "(on by default). Approach Guardian ruins or a Guardian structure: D47 says its type and its "
+                + "logs, or what it gives. Say \"stop calling out Guardian sites\": the row shows off and that is "
+                + "no longer said. Say \"start calling out Guardian sites\" and the row shows on. The row is "
+                + "absent while Speak without being asked is off.",
+                "Guardian sites",
+                "On approach to a Guardian site, its type and its logs, or what its structure gives.",
+                "guardian-site",
+                "Guardian sites",
+                s => s.Callouts.GuardianSite,
+                (s, v) => s with { Callouts = s.Callouts with { GuardianSite = v } }),
 
             Toggle(
                 SystemLeftKey,

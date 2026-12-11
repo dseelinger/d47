@@ -74,6 +74,8 @@ public static class ShippedCallouts
 
         public required StandingWarnings StandingWarnings { get; init; }
 
+        public required GuardianLogStore GuardianLogs { get; init; }
+
         public required MiningTargetStore MiningTargets { get; init; }
 
         public required FriendRoster Friends { get; init; }
@@ -234,6 +236,7 @@ public static class ShippedCallouts
             .Add(new GeologyCallout())
             .Add(new FssCloseCallout(sources.Cartography, sources.Signals))
             .Add(new UnusualSignalsCallout())
+            .Add(new GuardianSiteCallout(sources.GuardianLogs))
             .Add(new SystemLeftCallout(sources.Cartography))
             .Add(new CodexDiscoveredCallout())
             .Add(new RegionFirstCallout())
@@ -580,6 +583,7 @@ public static class ShippedCallouts
         engine.SetEnabled("geology", callouts.Geology, now);
         engine.SetEnabled("fss-close", callouts.FssClose, now);
         engine.SetEnabled("unusual-signals", callouts.UnusualSignals, now);
+        engine.SetEnabled("guardian-site", callouts.GuardianSite, now);
         engine.SetEnabled("system-left", callouts.SystemLeft, now);
         engine.SetEnabled("codex-discovered", callouts.CodexDiscovered, now);
         engine.SetEnabled("region-first", callouts.RegionFirst, now);

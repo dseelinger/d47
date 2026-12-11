@@ -183,7 +183,7 @@ public sealed class ADecodedGuardianLogIsMarkedPerCommanderTests
     {
         var store = Store();
         var live = RuinsLive;
-        var registry = CapabilityRegistry.Build([GuardianLogsCapability.Create(store, () => "F1", () => live)]);
+        var registry = CapabilityRegistry.Build([GuardianLogsCapability.Create(store, () => "F1", () => live, () => null)]);
 
         await registry.InvokeAsync(
             GuardianLogsCapability.MarkTool, Arguments(("category", "Culture"), ("number", "12")), TestContext.Current.CancellationToken);
@@ -266,7 +266,7 @@ public sealed class ADecodedGuardianLogIsMarkedPerCommanderTests
     }
 
     private static CapabilityRegistry Registry(GuardianLogStore store, RamTahMissions live, string frontierId = "F1") =>
-        CapabilityRegistry.Build([GuardianLogsCapability.Create(store, () => frontierId, () => live)]);
+        CapabilityRegistry.Build([GuardianLogsCapability.Create(store, () => frontierId, () => live, () => null)]);
 
     private static Task<ToolResult> Mark(
         GuardianLogStore store,

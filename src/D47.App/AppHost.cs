@@ -1851,6 +1851,7 @@ public sealed class AppHost : IDisposable
                 StoryClue = storyClue,
                 StoryReaction = storyReaction,
                 JournalReminders = journalReminders,
+                GuardianLogs = guardianLogs,
                 StandingWarnings = standingWarnings,
                 MiningTargets = miningTargets,
                 StoryOpening = commander => late.StoryOpening?.Invoke(commander) == true,

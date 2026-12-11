@@ -115,6 +115,20 @@ Ram Tah's logs mission is live. Structures: 1 of 28 decoded, 27 left. Body Prote
 Once you have marked a log, an answer about one kind of site names the first three still to decode
 and counts the rest.
 
+### Asking what is at a site
+
+> "what is at this site"
+
+> "which logs are here"
+
+The answer is for the Guardian site you last approached: the same sentences as the
+[Guardian sites callout](callouts.md#guardian-site), with the mission and your marks as they are when you
+ask. Neither phrase needs AI.
+
+```text
+Guardian structure, Turtle. Module blueprints, needs a Guardian Relic.
+```
+
 ### Where the marks are kept
 
 Marks are kept per Commander in `data\guardian-logs.json` on this PC. They stay when the mission is
@@ -133,6 +147,12 @@ handed in or abandoned, so they are there if you take it again.
 
 ```json
 {"type":"object","properties":{"kind":{"type":"string","description":"Only the logs from Guardian ruins or Guardian structures.","enum":["ruins","structures"]}},"required":[],"additionalProperties":false}
+```
+
+#### `guardian_site`
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
 ```
 
 </details>

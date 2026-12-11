@@ -54,6 +54,8 @@ public static class ShippedCatalogue
                 JournalReminders = new JournalReminderStore(
                     Path.Combine(data, "journal-reminders.json"), files, NullLogger<JournalReminderStore>.Instance),
                 StandingWarnings = new StandingWarnings(),
+                GuardianLogs = new GuardianLogStore(
+                    Path.Combine(data, "guardian-logs.json"), files, NullLogger<GuardianLogStore>.Instance),
                 MiningTargets = new MiningTargetStore(Path.Combine(data, "mining.json"), files, NullLogger<MiningTargetStore>.Instance),
                 StoryOpening = _ => false,
                 BindingConflicts = bindingConflicts ?? (() => null),

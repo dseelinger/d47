@@ -350,6 +350,7 @@ public static class SettingsLayout
                                 E("callouts.samplingUnfinished"),
                                 E("callouts.fssClose"),
                                 E("callouts.unusualSignals"),
+                                E("callouts.guardianSite"),
                                 E("callouts.systemLeft"),
                                 E("callouts.unsoldDataAtRisk"),
                             ]),

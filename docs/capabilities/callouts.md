@@ -1398,6 +1398,25 @@ Thargoid line is said once per body and kind, from whichever of `FSSBodySignals`
 comes first, and names the count when it is above one. Combat and carrier signals are not said. What d47
 read from the backlog at startup is not said again. It reads the journal only.
 
+#### Guardian sites {#guardian-site}
+
+On approach to Guardian ruins or a Guardian structure, Directive 47 says the site's type, then its logs or
+what it gives:
+
+```text
+Guardian ruins, Beta type. Eight logs at this site.
+Guardian ruins, Beta type. Two logs here you have not decoded: two History. Bring a Guardian Casket and a Guardian Totem.
+Guardian ruins, Beta type. Nothing left to decode at this site.
+Guardian structure, Turtle. Module blueprints, needs a Guardian Relic.
+Guardian ruins. I have no record of this site.
+```
+
+With Ram Tah's ruins mission live, ruins give the logs you have not
+[marked decoded](guardian-logs.md) there and the items to bring, naming at most three and counting the
+rest. With the logs mission live, a structure adds the same sentence. A site is said once in a game
+session, and an approach read from the backlog at startup is not said. It reads the journal and the
+tables shipped with D47.
+
 #### Undiscovered systems {#discovery}
 
 On arrival, the game auto-scans the star you jumped to:

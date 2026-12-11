@@ -1,8 +1,9 @@
+using D47.Core.Journal;
 using D47.Core.Knowledge;
 
 namespace D47.Core.Capabilities.Builtin;
 
-/// <summary>Ram Tah's missions, and the Guardian logs the Commander has marked decoded.</summary>
+/// <summary>Ram Tah's missions, the Guardian logs the Commander has marked decoded, and the site last approached.</summary>
 public static class GuardianLogsCapability
 {
     public const string Id = "guardian-logs";
@@ -10,6 +11,8 @@ public static class GuardianLogsCapability
     public const string MarkTool = "mark_guardian_log";
 
     public const string ProgressTool = "guardian_log_progress";
+
+    public const string SiteTool = "guardian_site";
 
     private const string Ruins = "ruins";
 
@@ -20,12 +23,16 @@ public static class GuardianLogsCapability
 
     private static readonly IReadOnlyList<string> Kinds = [Ruins, Structures];
 
-    public static CapabilityDescriptor Create(GuardianLogStore? store, Func<string> frontierId, Func<RamTahMissions> live) => new()
+    public static CapabilityDescriptor Create(
+        GuardianLogStore? store,
+        Func<string> frontierId,
+        Func<RamTahMissions> live,
+        Func<GuardianApproach?> approached) => new()
     {
         Id = Id,
         Group = "Knowledge",
         Name = "Guardian logs",
-        Summary = "Mark the Guardian logs you have decoded, and hear how many Ram Tah still needs.",
+        Summary = "Hear what a Guardian site holds, mark the logs you have decoded, and hear how many Ram Tah still needs.",
         Examples = ["Ram Tah progress", "how many Ram Tah logs are left", "mark Guardian log Culture 12 as decoded"],
         Display = new CapabilityDisplay { PanelTitle = "Guardian logs", Order = 72, ShowOnPanel = false },
         Tools =
@@ -69,8 +76,30 @@ public static class GuardianLogsCapability
                 ],
                 Handler = (arguments, _) => Task.FromResult(Progress(store, frontierId(), live(), arguments)),
             },
+            new ToolDefinition
+            {
+                Name = SiteTool,
+                Exercise =
+                    "Approach Guardian ruins or a Guardian structure, then say \"what is at this site\". The reply "
+                    + "gives the site's type, then its logs or what it gives.",
+                Description =
+                    "Say what the Guardian ruin or structure last approached holds: its type, its logs or what the "
+                    + "structure gives and, with Ram Tah's mission for it live, the logs still to decode there and "
+                    + "the items to bring.",
+                Commands =
+                [
+                    new ToolCommandPhrase("what is at this site"),
+                    new ToolCommandPhrase("which logs are here"),
+                ],
+                Handler = (_, _) => Task.FromResult(Site(store, frontierId(), live(), approached())),
+            },
         ],
     };
+
+    private static ToolResult Site(GuardianLogStore? store, string frontierId, RamTahMissions live, GuardianApproach? approach) =>
+        ToolResult.Ok(approach is null
+            ? "You have not approached a Guardian site yet."
+            : GuardianSiteReport.Say(approach, live, store?.Decoded(frontierId) ?? new HashSet<GuardianLogName>()));
 
     private static ToolResult Mark(GuardianLogStore? store, string frontierId, RamTahMissions live, ToolArguments arguments)
     {

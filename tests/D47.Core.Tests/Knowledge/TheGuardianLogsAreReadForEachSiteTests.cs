@@ -14,7 +14,8 @@ public class TheGuardianLogsAreReadForEachSiteTests
         + "kind\taddress\tbody\tlatitude\tlongitude\ttype\tlogs\n"
         + "ruin\t100\tExample 1 a\t10\t20\tBeta\tHistory 9;Language 4\n"
         + "ruin\t100\tExample 1 a\t10.04\t20\tAlpha\t\n"
-        + "structure\t100\tExample 1 a\t-5.5\t179.99\tBowl\tBody Protectorate 2\n";
+        + "structure\t100\tExample 1 a\t-5.5\t179.99\tBowl\tBody Protectorate 2\n"
+        + "ruin\t100\tExample 2 a\t-5.5\t179.99\tGamma\t\n";
 
     private static IReadOnlyList<GuardianLog> Logs() => GuardianLogs.Parse(new StringReader(LogsTable));
 
@@ -36,7 +37,7 @@ public class TheGuardianLogsAreReadForEachSiteTests
     {
         var sites = Sites();
 
-        Assert.Equal(3, sites.Count);
+        Assert.Equal(4, sites.Count);
         Assert.Equal(("Beta", 10d, 20d), (sites[0].Type, sites[0].Latitude, sites[0].Longitude));
         Assert.Equal(Logs()[0], Assert.Single(sites[0].Logs));
         Assert.Empty(sites[1].Logs);
@@ -64,17 +65,34 @@ public class TheGuardianLogsAreReadForEachSiteTests
     [Fact]
     public void ASiteOfAnotherKindBodyOrSystemIsNotFound()
     {
-        Assert.Null(GuardianLogs.Nearest(Sites(), GuardianSiteKind.Structure, 100, "Example 1 a", 10, 20));
+        Assert.Null(GuardianLogs.Nearest(Sites(), GuardianSiteKind.Ruin, 100, "Example 1 a", -5.5, 179.99));
+        Assert.Null(GuardianLogs.Nearest(Sites(), GuardianSiteKind.Structure, 100, "Example 1 b", -5.5, 179.99));
         Assert.Null(GuardianLogs.Nearest(Sites(), GuardianSiteKind.Ruin, 100, "Example 1 b", 10, 20));
         Assert.Null(GuardianLogs.Nearest(Sites(), GuardianSiteKind.Ruin, 101, "Example 1 a", 10, 20));
     }
 
     [Fact]
-    public void ASiteAcrossTheDateLineIsFound()
+    public void AStructureIsFoundFromAnywhereOnItsBody()
     {
-        var found = GuardianLogs.Nearest(Sites(), GuardianSiteKind.Structure, 100, "Example 1 a", -5.5, -179.99);
+        var found = GuardianLogs.Nearest(Sites(), GuardianSiteKind.Structure, 100, "Example 1 a", 10, 20);
 
         Assert.Equal("Bowl", found?.Type);
+    }
+
+    [Fact]
+    public void NoShippedBodyHasTwoStructureSites() =>
+        Assert.All(
+            GuardianLogs.Sites
+                .Where(site => site.Kind == GuardianSiteKind.Structure)
+                .GroupBy(site => (site.Address, site.Body.ToUpperInvariant())),
+            body => Assert.Single(body));
+
+    [Fact]
+    public void ASiteAcrossTheDateLineIsFound()
+    {
+        var found = GuardianLogs.Nearest(Sites(), GuardianSiteKind.Ruin, 100, "Example 2 a", -5.5, -179.99);
+
+        Assert.Equal("Gamma", found?.Type);
     }
 
     [Fact]
