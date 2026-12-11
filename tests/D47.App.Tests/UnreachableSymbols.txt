@@ -171,3 +171,7 @@ D47.Knowledge.CanonnBiologyService.SystemRecordAsync(string, System.Threading.Ca
 D47.Vr.SteamVrRuntime.Beam
 D47.Vr.SteamVrRuntime.Cursor
 D47.Core.Viewing.WatchStore.Remove(string, string)
+D47.Core.Knowledge.ExpeditionList
+D47.Core.Knowledge.ExpeditionListParse
+D47.Core.Knowledge.ListedStop
+D47.Core.Knowledge.ResolvedExpeditionList
