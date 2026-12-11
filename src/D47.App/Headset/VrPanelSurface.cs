@@ -150,6 +150,7 @@ public sealed class VrPanelSurface : IVrSurfaceSource, IDisposable
         Panel.SpendDesk? spend = null,
         Func<DateTimeOffset?>? bgsTick = null,
         Panel.CampaignSources? campaign = null,
+        Panel.PowerplaySources? powerplay = null,
         Func<D47.Core.Journal.HistoryState>? historyState = null,
 
         // Which fleet carrier model each carrier is drawn as, on the window's record.
@@ -208,6 +209,7 @@ public sealed class VrPanelSurface : IVrSurfaceSource, IDisposable
             GameState = gameState,
             BgsTick = bgsTick,
             Campaign = campaign,
+            Powerplay = powerplay,
             HistoryState = historyState,
             OnFoot = onFoot,
             EngineersMemory = engineersMemory,

@@ -767,6 +767,10 @@ public sealed class AppHost : IDisposable
 
     public D47.Core.Powerplay.PowerplayOrdersWatch? PowerplayOrders { get; private set; }
 
+    public D47.Core.Powerplay.PowerplayOrderStore? PowerplayOrderStore { get; private set; }
+
+    public D47.Core.Powerplay.PowerplayAssignmentStore? PowerplayAssignments { get; private set; }
+
     public D47.Core.Campaigns.CampaignStore? Campaigns { get; private set; }
 
     public D47.Core.Campaigns.CampaignFocus? CampaignFocus { get; private set; }
@@ -3879,6 +3883,8 @@ public sealed class AppHost : IDisposable
         host.Goals = (stores.GoalBook, stores.BackfillGoals);
         host.SquadronFactions = stores.SquadronFactions;
         host.Campaigns = stores.Campaigns;
+        host.PowerplayOrderStore = stores.PowerplayOrderStore;
+        host.PowerplayAssignments = stores.PowerplayAssignments;
         stores.Campaigns.ChronicleGrew += _ =>
         {
             host.WriteLegends();

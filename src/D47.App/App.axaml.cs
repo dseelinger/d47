@@ -144,6 +144,7 @@ public partial class App(AppHost? host) : Application
                 spend: MainWindow.SpendDeskFor(host),
                 bgsTick: () => host.BgsTick?.Last,
                 campaign: MainWindow.CampaignSourcesOf(host),
+                powerplay: MainWindow.PowerplaySourcesOf(host),
                 historyState: () => host.History.State,
                 carrierHulls: new Panel.CarrierHullMemory(host.ViewState),
                 nextBar: host.NextBar,

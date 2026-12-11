@@ -215,6 +215,7 @@ public sealed class VrHost : IDisposable
         Panel.SpendDesk? spend = null,
         Func<DateTimeOffset?>? bgsTick = null,
         Panel.CampaignSources? campaign = null,
+        Panel.PowerplaySources? powerplay = null,
         Func<D47.Core.Journal.HistoryState>? historyState = null,
 
         // Which fleet carrier model each carrier is drawn as, on the window's record.
@@ -262,6 +263,7 @@ public sealed class VrHost : IDisposable
             spend: spend,
             bgsTick: bgsTick,
             campaign: campaign,
+            powerplay: powerplay,
             historyState: historyState,
             carrierHulls: carrierHulls,
             nextBar: nextBar,

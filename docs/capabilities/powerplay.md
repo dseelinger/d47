@@ -213,6 +213,15 @@ not among the current orders. That answer names the order taken first.
 When you take an order, your Power's handler briefs it over comms, in a manner set by your Power
 ([Powerplay handler](callouts.md#powerplay-handler)). Turn it off with the Powerplay handler row.
 
+### See it on the panel
+
+The Powerplay sub-tab under Commander, after BGS, shows the same state and offers the same three actions. Its
+ORDERS section shows the orders in rank order with Kind, System, Distance, Reason and Data age, the order taken
+above them, and a TAKE tile on each row; TAKE THE TOP ORDER, NEXT ORDER and DROP THE ORDER do what the phrases do,
+as you. Its ASSIGNMENTS section shows the rows D47 last read with their progress. Nothing on the page fetches
+the lists or reads the screen: it shows what D47 holds and says when it was fetched or read. The big panel has
+the same page, with the table paged after 25 rows and Data age left out until you add it with COLUMNS.
+
 <details markdown="1">
 <summary>The tool surface, for contributors</summary>
 

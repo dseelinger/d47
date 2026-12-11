@@ -780,6 +780,9 @@ public partial class PanelView : UserControl, IPanelTabHost, IFullScreenHost
     /// <summary>Gives this surface Commander › BGS, after Statistics.</summary>
     public void EnableCampaign(CampaignSources sources) => _commander.EnableCampaign(sources);
 
+    /// <summary>Gives this surface Commander › Powerplay, after BGS.</summary>
+    public void EnablePowerplay(PowerplaySources sources) => _commander.EnablePowerplay(sources);
+
     /// <summary>Gives this surface Commander › Ledgers › This session.</summary>
     public void EnableSession(Func<D47.Core.Journal.CommanderGameState?> state) => _commander.EnableSession(state);
 

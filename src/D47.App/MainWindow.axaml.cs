@@ -286,6 +286,11 @@ public partial class MainWindow : Window
                 Panel.EnableCampaign(campaignSources);
             }
 
+            if (PowerplaySourcesOf(host) is { } powerplaySources)
+            {
+                Panel.EnablePowerplay(powerplaySources);
+            }
+
             FollowServerStatus(host.ServerStatus);
             Panel.EnableCombatStats(() => host.GameState.Active, () => host.History.State, () => DateTimeOffset.UtcNow);
             Panel.EnableCredits(() => host.GameState.Active, () => host.History.State, () => DateTimeOffset.UtcNow);
@@ -1129,6 +1134,17 @@ public partial class MainWindow : Window
             NextAction = () => host.CampaignFocus?.NextAction(),
         }
         : null;
+
+    /// <summary>What the Powerplay page reads, or null before the order and assignment stores are set up.</summary>
+    internal static PowerplaySources? PowerplaySourcesOf(AppHost host) =>
+        host.PowerplayOrderStore is { } orderStore && host.PowerplayAssignments is { } assignments
+            ? new PowerplaySources(
+                () => host.GameState.Active,
+                () => host.PowerplayOrders?.Snapshot,
+                orderStore,
+                assignments,
+                host.Capabilities)
+            : null;
 
     private static Func<IReadOnlyList<D47.Core.Conversation.Bookmark>> Bookmarks(AppHost host) =>
         () => host.GameState.Active?.Identity.FrontierId is { } id && host.Bookmarks is { } store ? store.For(id) : [];

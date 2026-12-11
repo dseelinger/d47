@@ -83,6 +83,8 @@ public sealed record MiniPanelServices
 
     public CampaignSources? Campaign { get; init; }
 
+    public PowerplaySources? Powerplay { get; init; }
+
     public WatchesDesk? Watches { get; init; }
 
     public D47.App.Settings.ModulesSource? Modules { get; init; }
@@ -154,6 +156,11 @@ public sealed record MiniPanelServices
             if (Campaign is not null)
             {
                 view.EnableCampaign(Campaign);
+            }
+
+            if (Powerplay is not null)
+            {
+                view.EnablePowerplay(Powerplay);
             }
 
             view.EnableCombatStats(gameState, HistoryState ?? (() => D47.Core.Journal.HistoryState.Done), () => DateTimeOffset.UtcNow);

@@ -3,7 +3,7 @@ using D47.Core.Interface;
 
 namespace D47.App.Panel;
 
-/// <summary>The Commander tab: Checklist, Assets, Missions, Watches, Progress, Statistics, BGS, Ledgers (with This session among them) and Commanders.</summary>
+/// <summary>The Commander tab: Checklist, Assets, Missions, Watches, Progress, Statistics, BGS, Powerplay, Ledgers (with This session among them) and Commanders.</summary>
 internal sealed class CommanderFurnishing(IPanelTabHost host)
 {
     /// <summary>The sub-tabs in the order the row draws them, whichever order they are furnished in.</summary>
@@ -16,6 +16,7 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
         StandingPage.RootKey,
         StatisticsPage.RootKey,
         CampaignPage.RootKey,
+        PowerplayPage.RootKey,
         LedgersPage.RootKey,
         CommandersPage.RootKey,
     ];
@@ -47,6 +48,8 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
     private Func<NavCrumb, Control>? _commandersBuild;
     private Func<NavCrumb, Control>? _campaignBuild;
     private CampaignPage? _campaign;
+    private Func<NavCrumb, Control>? _powerplayBuild;
+    private PowerplayPage? _powerplay;
     private string? _statisticsOpening;
     private StatisticsPage? _statisticsRoot;
     private MissionsPage? _missions;
@@ -259,6 +262,23 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
             });
     }
 
+    public void EnablePowerplay(PowerplaySources sources)
+    {
+        var headset = host.Headset;
+        var note = new CampaignNote();
+
+        _powerplayBuild = _ => _powerplay = new PowerplayPage(sources, headset, host.ColumnWidths, host.Copy, note, host.ColumnArrangements);
+
+        host.Furnish(
+            PanelTab.Commander,
+            BuildCommander,
+            new NavCrumb(PowerplayPage.RootKey, "Powerplay")
+            {
+                Help = D47.Core.Capabilities.Builtin.PowerplayCapability.Id,
+                Spoken = ["powerplay", "Powerplay orders"],
+            });
+    }
+
     public void EnableSession(Func<D47.Core.Journal.CommanderGameState?> state)
     {
         _commanderClock ??= new D47.App.Controls.JournalClock(() => state()?.Session.LastEventAt);
@@ -427,6 +447,11 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
             changed |= campaign.Tick();
         }
 
+        if (_powerplay is { } powerplay && root == PowerplayPage.RootKey && leaf == PowerplayPage.RootKey)
+        {
+            changed |= powerplay.Tick();
+        }
+
         var ledger = root == LedgersPage.RootKey;
 
         if (_session is { } session && ledger && leaf == SessionPage.RootKey)
@@ -483,6 +508,7 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
         : crumb.Key == StandingPage.RootKey && _standingBuild is { } standing ? standing(crumb)
         : (crumb.Key == StatisticsPage.RootKey || crumb.Key == StatisticsPage.ActivitiesKey) && _statisticsBuild is { } statistics ? statistics(crumb)
         : crumb.Key == CampaignPage.RootKey && _campaignBuild is { } campaign ? campaign(crumb)
+        : crumb.Key == PowerplayPage.RootKey && _powerplayBuild is { } powerplay ? powerplay(crumb)
         : crumb.Key == SessionPage.RootKey && _sessionBuild is { } session ? session(crumb)
         : crumb.Key == CombatStatsPage.PageKey && _combatStatsBuild is { } combatStats ? combatStats(crumb)
         : (crumb.Key == CreditsPage.PageKey || CreditsPage.IsTransactions(crumb.Key)) && _creditsBuild is { } credits ? credits(crumb)

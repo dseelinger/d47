@@ -101,17 +101,17 @@ public static class PowerplayOrdersAnswer
 
     private static string Say(PowerplayOrder order) => $"{order.Kind} {order.System}: {order.Reason}";
 
-    private static string? Distance(PowerplayOrdersSnapshot snapshot, PowerplayOrder order)
-    {
-        var listed = snapshot.Acquiring.Concat(snapshot.Controlled).FirstOrDefault(system =>
+    /// <summary>The order's distance in light years from the system the lists were fetched around, or null when its list does not give one.</summary>
+    public static double? DistanceOf(PowerplayOrdersSnapshot snapshot, PowerplayOrder order) =>
+        snapshot.Acquiring.Concat(snapshot.Controlled).FirstOrDefault(system =>
             system.Distance is not null
             && (order.SystemAddress != 0 && system.SystemAddress == order.SystemAddress
-                || string.Equals(system.Name, order.System, StringComparison.OrdinalIgnoreCase)));
+                || string.Equals(system.Name, order.System, StringComparison.OrdinalIgnoreCase)))?.Distance;
 
-        return listed?.Distance is { } ly
+    private static string? Distance(PowerplayOrdersSnapshot snapshot, PowerplayOrder order) =>
+        DistanceOf(snapshot, order) is { } ly
             ? $"{ly.ToString("0.#", CultureInfo.InvariantCulture)} ly from {snapshot.Around}"
             : null;
-    }
 
     private static string AsOf(DateTimeOffset at) =>
         at.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
