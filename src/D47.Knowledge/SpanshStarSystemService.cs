@@ -318,6 +318,17 @@ public sealed class SpanshStarSystemService : IStarSystemService, IDisposable
         CancellationToken cancellationToken) =>
         PowerSystemsAsync(SpanshRequest.AcquiredNear(power, system, lightYears), cancellationToken);
 
+    public async Task<IReadOnlyList<PowerSystem>> RivalSystemsNearAsync(
+        string power,
+        string system,
+        double lightYears,
+        CancellationToken cancellationToken)
+    {
+        var found = await PowerSystemsAsync(SpanshRequest.RivalsNear(power, system, lightYears), cancellationToken).ConfigureAwait(false);
+
+        return [.. found.Where(rival => !string.Equals(rival.ControllingPower, power, StringComparison.OrdinalIgnoreCase))];
+    }
+
     private async Task<IReadOnlyList<PowerSystem>> PowerSystemsAsync(string body, CancellationToken cancellationToken)
     {
         using var content = new StringContent(body, Encoding.UTF8, "application/json");

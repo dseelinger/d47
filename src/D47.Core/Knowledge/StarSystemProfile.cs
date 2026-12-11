@@ -42,6 +42,13 @@ public interface IStarSystemService
     /// </summary>
     Task<IReadOnlyList<PowerSystem>> AcquiredNearAsync(string power, string system, double lightYears, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PowerSystem>>([]);
+
+    /// <summary>
+    /// The systems another Power controls within a distance of a system, nearest first, at most
+    /// <see cref="PowerplayNeighbourhood.Limit"/>. Systems the given Power controls are not in it.
+    /// </summary>
+    Task<IReadOnlyList<PowerSystem>> RivalSystemsNearAsync(string power, string system, double lightYears, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PowerSystem>>([]);
 }
 
 /// <summary>A system whose name matched what was typed.</summary>

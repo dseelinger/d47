@@ -76,6 +76,52 @@ public class APowersSystemsComeFromSpanshsSystemSearchTests
     }
 
     [Fact]
+    public void TheRivalRequestAsksForTheOtherPowersSystemsNearestFirstWithNoPowerFilter()
+    {
+        var body = JsonDocument.Parse(SpanshRequest.RivalsNear("Aisling Duval", "Sol", 40)).RootElement;
+
+        var filters = body.GetProperty("filters");
+        var controlling = filters.GetProperty("controlling_power").GetProperty("value").EnumerateArray().Select(value => value.GetString()).ToList();
+        Assert.Equal(PowerplayRanks.Powers.Count - 1, controlling.Count);
+        Assert.DoesNotContain("Aisling Duval", controlling);
+        Assert.All(PowerplayRanks.Powers.Where(power => power != "Aisling Duval"), power => Assert.Contains(power, controlling));
+        Assert.Equal(
+            ["Exploited", "Fortified", "Stronghold"],
+            filters.GetProperty("power_state").GetProperty("value").EnumerateArray().Select(value => value.GetString()));
+        Assert.Equal("40", filters.GetProperty("distance").GetProperty("max").GetString());
+        Assert.False(filters.TryGetProperty("power", out _));
+        var sort = Assert.Single(body.GetProperty("sort").EnumerateArray());
+        Assert.Equal("asc", sort.GetProperty("distance").GetProperty("direction").GetString());
+        Assert.Equal(100, body.GetProperty("size").GetInt32());
+        Assert.Equal("Sol", body.GetProperty("reference_system").GetString());
+    }
+
+    [Fact]
+    public async Task ARivalSearchReadsSystemsWithThePowerSystemParserAndDropsTheOwnPowersSystems()
+    {
+        var answer = new Answer(HttpStatusCode.OK, Response);
+        using var service = Service(answer);
+
+        var systems = await service.RivalSystemsNearAsync("Zemina Torval", "Sol", 40, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["Alpha", "Beta"], systems.Select(system => system.Name));
+        Assert.Equal(SpanshRequest.RivalsNear("Zemina Torval", "Sol", 40), Assert.Single(answer.Bodies));
+
+        var own = await service.RivalSystemsNearAsync("Aisling Duval", "Sol", 40, TestContext.Current.CancellationToken);
+
+        Assert.Empty(own);
+    }
+
+    [Fact]
+    public async Task ARivalSearchRefusalIsTheServiceBeingUnavailable()
+    {
+        using var service = Service(new Answer(HttpStatusCode.TooManyRequests, "{}"));
+
+        await Assert.ThrowsAsync<GalaxyUnavailableException>(
+            () => service.RivalSystemsNearAsync("Aisling Duval", "Sol", 40, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task ASystemCarriesItsStateAndEveryPowersProgress()
     {
         using var service = Service(new Answer(HttpStatusCode.OK, Response));

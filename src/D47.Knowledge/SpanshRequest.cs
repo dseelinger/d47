@@ -643,6 +643,45 @@ internal static class SpanshRequest
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
+    /// <summary>The systems the Powers other than one control within a distance of a system, nearest first.</summary>
+    public static string RivalsNear(string power, string referenceSystem, double lightYears)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+
+        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = false }))
+        {
+            writer.WriteStartObject();
+            writer.WriteStartObject("filters");
+            WriteDistance(writer, lightYears);
+
+            writer.WriteStartObject("controlling_power");
+            writer.WriteStartArray("value");
+
+            foreach (var other in PowerplayRanks.Powers.Where(other => !string.Equals(other, power, StringComparison.OrdinalIgnoreCase)))
+            {
+                writer.WriteStringValue(other);
+            }
+
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+
+            writer.WriteStartObject("power_state");
+            writer.WriteStartArray("value");
+            writer.WriteStringValue("Exploited");
+            writer.WriteStringValue("Fortified");
+            writer.WriteStringValue("Stronghold");
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+
+            writer.WriteEndObject();
+
+            WriteFooter(writer, null, PowerplayNeighbourhood.Limit, 0, referenceSystem);
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
     private static void WriteValueFilter(Utf8JsonWriter writer, string field, string value)
     {
         writer.WriteStartObject(field);
