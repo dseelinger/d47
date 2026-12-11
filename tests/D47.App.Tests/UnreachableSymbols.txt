@@ -141,6 +141,9 @@ D47.Core.Knowledge.OrbitNode.AxialTilt
 D47.Core.Knowledge.Orrery.Place(D47.Core.Knowledge.OrbitNode, System.DateTimeOffset, int)
 D47.Core.Knowledge.Orrery.Position(D47.Core.Knowledge.OrbitNode, System.DateTimeOffset)
 D47.Core.Knowledge.OutfitterStation.ReportedAt
+D47.Core.Knowledge.PowerplayActivities
+D47.Core.Knowledge.PowerplayActivity
+D47.Core.Knowledge.PowerplayTarget
 D47.Core.Knowledge.RareIndex.Built
 D47.Core.Knowledge.RareIndex.FarPricesAt
 D47.Core.Knowledge.StarDensityVolume.DumpDate

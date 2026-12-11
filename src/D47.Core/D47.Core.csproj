@@ -39,6 +39,7 @@
     <EmbeddedResource Include="Knowledge\PermitSystems.tsv" LogicalName="D47.Core.PermitSystems" />
     <EmbeddedResource Include="Knowledge\StarterSystems.tsv" LogicalName="D47.Core.StarterSystems" />
     <EmbeddedResource Include="Knowledge\PowerplayRanks.tsv" LogicalName="D47.Core.PowerplayRanks" />
+    <EmbeddedResource Include="Knowledge\PowerplayActivities.tsv" LogicalName="D47.Core.PowerplayActivities" />
     <EmbeddedResource Include="Knowledge\LandingPads.tsv" LogicalName="D47.Core.LandingPads" />
     <EmbeddedResource Include="Knowledge\Missions.tsv" LogicalName="D47.Core.Missions" />
     <EmbeddedResource Include="Knowledge\StepEvents.tsv" LogicalName="D47.Core.StepEvents" />
