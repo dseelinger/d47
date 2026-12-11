@@ -11,6 +11,8 @@ public static class PowerplayCapability
 
     public const string Tool = "get_powerplay_rewards";
 
+    public const string ActivitiesTool = "get_powerplay_activities";
+
     private const int MaxNamed = 3;
 
     public static CapabilityDescriptor Create(Func<CommanderGameState?> state) => new()
@@ -24,6 +26,7 @@ public static class PowerplayCapability
             "what does my next Powerplay rank give me",
             "what would Mahon give me",
             "when do I get the first Powerplay module",
+            "what counts here for my power",
         ],
         Display = new CapabilityDisplay { PanelTitle = "Powerplay ranks", Order = 29, ShowOnPanel = false },
         Tools =
@@ -51,6 +54,36 @@ public static class PowerplayCapability
                             + "for any other."),
                 ],
                 Handler = (arguments, _) => Task.FromResult(Answer(state(), arguments)),
+            },
+            new ToolDefinition
+            {
+                Name = ActivitiesTool,
+                Exercise =
+                    "Ask D47 what counts here for your Power. In a system of your Power it lists the "
+                    + "reinforcement activities, in a rival's the undermining ones, with your Power's favoured ones first.",
+                Description =
+                    "What a Powerplay activity involves, or which activities count for a target. With an activity, "
+                    + "what it involves in each target it counts in and whether the Power favours it there. With a "
+                    + "target, the activities that count there, the Power's favoured ones first. With neither, the "
+                    + "target is where the Commander is: reinforcement in the pledged Power's system, undermining in "
+                    + "a rival's, acquisition in an unoccupied one. Three activities are named aloud and the rest "
+                    + "counted. Defaults to the pledged Power.",
+                Parameters =
+                [
+                    ToolParameter.OneOf(
+                        "activity",
+                        "One activity to ask about. Optional.",
+                        PowerplayActivityAnswer.ActivityIds),
+                    ToolParameter.OneOf(
+                        "target",
+                        "What the activities count towards. Defaults to where the Commander is.",
+                        PowerplayActivityAnswer.TargetNames),
+                    ToolParameter.OneOf(
+                        "power",
+                        "The Power to ask about. Defaults to the Power the Commander is pledged to.",
+                        PowerplayRanks.Powers),
+                ],
+                Handler = (arguments, _) => Task.FromResult(PowerplayActivityAnswer.Answer(state(), arguments)),
             },
         ],
     };

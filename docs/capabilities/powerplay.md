@@ -33,6 +33,15 @@ nav_order: 149
 </svg>
 </section>
 </div></div>
+#### `get_powerplay_activities`
+
+Reads what a Powerplay activity involves, or which activities count for a target, from the table of activities
+and the Commander's location. It changes nothing and sends nothing off the machine.
+
+```json
+{"type":"object","properties":{"activity":{"type":"string","description":"One activity to ask about. Optional.","enum":["bounty-hunting","holoscreen-hacking","power-kills","retrieve-goods","scan-datalinks","sell-high-profit","sell-mined","sell-rares","transfer-classified-data","transfer-political-data","transfer-research-data","transport-commodities","upload-malware","aid-missions","flood-markets","scan-ships-wakes","exobiology-data","cartography-data","salvage","reboot-missions","commit-crimes","destroy-carrier-objects","kill-power-ships","shut-down-carrier-defences","disable-carrier-defences","disable-carrier-generators","hack-carrier-datalinks","hack-carrier-cargo-bays"]},"power":{"type":"string","description":"The Power to ask about. Defaults to the Power the Commander is pledged to.","enum":["Zemina Torval","Felicia Winters","Li Yong-Rui","Archon Delaine","Nakato Kaine","Jerome Archer","Denton Patreus","Pranav Antal","Yuri Grom","A. Lavigny-Duval","Edmund Mahon","Aisling Duval"]},"target":{"type":"string","description":"What the activities count towards. Defaults to where the Commander is.","enum":["Acquisition","AcquisitionConflict","Reinforcement","Undermining","StrongholdCarrier"]}},"required":[],"additionalProperties":false}
+```
+
 </details>
 
 <details class="d47-band">
@@ -57,6 +66,15 @@ nav_order: 149
 <p class="body">A rank with more than three modules names the first three and counts the rest, as in <code>Modules unlocked: A, B, C and 4 more.</code></p>
 </section>
 </div></div>
+#### `get_powerplay_activities`
+
+Reads what a Powerplay activity involves, or which activities count for a target, from the table of activities
+and the Commander's location. It changes nothing and sends nothing off the machine.
+
+```json
+{"type":"object","properties":{"activity":{"type":"string","description":"One activity to ask about. Optional.","enum":["bounty-hunting","holoscreen-hacking","power-kills","retrieve-goods","scan-datalinks","sell-high-profit","sell-mined","sell-rares","transfer-classified-data","transfer-political-data","transfer-research-data","transport-commodities","upload-malware","aid-missions","flood-markets","scan-ships-wakes","exobiology-data","cartography-data","salvage","reboot-missions","commit-crimes","destroy-carrier-objects","kill-power-ships","shut-down-carrier-defences","disable-carrier-defences","disable-carrier-generators","hack-carrier-datalinks","hack-carrier-cargo-bays"]},"target":{"type":"string","description":"What the activities count towards. Defaults to where the Commander is.","enum":["Acquisition","AcquisitionConflict","Reinforcement","Undermining","StrongholdCarrier"]},"power":{"type":"string","description":"The Power to ask about. Defaults to the Power the Commander is pledged to.","enum":["Zemina Torval","Felicia Winters","Li Yong-Rui","Archon Delaine","Nakato Kaine","Jerome Archer","Denton Patreus","Pranav Antal","Yuri Grom","A. Lavigny-Duval","Edmund Mahon","Aisling Duval"]}},"required":[],"additionalProperties":false}
+```
+
 </details>
 
 <div class="d47-eli5"><div class="d47-frame">
@@ -87,6 +105,20 @@ instead of the current one; anything else is refused. Merits to a rank are given
 only once D47 has read your merits. With no pledge and no Power named, the answer asks for a
 Power. At rank 100 it says every further rank gives a full care package.
 
+### Ask what counts
+
+> "what counts here for my power"
+> "what can I do for my power here"
+
+With no target, the target is where you are: reinforcement in your Power's system, undermining in a rival's,
+acquisition in an unoccupied one. Name an activity to hear what it involves in each target and whether your
+Power favours it. In a rival's system the answer adds the activities that rival is weak to, which are open
+against that Power only. In an unoccupied system it says acquisition counts only in range of one of your
+Power's Fortified or Stronghold systems, and that D47 has not checked the range. In a rival's Stronghold
+system it states which activities count against the carrier. A row the table marks unconfirmed is said as
+reported, not confirmed. Acquisition in conflict is listed only when you ask for it, and needs a system in
+conflict, which D47 does not detect. Three activities are named aloud and the rest counted.
+
 <details markdown="1">
 <summary>The tool surface, for contributors</summary>
 
@@ -97,6 +129,24 @@ next module. It changes nothing and sends nothing off the machine.
 
 ```json
 {"type":"object","properties":{"power":{"type":"string","description":"The Power to ask about. Defaults to the Power the Commander is pledged to.","enum":["Zemina Torval","Felicia Winters","Li Yong-Rui","Archon Delaine","Nakato Kaine","Jerome Archer","Denton Patreus","Pranav Antal","Yuri Grom","A. Lavigny-Duval","Edmund Mahon","Aisling Duval"]},"rank":{"type":"integer","description":"A rank from 1 to 100. Defaults to the Commander\u0027s rank for their own Power, and to 100 for any other."}},"required":[],"additionalProperties":false}
+```
+
+#### `get_powerplay_activities`
+
+Reads what a Powerplay activity involves, or which activities count for a target, from the table of activities
+and the Commander's location. It changes nothing and sends nothing off the machine.
+
+```json
+{"type":"object","properties":{"activity":{"type":"string","description":"One activity to ask about. Optional.","enum":["bounty-hunting","holoscreen-hacking","power-kills","retrieve-goods","scan-datalinks","sell-high-profit","sell-mined","sell-rares","transfer-classified-data","transfer-political-data","transfer-research-data","transport-commodities","upload-malware","aid-missions","flood-markets","scan-ships-wakes","exobiology-data","cartography-data","salvage","reboot-missions","commit-crimes","destroy-carrier-objects","kill-power-ships","shut-down-carrier-defences","disable-carrier-defences","disable-carrier-generators","hack-carrier-datalinks","hack-carrier-cargo-bays"]},"target":{"type":"string","description":"What the activities count towards. Defaults to where the Commander is.","enum":["Acquisition","AcquisitionConflict","Reinforcement","Undermining","StrongholdCarrier"]},"power":{"type":"string","description":"The Power to ask about. Defaults to the Power the Commander is pledged to.","enum":["Zemina Torval","Felicia Winters","Li Yong-Rui","Archon Delaine","Nakato Kaine","Jerome Archer","Denton Patreus","Pranav Antal","Yuri Grom","A. Lavigny-Duval","Edmund Mahon","Aisling Duval"]}},"required":[],"additionalProperties":false}
+```
+
+#### `get_powerplay_activities`
+
+Reads what a Powerplay activity involves, or which activities count for a target, from the table of activities
+and the Commander's location. It changes nothing and sends nothing off the machine.
+
+```json
+{"type":"object","properties":{"activity":{"type":"string","description":"One activity to ask about. Optional.","enum":["bounty-hunting","holoscreen-hacking","power-kills","retrieve-goods","scan-datalinks","sell-high-profit","sell-mined","sell-rares","transfer-classified-data","transfer-political-data","transfer-research-data","transport-commodities","upload-malware","aid-missions","flood-markets","scan-ships-wakes","exobiology-data","cartography-data","salvage","reboot-missions","commit-crimes","destroy-carrier-objects","kill-power-ships","shut-down-carrier-defences","disable-carrier-defences","disable-carrier-generators","hack-carrier-datalinks","hack-carrier-cargo-bays"]},"target":{"type":"string","description":"What the activities count towards. Defaults to where the Commander is.","enum":["Acquisition","AcquisitionConflict","Reinforcement","Undermining","StrongholdCarrier"]},"power":{"type":"string","description":"The Power to ask about. Defaults to the Power the Commander is pledged to.","enum":["Zemina Torval","Felicia Winters","Li Yong-Rui","Archon Delaine","Nakato Kaine","Jerome Archer","Denton Patreus","Pranav Antal","Yuri Grom","A. Lavigny-Duval","Edmund Mahon","Aisling Duval"]}},"required":[],"additionalProperties":false}
 ```
 
 </details>

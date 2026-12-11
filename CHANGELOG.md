@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: Ask what counts for your Power. Say "what counts here for my power" and D47 names up to three activities, your Power's favoured ones first, and counts the rest: reinforcement in your Power's system, undermining in a rival's, acquisition in an unoccupied one. Name an activity to hear what it involves in each target. In a rival's system it adds what that Power is weak to, and in a rival's Stronghold it says which activities count against the carrier. Rows reported but not confirmed are said so.
+
 Added: Build a list of systems to visit by voice. Say "start an expedition" (it is called Expedition 1, 2 and so on, or give it a name), then "add this system to the expedition" for the system you are in, or ask for a system or one of your bookmarks by name. A name that matches no system exactly adds nothing and d47 names up to three near ones. "List my expeditions" gives the stops arrived of each and which is active, and you can ask d47 to switch to another by name. "Remove the last expedition stop" and "delete this expedition" work only from your own voice, never from the language model.
 
 Added: Fly the active expedition by voice. "Expedition status" gives its name, the stops arrived of total, the next stop and how far it is, and the distance left through every open stop; a distance that needs a missing position is left out. "Plot next expedition stop" plots the next open stop through the galaxy map. "Skip the next expedition stop" skips it, and "restore skipped expedition stops" opens every skipped stop again. "Restart the expedition" clears every arrival and skip, and works only from your own voice.

@@ -53,6 +53,11 @@ public static partial class NamedLookupPhrase
             return new(PowerplayCapability.Id, PowerplayCapability.Tool, Arguments());
         }
 
+        if (ActivitiesHere().IsMatch(said))
+        {
+            return new(PowerplayCapability.Id, PowerplayCapability.ActivitiesTool, Arguments());
+        }
+
         if (PowerGives().Match(said) is { Success: true } power
             && PowerplayRanks.Powers.FirstOrDefault(known => string.Equals(known, power.Groups["power"].Value.Trim(), StringComparison.OrdinalIgnoreCase)) is { } named)
         {
@@ -103,6 +108,11 @@ public static partial class NamedLookupPhrase
         @"^what does my next (?:powerplay )?rank give me$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NextRank();
+
+    [GeneratedRegex(
+        @"^what (?:counts here for my power|can I do for my power(?: here)?)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ActivitiesHere();
 
     [GeneratedRegex(
         @"^what (?:would|does) (?<power>.+?) give me$",

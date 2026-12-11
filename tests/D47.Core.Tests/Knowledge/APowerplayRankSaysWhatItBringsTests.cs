@@ -112,8 +112,8 @@ public class APowerplayRankSaysWhatItBringsTests
     [Fact]
     public void TheToolIsOpenToTheModel()
     {
-        var tool = PowerplayCapability.Create(() => null).Tools.Single();
+        var tools = PowerplayCapability.Create(() => null).Tools;
 
-        Assert.False(tool.Protected);
+        Assert.All(tools, tool => Assert.False(tool.Protected));
     }
 }
