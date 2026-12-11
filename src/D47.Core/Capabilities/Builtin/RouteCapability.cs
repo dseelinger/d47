@@ -221,8 +221,8 @@ public static class RouteCapability
                 [
                     ToolParameter.Text(
                         "items",
-                        "Comma-separated: modules by name with an optional size, rating and mount, and ships, "
-                        + "such as \"5A Frame Shift Drive (SCO), 2F Multi-Cannon gimballed, Python Mk II\".",
+                        "Comma-separated: modules by name with an optional size, rating and mount, the vehicles Nomad, "
+                        + "Rhino, Scarab and Scorpion, and ships, such as \"5A Frame Shift Drive (SCO), 2F Multi-Cannon gimballed, Python Mk II\".",
                         required: true),
                     ToolParameter.Text("near", "Search out from this system. Defaults to theirs."),
                     ToolParameter.Number("max_distance", $"How far to look, in light years. Default {OutfittingDistance}."),
@@ -965,7 +965,8 @@ public static class RouteCapability
                     : $"No station within {maxDistance:N0} light years of {near} sells {Join(unsold)}.";
 
                 return ToolResult.Ok(
-                    (nothing + permit + GalaxyCapability.ReportAgeSaid(reportAge) + leftOut).TrimStart());
+                    (nothing + permit + OutfittingVehicle.Notes(items.Select(item => item.Name), stations: false)
+                     + GalaxyCapability.ReportAgeSaid(reportAge) + leftOut).TrimStart());
             }
 
             var found = route.Wanted - route.NotFound.Count;
@@ -991,6 +992,10 @@ public static class RouteCapability
                 said.Append(CultureInfo.InvariantCulture, $" Not found: {Join(route.NotFound)}.");
             }
 
+            said.Append(OutfittingVehicle.Notes(
+                items.Where(item => !route.NotFound.Contains(item.Display)).Select(item => item.Name), stations: true));
+            said.Append(OutfittingVehicle.Notes(
+                items.Where(item => route.NotFound.Contains(item.Display)).Select(item => item.Name), stations: false));
             said.Append(permit).Append(leftOut);
 
             return ToolResult.Ok(said.ToString()) with { Page = PageRef.Plan(RoutePlanKind.Outfitting, headline) };

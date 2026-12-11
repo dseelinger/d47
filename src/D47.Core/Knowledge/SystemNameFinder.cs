@@ -53,7 +53,10 @@ public static partial class SystemNameFinder
     ];
 
     private static readonly HashSet<string> CatalogueNames =
-        new(OutfittingCatalogue.Ships.Concat(OutfittingCatalogue.Modules), StringComparer.OrdinalIgnoreCase);
+        new(
+            OutfittingCatalogue.Ships.Concat(OutfittingCatalogue.Modules)
+                .Concat(OutfittingVehicle.All.SelectMany(vehicle => new[] { vehicle.Name, vehicle.Display })),
+            StringComparer.OrdinalIgnoreCase);
 
     private static readonly int CatalogueLongestWordCount =
         CatalogueNames.Max(name => Words(name).Count);

@@ -186,6 +186,21 @@ internal static class SpanshRequest
                 writer.WriteEndArray();
             }
 
+            var economies = query.Modules.Select(module => module.Vehicle?.Economy).OfType<string>().Distinct().ToList();
+
+            if (economies.Count > 0)
+            {
+                // Any share of the economy.
+                writer.WriteStartObject("economies");
+
+                foreach (var economy in economies)
+                {
+                    WriteGroupMember(writer, "name", economy);
+                }
+
+                writer.WriteEndObject();
+            }
+
             if (query.IsAboutTraders)
             {
                 // Two shapes in three lines, and they are not the same one — which is the whole lesson of

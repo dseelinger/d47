@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace D47.Core.Knowledge;
 
-/// <summary>One thing an outfitting search asks for: a module, with an optional size, rating and mount, or a ship.</summary>
+/// <summary>One thing an outfitting search asks for: a module, with an optional size, rating and mount, a ship, or a vehicle.</summary>
 public sealed record OutfittingItem
 {
     private static readonly Lazy<Tables> Loaded = new(Build, LazyThreadSafetyMode.ExecutionAndPublication);
@@ -18,10 +18,13 @@ public sealed record OutfittingItem
     {
     }
 
-    /// <summary>The catalogue name of the module or ship.</summary>
+    /// <summary>The catalogue name of the module or ship, or the vehicle's name.</summary>
     public required string Name { get; init; }
 
     public bool IsShip { get; init; }
+
+    /// <summary>The vehicle asked for; null for a module or ship.</summary>
+    public OutfittingVehicle? Vehicle { get; init; }
 
     /// <summary>Module size, 0 to 8.</summary>
     public int? Class { get; init; }
@@ -48,6 +51,11 @@ public sealed record OutfittingItem
                 return null;
             }
 
+            if (Vehicle is not null)
+            {
+                return ShipSlotKind.Optional;
+            }
+
             ShipSlotKind? found = null;
 
             foreach (var spec in EliteSpecifications.Modules)
@@ -71,6 +79,7 @@ public sealed record OutfittingItem
 
     /// <summary>"5A Frame Shift Drive (SCO)", "2F Multi-Cannon gimballed", "Fuel Scoop" or "Python Mk II".</summary>
     public string Display =>
+        Vehicle is not null ? Vehicle.Display :
         (IsShip || (Class is null && Rating is null)
             ? Name
             : $"{Class?.ToString(CultureInfo.InvariantCulture)}{Rating} {Name}")
@@ -79,14 +88,14 @@ public sealed record OutfittingItem
     public override string ToString() => Display;
 
     /// <summary>
-    /// Every ship, every catalogue module not removed from the game, bare and at each size and rating the
-    /// specification table lists, and each mount where it lists more than one at that size and rating.
+    /// Every ship, every vehicle, every catalogue module not removed from the game, bare and at each size and
+    /// rating the specification table lists, and each mount where it lists more than one at that size and rating.
     /// </summary>
     public static IReadOnlyList<OutfittingItem> All => Loaded.Value.All;
 
     /// <summary>
-    /// Reads "5A Frame Shift Drive (SCO)", "2F Multi-Cannon gimballed", "fuel scoop" or "Python Mk II";
-    /// otherwise says why not.
+    /// Reads "5A Frame Shift Drive (SCO)", "2F Multi-Cannon gimballed", "fuel scoop", "Python Mk II" or
+    /// "SRV Rhino"; otherwise says why not.
     /// </summary>
     public static bool TryParse(string? text, out OutfittingItem item, out string failure)
     {
@@ -99,6 +108,12 @@ public sealed record OutfittingItem
         {
             failure = "An item has no name.";
             return false;
+        }
+
+        if (OutfittingVehicle.Find(spoken) is { } vehicle)
+        {
+            item = For(vehicle);
+            return true;
         }
 
         var mount = TakeMount(spoken, out var unmounted);
@@ -170,11 +185,18 @@ public sealed record OutfittingItem
         return removed;
     }
 
-    /// <summary>Whether a module from the specification table is this item; an unstated size, rating or mount matches any.</summary>
+    private static OutfittingItem For(OutfittingVehicle vehicle) => new() { Name = vehicle.Name, Vehicle = vehicle };
+
+    /// <summary>
+    /// Whether a module from the specification table is this item; an unstated size, rating or mount matches any.
+    /// A vehicle is matched by its hangars.
+    /// </summary>
     public bool Matches(ModuleSpecification module) =>
-        !IsShip
-        && Matches(module, Name, Class, Rating)
-        && (Mount is null || string.Equals(Mount, module.Mount, StringComparison.Ordinal));
+        Vehicle is not null
+            ? OutfittingCatalogue.ModuleNames(Name).Any(name => Matches(module, name, null, null))
+            : !IsShip
+              && Matches(module, Name, Class, Rating)
+              && (Mount is null || string.Equals(Mount, module.Mount, StringComparison.Ordinal));
 
     /// <summary>The mounts the specification table lists for a module, at the size and rating where they are given.</summary>
     public static IReadOnlyList<string> Mounts(string name, int? size, string? rating)
@@ -252,7 +274,7 @@ public sealed record OutfittingItem
     /// <summary>Lowest and highest list price across the specifications this module matches; null for a ship or when none has a cost.</summary>
     public (long Low, long High)? PriceRange()
     {
-        if (IsShip)
+        if (IsShip || Vehicle is not null)
         {
             return null;
         }
@@ -317,7 +339,9 @@ public sealed record OutfittingItem
     }
 
     private IEnumerable<string> Vocabulary() =>
-        Words(Display).Concat(Words(IsShip ? Name : ShortNames.Of(Name))).Distinct(StringComparer.OrdinalIgnoreCase);
+        Words(Display)
+            .Concat(Vehicle is not null ? ["SRV", Name] : Words(IsShip ? Name : ShortNames.Of(Name)))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
 
     private static string[] Words(string? text) =>
         (text ?? string.Empty).Replace('(', ' ').Replace(')', ' ')
@@ -388,6 +412,7 @@ public sealed record OutfittingItem
         var items = new List<OutfittingItem>();
 
         items.AddRange(OutfittingCatalogue.Ships.Select(ship => new OutfittingItem { Name = ship, IsShip = true }));
+        items.AddRange(OutfittingVehicle.All.Select(For));
 
         var offered = OutfittingCatalogue.Modules.Where(module => !IsRemovedModule(module, out _)).ToList();
 

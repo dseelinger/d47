@@ -399,6 +399,33 @@ public sealed class TheOutfittingSearchPageDrawsTheLastAnswerTests
     }
 
     [AvaloniaFact]
+    public async Task AVehicleIsOfferedByItsHangarAndStaysInTheFormOfASearch()
+    {
+        var world = new World();
+        var (panel, window) = Shown(world);
+        var page = Page(panel);
+
+        Choose(page, "rhino", "Rhino hangar");
+
+        Assert.Equal("Rhino hangar", page.FormArguments()["items"]);
+        Assert.Equal(
+            ["RHINO HANGAR", "✕"],
+            Tiles(panel).Single().GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text!.ToUpperInvariant()));
+        Save(window, "outfitting-vehicle-tile.png");
+
+        Typed(page, "scorpion");
+        Offers(page, item => item.Display == "SRV Scorpion");
+        Save(window, "outfitting-vehicle-type-ahead.png");
+
+        await world.AskAsync("search_outfitting", ("items", "SRV Nomad, SRV Scorpion"));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("Nomad hangar, SRV Scorpion", Page(panel).FormArguments()["items"]);
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void ATilesPriceIsSetInMonoType()
     {
         var (panel, window) = Shown(new World());

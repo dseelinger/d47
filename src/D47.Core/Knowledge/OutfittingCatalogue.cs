@@ -102,9 +102,14 @@ public static class OutfittingCatalogue
 
     public static string? MatchModule(string spoken) => ByOtherName(spoken) ?? Catalogue.Match(Modules, spoken);
 
-    /// <summary>The catalogue name, then every other name Spansh lists the module under.</summary>
+    /// <summary>
+    /// The catalogue name, then every other name Spansh lists the module under. For a vehicle, those of each of
+    /// its hangars.
+    /// </summary>
     public static IReadOnlyList<string> ModuleNames(string module) =>
-        OtherNames.TryGetValue(module, out var others) ? [module, .. others] : [module];
+        OutfittingVehicle.All.FirstOrDefault(vehicle => vehicle.Name == module) is { } vehicle
+            ? [.. vehicle.Hangars.SelectMany(ModuleNames)]
+            : OtherNames.TryGetValue(module, out var others) ? [module, .. others] : [module];
 
     /// <summary>The catalogue name, then every other name Spansh lists the ship under.</summary>
     public static IReadOnlyList<string> ShipNames(string ship) =>

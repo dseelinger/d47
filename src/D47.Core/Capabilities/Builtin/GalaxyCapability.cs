@@ -218,7 +218,7 @@ public static class GalaxyCapability
                         StationQuery.BrokerTypes),
                     ToolParameter.Text(
                         "module",
-                        "A module sold there, by name."),
+                        "A module sold there, by name, or a vehicle: Nomad, Rhino, Scarab or Scorpion."),
                     ModuleClassParameter,
                     ModuleRatingParameter,
                     ModuleMountParameter,
@@ -275,8 +275,8 @@ public static class GalaxyCapability
                 [
                     ToolParameter.Text(
                         "items",
-                        "Comma-separated: modules by name with an optional size, rating and mount, and at most one "
-                            + "ship, such as \"5A Frame Shift Drive (SCO), 2F Multi-Cannon gimballed, Python Mk II\".",
+                        "Comma-separated: modules by name with an optional size, rating and mount, the vehicles Nomad, "
+                            + "Rhino, Scarab and Scorpion, and at most one ship, such as \"5A Frame Shift Drive (SCO), 2F Multi-Cannon gimballed, Python Mk II\".",
                         required: true),
                     NearParameter,
                     MaxDistanceParameter,
@@ -502,7 +502,7 @@ public static class GalaxyCapability
                     + "one and its distance.",
                 AlwaysLoaded = true,
                 Description =
-                    "Find the nearest station selling a named module or ship, or trading a commodity "
+                    "Find the nearest station selling a named module, ship or vehicle, or trading a commodity "
                     + "— cargo carried in tonnes, never an engineering material. A rare good answers "
                     + "with its one selling station and the quantity currently on offer there. For "
                     + "something that may not be for sale, use how_to_get. For a station by service "
@@ -521,7 +521,8 @@ public static class GalaxyCapability
                         "How many tonnes, if they said."),
                     ToolParameter.Text(
                         "module",
-                        "A module to be sold there, by name — \"Frame Shift Drive\"."),
+                        "A module to be sold there, by name — \"Frame Shift Drive\" — or an SRV or ship-launched "
+                            + "vehicle: Nomad, Rhino, Scarab or Scorpion."),
                     ToolParameter.Text(
                         "ship",
                         "A ship to be sold there, by name — \"Krait Mk II\"."),
@@ -4088,9 +4089,10 @@ public static class GalaxyCapability
 
         if (result.Stations.Count == 0)
         {
-            return result.Uncounted
-                ? UncheckedNone(query)
-                : $"Nowhere within {query.MaxDistance:N0} light years is reported to sell {wanted}.";
+            return (result.Uncounted
+                    ? UncheckedNone(query)
+                    : $"Nowhere within {query.MaxDistance:N0} light years is reported to sell {wanted}.")
+                + VehicleNotes(query, stations: false);
         }
 
         var report = new StringBuilder();
@@ -4100,6 +4102,11 @@ public static class GalaxyCapability
             : result.Total == result.Stations.Count
             ? $"{GalaxyQuery.SayTotal(result.Total)} station{(result.Total == 1 ? "" : "s")} sell {wanted}."
             : $"{GalaxyQuery.SayTotal(result.Total)} stations sell {wanted}; here are the nearest {result.Stations.Count}.");
+
+        if (VehicleNotes(query, stations: true) is { Length: > 0 } vehicles)
+        {
+            report.AppendLine(vehicles.TrimStart());
+        }
 
         if (query.Ship is not null)
         {
@@ -4184,11 +4191,12 @@ public static class GalaxyCapability
 
         if (result.Stations.Count == 0)
         {
-            return result.Uncounted && !result.More
-                ? UncheckedNone(query)
-                : query.Page > 1
-                ? NothingOnPage(query.Page, result.More)
-                : $"No station within {query.MaxDistance:N0} light years matched that search.";
+            return (result.Uncounted && !result.More
+                    ? UncheckedNone(query)
+                    : query.Page > 1
+                    ? NothingOnPage(query.Page, result.More)
+                    : $"No station within {query.MaxDistance:N0} light years matched that search.")
+                + VehicleNotes(query, stations: false);
         }
 
         var askedFaction = query.Criteria.Any(criterion => criterion.Filter.Kind == GalaxyFilterKind.Name);
@@ -4209,6 +4217,11 @@ public static class GalaxyCapability
         }
 
         report.AppendLine(".");
+
+        if (VehicleNotes(query, stations: true) is { Length: > 0 } vehicles)
+        {
+            report.AppendLine(vehicles.TrimStart());
+        }
 
         foreach (var station in result.Stations)
         {
@@ -4268,6 +4281,10 @@ public static class GalaxyCapability
 
         return report.ToString().TrimEnd() + LastPage(query.Page, result.More);
     }
+
+    /// <summary>What each vehicle asked for does not have reported; empty for none.</summary>
+    private static string VehicleNotes(StationQuery query, bool stations) =>
+        OutfittingVehicle.Notes(query.Modules.Select(module => module.Name), stations);
 
     private static string Describe(StationQuery query)
     {

@@ -269,10 +269,14 @@ public sealed record StationSearchResult(
 /// <summary>A module to be sold at the station, by catalogue name, with an optional size, rating and mount.</summary>
 public sealed record ModuleRequirement(string Name, string? Class = null, string? Rating = null, string? Mount = null)
 {
-    /// <summary>"a 5A Frame Shift Drive" or "a 2F Multi-Cannon, gimballed".</summary>
+    /// <summary>"a 5A Frame Shift Drive" or "a 2F Multi-Cannon, gimballed"; for a vehicle, the hangars searched.</summary>
     public string Said =>
-        $"a {Class}{Rating} {Name}".Replace("  ", " ", StringComparison.Ordinal)
-        + (Mount is null ? string.Empty : $", {Mount}");
+        Vehicle?.Searched
+        ?? $"a {Class}{Rating} {Name}".Replace("  ", " ", StringComparison.Ordinal)
+           + (Mount is null ? string.Empty : $", {Mount}");
+
+    /// <summary>The vehicle <see cref="Name"/> is, or null.</summary>
+    public OutfittingVehicle? Vehicle => OutfittingVehicle.All.FirstOrDefault(vehicle => vehicle.Name == Name);
 
     /// <summary>Whether a station's stock rows are checked for the mount, which the service cannot filter on.</summary>
     public bool MountChecked => OutfittingItem.IsMountChecked(Name, Size, Rating, Mount);
@@ -784,7 +788,26 @@ public sealed record StationQuery
         string? matchedModule = null;
         string? matchedShip = null;
 
-        if (!string.IsNullOrWhiteSpace(module))
+        // A vehicle named as the ship is searched as one named as the module.
+        if (string.IsNullOrWhiteSpace(module) && OutfittingVehicle.Find(ship) is not null)
+        {
+            module = ship;
+            ship = null;
+        }
+
+        if (OutfittingVehicle.Find(module) is { } vehicle)
+        {
+            if (!string.IsNullOrWhiteSpace(moduleClass)
+                || !string.IsNullOrWhiteSpace(moduleRating)
+                || !string.IsNullOrWhiteSpace(moduleMount))
+            {
+                failure = $"The {vehicle.Name} has no size, rating or mount. Leave them out.";
+                return false;
+            }
+
+            matchedModule = vehicle.Name;
+        }
+        else if (!string.IsNullOrWhiteSpace(module))
         {
             if (string.IsNullOrWhiteSpace(moduleMount) && OutfittingItem.TakeMount(module.Trim(), out var unmounted) is { } said)
             {

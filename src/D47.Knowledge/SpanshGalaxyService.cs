@@ -242,12 +242,16 @@ public sealed class SpanshGalaxyService : IGalaxyService, IDisposable
                 .Where(found => !MarketSnapshot.IsCarrierType(found.Station.Type ?? string.Empty))
                 .Select(found => new OutfitterStation(
                     found.Station,
-                    [.. wanted.Where(item => (found.Asked.Contains(item) && !item.MountChecked) || found.Stock.Sells(item))]))
+                    [.. wanted.Where(item => (found.Asked.Contains(item) && !item.MountChecked) || SoldBy(found.Station, found.Stock, item))]))
                 .Where(found => found.Sells.Count > 0)
                 .OrderBy(found => found.Station.Distance ?? double.MaxValue)
                 .ThenBy(found => found.Station.Name, StringComparer.OrdinalIgnoreCase),
         ];
     }
+
+    /// <summary>Whether a station another item's search returned also sells this one.</summary>
+    private static bool SoldBy(StationSummary station, StationStock stock, OutfittingItem item) =>
+        stock.Sells(item) && (item.Vehicle?.SoldAt(station) ?? true);
 
     public async Task<BodySearchResult> FindBodiesAsync(BodyQuery query, CancellationToken cancellationToken)
     {
