@@ -1855,6 +1855,7 @@ public sealed class AppHost : IDisposable
                 NeutronOffer = neutronOffer,
                 MarketBook = marketBook,
                 PlanBook = planBook,
+                Expeditions = expeditions,
                 StoryClue = storyClue,
                 StoryReaction = storyReaction,
                 JournalReminders = journalReminders,

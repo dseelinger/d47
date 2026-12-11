@@ -22,6 +22,7 @@ public static class CalloutCapability
     public const string RouteKey = "callouts.routeProgress";
     public const string LongJumpKey = "callouts.longJumpRemark";
     public const string ArrivalKey = "callouts.arrival";
+    public const string ExpeditionStopKey = "callouts.expeditionStop";
     public const string MaterialsKey = "callouts.materials";
     public const string EmissionsKey = "callouts.emissions";
     public const string LimpetsKey = "callouts.limpets";
@@ -346,6 +347,21 @@ public static class CalloutCapability
                 "arrivals",
                 s => s.Callouts.Arrival,
                 (s, v) => s with { Callouts = s.Callouts with { Arrival = v } }),
+
+            Toggle(
+                ExpeditionStopKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Your core › Exploring, group Exploration callouts, and find Expedition stops (on by "
+                + "default). Jump to a stop of your active expedition: D47 says which stop it is, its note, and the "
+                + "next stop with its distance. Say \"stop calling out expedition stops\": the row "
+                + "shows off and that is no longer said. Say \"start calling out expedition stops\" and the row shows on. "
+                + "The row is absent while Speak without being asked is off.",
+                "Expedition stops",
+                "Which stop of your active expedition you have reached, its note, and the next stop.",
+                "expedition-stop",
+                "expedition stops",
+                s => s.Callouts.ExpeditionStop,
+                (s, v) => s with { Callouts = s.Callouts with { ExpeditionStop = v } }),
 
             Toggle(
                 MaterialsKey,

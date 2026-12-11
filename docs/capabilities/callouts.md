@@ -503,6 +503,17 @@ Your home system, where your carrier is, and ships you have stored where you hav
 Home. Welcome back to Shinrarta Dezhra.
 ```
 
+#### Expedition stops {#expedition-stop}
+
+When a jump brings you to a stop of your active expedition, which stop it is, its note if it has one, and the next
+open stop with the straight-line distance. On the last open stop it says the expedition is complete. The distance is
+left out where either system has no known position. A stop ticked by logging in, activating, restarting or adding it
+is not said, and catching up on the session at startup says nothing.
+
+```text
+Stop 3 of 12. Refuel here. Next is Colonia, 1,240 light years.
+```
+
 #### Material milestones {#materials}
 
 Your first unit of a material, then a quarter, half and three-quarters full, and full. Each

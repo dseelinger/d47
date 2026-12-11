@@ -315,6 +315,7 @@ public static class SettingsLayout
                             "What D47 points out when you arrive somewhere, scan and sample.",
                             [
                                 E("callouts.arrival"),
+                                E("callouts.expeditionStop"),
                                 E("callouts.homeSystem", under: true),
                                 E("callouts.dockingPad"),
                                 E("callouts.stationDamage"),

@@ -622,6 +622,9 @@ public sealed record CalloutSettings
     /// <summary>Home, carrier, stored ships, engineering.</summary>
     public bool Arrival { get; init; } = true;
 
+    /// <summary>The stop of the active expedition a jump arrives at.</summary>
+    public bool ExpeditionStop { get; init; } = true;
+
     public bool Materials { get; init; } = true;
 
     /// <summary>

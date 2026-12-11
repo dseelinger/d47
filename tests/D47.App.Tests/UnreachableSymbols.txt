@@ -130,7 +130,6 @@ D47.Core.Knowledge.CodexVariants.Of(string)
 D47.Core.Knowledge.CommodityBoard.Posted
 D47.Core.Knowledge.Expedition.LegDistances()
 D47.Core.Knowledge.ExpeditionBook.Activate(string, System.DateTimeOffset, D47.Core.Journal.JournalLocation, string)
-D47.Core.Knowledge.ExpeditionBook.Active(string)
 D47.Core.Knowledge.ExpeditionBook.AddStop(string, D47.Core.Knowledge.ExpeditionStop, System.DateTimeOffset, D47.Core.Journal.JournalLocation, int?, string)
 D47.Core.Knowledge.ExpeditionBook.Change(string, string, System.Func<D47.Core.Knowledge.Expedition, D47.Core.Knowledge.Expedition>)
 D47.Core.Knowledge.ExpeditionBook.Changed

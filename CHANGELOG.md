@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: When a jump brings you to a stop of your active expedition, d47 says which stop it is, its note and the next stop with its distance, or that the expedition is complete. Turn it off with the Expedition stops row in Settings › Your core › Exploring.
+
 Added: Ask "where is the closest place to buy a Rhino", or add a Nomad, Rhino, Scarab or Scorpion on Search › Outfitting. No source reports who sells a vehicle itself, so d47 names the nearest stations that sell a hangar that carries it, and says so. For the Scorpion the stations also have a Military economy.
 
 Added: Commander › Ledgers has a Guardian logs page, in the window and on the headset's big panel. Every log Ram Tah asks for is a tile with the items it needs, ticked when decoded. Tick or untick one and it is the same mark you make by voice. The page also shows the logs at the last site you approached, the five nearest sites for the logs you still need, and how many are left in each category.
