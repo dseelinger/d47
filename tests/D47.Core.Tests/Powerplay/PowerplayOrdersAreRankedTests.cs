@@ -13,7 +13,10 @@ public class PowerplayOrdersAreRankedTests
     private static readonly DateTimeOffset Fresh = Cycle.AddHours(5);
 
     private static PowerSystem Held(string name, long undermining, long reinforcement, DateTimeOffset? at = null, string power = Me) =>
-        new(name, name.Length, null, power, "Fortified", 0.5, reinforcement, undermining, [power], [], at ?? Fresh);
+        new(name, name.Length, null, power, "Fortified", null, reinforcement, undermining, [power], [], at ?? Fresh);
+
+    private static PowerSystem Figured(string name, string state, double? progress, long undermining = 900, long reinforcement = 0) =>
+        Held(name, undermining, reinforcement) with { State = state, ControlProgress = progress };
 
     private static PowerSystem Open(string name, double distance, DateTimeOffset? at, params (string Power, double Progress)[] progress) =>
         new(name, name.Length, distance, null, "Unoccupied", null, null, null, [.. progress.Select(p => p.Power)], [.. progress.Select(p => new PowerConflict(p.Power, p.Progress))], at);
@@ -116,12 +119,86 @@ public class PowerplayOrdersAreRankedTests
     }
 
     [Fact]
-    public void NoSentenceUsesControlProgressOrPromisesAStateChange()
+    public void ContestAndAcquireNeverUseControlProgress()
     {
-        var withProgress = Held("Held", 900, 0) with { ControlProgress = 0.97 };
-        var orders = Of([withProgress], [Open("Open", 1, Fresh, (Me, 0.4), (Rival, 0.2))]);
+        var open = Open("Open", 1, Fresh, (Me, 0.4), (Rival, 0.2)) with { State = "Fortified", ControlProgress = 0.97 };
+        var alone = Open("Alone", 1, Fresh, (Me, 0.4)) with { State = "Fortified", ControlProgress = 0.97 };
+        var orders = Of([], [open, alone]);
 
+        Assert.Equal(2, orders.Count);
+        Assert.All(orders, o => Assert.DoesNotContain("At these figures", o.Reason));
         Assert.All(orders, o => Assert.DoesNotContain("97", o.Reason));
+    }
+
+    [Fact]
+    public void ADefendOrderWithNoStateOrProgressReadsAsBefore()
+    {
+        var orders = Of([Held("Plain", 300, 100), Figured("NoProgress", "Fortified", null, 300, 100), Figured("NoState", "Fortified", 0.4, 300, 100) with { State = null }], []);
+
+        Assert.All(orders, o => Assert.Equal("Undermining leads reinforcement by 200 this cycle.", o.Reason));
+    }
+
+    [Fact]
+    public void AFallingSystemSaysWhatKeepsItAndRoundsUp()
+    {
+        var order = Assert.Single(Of([Figured("Falling", "Fortified", -0.019)], []));
+
+        Assert.Equal("Undermining leads reinforcement by 900 this cycle. At these figures it falls from Fortified to Exploited at the cycle end. About 13,000 control points of reinforcement keep it Fortified.", order.Reason);
+    }
+
+    [Fact]
+    public void AFallingExploitedSystemIsLostByTheControllingPower()
+    {
+        var order = Assert.Single(Of([Figured("Last", "Exploited", -0.0357)], []));
+
+        Assert.EndsWith("At these figures Edmund Mahon loses it at the cycle end. About 13,000 control points of reinforcement keep it.", order.Reason);
+    }
+
+    [Fact]
+    public void ASystemThatStaysSaysWhatWouldDropIt()
+    {
+        var order = Assert.Single(Of([Figured("Steady", "Fortified", 0.4769)], []));
+
+        Assert.EndsWith(" At these figures it stays Fortified; about 310,000 more control points of undermining would drop it.", order.Reason);
+    }
+
+    [Fact]
+    public void FallingSystemsRankFirstBySmallestRecoveryThenTheRest()
+    {
+        var orders = Of(
+            [
+                Figured("Steady", "Fortified", 0.5, 5000),
+                Figured("FarBelow", "Fortified", -0.1, 100),
+                Figured("JustBelow", "Fortified", -0.01, 100),
+                Figured("Unknown", "Fortified", null, 9000),
+            ],
+            []);
+
+        Assert.Equal(["JustBelow", "FarBelow", "Unknown", "Steady"], orders.Select(o => o.System));
+    }
+
+    [Fact]
+    public void AJournalReadingWrittenUnsignedRanksLikeASpanshRecordWrittenSigned()
+    {
+        const double Wrap = 4294967296.0;
+        var written = Wrap / 650_000 - 0.02;
+        var fromJournal = new PowerplayReading(
+            JournalLocation.Unknown with { StarSystem = "Deciat", SystemAddress = 42, ControllingPower = Me, PowerplayState = "Fortified", PowerplayStateControlProgress = written, PowerplayStateUndermining = 900, PowerplayStateReinforcement = 0 },
+            Fresh);
+
+        var journal = Assert.Single(Of([], [], fromJournal));
+        var spansh = Assert.Single(Of([Figured("Deciat", "Fortified", -0.02)], []));
+
+        Assert.Equal(spansh.Reason, journal.Reason);
+        Assert.Contains("falls from Fortified to Exploited", journal.Reason);
+    }
+
+    [Fact]
+    public void NoSentenceAboutTheCycleEndPromisesAStateChange()
+    {
+        var orders = Of([Figured("A", "Fortified", -0.1), Figured("B", "Exploited", -0.1), Figured("C", "Fortified", 0.4)], []);
+
+        Assert.All(orders, o => Assert.Contains("At these figures", o.Reason));
         Assert.All(orders, o => Assert.DoesNotContain("will", o.Reason));
     }
 

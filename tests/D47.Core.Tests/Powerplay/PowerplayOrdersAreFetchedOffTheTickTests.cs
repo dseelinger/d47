@@ -48,7 +48,7 @@ public sealed class PowerplayOrdersAreFetchedOffTheTickTests
         $$"""{"timestamp":"{{at.UtcDateTime:yyyy-MM-ddTHH:mm:ssZ}}","event":"FSDJump","StarSystem":"{{system}}","SystemAddress":{{system.Length}}{{extra}}}""";
 
     private static PowerSystem Held(string name, long undermining, long reinforcement) =>
-        new(name, name.Length, null, Me, "Fortified", 0.5, reinforcement, undermining, [Me], [], Listed);
+        new(name, name.Length, null, Me, "Fortified", null, reinforcement, undermining, [Me], [], Listed);
 
     private static PowerSystem Open(string name, double distance, params (string Power, double Progress)[] progress) =>
         new(name, name.Length, distance, null, "Unoccupied", null, null, null, [.. progress.Select(p => p.Power)], [.. progress.Select(p => new PowerConflict(p.Power, p.Progress))], Listed);

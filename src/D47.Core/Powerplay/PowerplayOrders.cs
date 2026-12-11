@@ -31,10 +31,11 @@ public sealed record PowerplayReading(JournalLocation Location, DateTimeOffset R
 /// <summary>Ranks the pledged Power's orders from Spansh's lists and the Commander's own reading.</summary>
 public static class PowerplayOrders
 {
-    private sealed record Candidate(PowerplayOrder Order, double Measure, double? Distance);
+    private sealed record Candidate(PowerplayOrder Order, double Measure, double? Distance, bool Falls = false);
 
     /// <summary>
     /// Defend, then Contest, then Acquire; within a kind by the order's own measure, then by system name.
+    /// Within Defend, systems that end the cycle a tier lower come first, by reinforcement needed to recover.
     /// A record read before <paramref name="cycleStart"/>, or with no time, gives no order.
     /// </summary>
     public static IReadOnlyList<PowerplayOrder> Of(
@@ -86,6 +87,7 @@ public static class PowerplayOrders
         [
             .. candidates
                 .OrderBy(entry => entry.Order.Kind)
+                .ThenBy(entry => entry.Falls ? 0 : 1)
                 .ThenBy(entry => entry.Measure)
                 .ThenBy(entry => entry.Distance ?? double.MaxValue)
                 .ThenBy(entry => entry.Order.System, StringComparer.OrdinalIgnoreCase)
@@ -117,8 +119,36 @@ public static class PowerplayOrders
 
         var lead = undermining - (system.Reinforcement ?? 0);
         var reason = $"Undermining leads reinforcement by {lead.ToString("N0", CultureInfo.InvariantCulture)} this cycle.";
+        var outlook = PowerplayTiers.Outlook(system.State, system.ControlProgress);
+
+        if (outlook is { Signed: < 0 })
+        {
+            var keep = $"About {Rounded(outlook.ReinforcementToZero)} control points of reinforcement keep it";
+            var fall = outlook.State == PowerplayTiers.Exploited
+                ? $"At these figures {power} loses it at the cycle end. {keep}."
+                : $"At these figures it falls from {outlook.State} to {outlook.CycleEndState} at the cycle end. {keep} {outlook.State}.";
+
+            return new Candidate(new PowerplayOrder(OrderKind.Defend, system.Name, system.SystemAddress, $"{reason} {fall}", null, read, own), outlook.ReinforcementToZero, system.Distance, true);
+        }
+
+        if (outlook is { UnderminingBelowZero: > 0 } && outlook.CycleEndState == outlook.State)
+        {
+            reason += $" At these figures it stays {outlook.State}; about {Rounded(outlook.UnderminingBelowZero)} more control points of undermining would drop it.";
+        }
 
         return new Candidate(new PowerplayOrder(OrderKind.Defend, system.Name, system.SystemAddress, reason, null, read, own), -lead, system.Distance);
+    }
+
+    private static string Rounded(long points)
+    {
+        var unit = 1L;
+
+        while (points / unit >= 100)
+        {
+            unit *= 10;
+        }
+
+        return ((points + unit - 1) / unit * unit).ToString("N0", CultureInfo.InvariantCulture);
     }
 
     private static Candidate? Acquiring(string power, PowerSystem system, DateTimeOffset read, bool own)

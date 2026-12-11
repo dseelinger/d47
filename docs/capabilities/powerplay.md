@@ -188,7 +188,10 @@ within 100 ly of where you are. It fetches them again at the start of each Power
 last fetch once you have changed system, and half an hour after a fetch that failed. It ranks the orders from
 those lists and from your own reading of the system you are in, which replaces an older listed record: Defend
 where undermining leads reinforcement, Contest where another Power also has progress, Acquire where your Power
-has progress alone. Records from before this cycle give no order. Three orders are named aloud with their
+has progress alone. A Defend order with a control progress also says where the system ends the cycle: "At these figures" it
+falls a tier, or stays, with the control points of reinforcement or undermining that change it, rounded up to two figures.
+That holds only at the figures read, and later merits change it. Systems that fall rank first among Defend orders.
+Records from before this cycle give no order. Three orders are named aloud with their
 reason and the rest counted; the model reads them all, with the distance from the system the search was
 centred on where it is known. After a failed fetch the answer gives the reason, then the orders from the
 older lists and when they were fetched. Asking never starts a fetch.
