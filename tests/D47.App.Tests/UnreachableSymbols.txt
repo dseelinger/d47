@@ -136,11 +136,14 @@ D47.Core.Knowledge.ExpeditionBook.MoveStop(string, int, int, string)
 D47.Core.Knowledge.ExpeditionBook.Rename(string, string, string)
 D47.Core.Knowledge.ExpeditionBook.SetNote(string, int, string, string)
 D47.Core.Knowledge.ICommunityBiology.SystemRecordAsync(string, System.Threading.CancellationToken)
+D47.Core.Knowledge.IStarSystemService.AcquiredNearAsync(string, string, double, System.Threading.CancellationToken)
+D47.Core.Knowledge.IStarSystemService.ControlledSystemsAsync(string, System.Threading.CancellationToken)
 D47.Core.Knowledge.MaterialTraderTable.All
 D47.Core.Knowledge.OrbitNode.AxialTilt
 D47.Core.Knowledge.Orrery.Place(D47.Core.Knowledge.OrbitNode, System.DateTimeOffset, int)
 D47.Core.Knowledge.Orrery.Position(D47.Core.Knowledge.OrbitNode, System.DateTimeOffset)
 D47.Core.Knowledge.OutfitterStation.ReportedAt
+D47.Core.Knowledge.PowerSystem
 D47.Core.Knowledge.PowerplayActivities
 D47.Core.Knowledge.PowerplayActivity
 D47.Core.Knowledge.PowerplayTarget
@@ -165,12 +168,18 @@ D47.Core.Speech.LocalVoiceStandIn.Installed
 D47.Core.Stories.StoryCatalog.Faults()
 D47.Core.Stories.StoryChapterArchive.Changed
 D47.Core.Utilities.AlarmStore.Changed
+D47.Core.Viewing.WatchStore.Remove(string, string)
 D47.Core.Vr.VrLifecycle.Changed
 D47.Core.Watches.WatchStore.Changed
 D47.Knowledge.CanonnBiologyService.SystemRecordAsync(string, System.Threading.CancellationToken)
+D47.Knowledge.SpanshRequest.AcquiredNear(string, string, double)
+D47.Knowledge.SpanshRequest.ControlledBy(string)
+D47.Knowledge.SpanshRequest.WriteValueFilter(System.Text.Json.Utf8JsonWriter, string, string)
+D47.Knowledge.SpanshStarSystemService.AcquiredNearAsync(string, string, double, System.Threading.CancellationToken)
+D47.Knowledge.SpanshStarSystemService.ControlledSystemsAsync(string, System.Threading.CancellationToken)
+D47.Knowledge.SpanshStarSystemService.PowerSystemsAsync(string, System.Threading.CancellationToken)
 D47.Vr.SteamVrRuntime.Beam
 D47.Vr.SteamVrRuntime.Cursor
-D47.Core.Viewing.WatchStore.Remove(string, string)
 D47.Core.Knowledge.ExpeditionList
 D47.Core.Knowledge.ExpeditionListParse
 D47.Core.Knowledge.ListedStop

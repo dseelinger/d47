@@ -594,6 +594,64 @@ internal static class SpanshRequest
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
+    /// <summary>The systems a Power controls, most undermined first, at most <see cref="PowerplayNeighbourhood.Limit"/>.</summary>
+    public static string ControlledBy(string power)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+
+        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = false }))
+        {
+            writer.WriteStartObject();
+            writer.WriteStartObject("filters");
+            WriteValueFilter(writer, "controlling_power", power);
+            writer.WriteEndObject();
+
+            writer.WriteStartArray("sort");
+            writer.WriteStartObject();
+            writer.WriteStartObject("power_state_undermining");
+            writer.WriteString("direction", "desc");
+            writer.WriteEndObject();
+            writer.WriteEndObject();
+            writer.WriteEndArray();
+
+            writer.WriteNumber("size", PowerplayNeighbourhood.Limit);
+            writer.WriteNumber("page", 0);
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
+    /// <summary>The unoccupied systems a Power is acquiring within a distance of a system, nearest first.</summary>
+    public static string AcquiredNear(string power, string referenceSystem, double lightYears)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+
+        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = false }))
+        {
+            writer.WriteStartObject();
+            writer.WriteStartObject("filters");
+            WriteDistance(writer, lightYears);
+            WriteValueFilter(writer, "power_state", "Unoccupied");
+            WriteValueFilter(writer, "power", power);
+            writer.WriteEndObject();
+
+            WriteFooter(writer, null, PowerplayNeighbourhood.Limit, 0, referenceSystem);
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
+    private static void WriteValueFilter(Utf8JsonWriter writer, string field, string value)
+    {
+        writer.WriteStartObject(field);
+        writer.WriteStartArray("value");
+        writer.WriteStringValue(value);
+        writer.WriteEndArray();
+        writer.WriteEndObject();
+    }
+
     private static void WriteDistance(Utf8JsonWriter writer, double max, double min = 0)
     {
         writer.WriteStartObject("distance");

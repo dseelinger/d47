@@ -308,6 +308,57 @@ public sealed class SpanshStarSystemService : IStarSystemService, IDisposable
         return new PowerplayNeighbourhood(Math.Max(0, sawItself ? total - 1 : total), neighbours);
     }
 
+    public Task<IReadOnlyList<PowerSystem>> ControlledSystemsAsync(string power, CancellationToken cancellationToken) =>
+        PowerSystemsAsync(SpanshRequest.ControlledBy(power), cancellationToken);
+
+    public Task<IReadOnlyList<PowerSystem>> AcquiredNearAsync(
+        string power,
+        string system,
+        double lightYears,
+        CancellationToken cancellationToken) =>
+        PowerSystemsAsync(SpanshRequest.AcquiredNear(power, system, lightYears), cancellationToken);
+
+    private async Task<IReadOnlyList<PowerSystem>> PowerSystemsAsync(string body, CancellationToken cancellationToken)
+    {
+        using var content = new StringContent(body, Encoding.UTF8, "application/json");
+
+        using var document = await SpanshGalaxyService.SendAsync(
+            _logger,
+            token => _http.PostAsync("api/systems/search", content, token),
+            "the Powerplay search",
+            cancellationToken,
+            budget: SearchBudget).ConfigureAwait(false);
+
+        var systems = new List<PowerSystem>();
+
+        foreach (var result in document!.RootElement.Items("results"))
+        {
+            if (result.String("name") is not { } name || result.Long("id64") is not { } address)
+            {
+                continue;
+            }
+
+            systems.Add(new PowerSystem(
+                name,
+                address,
+                result.Double("distance"),
+                result.String("controlling_power"),
+                result.String("power_state"),
+                result.Double("power_state_control_progress"),
+                result.Long("power_state_reinforcement"),
+                result.Long("power_state_undermining"),
+                [.. result.Items("power")
+                    .Where(power => power.ValueKind == JsonValueKind.String)
+                    .Select(power => power.GetString()!)],
+                [.. result.Items("power_conflict_progress")
+                    .Where(conflict => conflict.ValueKind == JsonValueKind.Object && conflict.String("power") is not null)
+                    .Select(conflict => new PowerConflict(conflict.String("power")!, conflict.Double("progress") ?? 0))],
+                Timestamp(result, "updated_at")));
+        }
+
+        return systems;
+    }
+
     internal static StarSystemProfile ReadProfile(JsonElement system, long systemAddress)
     {
         var name = system.String("name") ?? "an unnamed system";

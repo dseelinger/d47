@@ -28,6 +28,20 @@ public interface IStarSystemService
 
     /// <summary>Powerplay systems near a system, nearest first, the system itself left out.</summary>
     Task<PowerplayNeighbourhood> PowerplayNearAsync(string system, double lightYears, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The systems a Power controls, most undermined first, at most <see cref="PowerplayNeighbourhood.Limit"/>.
+    /// A Power controls far more systems than that, so this is the most undermined, not all of them.
+    /// </summary>
+    Task<IReadOnlyList<PowerSystem>> ControlledSystemsAsync(string power, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PowerSystem>>([]);
+
+    /// <summary>
+    /// The unoccupied systems a Power is acquiring within a distance of a system, nearest first, at most
+    /// <see cref="PowerplayNeighbourhood.Limit"/>.
+    /// </summary>
+    Task<IReadOnlyList<PowerSystem>> AcquiredNearAsync(string power, string system, double lightYears, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PowerSystem>>([]);
 }
 
 /// <summary>A system whose name matched what was typed.</summary>
@@ -147,6 +161,23 @@ public sealed record PowerplayNeighbour(
     string? State,
     double? ControlProgress,
     IReadOnlyList<string> Powers);
+
+/// <summary>
+/// One system's Powerplay state as the service last reported it. Reinforcement and undermining restart each
+/// cycle: compare <see cref="UpdatedAt"/> with the cycle start.
+/// </summary>
+public sealed record PowerSystem(
+    string Name,
+    long SystemAddress,
+    double? Distance,
+    string? ControllingPower,
+    string? State,
+    double? ControlProgress,
+    long? Reinforcement,
+    long? Undermining,
+    IReadOnlyList<string> Powers,
+    IReadOnlyList<PowerConflict> Conflicts,
+    DateTimeOffset? UpdatedAt);
 
 /// <summary>The Powerplay systems near one system: at most <see cref="Limit"/>, and how many matched.</summary>
 public sealed record PowerplayNeighbourhood(int Total, IReadOnlyList<PowerplayNeighbour> Systems)
