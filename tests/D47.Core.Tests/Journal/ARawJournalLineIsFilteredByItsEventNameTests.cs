@@ -28,7 +28,7 @@ public sealed class ARawJournalLineIsFilteredByItsEventNameTests
         var filter = (JournalLineFilter)reader.GetField("Reads", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
 
         Assert.True(filter.Matches(Line(kind)));
-        Assert.False(filter.Matches(Line("FSDJump")));
+        Assert.False(filter.Matches(Line("Music")));
     }
 
     private static IEnumerable<string> KindsOf(JournalLineFilter filter) =>

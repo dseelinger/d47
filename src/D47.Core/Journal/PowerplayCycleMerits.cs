@@ -1,7 +1,10 @@
 namespace D47.Core.Journal;
 
-/// <summary>One <c>PowerplayMerits</c> gain for the pledged Power.</summary>
-public readonly record struct MeritGain(DateTimeOffset At, long Gained);
+/// <summary>
+/// One <c>PowerplayMerits</c> gain for the pledged Power, with the system the Commander was in when it was
+/// written, which is not necessarily the system the merits counted for. Both are null where no location was known.
+/// </summary>
+public readonly record struct MeritGain(DateTimeOffset At, long Gained, string? System = null, long? SystemAddress = null);
 
 /// <summary>
 /// The merits earned for the pledged Power over the last week, so the total since any cycle boundary can be
@@ -30,8 +33,12 @@ public sealed record PowerplayCycleMerits
     public long Since(DateTimeOffset cycleStart) =>
         Gains.Where(gain => gain.At >= cycleStart).Sum(gain => gain.Gained);
 
-    /// <summary>Folds one event, given the pledge as it stands after that event.</summary>
-    public PowerplayCycleMerits Apply(JournalEvent journalEvent, PowerplayPledge pledge) => journalEvent.Kind switch
+    /// <summary>The merits earned while in the system with <paramref name="systemAddress"/>, at or after <paramref name="cycleStart"/>.</summary>
+    public long EarnedInSince(long systemAddress, DateTimeOffset cycleStart) =>
+        Gains.Where(gain => gain.At >= cycleStart && gain.SystemAddress == systemAddress).Sum(gain => gain.Gained);
+
+    /// <summary>Folds one event, given the pledge and the location as they stand after that event.</summary>
+    public PowerplayCycleMerits Apply(JournalEvent journalEvent, PowerplayPledge pledge, JournalLocation location) => journalEvent.Kind switch
     {
         "PowerplayJoin" or "PowerplayDefect" or "PowerplayLeave" =>
             new PowerplayCycleMerits { Power = pledge.Power, ResetAt = journalEvent.Timestamp },
@@ -39,7 +46,7 @@ public sealed record PowerplayCycleMerits
         "PowerplayMerits" when pledge.IsPledged
             && string.Equals(journalEvent.String("Power"), pledge.Power, StringComparison.OrdinalIgnoreCase)
             && journalEvent.Long("MeritsGained") is { } gained =>
-            Gained(pledge.Power!, new MeritGain(journalEvent.Timestamp, gained)),
+            Gained(pledge.Power!, new MeritGain(journalEvent.Timestamp, gained, location.StarSystem, location.SystemAddress)),
 
         _ => this,
     };

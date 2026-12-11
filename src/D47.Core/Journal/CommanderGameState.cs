@@ -386,7 +386,7 @@ public sealed class CommanderGameState(CommanderIdentity identity)
         }
 
         Pledge = Pledge.Apply(journalEvent);
-        CycleMerits = CycleMerits.Apply(journalEvent, Pledge);
+        CycleMerits = CycleMerits.Apply(journalEvent, Pledge, Location);
         BgsWork = BgsWork.Apply(journalEvent);
         Combat = Combat.Apply(journalEvent);
         CreditLedger = CreditLedger.Apply(journalEvent);
