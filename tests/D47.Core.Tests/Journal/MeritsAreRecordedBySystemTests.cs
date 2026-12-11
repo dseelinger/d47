@@ -56,7 +56,7 @@ public sealed class MeritsAreRecordedBySystemTests
         Assert.Null(gain.System);
         Assert.Null(gain.SystemAddress);
         Assert.Equal(40, merits.Since(CycleStart));
-        Assert.Equal(0, merits.EarnedInSince(10477373803, CycleStart));
+        Assert.Equal(0, merits.EarnedIn(10477373803, CycleStart, DateTimeOffset.MaxValue));
     }
 
     [Fact]
@@ -71,8 +71,8 @@ public sealed class MeritsAreRecordedBySystemTests
             Jump("2026-10-03T11:00:00Z", "Sol", 1),
             Merits("2026-10-03T11:05:00Z", 9));
 
-        Assert.Equal(49, merits.EarnedInSince(1, CycleStart));
-        Assert.Equal(70, merits.EarnedInSince(2, CycleStart));
+        Assert.Equal(49, merits.EarnedIn(1, CycleStart, DateTimeOffset.MaxValue));
+        Assert.Equal(70, merits.EarnedIn(2, CycleStart, DateTimeOffset.MaxValue));
         Assert.Equal(119, merits.Since(CycleStart));
     }
 
@@ -91,8 +91,8 @@ public sealed class MeritsAreRecordedBySystemTests
 
         var walked = PowerplayCycleBackfill.FromHistory(files, [journal], NullLogger.Instance, TestContext.Current.CancellationToken)["F1"];
 
-        Assert.Equal(40, walked.EarnedInSince(1, CycleStart));
-        Assert.Equal(70, walked.EarnedInSince(2, CycleStart));
+        Assert.Equal(40, walked.EarnedIn(1, CycleStart, DateTimeOffset.MaxValue));
+        Assert.Equal(70, walked.EarnedIn(2, CycleStart, DateTimeOffset.MaxValue));
         Assert.Equal("Alioth", walked.Gains[1].System);
     }
 
@@ -109,6 +109,48 @@ public sealed class MeritsAreRecordedBySystemTests
         var combined = recovered.With(live);
 
         Assert.Equal(45, combined.Since(CycleStart));
-        Assert.Equal(45, combined.EarnedInSince(1, CycleStart));
+        Assert.Equal(45, combined.EarnedIn(1, CycleStart, DateTimeOffset.MaxValue));
+    }
+
+    [Fact]
+    public void TwoWeeksOfGainsAreKeptAndAnsweredBetweenTwoTimesInOneSystemOrAll()
+    {
+        var merits = Live(
+            Jump("2026-09-17T10:00:00Z", "Sol", 1),
+            Merits("2026-09-17T10:05:00Z", 1000),
+            Jump("2026-09-25T10:00:00Z", "Alioth", 2),
+            Merits("2026-09-25T10:05:00Z", 11),
+            Jump("2026-09-26T10:00:00Z", "Sol", 1),
+            Merits("2026-09-26T10:05:00Z", 22),
+            Merits("2026-10-02T10:05:00Z", 33));
+
+        var cycleBefore = CycleStart.AddDays(-7);
+
+        Assert.Equal(3, merits.Gains.Count);
+        Assert.Equal(33, merits.Since(CycleStart));
+        Assert.Equal(33, merits.Between(CycleStart, DateTimeOffset.MaxValue));
+        Assert.Equal(33, merits.Between(cycleBefore, CycleStart));
+        Assert.Equal(22, merits.EarnedIn(1, cycleBefore, CycleStart));
+        Assert.Equal(11, merits.EarnedIn(2, cycleBefore, CycleStart));
+        Assert.Equal(0, merits.EarnedIn(2, CycleStart, DateTimeOffset.MaxValue));
+    }
+
+    [Fact]
+    public void TheBackfillRecoversTheSameTwoWeeks()
+    {
+        var files = new MemoryFileSystem();
+        var journal = Path.Combine("C:/d47-test/journals", "Journal.2026-09-17T100000.01.log");
+        files.WriteLines(journal, [
+            Login,
+            Pledge,
+            Jump("2026-09-17T10:00:00Z", "Sol", 1),
+            Merits("2026-09-17T10:05:00Z", 1000),
+            Merits("2026-09-25T10:05:00Z", 11),
+            Merits("2026-10-02T10:05:00Z", 33)]);
+
+        var walked = PowerplayCycleBackfill.FromHistory(files, [journal], NullLogger.Instance, TestContext.Current.CancellationToken)["F1"];
+
+        Assert.Equal([11L, 33L], walked.Gains.Select(gain => gain.Gained));
+        Assert.Equal(11, walked.Between(CycleStart.AddDays(-7), CycleStart));
     }
 }

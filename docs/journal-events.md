@@ -173,7 +173,7 @@ Elite writes NavRouteClear when your plotted route is cleared, but the event car
 
 ## PowerplayMerits
 
-Elite writes PowerplayMerits when you earn merits for your pledged power, with the merits gained and your total. d47 reads it to keep your pledge's rank current.
+Elite writes PowerplayMerits when you earn merits for your pledged power, with the merits gained and your total. d47 reads it to keep your pledge's rank current. It also keeps the merits you gain, with the system you were in, for two weeks, so it can say your total for this cycle and the cycle before.
 
 ## Progress
 

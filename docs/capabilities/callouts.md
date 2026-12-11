@@ -685,6 +685,22 @@ order already taken when d47 starts, and waits while you are in a fight, in supe
 in an Operation. It speaks while a stock core is aboard. Turn this one off with the Powerplay handler
 row.
 
+The handler has three more beats about the order taken, each waiting as the briefing does:
+
+- **Merits.** When the merits you have earned while in the order's system since you took the order
+  have risen since it last said them: "You have earned N merits while in X since you took the order."
+  At most once every 30 minutes. Merits earned before you took the order are not counted.
+- **Standing.** For a Defend order, when a reading from this cycle shows reinforcement at or above
+  undermining after one that showed it below: "Reinforcement now leads undermining in X."
+- **Cycle report.** When a new cycle has started and the order was taken in the cycle before: the merits
+  you earned while in that system that cycle, and your merits for your Power in all. It is said once,
+  also when d47 starts after the cycle turned over. An order taken two or more cycles back is dropped
+  without a word.
+
+The merits are the ones the journal reports while you are in the system, which is where you were, not
+the system they counted for. The handler states them beside what moved and never as its cause: the
+brief for the merits and standing beats tells the model to give no share, ratio or percentage.
+
 #### BGS tick {#bgs-tick}
 
 When the BGS ticks, once per tick, soon after the [tick detector](galaxy.md#bgs-tick-time) reports it.

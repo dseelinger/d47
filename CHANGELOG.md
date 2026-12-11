@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: Your Power's handler acknowledges your work on the order you took and reports the cycle. While you are in the order's system, it says how many merits you have earned there since you took the order, at most every 30 minutes. For a Defend order it says when reinforcement reaches undermining. When a new cycle starts it says the merits you earned in that system and for your Power in the cycle before, once. It never says the merits moved the system. The Powerplay handler row switches all of it. d47 now keeps two weeks of your merits instead of one.
+
 Added: Your Power's handler briefs the Powerplay order you take. Take an order and the handler says what it is, why it ranks, up to three activities that count for it, your Power's favoured ones first, and what the first involves, in a part set by the kind of order and a manner set by your Power. The row is Powerplay handler under Callouts, on by default. The order already taken when d47 starts is not briefed again.
 
 Added: Take one Powerplay order to work. Say "take the order" for the top-ranked order, or "take the order in" and a system from the list. "Next order" takes the one ranked after it and "drop the order" lets it go. d47 says the order's kind, system and reason, and "what are my powerplay orders" then names it first as the one you have taken, or says it is no longer among the current orders. The choice survives a restart and ends with the Powerplay cycle. The language model cannot take, skip or drop an order.

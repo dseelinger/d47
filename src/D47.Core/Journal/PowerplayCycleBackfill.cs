@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D47.Core.Journal;
 
-/// <summary>The merits earned for the pledged Power over the last week, recovered from earlier journals.</summary>
+/// <summary>The merits earned for the pledged Power over the last two weeks, recovered from earlier journals.</summary>
 public static class PowerplayCycleBackfill
 {
     private static readonly JournalLineFilter Reads = JournalLineFilter.Events("Location", "FSDJump", "CarrierJump", "Docked", "Touchdown").OrPrefix("Powerplay");

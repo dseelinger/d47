@@ -7,15 +7,15 @@ namespace D47.Core.Journal;
 public readonly record struct MeritGain(DateTimeOffset At, long Gained, string? System = null, long? SystemAddress = null);
 
 /// <summary>
-/// The merits earned for the pledged Power over the last week, so the total since any cycle boundary can be
-/// summed. Joining, defecting and leaving start it again.
+/// The merits earned for the pledged Power over the last two weeks, so the total since or between any cycle
+/// boundaries can be summed. Joining, defecting and leaving start it again.
 /// </summary>
 public sealed record PowerplayCycleMerits
 {
     public static readonly PowerplayCycleMerits None = new();
 
-    /// <summary>A cycle is a week; anything older cannot fall in the current one, wherever the boundary is set.</summary>
-    private static readonly TimeSpan Kept = TimeSpan.FromDays(7);
+    /// <summary>A cycle is a week; two weeks cover the current cycle and the one before it.</summary>
+    private static readonly TimeSpan Kept = TimeSpan.FromDays(14);
 
     /// <summary>The Power the gains were earned for, or null.</summary>
     public string? Power { get; init; }
@@ -30,12 +30,15 @@ public sealed record PowerplayCycleMerits
     public bool IsKnown => Power is not null || ResetAt is not null;
 
     /// <summary>The merits earned at or after <paramref name="cycleStart"/>.</summary>
-    public long Since(DateTimeOffset cycleStart) =>
-        Gains.Where(gain => gain.At >= cycleStart).Sum(gain => gain.Gained);
+    public long Since(DateTimeOffset cycleStart) => Between(cycleStart, DateTimeOffset.MaxValue);
 
-    /// <summary>The merits earned while in the system with <paramref name="systemAddress"/>, at or after <paramref name="cycleStart"/>.</summary>
-    public long EarnedInSince(long systemAddress, DateTimeOffset cycleStart) =>
-        Gains.Where(gain => gain.At >= cycleStart && gain.SystemAddress == systemAddress).Sum(gain => gain.Gained);
+    /// <summary>The merits earned in any system at or after <paramref name="from"/> and before <paramref name="to"/>.</summary>
+    public long Between(DateTimeOffset from, DateTimeOffset to) =>
+        Gains.Where(gain => gain.At >= from && gain.At < to).Sum(gain => gain.Gained);
+
+    /// <summary>The merits earned while in the system with <paramref name="systemAddress"/> at or after <paramref name="from"/> and before <paramref name="to"/>.</summary>
+    public long EarnedIn(long systemAddress, DateTimeOffset from, DateTimeOffset to) =>
+        Gains.Where(gain => gain.At >= from && gain.At < to && gain.SystemAddress == systemAddress).Sum(gain => gain.Gained);
 
     /// <summary>Folds one event, given the pledge and the location as they stand after that event.</summary>
     public PowerplayCycleMerits Apply(JournalEvent journalEvent, PowerplayPledge pledge, JournalLocation location) => journalEvent.Kind switch

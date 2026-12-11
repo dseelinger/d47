@@ -55,6 +55,20 @@ public sealed class PowerplayOrderStore(string path, IFileSystem files, ILogger<
         }
     }
 
+    /// <summary>The order this Commander took in any cycle, or null when none is recorded.</summary>
+    public TakenOrder? Latest(string? frontierId)
+    {
+        if (string.IsNullOrEmpty(frontierId))
+        {
+            return null;
+        }
+
+        lock (_gate)
+        {
+            return _byCommander.GetValueOrDefault(frontierId);
+        }
+    }
+
     public void Load()
     {
         try

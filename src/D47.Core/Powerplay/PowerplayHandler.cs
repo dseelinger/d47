@@ -7,11 +7,20 @@ using D47.Core.Stories;
 
 namespace D47.Core.Powerplay;
 
+/// <summary>What a handler line is about.</summary>
+public enum HandlerBeat
+{
+    Briefing,
+    Merits,
+    Standing,
+    CycleReport,
+}
+
 /// <summary>
 /// One handler line before it is written: the Power, the handler's part and manner, and the facts, each a sentence code
 /// decided.
 /// </summary>
-public sealed record PowerplayHandlerLine(string Power, string Part, string Manner, IReadOnlyList<string> Facts)
+public sealed record PowerplayHandlerLine(string Power, string Part, string Manner, IReadOnlyList<string> Facts, HandlerBeat Beat = HandlerBeat.Briefing)
 {
     /// <summary>The facts as one passage, which is also what is said when the model writes nothing.</summary>
     public string Text => string.Join(" ", Facts);
@@ -97,10 +106,63 @@ public static class PowerplayHandler
         return new PowerplayHandlerLine(power, PartFor(order.Kind), MannerFor(power), facts);
     }
 
-    /// <summary>The brief the model writes a handler line from: the part, the manner and the facts.</summary>
+    /// <summary>The acknowledgement of the merits earned while in the order's system since the order was taken.</summary>
+    public static PowerplayHandlerLine Merits(OrderKind kind, string power, string system, long merits)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(power);
+        ArgumentException.ThrowIfNullOrWhiteSpace(system);
+
+        return new PowerplayHandlerLine(
+            power,
+            PartFor(kind),
+            MannerFor(power),
+            [$"You have earned {Count(merits)} while in {system} since you took the order."],
+            HandlerBeat.Merits);
+    }
+
+    /// <summary>The report that reinforcement now leads undermining in the Defend order's system.</summary>
+    public static PowerplayHandlerLine Standing(string power, string system)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(power);
+        ArgumentException.ThrowIfNullOrWhiteSpace(system);
+
+        return new PowerplayHandlerLine(
+            power,
+            PartFor(OrderKind.Defend),
+            MannerFor(power),
+            [$"Reinforcement now leads undermining in {system}."],
+            HandlerBeat.Standing);
+    }
+
+    /// <summary>The report on a finished cycle: the merits earned while in the order's system, and all the merits earned for the Power.</summary>
+    public static PowerplayHandlerLine CycleReport(OrderKind kind, string power, string system, long inSystem, long total)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(power);
+        ArgumentException.ThrowIfNullOrWhiteSpace(system);
+
+        return new PowerplayHandlerLine(
+            power,
+            PartFor(kind),
+            MannerFor(power),
+            [
+                "The Powerplay cycle has ended.",
+                $"While in {system} that cycle you earned {Count(inSystem)}.",
+                $"In all you earned {Count(total)} for {power} that cycle.",
+            ],
+            HandlerBeat.CycleReport);
+    }
+
+    /// <summary>The brief the model writes a handler line from: the part, the manner, the facts and the rules the line keeps.</summary>
     public static FlavourBrief Brief(PowerplayHandlerLine line)
     {
         ArgumentNullException.ThrowIfNull(line);
+
+        var rules = "Use these facts and no others: add no number, name, place or event you were not given.";
+
+        if (line.Beat != HandlerBeat.Briefing)
+        {
+            rules += " " + Campaigns.CampaignLiaison.NoShareRule;
+        }
 
         return new FlavourBrief
         {
@@ -108,9 +170,7 @@ public static class PowerplayHandler
                 $"You are the {line.Part} for {line.Power}, a galactic Power, speaking over comms to the Commander, a pilot "
                 + $"pledged to {line.Power}. Your manner is {line.Manner}.",
             Instruction =
-                "The Commander has just taken this order. Brief them: what it is, why, and what to do. "
-                + $"The facts, which are all you know: {line.Text} "
-                + "Use these facts and no others: add no number, name, place or event you were not given. "
+                $"{Asking(line.Beat)} The facts, which are all you know: {line.Text} {rules} "
                 + "Say it in two or three short sentences, as yourself. Mention no game, developer or AI.",
             NeedsPersona = false,
             NeedsGameState = false,
@@ -140,6 +200,21 @@ public static class PowerplayHandler
 
         return voice is { Length: > 0 } ? new PinnedVoice(provider, voice) { Link = Campaigns.CampaignLiaison.Link } : null;
     }
+
+    private static string Asking(HandlerBeat beat) => beat switch
+    {
+        HandlerBeat.Merits => "The Commander has earned merits since taking this order. Acknowledge it.",
+        HandlerBeat.Standing => "What the Commander is defending has changed. Tell them.",
+        HandlerBeat.CycleReport => "The Powerplay cycle has ended. Report it to the Commander.",
+        _ => "The Commander has just taken this order. Brief them: what it is, why, and what to do.",
+    };
+
+    private static string Count(long merits) => merits switch
+    {
+        <= 0 => "no merits",
+        1 => "1 merit",
+        _ => $"{merits.ToString("N0", CultureInfo.InvariantCulture)} merits",
+    };
 
     private static string Verb(OrderKind kind) => kind switch
     {

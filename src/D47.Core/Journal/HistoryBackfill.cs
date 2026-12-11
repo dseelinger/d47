@@ -156,7 +156,7 @@ public sealed class HistoryBackfill
     /// <summary>Each Commander's bodies with biological signals.</summary>
     public IReadOnlyDictionary<string, BiologyBodies>? Biology { get; private set; }
 
-    /// <summary>Each Commander's merits for their Power over the last week.</summary>
+    /// <summary>Each Commander's merits for their Power over the last two weeks.</summary>
     public IReadOnlyDictionary<string, PowerplayCycleMerits>? CycleMerits { get; private set; }
 
     /// <summary>Each Commander's BGS work over the last week.</summary>
