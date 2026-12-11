@@ -397,7 +397,10 @@ public static class BuiltinCapabilities
         Journal.OwnScanIndex? ownScans = null,
 
         // The Guardian logs each Commander has marked decoded.
-        Knowledge.GuardianLogStore? guardianLogs = null) =>
+        Knowledge.GuardianLogStore? guardianLogs = null,
+
+        // The expeditions each Commander has written.
+        Knowledge.ExpeditionBook? expeditions = null) =>
     [
         HelpCapability.Create(
             registry,
@@ -669,6 +672,14 @@ public static class BuiltinCapabilities
             () => Knowledge.RamTah.Live(gameState.Active?.Missions ?? Journal.MissionBoard.Empty),
             () => gameState.Active?.GuardianSite,
             () => gameState.Active?.Location.StarPos),
+
+        ExpeditionCapability.Create(
+            expeditions,
+            () => gameState.Active?.Identity.FrontierId ?? string.Empty,
+            () => gameState.Active,
+            now ?? (() => DateTimeOffset.MinValue),
+            bookmarks,
+            starSystems),
 
         // LAST, and it has to be last twice over (#50) - for two different reasons, which is what makes this
         // easy to get wrong twice (#83).

@@ -3110,6 +3110,7 @@ public sealed class AppHost : IDisposable
                 captainsLog: stores.CaptainsLog,
                 miningTargets: stores.MiningTargets,
                 guardianLogs: stores.GuardianLogs,
+                expeditions: stores.Expeditions,
                 crimes: stores.Crimes,
                 liveStatus: () => status.Current,
                 activities: stores.Activities,

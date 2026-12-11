@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: Build a list of systems to visit by voice. Say "start an expedition" (it is called Expedition 1, 2 and so on, or give it a name), then "add this system to the expedition" for the system you are in, or ask for a system or one of your bookmarks by name. A name that matches no system exactly adds nothing and d47 names up to three near ones. "List my expeditions" gives the stops arrived of each and which is active, and you can ask d47 to switch to another by name. "Remove the last expedition stop" and "delete this expedition" work only from your own voice, never from the language model.
+
 Added: When a jump brings you to a stop of your active expedition, d47 says which stop it is, its note and the next stop with its distance, or that the expedition is complete. Turn it off with the Expedition stops row in Settings › Your core › Exploring.
 
 Added: Ask "where is the closest place to buy a Rhino", or add a Nomad, Rhino, Scarab or Scorpion on Search › Outfitting. No source reports who sells a vehicle itself, so d47 names the nearest stations that sell a hangar that carries it, and says so. For the Scorpion the stations also have a Military economy.
