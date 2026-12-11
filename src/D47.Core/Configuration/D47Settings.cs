@@ -745,6 +745,9 @@ public sealed record CalloutSettings
     /// <summary>What a Guardian ruin or structure holds, said on approach.</summary>
     public bool GuardianSite { get; init; } = true;
 
+    /// <summary>A decoded ruins log marked from the obelisk scan, and said.</summary>
+    public bool GuardianLog { get; init; } = true;
+
     /// <summary>The biology and mapping left in the system when a hyperspace jump starts.</summary>
     public bool SystemLeft { get; init; } = true;
 

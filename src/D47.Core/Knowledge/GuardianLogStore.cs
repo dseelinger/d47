@@ -33,6 +33,9 @@ public sealed class GuardianLogStore(string path, IFileSystem files, ILogger<Gua
     /// <summary>Set when the file exists and could not be read; nothing is written over it.</summary>
     private volatile bool _unreadable;
 
+    /// <summary>Starts a file write off the caller's thread.</summary>
+    public Action<Action> Dispatch { get; set; } = work => _ = Task.Run(work);
+
     /// <summary>The logs this Commander has marked decoded.</summary>
     public IReadOnlySet<GuardianLogName> Decoded(string? frontierId)
     {
@@ -82,6 +85,36 @@ public sealed class GuardianLogStore(string path, IFileSystem files, ILogger<Gua
         }
     }
 
+    /// <summary>
+    /// Marks one log decoded without waiting for the file, which is written through <see cref="Dispatch"/>. False,
+    /// with nothing changed, when the file could not be read.
+    /// </summary>
+    public bool MarkSoon(string frontierId, GuardianLogName log)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(frontierId);
+
+        if (_unreadable)
+        {
+            return false;
+        }
+
+        lock (_gate)
+        {
+            var marked = _byCommander.GetValueOrDefault(frontierId) ?? [];
+
+            if (marked.Contains(log))
+            {
+                return true;
+            }
+
+            _byCommander = _byCommander.SetItem(frontierId, marked.Add(log));
+        }
+
+        Dispatch(WriteCurrent);
+
+        return true;
+    }
+
     /// <summary>Marks or unmarks one log. False, with nothing changed, when it could not be saved.</summary>
     public bool Mark(string frontierId, GuardianLogName log, bool decoded)
     {
@@ -115,12 +148,30 @@ public sealed class GuardianLogStore(string path, IFileSystem files, ILogger<Gua
                 return false;
             }
 
+            // MarkSoon does not take the write gate, so only this change is applied to the current marks.
             lock (_gate)
             {
-                _byCommander = after;
+                var latest = _byCommander.GetValueOrDefault(frontierId) ?? [];
+
+                _byCommander = _byCommander.SetItem(frontierId, decoded ? latest.Add(log) : latest.Remove(log));
             }
 
             return true;
+        }
+    }
+
+    private void WriteCurrent()
+    {
+        lock (_writeGate)
+        {
+            ImmutableDictionary<string, ImmutableHashSet<GuardianLogName>> current;
+
+            lock (_gate)
+            {
+                current = _byCommander;
+            }
+
+            Write(current);
         }
     }
 

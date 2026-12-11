@@ -9,8 +9,8 @@ nav_order: 171
 <div class="d47-howto"><div class="d47-frame">
 <p class="intro">Two steps to keep count of the Guardian logs Ram Tah asks for.</p>
 <section>
-<h2><span class="num">1</span> Tell D47 about each log you decode.</h2>
-<p class="say">Name its category and number, such as Culture 12.</p>
+<h2><span class="num">1</span> Tell D47 about each log it cannot tell for itself.</h2>
+<p class="say">Name its category and number, such as Culture 12. A ruins scan that fits one log is marked for you.</p>
 <p class="expect">D47 names the log and says how many of its category remain.</p>
 <svg viewBox="0 0 880 176" role="img" aria-label="The ask row with a decoded log typed into it">
  <rect x="20" y="24" width="840" height="52" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
@@ -36,7 +36,7 @@ nav_order: 171
 <details class="d47-band">
 <summary>How it works</summary>
 <div class="d47-eli5"><div class="d47-frame">
-<p class="intro">D47 reads the mission from the journal and keeps the list of logs you say you have decoded.</p>
+<p class="intro">D47 reads the mission from the journal and keeps the list of logs you have decoded.</p>
 <section>
 <h2><span class="num">1</span> The journal says which mission is live.</h2>
 <svg viewBox="0 0 880 150" role="img" aria-label="Ram Tah has two missions, one for ruins and one for structures">
@@ -50,13 +50,13 @@ nav_order: 171
 <p class="body">The ruins mission asks for the logs found at Guardian ruins. The logs mission asks for the ones found at Guardian structures.</p>
 </section>
 <section>
-<h2><span class="num">2</span> You say which logs are decoded.</h2>
-<svg viewBox="0 0 880 128" role="img" aria-label="The journal does not name the log, so the Commander marks it">
+<h2><span class="num">2</span> A scan or your word marks a log.</h2>
+<svg viewBox="0 0 880 128" role="img" aria-label="The journal does not name the log, so D47 works it out from the SRV or the Commander says it">
  <rect x="20" y="16" width="840" height="96" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
  <text x="440" y="56" text-anchor="middle" font-size="16" fill="var(--text-muted)">The journal does not name the log an obelisk gives.</text>
- <text x="440" y="90" text-anchor="middle" font-size="18" font-weight="700" fill="var(--text)">You mark it, and D47 keeps the mark.</text>
+ <text x="440" y="90" text-anchor="middle" font-size="18" font-weight="700" fill="var(--text)">At ruins, the items in your SRV can settle which it was.</text>
 </svg>
-<p class="body">Marks are kept for each Commander on this PC. They stay when the mission ends and when D47 restarts.</p>
+<p class="body">Where more than one log fits, D47 names them and you say which. Marks are kept for each Commander on this PC. They stay when the mission ends and when D47 restarts.</p>
 </section>
 <section>
 <h2><span class="num">3</span> Two categories are at both kinds of site.</h2>
@@ -75,12 +75,32 @@ nav_order: 171
 Ram Tah has two missions to decode Guardian logs. The ruins mission asks for the logs at Guardian
 ruins, and the logs mission asks for the logs at Guardian structures. D47 reads which is live from
 the mission board in the journal. The journal does not name the log an obelisk gives you, so D47
-counts the logs you mark.
+marks a ruins log where your SRV's items settle it, and counts the logs you mark.
 
 | Where | Categories |
 | --- | --- |
 | Ruins | Biology, Culture, History, Language, Technology |
 | Structures | Technology, Thargoid, Civil War, Body Protectorate, Language |
+
+### Marked from an obelisk scan
+
+When you scan an obelisk at Guardian ruins from the SRV, D47 looks at the logs the site gives and the
+items in your SRV. If the scan gives you a pattern material, its category narrows the logs too. One log
+left is marked decoded, and D47 says so:
+
+```text
+The ruins log History 8 is marked decoded. 20 History logs remain.
+```
+
+Where two or more fit, nothing is marked and D47 names up to three:
+
+```text
+That scan fits more than one ruins log: History 8 and Technology 7. Say which you decoded and I will mark it.
+```
+
+This does not need Ram Tah's mission to be live. It is the
+[Decoded Guardian logs callout](callouts.md#guardian-log), so nothing is marked while that callout or
+Speak without being asked is off. Guardian structure logs are not marked this way.
 
 ### Marking a log
 

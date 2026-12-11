@@ -237,6 +237,7 @@ public static class ShippedCallouts
             .Add(new FssCloseCallout(sources.Cartography, sources.Signals))
             .Add(new UnusualSignalsCallout())
             .Add(new GuardianSiteCallout(sources.GuardianLogs))
+            .Add(new GuardianLogCallout(sources.GuardianLogs))
             .Add(new SystemLeftCallout(sources.Cartography))
             .Add(new CodexDiscoveredCallout())
             .Add(new RegionFirstCallout())
@@ -584,6 +585,7 @@ public static class ShippedCallouts
         engine.SetEnabled("fss-close", callouts.FssClose, now);
         engine.SetEnabled("unusual-signals", callouts.UnusualSignals, now);
         engine.SetEnabled("guardian-site", callouts.GuardianSite, now);
+        engine.SetEnabled("guardian-log", callouts.GuardianLog, now);
         engine.SetEnabled("system-left", callouts.SystemLeft, now);
         engine.SetEnabled("codex-discovered", callouts.CodexDiscovered, now);
         engine.SetEnabled("region-first", callouts.RegionFirst, now);

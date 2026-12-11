@@ -174,23 +174,7 @@ public static class GuardianLogsCapability
             return ToolResult.Error("I could not save the Guardian log record, so nothing has changed.");
         }
 
-        var said = (decoded, changes) switch
-        {
-            (true, true) => "marked decoded",
-            (true, false) => "already marked decoded",
-            (false, true) => "no longer marked decoded",
-            (false, false) => "not marked decoded",
-        };
-
-        var marks = store.Decoded(frontierId);
-        var remaining = ofKind.Count(log => !marks.Contains(log)) switch
-        {
-            0 => $"No {category} logs remain.",
-            1 => $"1 {category} log remains.",
-            var count => $"{count} {category} logs remain.",
-        };
-
-        return ToolResult.Ok($"The {SiteOf(kind)} log {category} {number} is {said}. {remaining}");
+        return ToolResult.Ok(GuardianLogs.Marked(name, decoded, changes, store.Decoded(frontierId)));
     }
 
     private static ToolResult Nearby(

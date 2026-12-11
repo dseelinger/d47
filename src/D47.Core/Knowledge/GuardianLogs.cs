@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using D47.Core.Journal;
 
 namespace D47.Core.Knowledge;
 
@@ -20,6 +21,9 @@ public static class GuardianLogs
 
     private const double StructureRadiusDegrees = 1;
 
+    /// <summary>How far from a ruin's position an SRV at one of its obelisks may be.</summary>
+    private const double RuinScanRadiusMetres = 2000;
+
     private static readonly Lazy<IReadOnlyList<GuardianLog>> LoadedLogs =
         new(() => Load(LogsResourceName, Parse), LazyThreadSafetyMode.ExecutionAndPublication);
 
@@ -37,16 +41,78 @@ public static class GuardianLogs
     public static GuardianLogSite? SiteAt(GuardianSiteKind kind, long address, string body, double latitude, double longitude) =>
         Nearest(Sites, kind, address, body, latitude, longitude);
 
+    /// <summary>
+    /// The ruin site nearest an SRV on the body, or null where none is within 2 km, or within 0.03 degrees where
+    /// the body's radius is not known.
+    /// </summary>
+    public static GuardianLogSite? RuinNear(long address, string body, double latitude, double longitude, double? radiusMetres) =>
+        Nearest(
+            Sites,
+            GuardianSiteKind.Ruin,
+            address,
+            body,
+            latitude,
+            longitude,
+            radiusMetres is { } radius and > 0 ? double.RadiansToDegrees(RuinScanRadiusMetres / radius) : null);
+
+    /// <summary>
+    /// The site's logs whose items are all among <paramref name="srvItems"/>, two where a log needs one item twice,
+    /// and only those of <paramref name="category"/> where it is given.
+    /// </summary>
+    public static IReadOnlyList<GuardianLog> Candidates(GuardianLogSite site, IReadOnlyList<CargoItem> srvItems, string? category)
+    {
+        ArgumentNullException.ThrowIfNull(site);
+        ArgumentNullException.ThrowIfNull(srvItems);
+
+        int Carried(string symbol) =>
+            srvItems.Where(item => item.Symbol.Equals(symbol, StringComparison.OrdinalIgnoreCase)).Sum(item => item.Count);
+
+        return
+        [
+            .. site.Logs.Distinct().Where(log =>
+                (category is null || log.Category.Equals(category, StringComparison.OrdinalIgnoreCase))
+                && Carried(log.First) >= (log.First == log.Second ? 2 : 1)
+                && (log.Second is null || Carried(log.Second) >= 1)),
+        ];
+    }
+
+    /// <summary>What is said once a log's mark has been set or taken off.</summary>
+    public static string Marked(GuardianLogName name, bool decoded, bool changed, IReadOnlySet<GuardianLogName> marks)
+    {
+        ArgumentNullException.ThrowIfNull(marks);
+
+        var said = (decoded, changed) switch
+        {
+            (true, true) => "marked decoded",
+            (true, false) => "already marked decoded",
+            (false, true) => "no longer marked decoded",
+            (false, false) => "not marked decoded",
+        };
+
+        var left = All.Count(log =>
+            log.Kind == name.Kind && log.Category == name.Category && !marks.Contains(GuardianLogName.Of(log)));
+        var remaining = left switch
+        {
+            0 => $"No {name.Category} logs remain.",
+            1 => $"1 {name.Category} log remains.",
+            _ => string.Create(CultureInfo.InvariantCulture, $"{left} {name.Category} logs remain."),
+        };
+        var site = name.Kind == GuardianSiteKind.Ruin ? "ruins" : "structure";
+
+        return string.Create(CultureInfo.InvariantCulture, $"The {site} log {name.Category} {name.Number} is {said}. {remaining}");
+    }
+
     internal static GuardianLogSite? Nearest(
         IEnumerable<GuardianLogSite> sites,
         GuardianSiteKind kind,
         long address,
         string body,
         double latitude,
-        double longitude)
+        double longitude,
+        double? radiusDegrees = null)
     {
         GuardianLogSite? nearest = null;
-        var closest = kind == GuardianSiteKind.Structure ? StructureRadiusDegrees : RuinRadiusDegrees;
+        var closest = radiusDegrees ?? (kind == GuardianSiteKind.Structure ? StructureRadiusDegrees : RuinRadiusDegrees);
 
         foreach (var site in sites)
         {

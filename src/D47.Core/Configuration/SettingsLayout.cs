@@ -351,6 +351,7 @@ public static class SettingsLayout
                                 E("callouts.fssClose"),
                                 E("callouts.unusualSignals"),
                                 E("callouts.guardianSite"),
+                                E("callouts.guardianLog"),
                                 E("callouts.systemLeft"),
                                 E("callouts.unsoldDataAtRisk"),
                             ]),

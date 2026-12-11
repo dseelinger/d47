@@ -44,6 +44,7 @@ public static class CalloutCapability
     public const string FssCloseKey = "callouts.fssClose";
     public const string UnusualSignalsKey = "callouts.unusualSignals";
     public const string GuardianSiteKey = "callouts.guardianSite";
+    public const string GuardianLogKey = "callouts.guardianLog";
     public const string SystemLeftKey = "callouts.systemLeft";
     public const string DiscoveryKey = "callouts.discovery";
     public const string OrganicsStarsKey = "callouts.organicsStars";
@@ -620,6 +621,21 @@ public static class CalloutCapability
                 "Guardian sites",
                 s => s.Callouts.GuardianSite,
                 (s, v) => s with { Callouts = s.Callouts with { GuardianSite = v } }),
+
+            Toggle(
+                GuardianLogKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Your core › Exploring, group Exploration callouts, and find Decoded Guardian logs "
+                + "(on by default). Scan an obelisk at Guardian ruins from the SRV: D47 marks the log decoded and "
+                + "says so, or names the logs it could be. Say \"stop calling out decoded Guardian logs\": the row "
+                + "shows off and nothing is marked. Say \"start calling out decoded Guardian logs\" and the row "
+                + "shows on. The row is absent while Speak without being asked is off.",
+                "Decoded Guardian logs",
+                "Marks the ruins log an obelisk scan gave, or names the logs it could be.",
+                "guardian-log",
+                "decoded Guardian logs",
+                s => s.Callouts.GuardianLog,
+                (s, v) => s with { Callouts = s.Callouts with { GuardianLog = v } }),
 
             Toggle(
                 SystemLeftKey,

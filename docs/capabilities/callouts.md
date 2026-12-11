@@ -1420,6 +1420,20 @@ live that it has no record of its logs. A site is said once in a game
 session, and an approach read from the backlog at startup is not said. It reads the journal and the
 tables shipped with D47.
 
+#### Decoded Guardian logs {#guardian-log}
+
+When you scan an obelisk at Guardian ruins from the SRV, Directive 47 marks the log you decoded where the
+site, the items in your SRV and the pattern material leave only one, and says so. Where more than one
+fits, it names up to three and marks nothing. With this off, no log is marked from a scan.
+
+```text
+The ruins log History 8 is marked decoded. 20 History logs remain.
+That scan fits more than one ruins log: History 8 and Technology 7. Say which you decoded and I will mark it.
+```
+
+It waits up to five seconds for the pattern material. Guardian structure logs are not marked this way.
+See [Guardian logs](guardian-logs.md).
+
 #### Undiscovered systems {#discovery}
 
 On arrival, the game auto-scans the star you jumped to:
