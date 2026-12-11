@@ -99,6 +99,7 @@ internal sealed class PanelPathFixture : IDisposable
         panel.EnableCombatStats(state, () => HistoryState.Done, now);
         panel.EnableCredits(state, () => HistoryState.Done, now);
         panel.EnableCodex(state, () => HistoryState.Done, now);
+        panel.EnableGuardianLogs(state, new D47.Core.Knowledge.GuardianLogStore("guardian-logs.json", memory(), NullLogger<D47.Core.Knowledge.GuardianLogStore>.Instance));
         panel.EnableScreenshots(state, new ScreenshotSet(new MemoryFileSystem(), "C:/Pictures/D47", "C:/d47/thumbnails"));
         panel.EnableMedia();
         panel.EnableRawJournal();

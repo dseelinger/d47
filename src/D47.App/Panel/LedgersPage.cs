@@ -5,7 +5,7 @@ using D47.Core.Interface;
 namespace D47.App.Panel;
 
 /// <summary>Commander › Ledgers: one ledger's page in a scroller. The ledgers are the page sidebar's items.</summary>
-public sealed class LedgersPage : UserControl, IPageSummary
+public sealed class LedgersPage : UserControl, IPageSummary, IPageChrome
 {
     public const string RootKey = "ledgers";
 
@@ -17,6 +17,7 @@ public sealed class LedgersPage : UserControl, IPageSummary
         (CombatStatsPage.PageKey, "Your kills and the credits they were awarded."),
         (CreditsPage.PageKey, "Where your credits came from and where they went."),
         (CodexPage.PageKey, "Every kind of object in the Codex, and the ones you have found."),
+        (GuardianLogsPage.PageKey, GuardianLogsPage.SummaryText),
         (ScreenshotsPage.PageKey, ScreenshotsPage.SummaryText),
     ];
 
@@ -24,10 +25,12 @@ public sealed class LedgersPage : UserControl, IPageSummary
     public static IReadOnlyList<string> Order { get; } = [.. Known.Select(known => known.Key)];
 
     private readonly string _summary;
+    private readonly IPageChrome? _chrome;
 
     public LedgersPage(Control ledger, string key)
     {
         _summary = Known.FirstOrDefault(known => known.Key == key).Description ?? SummaryText;
+        _chrome = ledger as IPageChrome;
 
         Margin = new Thickness(14);
         Content = LoadoutPages.Scrolling(ledger);
@@ -42,6 +45,10 @@ public sealed class LedgersPage : UserControl, IPageSummary
     };
 
     public string Summary => _summary;
+
+    public Control? BarTool => _chrome?.BarTool;
+
+    public string? HelpTopic => _chrome?.HelpTopic;
 
     public event EventHandler? SummaryChanged
     {

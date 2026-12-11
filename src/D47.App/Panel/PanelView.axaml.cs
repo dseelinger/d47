@@ -804,6 +804,10 @@ public partial class PanelView : UserControl, IPanelTabHost, IFullScreenHost
         _searchFurnishing.CodexPictures = pictures;
     }
 
+    /// <summary>Gives this surface Commander › Ledgers › Guardian logs.</summary>
+    public void EnableGuardianLogs(Func<D47.Core.Journal.CommanderGameState?> state, D47.Core.Knowledge.GuardianLogStore store) =>
+        _commander.EnableGuardianLogs(state, store);
+
     /// <summary>Gives this surface Commander › Ledgers › Screenshots.</summary>
     public void EnableScreenshots(Func<D47.Core.Journal.CommanderGameState?> state, ScreenshotSet screenshots) =>
         _commander.EnableScreenshots(state, screenshots);

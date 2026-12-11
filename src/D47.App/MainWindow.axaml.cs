@@ -291,6 +291,11 @@ public partial class MainWindow : Window
             Panel.EnableCredits(() => host.GameState.Active, () => host.History.State, () => DateTimeOffset.UtcNow);
             Panel.EnableCodex(() => host.GameState.Active, () => host.History.State, () => DateTimeOffset.UtcNow, host.CodexPictureSet, host.RegionFirsts, host.Capabilities);
 
+            if (host.GuardianLogs is { } guardianLogs)
+            {
+                Panel.EnableGuardianLogs(() => host.GameState.Active, guardianLogs);
+            }
+
             if (host.Screenshots is { } screenshots)
             {
                 Panel.EnableScreenshots(() => host.GameState.Active, screenshots);

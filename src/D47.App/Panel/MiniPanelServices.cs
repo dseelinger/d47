@@ -93,6 +93,8 @@ public sealed record MiniPanelServices
 
     public D47.Core.Journal.RegionFirstBook? RegionFirsts { get; init; }
 
+    public D47.Core.Knowledge.GuardianLogStore? GuardianLogs { get; init; }
+
     public ScreenshotSet? Screenshots { get; init; }
 
     /// <summary>Enables every page the services allow, in the order the headset lists them.</summary>
@@ -157,6 +159,11 @@ public sealed record MiniPanelServices
             view.EnableCombatStats(gameState, HistoryState ?? (() => D47.Core.Journal.HistoryState.Done), () => DateTimeOffset.UtcNow);
             view.EnableCredits(gameState, HistoryState ?? (() => D47.Core.Journal.HistoryState.Done), () => DateTimeOffset.UtcNow);
             view.EnableCodex(gameState, HistoryState ?? (() => D47.Core.Journal.HistoryState.Done), () => DateTimeOffset.UtcNow, CodexPictures, RegionFirsts, Capabilities);
+
+            if (GuardianLogs is not null)
+            {
+                view.EnableGuardianLogs(gameState, GuardianLogs);
+            }
 
             if (Screenshots is not null)
             {

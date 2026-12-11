@@ -168,6 +168,25 @@ ask. Neither phrase needs AI.
 Guardian structure, Turtle. Module blueprints, needs a Guardian Relic.
 ```
 
+### The Guardian logs page {#page}
+
+The Guardian logs ledger (Commander › Ledgers › Guardian logs) shows every log as a tile with the items it needs.
+A ticked log is decoded. Tick or untick one here and it is the same mark you make by voice. The page is in the
+window and on the headset's big panel.
+
+**Ruins** and **Structures** are two sections, and the page opens on the one whose mission is live. Each has, from
+the top:
+
+- whether Ram Tah's mission is live, and how many logs are decoded and how many remain;
+- **Last site approached**, with every log its obelisks give, so you can tick each one as you get it;
+- **Nearest sites for what remains**, the five nearest sites that give a log you still need, with every such log;
+- the logs of each category.
+
+**Only what remains**, on the title line, hides the decoded logs of each category until you leave the page.
+
+Last site approached comes from the journals D47 has read since it started, so it can be empty after a restart until you reach a
+site again.
+
 ### Where the marks are kept
 
 Marks are kept per Commander in `data\guardian-logs.json` on this PC. They stay when the mission is

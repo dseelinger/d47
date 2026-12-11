@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: Commander › Ledgers has a Guardian logs page, in the window and on the headset's big panel. Every log Ram Tah asks for is a tile with the items it needs, ticked when decoded. Tick or untick one and it is the same mark you make by voice. The page also shows the logs at the last site you approached, the five nearest sites for the logs you still need, and how many are left in each category.
+
 Added: Scan an obelisk at Guardian ruins from the SRV and d47 marks the log you decoded, when the site, the items in your SRV and the pattern material leave only one. Where more than one fits it names them, up to three, and you say which. The Decoded Guardian logs callout under Exploring turns this off.
 
 Added: Ask "where are the logs I still need" or "nearest site for History logs" and d47 names the three nearest Guardian sites that give a log you have not marked decoded: system, body, distance in light years and how many such logs, with the latitude and longitude of a structure. With one of Ram Tah's missions live it searches that mission's sites.

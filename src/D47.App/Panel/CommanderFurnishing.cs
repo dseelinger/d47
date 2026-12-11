@@ -42,6 +42,7 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
     private Func<NavCrumb, Control>? _combatStatsBuild;
     private Func<NavCrumb, Control>? _creditsBuild;
     private Func<NavCrumb, Control>? _codexBuild;
+    private Func<NavCrumb, Control>? _guardianLogsBuild;
     private Func<NavCrumb, Control>? _screenshotsBuild;
     private Func<NavCrumb, Control>? _commandersBuild;
     private Func<NavCrumb, Control>? _campaignBuild;
@@ -60,6 +61,7 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
     private CodexPossibleFirstsPage? _codexPossibleFirsts;
     private CodexEntryPage? _codexEntry;
     private CodexCataloguePage? _codexCatalogue;
+    private GuardianLogsPage? _guardianLogs;
     private CommandersPage? _commanders;
     private Func<NavCrumb, Control>? _watchesBuild;
     private WatchesPage? _watches;
@@ -340,6 +342,15 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
         DeclareLedger(CodexPage.PageKey, "Codex");
     }
 
+    public void EnableGuardianLogs(Func<D47.Core.Journal.CommanderGameState?> state, D47.Core.Knowledge.GuardianLogStore store)
+    {
+        var headset = host.Headset;
+
+        _guardianLogsBuild = _ => _guardianLogs = new GuardianLogsPage(state, store, headset, host.ColumnWidths, host.Copy, host.ColumnArrangements);
+
+        DeclareLedger(GuardianLogsPage.PageKey, "Guardian logs");
+    }
+
     public void EnableScreenshots(Func<D47.Core.Journal.CommanderGameState?> state, ScreenshotSet screenshots)
     {
         var headset = host.Headset;
@@ -443,6 +454,11 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
             changed |= _codexPossibleFirsts?.Tick() ?? false;
         }
 
+        if (_guardianLogs is { } guardianLogs && ledger && leaf == GuardianLogsPage.PageKey)
+        {
+            changed |= guardianLogs.Tick();
+        }
+
         if (_commanders is { } commanders && root == CommandersPage.RootKey)
         {
             changed |= commanders.Tick();
@@ -459,7 +475,7 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
 
 
     private static bool IsLedger(string key) =>
-        key is CombatStatsPage.PageKey or CreditsPage.PageKey or CodexPage.PageKey or ScreenshotsPage.PageKey or SessionPage.RootKey;
+        key is CombatStatsPage.PageKey or CreditsPage.PageKey or CodexPage.PageKey or GuardianLogsPage.PageKey or ScreenshotsPage.PageKey or SessionPage.RootKey;
 
     private Control Page(NavCrumb crumb) =>
         IsWatches(crumb.Key) && _watchesBuild is { } watches ? watches(crumb)
@@ -471,6 +487,7 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
         : crumb.Key == CombatStatsPage.PageKey && _combatStatsBuild is { } combatStats ? combatStats(crumb)
         : (crumb.Key == CreditsPage.PageKey || CreditsPage.IsTransactions(crumb.Key)) && _creditsBuild is { } credits ? credits(crumb)
         : (crumb.Key == CodexPage.PageKey || CodexPage.IsRegions(crumb.Key) || CodexPage.IsRegion(crumb.Key) || CodexPage.IsPossibleFirsts(crumb.Key) || CodexPage.IsEntry(crumb.Key) || CodexPage.IsPicturePage(crumb.Key) || CodexPage.IsCatalogue(crumb.Key)) && _codexBuild is { } codex ? codex(crumb)
+        : crumb.Key == GuardianLogsPage.PageKey && _guardianLogsBuild is { } guardianLogs ? guardianLogs(crumb)
         : (crumb.Key == ScreenshotsPage.PageKey || ScreenshotsPage.IsView(crumb.Key)) && _screenshotsBuild is { } screenshots ? screenshots(crumb)
         : crumb.Key == CommandersPage.RootKey && _commandersBuild is { } commanders ? commanders(crumb)
         : _checklistBuild is { } checklist ? checklist(crumb)

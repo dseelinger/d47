@@ -89,6 +89,12 @@ public sealed class CommanderGameState(CommanderIdentity identity)
     /// <summary>The Guardian site they last approached, or null if none.</summary>
     public GuardianApproach? GuardianSite { get; private set; }
 
+    /// <summary>The Guardian ruin they last approached, or null if none.</summary>
+    public GuardianApproach? GuardianRuin { get; private set; }
+
+    /// <summary>The Guardian structure they last approached, or null if none.</summary>
+    public GuardianApproach? GuardianStructure { get; private set; }
+
     /// <summary>Which Power they fly for, if any (Phase 15).</summary>
     public PowerplayPledge Pledge { get; private set; } = PowerplayPledge.None;
 
@@ -371,7 +377,14 @@ public sealed class CommanderGameState(CommanderIdentity identity)
         Tallies = Tallies.Apply(journalEvent);
         CommunityGoals = CommunityGoals.Apply(journalEvent);
         Missions = Missions.Apply(journalEvent);
-        GuardianSite = GuardianApproach.From(journalEvent) ?? GuardianSite;
+
+        if (GuardianApproach.From(journalEvent) is { } approach)
+        {
+            GuardianSite = approach;
+            GuardianRuin = approach.Kind == Knowledge.GuardianSiteKind.Ruin ? approach : GuardianRuin;
+            GuardianStructure = approach.Kind == Knowledge.GuardianSiteKind.Structure ? approach : GuardianStructure;
+        }
+
         Pledge = Pledge.Apply(journalEvent);
         CycleMerits = CycleMerits.Apply(journalEvent, Pledge);
         BgsWork = BgsWork.Apply(journalEvent);

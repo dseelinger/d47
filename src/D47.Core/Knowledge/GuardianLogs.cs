@@ -24,6 +24,10 @@ public static class GuardianLogs
     /// <summary>How far from a ruin's position an SRV at one of its obelisks may be.</summary>
     private const double RuinScanRadiusMetres = 2000;
 
+    private static readonly string[] RuinCategories = ["Biology", "Culture", "History", "Language", "Technology"];
+
+    private static readonly string[] StructureCategories = ["Technology", "Thargoid", "Civil War", "Body Protectorate", "Language"];
+
     private static readonly Lazy<IReadOnlyList<GuardianLog>> LoadedLogs =
         new(() => Load(LogsResourceName, Parse), LazyThreadSafetyMode.ExecutionAndPublication);
 
@@ -33,6 +37,18 @@ public static class GuardianLogs
     public static IReadOnlyList<GuardianLog> All => LoadedLogs.Value;
 
     public static IReadOnlyList<GuardianLogSite> Sites => LoadedSites.Value;
+
+    /// <summary>The categories of a kind's logs, in the order the logs are listed.</summary>
+    public static IReadOnlyList<string> Categories(GuardianSiteKind kind) =>
+        kind == GuardianSiteKind.Ruin ? RuinCategories : StructureCategories;
+
+    /// <summary>The logs by category, in the order of <see cref="Categories"/>, then by number.</summary>
+    public static IReadOnlyList<GuardianLog> InOrder(IEnumerable<GuardianLog> logs) =>
+    [
+        .. logs
+            .OrderBy(log => Array.IndexOf(log.Kind == GuardianSiteKind.Ruin ? RuinCategories : StructureCategories, log.Category))
+            .ThenBy(log => log.Number),
+    ];
 
     /// <summary>
     /// The site of this kind nearest the position on the body, or null where none is within 0.03 degrees for a ruin

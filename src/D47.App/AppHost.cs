@@ -902,6 +902,8 @@ public sealed class AppHost : IDisposable
 
     public D47.Core.Journal.RegionFirstBook? RegionFirsts { get; private set; }
 
+    public D47.Core.Knowledge.GuardianLogStore? GuardianLogs { get; private set; }
+
     public ScreenshotSet? Screenshots { get; private set; }
 
     /// <summary>Fetches stock stories' average ratings and sends the Commander's votes.</summary>
@@ -3853,6 +3855,7 @@ public sealed class AppHost : IDisposable
         host.CampaignFocus = stores.CampaignFocus;
         host.Activities = stores.Activities;
         host.RegionFirsts = stores.RegionFirsts;
+        host.GuardianLogs = stores.GuardianLogs;
         host.Adventures = (stores.AdventureBook, crew.AdventureGenerator);
         host.Stories = storyDirector;
         host.StoryStore = stores.StoryStore;
