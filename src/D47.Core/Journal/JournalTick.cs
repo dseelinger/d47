@@ -68,6 +68,8 @@ public sealed class JournalTick(JournalTick.Sources sources)
 
         public required RoutePlanBook PlanBook { get; init; }
 
+        public required ExpeditionBook Expeditions { get; init; }
+
         public required NearbyFight Fight { get; init; }
 
         public required SceneTracker Scenes { get; init; }
@@ -188,6 +190,9 @@ public sealed class JournalTick(JournalTick.Sources sources)
 
         // Moves a stored plan's reached stop forward on arrival, replay included (#199).
         sources.PlanBook.Apply(events, inGame);
+
+        // Before the callouts, replay included.
+        sources.Expeditions.Apply(events, inGame);
 
         // Outside the callouts, so the fight is followed while they or chatter are switched off.
         foreach (var journalEvent in shown)

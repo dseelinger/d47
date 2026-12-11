@@ -1595,6 +1595,11 @@ public sealed class AppHost : IDisposable
 
         savedRoutes.Load();
 
+        var expeditions = new D47.Core.Knowledge.ExpeditionBook(foundations.Data("expeditions.json"), files, foundations.Log<D47.Core.Knowledge.ExpeditionBook>(),
+            () => gameState.Active?.Identity.FrontierId);
+
+        expeditions.Load();
+
         // In memory rather than loaded, unlike the plan book above: a commodity price is the thing here that
         // ages fastest, so one restored from disk would look current because it was saved rather than because
         // it is true (Phase 49).
@@ -1956,6 +1961,7 @@ public sealed class AppHost : IDisposable
             ModulePower = modulePower,
             PlanBook = planBook,
             SavedRoutes = savedRoutes,
+            Expeditions = expeditions,
             Route = route,
             Sampling = sampling,
             Scenes = scenes,
@@ -2035,6 +2041,7 @@ public sealed class AppHost : IDisposable
             OwnScans = stores.OwnScans,
             Mail = stores.Mail,
             PlanBook = stores.PlanBook,
+            Expeditions = stores.Expeditions,
             Fight = stores.Fight,
             Scenes = stores.Scenes,
             Callouts = stores.Callouts,
@@ -4967,6 +4974,8 @@ public sealed class AppHost : IDisposable
         public required D47.Core.Knowledge.RoutePlanBook PlanBook { get; init; }
 
         public required D47.Core.Knowledge.SavedRouteBook SavedRoutes { get; init; }
+
+        public required D47.Core.Knowledge.ExpeditionBook Expeditions { get; init; }
 
         public required NavRouteReader Route { get; init; }
 

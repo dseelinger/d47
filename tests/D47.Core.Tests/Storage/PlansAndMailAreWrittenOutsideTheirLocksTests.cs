@@ -9,7 +9,7 @@ using Xunit;
 namespace D47.Core.Tests.Storage;
 
 /// <summary>
-/// The tick reads <see cref="RoutePlanBook"/> and <see cref="MailLedger"/> through their state lock, so a file
+/// The tick reads <see cref="RoutePlanBook"/>, <see cref="ExpeditionBook"/> and <see cref="MailLedger"/> through their state lock, so a file
 /// write on the tool path must not hold it (#910). Each test holds the write lock and reads state meanwhile.
 /// </summary>
 [Trait("Category", "Integration")]
@@ -92,6 +92,32 @@ public sealed class PlansAndMailAreWrittenOutsideTheirLocksTests : IDisposable
             keeping = Dedicated(() => book.Save(plan, "Run", At));
 
             Assert.True(Eventually(() => book.For().Count == 1));
+            Assert.False(File.Exists(path));
+        }
+        finally
+        {
+            gate.Exit();
+        }
+
+        await keeping.WaitAsync(Patience, TestContext.Current.CancellationToken);
+        Assert.True(File.Exists(path));
+    }
+
+    [Fact]
+    public async Task AnExpeditionIsReadableWhileItsFileIsBeingWritten()
+    {
+        var path = Path.Combine(_folder, "expeditions.json");
+        var book = new ExpeditionBook(path, new DiskFileSystem(), NullLogger<ExpeditionBook>.Instance, () => "F1");
+        var gate = WriteGate(book);
+        Task keeping;
+
+        gate.Enter();
+
+        try
+        {
+            keeping = Dedicated(() => book.Create("Core and back", At));
+
+            Assert.True(Eventually(() => book.Active() is not null));
             Assert.False(File.Exists(path));
         }
         finally
