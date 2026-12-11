@@ -394,7 +394,10 @@ public static class BuiltinCapabilities
         Func<IReadOnlyList<string>>? heldVideoSources = null,
 
         // The Commander's own scans, which a body search is corrected by.
-        Journal.OwnScanIndex? ownScans = null) =>
+        Journal.OwnScanIndex? ownScans = null,
+
+        // The Guardian logs each Commander has marked decoded.
+        Knowledge.GuardianLogStore? guardianLogs = null) =>
     [
         HelpCapability.Create(
             registry,
@@ -659,6 +662,11 @@ public static class BuiltinCapabilities
             () => adventureDesk?.PlaybackOpen() == true,
             () => MediaOwners.Of(null, bookDesk, podcastDesk, watchDesk) == MediaOwner.Video,
             () => MediaOwners.Of(null, bookDesk, podcastDesk, watchDesk) == MediaOwner.Video),
+
+        GuardianLogsCapability.Create(
+            guardianLogs,
+            () => gameState.Active?.Identity.FrontierId ?? string.Empty,
+            () => Knowledge.RamTah.Live(gameState.Active?.Missions ?? Journal.MissionBoard.Empty)),
 
         // LAST, and it has to be last twice over (#50) - for two different reasons, which is what makes this
         // easy to get wrong twice (#83).

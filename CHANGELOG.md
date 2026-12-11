@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: d47 keeps count of the Guardian logs Ram Tah asks for. Tell it which log you decoded, such as "mark Guardian log Culture 12 as decoded", and it says how many of that category remain. Say "Ram Tah progress" or "how many Ram Tah logs are left" to hear which of Ram Tah's two missions is live and how many logs of each category are decoded and left. The marks are kept for each Commander on your PC, and stay when the mission ends.
+
 Changed: A story no longer picks Anarchy systems for its illegal missions. Frontier's Law and Disorder release turned Anarchy factions into Criminal factions, which fine and issue bounties, so a crime in one is no longer ignored. Illegal missions are now placed as other missions are.
 
 Fixed: d47 no longer offers Interstellar Factors, which Frontier's Law and Disorder release removed. It is gone from the quick searches, the station search, next-system watches and the system page's station filter. A watch already set for it stays on the Watches page so you can delete it, and never fires.

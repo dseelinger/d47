@@ -180,7 +180,11 @@ public static class HelpTaxonomy
             HelpNode.Leaf(
                 "Star charts",
                 "Add the Guardian beacons to the Galaxy map and hear which is nearest you.",
-                "astrometrics")),
+                "astrometrics"),
+            HelpNode.Leaf(
+                "Guardian logs",
+                "Mark the Guardian logs you have decoded, and hear how many Ram Tah still needs.",
+                "guardian-logs")),
 
         HelpNode.Category(
             "Ship and engineering",

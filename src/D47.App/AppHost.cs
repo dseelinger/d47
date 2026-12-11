@@ -1388,6 +1388,10 @@ public sealed class AppHost : IDisposable
 
         miningTargets.Load();
 
+        var guardianLogs = new D47.Core.Knowledge.GuardianLogStore(foundations.Data("guardian-logs.json"), files, foundations.Log<D47.Core.Knowledge.GuardianLogStore>());
+
+        guardianLogs.Load();
+
         // The Commander's ship builds (Phase 26), before the history walk that looks for the ships they name.
         var shipBuilds = new ShipBuildStore(foundations.Data("ships.json"), files, foundations.Log<ShipBuildStore>());
 
@@ -1940,6 +1944,7 @@ public sealed class AppHost : IDisposable
             CommsChannels = commsChannels,
             TravelLog = travelLog,
             FullyFound = fullyFound,
+            GuardianLogs = guardianLogs,
             OwnScans = ownScans,
             MemoryBook = memoryBook,
             MemoryObserver = memoryObserver,
@@ -3093,6 +3098,7 @@ public sealed class AppHost : IDisposable
                 journalReminders: stores.JournalReminders,
                 captainsLog: stores.CaptainsLog,
                 miningTargets: stores.MiningTargets,
+                guardianLogs: stores.GuardianLogs,
                 crimes: stores.Crimes,
                 liveStatus: () => status.Current,
                 activities: stores.Activities,
@@ -4933,6 +4939,8 @@ public sealed class AppHost : IDisposable
         public required D47.Core.Journal.TravelLog TravelLog { get; init; }
 
         public required D47.Core.Journal.FullyFoundSystems FullyFound { get; init; }
+
+        public required D47.Core.Knowledge.GuardianLogStore GuardianLogs { get; init; }
 
         public required D47.Core.Journal.OwnScanIndex OwnScans { get; init; }
 

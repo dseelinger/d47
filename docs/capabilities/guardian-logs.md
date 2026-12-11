@@ -1,0 +1,138 @@
+---
+title: Guardian logs
+group: Knowledge
+nav_order: 171
+---
+
+<details class="d47-band" open>
+<summary>How to use it</summary>
+<div class="d47-howto"><div class="d47-frame">
+<p class="intro">Two steps to keep count of the Guardian logs Ram Tah asks for.</p>
+<section>
+<h2><span class="num">1</span> Tell D47 about each log you decode.</h2>
+<p class="say">Name its category and number, such as Culture 12.</p>
+<p class="expect">D47 names the log and says how many of its category remain.</p>
+<svg viewBox="0 0 880 176" role="img" aria-label="The ask row with a decoded log typed into it">
+ <rect x="20" y="24" width="840" height="52" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+ <text x="44" y="57" font-size="17" fill="var(--text)">mark Guardian log Culture 12 as decoded</text>
+ <text x="836" y="57" text-anchor="end" font-size="15" fill="var(--text-muted)">Ask</text>
+ <text x="20" y="118" font-size="16" fill="var(--text-muted)">This one needs the language model.</text>
+</svg>
+</section>
+<section>
+<h2><span class="num">2</span> Ask how far you are.</h2>
+<p class="say">Say "Ram Tah progress".</p>
+<p class="expect">D47 says which of Ram Tah's missions is live, then how many logs of each category are decoded and left.</p>
+<svg viewBox="0 0 880 176" role="img" aria-label="The ask row with a question typed into it">
+ <rect x="20" y="24" width="840" height="52" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+ <text x="44" y="57" font-size="17" fill="var(--text)">Ram Tah progress</text>
+ <text x="836" y="57" text-anchor="end" font-size="15" fill="var(--text-muted)">Ask</text>
+ <text x="20" y="118" font-size="16" fill="var(--text-muted)">Or "how many Ram Tah logs are left". Neither needs AI.</text>
+</svg>
+</section>
+</div></div>
+</details>
+
+<details class="d47-band">
+<summary>How it works</summary>
+<div class="d47-eli5"><div class="d47-frame">
+<p class="intro">D47 reads the mission from the journal and keeps the list of logs you say you have decoded.</p>
+<section>
+<h2><span class="num">1</span> The journal says which mission is live.</h2>
+<svg viewBox="0 0 880 150" role="img" aria-label="Ram Tah has two missions, one for ruins and one for structures">
+ <rect x="20" y="24" width="400" height="90" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>
+ <text x="220" y="62" text-anchor="middle" font-size="17" font-weight="800" fill="var(--text)">RUINS MISSION</text>
+ <text x="220" y="92" text-anchor="middle" font-size="15" fill="var(--text-muted)">Mission_TheDead</text>
+ <rect x="460" y="24" width="400" height="90" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>
+ <text x="660" y="62" text-anchor="middle" font-size="17" font-weight="800" fill="var(--text)">LOGS MISSION</text>
+ <text x="660" y="92" text-anchor="middle" font-size="15" fill="var(--text-muted)">Mission_TheDead_002</text>
+</svg>
+<p class="body">The ruins mission asks for the logs found at Guardian ruins. The logs mission asks for the ones found at Guardian structures.</p>
+</section>
+<section>
+<h2><span class="num">2</span> You say which logs are decoded.</h2>
+<svg viewBox="0 0 880 128" role="img" aria-label="The journal does not name the log, so the Commander marks it">
+ <rect x="20" y="16" width="840" height="96" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
+ <text x="440" y="56" text-anchor="middle" font-size="16" fill="var(--text-muted)">The journal does not name the log an obelisk gives.</text>
+ <text x="440" y="90" text-anchor="middle" font-size="18" font-weight="700" fill="var(--text)">You mark it, and D47 keeps the mark.</text>
+</svg>
+<p class="body">Marks are kept for each Commander on this PC. They stay when the mission ends and when D47 restarts.</p>
+</section>
+<section>
+<h2><span class="num">3</span> Two categories are at both kinds of site.</h2>
+<svg viewBox="0 0 880 150" role="img" aria-label="Language and Technology logs are at both ruins and structures">
+ <rect x="20" y="24" width="840" height="90" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>
+ <text x="440" y="62" text-anchor="middle" font-size="17" font-weight="800" fill="var(--text)">LANGUAGE AND TECHNOLOGY</text>
+ <text x="440" y="92" text-anchor="middle" font-size="15" fill="var(--text-muted)">the live mission decides which is meant</text>
+</svg>
+<p class="body">With both missions live, or neither, D47 asks whether you mean the ruins log or the structure log, and marks nothing until you say.</p>
+</section>
+</div></div>
+</details>
+
+## The details
+
+Ram Tah has two missions to decode Guardian logs. The ruins mission asks for the logs at Guardian
+ruins, and the logs mission asks for the logs at Guardian structures. D47 reads which is live from
+the mission board in the journal. The journal does not name the log an obelisk gives you, so D47
+counts the logs you mark.
+
+| Where | Categories |
+| --- | --- |
+| Ruins | Biology, Culture, History, Language, Technology |
+| Structures | Technology, Thargoid, Civil War, Body Protectorate, Language |
+
+### Marking a log
+
+> "mark Guardian log Culture 12 as decoded"
+
+> "unmark Guardian log Culture 12"
+
+These need the language model, since the category and the number are in the sentence.
+
+```text
+The ruins log Culture 12 is marked decoded. 19 Culture logs remain.
+```
+
+A category that only ruins or only structures have needs no more than that. For Language and
+Technology, the live mission decides, or you say which: "structure log Technology 12". With both
+missions live, or neither, and no word from you, D47 asks and marks nothing. A log that does not
+exist is refused.
+
+### Asking how far you are
+
+> "Ram Tah progress"
+
+> "how many Ram Tah logs are left"
+
+The answer covers the live mission's logs. With both missions live, or neither, it covers ruins and
+structures. Ask for ruins or structures by name to hear only those.
+
+```text
+Ram Tah's logs mission is live. Structures: 1 of 28 decoded, 27 left. Body Protectorate, 0 of 4 decoded, 4 left; Civil War, 1 of 5 decoded, 4 left; Language, 0 of 1 decoded, 1 left; Technology, 0 of 12 decoded, 12 left; Thargoid, 0 of 6 decoded, 6 left. Still to decode: Body Protectorate 25, Body Protectorate 26 and Body Protectorate 27, and 24 more.
+```
+
+Once you have marked a log, an answer about one kind of site names the first three still to decode
+and counts the rest.
+
+### Where the marks are kept
+
+Marks are kept per Commander in `data\guardian-logs.json` on this PC. They stay when the mission is
+handed in or abandoned, so they are there if you take it again.
+
+<details markdown="1">
+<summary>The tool surface, for contributors</summary>
+
+#### `mark_guardian_log`
+
+```json
+{"type":"object","properties":{"category":{"type":"string","description":"The category of the log.","enum":["Biology","Culture","History","Language","Technology","Body Protectorate","Civil War","Thargoid"]},"decoded":{"type":"boolean","description":"False takes the mark off. Leave out to mark the log decoded."},"kind":{"type":"string","description":"Whether the log is from Guardian ruins or Guardian structures.","enum":["ruins","structures"]},"number":{"type":"integer","description":"The number of the log in its category."}},"required":["category","number"],"additionalProperties":false}
+```
+
+#### `guardian_log_progress`
+
+```json
+{"type":"object","properties":{"kind":{"type":"string","description":"Only the logs from Guardian ruins or Guardian structures.","enum":["ruins","structures"]}},"required":[],"additionalProperties":false}
+```
+
+</details>
