@@ -66,7 +66,7 @@ public sealed class AStopIsAddedOrImportedFromItsOwnPageTests
         var expedition = ExpeditionPanel.Written(book, "Colonia run", new ExpeditionStop("Maia"));
         var surface = OpenedAt(book, ExpeditionPages.AddStopCrumb(expedition));
 
-        surface.Panel.GetVisualDescendants().OfType<Segment>().Single().SelectedIndex = 3;
+        surface.Panel.GetVisualDescendants().OfType<Segment>().Single().PressOption(3);
         Dispatcher.UIThread.RunJobs();
 
         Assert.True(surface.Shows("CURRENT SYSTEM"));
