@@ -384,7 +384,7 @@ public sealed class PowerplayOrdersAreFetchedOffTheTickTests
             + "Defend Wyrd: Undermining leads reinforcement by 600 this cycle. And 2 more.",
             answer.Spoken);
         Assert.Contains("4. Defend Alioth: Undermining leads reinforcement by 500 this cycle.", answer.Content, StringComparison.Ordinal);
-        Assert.Contains($"5. Contest Wolf 359 (7.8 ly from Sol): {Me} is ahead of {Rival} here.", answer.Content, StringComparison.Ordinal);
+        Assert.Contains($"5. Contest Wolf 359 (7.8 ly from Sol): {Me} leads {Rival}, 40% to 20%. At these figures it stays Unoccupied at the cycle end, and the progress carries into the next cycle.", answer.Content, StringComparison.Ordinal);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(answer.Content, "most undermined systems"));
         Assert.Contains(
             $"The orders come from {Me}'s 100 most undermined systems, and from the unoccupied systems it is acquiring and the systems other Powers control within 100 ly of Sol.",

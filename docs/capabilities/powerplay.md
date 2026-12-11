@@ -195,6 +195,12 @@ drop the system a tier at the cycle end, or take it from that Power when it is E
 fewest points first. A Defend order with a control progress also says where the system ends the cycle: "At these figures" it
 falls a tier, or stays, with the control points of reinforcement or undermining that change it, rounded up to two figures.
 That holds only at the figures read, and later merits change it. Systems that fall rank first among Defend orders.
+A Contest or Acquire order states conflict progress as a whole percentage, rounded down, and a figure past 100% is said
+as it is. Conflict progress is read only in Unoccupied systems, one figure for each Power, and it carries across the cycle
+end unchanged. "At these figures" a Power at 100% or more takes the system as Exploited at the cycle end, and with no Power
+at 100% the system stays Unoccupied and the progress carries on. With two Powers at 100% or more, or a tie at the top, d47
+states the figures and says nothing about the cycle end. That holds only at the figures read, and later merits change it.
+An Acquire order whose Power is alone at 100% or more ranks last among Acquire orders.
 Records from before this cycle give no order. Three orders are named aloud with their
 reason and the rest counted; the model reads them all, with the distance from the system the search was
 centred on where it is known. After a failed fetch the answer gives the reason, then the orders from the

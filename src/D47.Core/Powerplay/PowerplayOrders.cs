@@ -200,19 +200,28 @@ public static class PowerplayOrders
             .ThenBy(c => c.Power, StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault();
 
+        var outlook = PowerConflictOutlook.Of(system.Conflicts.Where(c => c.Progress > 0))!;
+        var mine = PowerConflictOutlook.Percent(ours);
+
         if (rival is null)
         {
-            var alone = $"{power} is the only Power with progress here.";
+            var alone = outlook.Outcome == ConflictOutcome.TakenByLeader
+                ? PowerConflictOutlook.CycleEnd(outlook, false, true)
+                : $"{power} is {mine} of the way to taking it. {PowerConflictOutlook.CycleEnd(outlook, false, true)}";
+            var measure = ours >= 1 ? double.MaxValue : -ours;
 
-            return new Candidate(new PowerplayOrder(OrderKind.Acquire, system.Name, system.SystemAddress, alone, null, read, own), -ours, system.Distance);
+            return new Candidate(new PowerplayOrder(OrderKind.Acquire, system.Name, system.SystemAddress, alone, null, read, own), measure, system.Distance);
         }
 
+        var theirs = PowerConflictOutlook.Percent(rival.Progress);
         var gap = ours - rival.Progress;
-        var reason = gap switch
+        var reason = outlook.Outcome switch
         {
-            > 0 => $"{power} is ahead of {rival.Power} here.",
-            < 0 => $"{rival.Power} is ahead of {power} here.",
-            _ => $"{power} and {rival.Power} are level here.",
+            ConflictOutcome.Unknown when gap == 0 && ours < 1 => $"{power} and {rival.Power} are level at {mine}.",
+            ConflictOutcome.Unknown => $"{power} is at {mine} and {rival.Power} is at {theirs}.",
+            ConflictOutcome.TakenByLeader when gap < 0 => $"{PowerConflictOutlook.CycleEnd(outlook, true, false)} {power} is at {mine}.",
+            _ when gap > 0 => $"{power} leads {rival.Power}, {mine} to {theirs}. {PowerConflictOutlook.CycleEnd(outlook, false, true)}",
+            _ => $"{rival.Power} leads {power}, {theirs} to {mine}. {PowerConflictOutlook.CycleEnd(outlook, false, false)}",
         };
 
         return new Candidate(new PowerplayOrder(OrderKind.Contest, system.Name, system.SystemAddress, reason, rival.Power, read, own), gap, system.Distance);

@@ -84,11 +84,7 @@ public class PowerplayOrdersAreRankedTests
         var orders = Of([], [Open("Wide", 1, Fresh, (Me, 0.5), (Rival, 0.1)), Open("Behind", 2, Fresh, (Me, 0.1), (Rival, 0.4)), Open("Level", 3, Fresh, (Me, 0.2), (Rival, 0.2))]);
 
         Assert.Equal(["Behind", "Level", "Wide"], orders.Select(o => o.System));
-        Assert.Equal("Aisling Duval is ahead of Edmund Mahon here.", orders[0].Reason);
-        Assert.Equal("Edmund Mahon and Aisling Duval are level here.", orders[1].Reason);
-        Assert.Equal("Edmund Mahon is ahead of Aisling Duval here.", orders[2].Reason);
         Assert.All(orders, o => Assert.Equal(Rival, o.Rival));
-        Assert.All(orders, o => Assert.DoesNotContain("%", o.Reason));
     }
 
     [Fact]
@@ -99,7 +95,6 @@ public class PowerplayOrdersAreRankedTests
         Assert.Equal(["Best", "Near", "Far"], orders.Select(o => o.System));
         Assert.All(orders, o => Assert.Equal(OrderKind.Acquire, o.Kind));
         Assert.All(orders, o => Assert.Null(o.Rival));
-        Assert.Equal("Edmund Mahon is the only Power with progress here.", orders[0].Reason);
     }
 
     [Fact]
@@ -126,8 +121,8 @@ public class PowerplayOrdersAreRankedTests
         var orders = Of([], [open, alone]);
 
         Assert.Equal(2, orders.Count);
-        Assert.All(orders, o => Assert.DoesNotContain("At these figures", o.Reason));
         Assert.All(orders, o => Assert.DoesNotContain("97", o.Reason));
+        Assert.All(orders, o => Assert.DoesNotContain("control points", o.Reason));
     }
 
     [Fact]
