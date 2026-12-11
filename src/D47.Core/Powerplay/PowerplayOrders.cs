@@ -1,0 +1,165 @@
+using System.Globalization;
+using D47.Core.Journal;
+using D47.Core.Knowledge;
+
+namespace D47.Core.Powerplay;
+
+/// <summary>A kind of order, declared in rank order: the first outranks the rest.</summary>
+public enum OrderKind
+{
+    Defend,
+    Contest,
+    Acquire,
+}
+
+/// <summary>One thing the pledged Power needs done in one system, with the sentence that says why.</summary>
+/// <param name="Rival">The leading other Power in a contest, or null.</param>
+/// <param name="Read">When the data the order was read from was reported.</param>
+/// <param name="OwnReading">Whether the data came from the Commander's own journal rather than the list.</param>
+public sealed record PowerplayOrder(
+    OrderKind Kind,
+    string System,
+    long SystemAddress,
+    string Reason,
+    string? Rival,
+    DateTimeOffset Read,
+    bool OwnReading);
+
+/// <summary>The Commander's own reading of the system they are in and when it was read.</summary>
+public sealed record PowerplayReading(JournalLocation Location, DateTimeOffset Read);
+
+/// <summary>Ranks the pledged Power's orders from Spansh's lists and the Commander's own reading.</summary>
+public static class PowerplayOrders
+{
+    private sealed record Candidate(PowerplayOrder Order, double Measure, double? Distance);
+
+    /// <summary>
+    /// Defend, then Contest, then Acquire; within a kind by the order's own measure, then by system name.
+    /// A record read before <paramref name="cycleStart"/>, or with no time, gives no order.
+    /// </summary>
+    public static IReadOnlyList<PowerplayOrder> Of(
+        string? power,
+        IReadOnlyList<PowerSystem> controlled,
+        IReadOnlyList<PowerSystem> acquiring,
+        PowerplayReading? own,
+        DateTimeOffset cycleStart)
+    {
+        ArgumentNullException.ThrowIfNull(controlled);
+        ArgumentNullException.ThrowIfNull(acquiring);
+
+        if (string.IsNullOrWhiteSpace(power))
+        {
+            return [];
+        }
+
+        var records = new Dictionary<string, (PowerSystem System, DateTimeOffset? Read, bool Own)>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var system in controlled.Concat(acquiring))
+        {
+            records.TryAdd(system.Name, (system, system.UpdatedAt, false));
+        }
+
+        if (own?.Location.StarSystem is { Length: > 0 } here
+            && (!records.TryGetValue(here, out var listed) || listed.Read is null || own.Read > listed.Read))
+        {
+            records[here] = (Reading(here, own.Location), own.Read, true);
+        }
+
+        var candidates = new List<Candidate>();
+
+        foreach (var (system, read, isOwn) in records.Values)
+        {
+            if (read is not { } stamp || stamp < cycleStart)
+            {
+                continue;
+            }
+
+            var candidate = Defend(power, system, stamp, isOwn) ?? Acquiring(power, system, stamp, isOwn);
+
+            if (candidate is not null)
+            {
+                candidates.Add(candidate);
+            }
+        }
+
+        return
+        [
+            .. candidates
+                .OrderBy(entry => entry.Order.Kind)
+                .ThenBy(entry => entry.Measure)
+                .ThenBy(entry => entry.Distance ?? double.MaxValue)
+                .ThenBy(entry => entry.Order.System, StringComparer.OrdinalIgnoreCase)
+                .Select(entry => entry.Order),
+        ];
+    }
+
+    private static PowerSystem Reading(string name, JournalLocation location) => new(
+        name,
+        location.SystemAddress ?? 0,
+        null,
+        location.ControllingPower,
+        location.PowerplayState,
+        location.PowerplayStateControlProgress,
+        location.PowerplayStateReinforcement,
+        location.PowerplayStateUndermining,
+        location.Powers,
+        [.. location.PowerplayConflictProgress.Select(c => new PowerConflict(c.Power, c.Progress))],
+        null);
+
+    private static Candidate? Defend(string power, PowerSystem system, DateTimeOffset read, bool own)
+    {
+        if (!string.Equals(system.ControllingPower, power, StringComparison.OrdinalIgnoreCase)
+            || system.Undermining is not { } undermining
+            || undermining <= (system.Reinforcement ?? 0))
+        {
+            return null;
+        }
+
+        var lead = undermining - (system.Reinforcement ?? 0);
+        var reason = $"Undermining leads reinforcement by {lead.ToString("N0", CultureInfo.InvariantCulture)} this cycle.";
+
+        return new Candidate(new PowerplayOrder(OrderKind.Defend, system.Name, system.SystemAddress, reason, null, read, own), -lead, system.Distance);
+    }
+
+    private static Candidate? Acquiring(string power, PowerSystem system, DateTimeOffset read, bool own)
+    {
+        if (!string.IsNullOrEmpty(system.ControllingPower))
+        {
+            return null;
+        }
+
+        var ours = system.Conflicts
+            .Where(c => string.Equals(c.Power, power, StringComparison.OrdinalIgnoreCase))
+            .Select(c => c.Progress)
+            .DefaultIfEmpty(0)
+            .Max();
+
+        if (ours <= 0)
+        {
+            return null;
+        }
+
+        var rival = system.Conflicts
+            .Where(c => !string.Equals(c.Power, power, StringComparison.OrdinalIgnoreCase) && c.Progress > 0)
+            .OrderByDescending(c => c.Progress)
+            .ThenBy(c => c.Power, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault();
+
+        if (rival is null)
+        {
+            var alone = $"{power} is the only Power with progress here.";
+
+            return new Candidate(new PowerplayOrder(OrderKind.Acquire, system.Name, system.SystemAddress, alone, null, read, own), -ours, system.Distance);
+        }
+
+        var gap = ours - rival.Progress;
+        var reason = gap switch
+        {
+            > 0 => $"{power} is ahead of {rival.Power} here.",
+            < 0 => $"{rival.Power} is ahead of {power} here.",
+            _ => $"{power} and {rival.Power} are level here.",
+        };
+
+        return new Candidate(new PowerplayOrder(OrderKind.Contest, system.Name, system.SystemAddress, reason, rival.Power, read, own), gap, system.Distance);
+    }
+}

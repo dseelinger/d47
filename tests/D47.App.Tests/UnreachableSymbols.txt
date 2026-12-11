@@ -160,6 +160,10 @@ D47.Core.Memory.MemoryStore.Changed
 D47.Core.Persona.ShipCoreStore.Changed
 D47.Core.Podcasts.PodcastListening.All
 D47.Core.Podcasts.PodcastPlayer.Problem
+D47.Core.Powerplay.OrderKind
+D47.Core.Powerplay.PowerplayOrder
+D47.Core.Powerplay.PowerplayOrders
+D47.Core.Powerplay.PowerplayReading
 D47.Core.Reminders.JournalReminderStore.Changed
 D47.Core.Ships.PowerPriorities.Retracted
 D47.Core.Ships.ShipBuildStore.Path
