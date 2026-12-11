@@ -667,7 +667,8 @@ public static class BuiltinCapabilities
             guardianLogs,
             () => gameState.Active?.Identity.FrontierId ?? string.Empty,
             () => Knowledge.RamTah.Live(gameState.Active?.Missions ?? Journal.MissionBoard.Empty),
-            () => gameState.Active?.GuardianSite),
+            () => gameState.Active?.GuardianSite,
+            () => gameState.Active?.Location.StarPos),
 
         // LAST, and it has to be last twice over (#50) - for two different reasons, which is what makes this
         // easy to get wrong twice (#83).

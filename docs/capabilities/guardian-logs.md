@@ -115,6 +115,25 @@ Ram Tah's logs mission is live. Structures: 1 of 28 decoded, 27 left. Body Prote
 Once you have marked a log, an answer about one kind of site names the first three still to decode
 and counts the rest.
 
+### Asking where the logs are
+
+> "where are the logs I still need"
+
+> "nearest site for History logs"
+
+The answer names the three nearest sites that give at least one log you have not marked decoded,
+with the distance from your system and how many such logs each gives. A site whose logs are all
+decoded is left out. A structure also gets its latitude and longitude, since a body can hold a
+second structure whose logs D47 does not have. Neither phrase needs AI.
+
+```text
+Nearest ruins with History logs you have not decoded. Synuefe XR-H d11-102, body 1 b, 368.4 light years: 5 logs. IC 2391 Sector YE-A d103, body B 1, 500 light years: 1 log. IC 2391 Sector ZE-A d101, body C 3, 534.9 light years: 4 logs.
+```
+
+With a mission live, only its kind of site is named. With both missions live, or neither, ruins and
+structures are searched together. Naming Language or Technology then makes D47 ask whether you mean
+the ruins logs or the structure logs.
+
 ### Asking what is at a site
 
 > "what is at this site"
@@ -153,6 +172,12 @@ handed in or abandoned, so they are there if you take it again.
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}
+```
+
+#### `guardian_logs_nearby`
+
+```json
+{"type":"object","properties":{"category":{"type":"string","description":"Only logs of this category.","enum":["Biology","Culture","History","Language","Technology","Body Protectorate","Civil War","Thargoid"]},"kind":{"type":"string","description":"Only the logs from Guardian ruins or Guardian structures.","enum":["ruins","structures"]}},"required":[],"additionalProperties":false}
 ```
 
 </details>

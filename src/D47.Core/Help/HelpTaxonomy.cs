@@ -183,7 +183,7 @@ public static class HelpTaxonomy
                 "astrometrics"),
             HelpNode.Leaf(
                 "Guardian logs",
-                "Mark the Guardian logs you have decoded, and hear how many Ram Tah still needs.",
+                "Mark the Guardian logs you have decoded, and find the ones Ram Tah still needs.",
                 "guardian-logs")),
 
         HelpNode.Category(

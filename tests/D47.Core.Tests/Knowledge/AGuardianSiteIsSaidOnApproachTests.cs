@@ -53,7 +53,8 @@ public class AGuardianSiteIsSaidOnApproachTests
                     Store,
                     () => "F1",
                     () => RamTah.Live(_game.Active?.Missions ?? MissionBoard.Empty),
-                    () => _game.Active?.GuardianSite),
+                    () => _game.Active?.GuardianSite,
+                    () => _game.Active?.Location.StarPos),
             ]);
         }
 
@@ -303,6 +304,18 @@ public class AGuardianSiteIsSaidOnApproachTests
         Assert.Empty(world.Tick(
             false,
             """{"timestamp":"2026-12-11T10:00:00Z","event":"ApproachSettlement","Name":"Fixture Hub","SystemAddress":1,"BodyName":"A 1","Latitude":1,"Longitude":1}"""));
+    }
+
+    [Fact]
+    public async Task TheRemainingLogsAreOrderedFromTheJournalsStarPosition()
+    {
+        var world = new World();
+        world.Tick(false, """{"timestamp":"2026-12-11T10:00:00Z","event":"Location","StarSystem":"HIP 39768","SystemAddress":8219259477,"StarPos":[866.59375,-119.125,-109.03125]}""");
+
+        var said = (await world.Registry.InvokeAsync(
+            GuardianLogsCapability.NearbyTool, ToolArguments.Empty, TestContext.Current.CancellationToken)).Spoken;
+
+        Assert.StartsWith("Nearest Guardian sites with logs you have not decoded. HIP 39768, body A 14 f, 0 light years: ", said, StringComparison.Ordinal);
     }
 
     [Fact]

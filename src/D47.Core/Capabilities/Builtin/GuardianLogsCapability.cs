@@ -3,7 +3,10 @@ using D47.Core.Knowledge;
 
 namespace D47.Core.Capabilities.Builtin;
 
-/// <summary>Ram Tah's missions, the Guardian logs the Commander has marked decoded, and the site last approached.</summary>
+/// <summary>
+/// Ram Tah's missions, the Guardian logs the Commander has marked decoded, the site last approached and the nearest
+/// sites for the logs left.
+/// </summary>
 public static class GuardianLogsCapability
 {
     public const string Id = "guardian-logs";
@@ -13,6 +16,8 @@ public static class GuardianLogsCapability
     public const string ProgressTool = "guardian_log_progress";
 
     public const string SiteTool = "guardian_site";
+
+    public const string NearbyTool = "guardian_logs_nearby";
 
     private const string Ruins = "ruins";
 
@@ -27,13 +32,14 @@ public static class GuardianLogsCapability
         GuardianLogStore? store,
         Func<string> frontierId,
         Func<RamTahMissions> live,
-        Func<GuardianApproach?> approached) => new()
+        Func<GuardianApproach?> approached,
+        Func<StarPosition?> here) => new()
     {
         Id = Id,
         Group = "Knowledge",
         Name = "Guardian logs",
-        Summary = "Hear what a Guardian site holds, mark the logs you have decoded, and hear how many Ram Tah still needs.",
-        Examples = ["Ram Tah progress", "how many Ram Tah logs are left", "mark Guardian log Culture 12 as decoded"],
+        Summary = "Hear what a Guardian site holds, mark the logs you have decoded, and find the logs Ram Tah still needs.",
+        Examples = ["Ram Tah progress", "where are the logs I still need", "mark Guardian log Culture 12 as decoded"],
         Display = new CapabilityDisplay { PanelTitle = "Guardian logs", Order = 72, ShowOnPanel = false },
         Tools =
         [
@@ -93,6 +99,30 @@ public static class GuardianLogsCapability
                 ],
                 Handler = (_, _) => Task.FromResult(Site(store, frontierId(), live(), approached())),
             },
+            new ToolDefinition
+            {
+                Name = NearbyTool,
+                Exercise =
+                    "Say \"where are the logs I still need\". The reply names the nearest sites that give a log you "
+                    + "have not marked decoded, each with its distance and how many such logs it gives.",
+                Description =
+                    "Say where the three nearest Guardian sites are that give a log the Commander has not marked "
+                    + "decoded: system, body, distance, how many such logs and, for a structure, its latitude and "
+                    + "longitude. Leave kind out unless the Commander says ruins or structures.",
+                Parameters =
+                [
+                    ToolParameter.OneOf("category", "Only logs of this category.", Categories()),
+                    ToolParameter.OneOf("kind", "Only the logs from Guardian ruins or Guardian structures.", Kinds),
+                ],
+                Commands =
+                [
+                    new ToolCommandPhrase("where are the logs I still need"),
+                    .. Categories().Select(category => new ToolCommandPhrase(
+                        $"nearest site for {category} logs",
+                        new Dictionary<string, string> { ["category"] = category })),
+                ],
+                Handler = (arguments, _) => Task.FromResult(Nearby(store, frontierId(), live(), here(), arguments)),
+            },
         ],
     };
 
@@ -122,9 +152,7 @@ public static class GuardianLogsCapability
 
         category = named[0].Category;
 
-        var kinds = named.Select(log => log.Kind).Distinct().ToList();
-
-        if ((KindIn(arguments) ?? (kinds.Count == 1 ? kinds[0] : live.Only)) is not { } kind)
+        if (Decided(arguments, named, live) is not { } kind)
         {
             return ToolResult.Error(
                 $"Ruins and structures both have {category} logs. Is it the ruins log or the structure log? Nothing is marked yet.");
@@ -163,6 +191,64 @@ public static class GuardianLogsCapability
         };
 
         return ToolResult.Ok($"The {SiteOf(kind)} log {category} {number} is {said}. {remaining}");
+    }
+
+    private static ToolResult Nearby(
+        GuardianLogStore? store,
+        string frontierId,
+        RamTahMissions live,
+        StarPosition? here,
+        ToolArguments arguments)
+    {
+        if (store is null || frontierId.Length == 0)
+        {
+            return ToolResult.Error(NoCommander);
+        }
+
+        var category = arguments.Text("category")?.Trim();
+        var kind = KindIn(arguments) ?? live.Only;
+
+        if (!string.IsNullOrEmpty(category))
+        {
+            var named = GuardianLogs.All.Where(log => log.Category.Equals(category, StringComparison.OrdinalIgnoreCase)).ToList();
+
+            if (named.Count == 0)
+            {
+                return ToolResult.Error($"There is no Guardian log category {category}.");
+            }
+
+            category = named[0].Category;
+
+            if (Decided(arguments, named, live) is not { } decided)
+            {
+                return ToolResult.Error(
+                    $"Ruins and structures both have {category} logs. Is it the ruins logs or the structure logs?");
+            }
+
+            if (named.All(log => log.Kind != decided))
+            {
+                return ToolResult.Error($"There are no {SiteOf(decided)} {category} logs.");
+            }
+
+            kind = decided;
+        }
+        else
+        {
+            category = null;
+        }
+
+        return ToolResult.Ok(GuardianLogsNearby.Say(here, kind, category, store.Decoded(frontierId)));
+    }
+
+    /// <summary>
+    /// The kind said, else the only kind <paramref name="named"/> has, else the live mission's; null when none of
+    /// these settles it.
+    /// </summary>
+    private static GuardianSiteKind? Decided(ToolArguments arguments, IReadOnlyList<GuardianLog> named, RamTahMissions live)
+    {
+        var kinds = named.Select(log => log.Kind).Distinct().ToList();
+
+        return KindIn(arguments) ?? (kinds.Count == 1 ? kinds[0] : live.Only);
     }
 
     private static ToolResult Progress(GuardianLogStore? store, string frontierId, RamTahMissions live, ToolArguments arguments)

@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: Ask "where are the logs I still need" or "nearest site for History logs" and d47 names the three nearest Guardian sites that give a log you have not marked decoded: system, body, distance in light years and how many such logs, with the latitude and longitude of a structure. With one of Ram Tah's missions live it searches that mission's sites.
+
 Added: On approach to a Guardian ruin or structure, d47 says its type and the logs it holds, or what a structure gives. With Ram Tah's mission live, it says which logs there you have not decoded and which items to bring. Ask "what is at this site" or "which logs are here" for the site you last approached. Say "stop calling out Guardian sites" to turn the callout off. A body can hold a second structure whose logs d47 does not have: there it says the layout and what it gives, and, with the logs mission live, that it has no record of its logs.
 
 Added: d47 keeps count of the Guardian logs Ram Tah asks for. Tell it which log you decoded, such as "mark Guardian log Culture 12 as decoded", and it says how many of that category remain. Say "Ram Tah progress" or "how many Ram Tah logs are left" to hear which of Ram Tah's two missions is live and how many logs of each category are decoded and left. The marks are kept for each Commander on your PC, and stay when the mission ends.
