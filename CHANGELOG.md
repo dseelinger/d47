@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: Your Power's handler briefs the Powerplay order you take. Take an order and the handler says what it is, why it ranks, up to three activities that count for it, your Power's favoured ones first, and what the first involves, in a part set by the kind of order and a manner set by your Power. The row is Powerplay handler under Callouts, on by default. The order already taken when d47 starts is not briefed again.
+
 Added: Take one Powerplay order to work. Say "take the order" for the top-ranked order, or "take the order in" and a system from the list. "Next order" takes the one ranked after it and "drop the order" lets it go. d47 says the order's kind, system and reason, and "what are my powerplay orders" then names it first as the one you have taken, or says it is no longer among the current orders. The choice survives a restart and ends with the Powerplay cycle. The language model cannot take, skip or drop an order.
 
 Added: Ask "what are my powerplay orders" or "what does my power need". Once d47 knows your pledged Power and where you are, it fetches your Power's most undermined systems and the systems it is acquiring within 100 ly in the background, and ranks the orders: Defend, Contest or Acquire, each with its system and reason. Up to three are named and the rest counted. The lists are fetched again at each new Powerplay cycle and an hour after the last fetch once you have changed system. If a fetch fails, d47 says why and gives the orders from the older lists.

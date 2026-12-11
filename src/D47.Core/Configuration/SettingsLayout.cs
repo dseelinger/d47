@@ -250,6 +250,7 @@ public static class SettingsLayout
                                 E("callouts.communityGoalExpiry"),
                                 E("callouts.colonisation"),
                                 E("callouts.powerplayCycle"),
+                                E("callouts.powerplayHandler"),
                                 E("callouts.bgsTick"),
                                 E("callouts.campaignWarnings"),
                                 E("callouts.bindingConflicts"),

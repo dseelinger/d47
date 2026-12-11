@@ -667,6 +667,9 @@ public sealed record CalloutSettings
     /// <summary>Twelve hours before the Powerplay cycle ends, the merits earned in it.</summary>
     public bool PowerplayCycle { get; init; } = true;
 
+    /// <summary>The Power's handler briefing the Powerplay order you take.</summary>
+    public bool PowerplayHandler { get; init; } = true;
+
     /// <summary>The BGS tick, said when the detector reports it.</summary>
     public bool BgsTick { get; init; } = true;
 

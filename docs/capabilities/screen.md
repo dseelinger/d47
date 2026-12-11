@@ -127,7 +127,7 @@ There is no fixed phrase for it. The model decides to look when your question is
 on screen and the game state it was given does not answer it.
 
 Reading your Powerplay assignments takes the same picture under the same setting (see
-[Powerplay ranks](powerplay.md#read-your-weekly-assignments)).
+[Powerplay](powerplay.md#read-your-weekly-assignments)).
 
 ### Take a picture to keep
 

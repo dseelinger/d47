@@ -213,6 +213,11 @@ public static class FlavourBriefs
             return Campaigns.CampaignLiaison.Brief(liaison);
         }
 
+        if (announcement.Handler is { } handler)
+        {
+            return Powerplay.PowerplayHandler.Brief(handler);
+        }
+
         if (announcement.Arc is { } arc)
         {
             return Campaigns.CampaignArcs.Brief(arc);

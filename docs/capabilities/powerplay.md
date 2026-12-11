@@ -1,5 +1,5 @@
 ---
-title: Powerplay ranks
+title: Powerplay
 group: Knowledge
 nav_order: 149
 ---
@@ -203,6 +203,9 @@ system and reason. These are the Commander's own decisions: the model is refused
 not taken if your pledge is to another Power; the record stays in the file until the next take or drop. An
 order taken that has dropped out of the ranking stays taken, and "what are my powerplay orders" says it is
 not among the current orders. That answer names the order taken first.
+
+When you take an order, your Power's handler briefs it over comms, in a manner set by your Power
+([Powerplay handler](callouts.md#powerplay-handler)). Turn it off with the Powerplay handler row.
 
 <details markdown="1">
 <summary>The tool surface, for contributors</summary>

@@ -143,7 +143,7 @@ public static class HelpTaxonomy
                     "Read your mission board aloud, and keep a checklist line for each delivery.",
                     "missions"),
                 HelpNode.Leaf(
-                    "Powerplay ranks",
+                    "Powerplay",
                     "Ask what a Powerplay rank gives, for your own Power or any other, and what the next rank and the first module need.",
                     "powerplay")),
             HelpNode.Category(

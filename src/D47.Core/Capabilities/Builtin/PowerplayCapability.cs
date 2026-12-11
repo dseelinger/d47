@@ -83,7 +83,7 @@ public static class PowerplayCapability
     {
         Id = Id,
         Group = "Knowledge",
-        Name = "Powerplay ranks",
+        Name = "Powerplay",
         Summary = "What a Powerplay rank gives: perks, rebuy reductions, modules, the next rank and the merits to reach it.",
         Examples =
         [
@@ -96,7 +96,7 @@ public static class PowerplayCapability
             "what are my powerplay orders",
             "take the order",
         ],
-        Display = new CapabilityDisplay { PanelTitle = "Powerplay ranks", Order = 29, ShowOnPanel = false },
+        Display = new CapabilityDisplay { PanelTitle = "Powerplay", Order = 29, ShowOnPanel = false },
         Tools =
         [
             new ToolDefinition

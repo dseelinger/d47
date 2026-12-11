@@ -80,6 +80,7 @@ public static class CalloutCapability
     public const string PowerplayMeritsKey = "callouts.powerplayMerits";
     public const string PowerplaySalvageKey = "callouts.powerplaySalvage";
     public const string PowerplayCycleKey = "callouts.powerplayCycle";
+    public const string PowerplayHandlerKey = "callouts.powerplayHandler";
     public const string BgsTickKey = "callouts.bgsTick";
     public const string CampaignWarningsKey = "callouts.campaignWarnings";
     public const string BindingConflictsKey = "callouts.bindingConflicts";
@@ -1123,6 +1124,21 @@ public static class CalloutCapability
                 "powerplay cycle",
                 s => s.Callouts.PowerplayCycle,
                 (s, v) => s with { Callouts = s.Callouts with { PowerplayCycle = v } }),
+
+            Toggle(
+                PowerplayHandlerKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Your core › Callouts, group Plans and reminders, and find Powerplay handler (on "
+                + "by default). While you are pledged, take a Powerplay order: your Power's handler briefs it over "
+                + "comms. Say \"stop calling out powerplay handler\": the row shows off and that is no longer said. "
+                + "Say \"start calling out powerplay handler\" and the row shows on. The row is absent while Speak "
+                + "without being asked is off.",
+                "Powerplay handler",
+                "When you take a Powerplay order, your Power's handler briefs it over comms.",
+                "powerplay-handler",
+                "powerplay handler",
+                s => s.Callouts.PowerplayHandler,
+                (s, v) => s with { Callouts = s.Callouts with { PowerplayHandler = v } }),
 
             Toggle(
                 BgsTickKey,

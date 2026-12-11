@@ -26,6 +26,7 @@ public sealed class RewordChance(Random? choice = null)
             || announcement.Key.StartsWith(RecapCallout.KeyPrefix, StringComparison.Ordinal)
             || announcement.StoryAside is not null
             || announcement.Liaison is not null
+            || announcement.Handler is not null
             || announcement.Arc is not null
             || announcement.Key.StartsWith(IncomingMessages.QuipKeyPrefix, StringComparison.Ordinal)
             || string.Equals(announcement.Key, IncomingMessages.CarrierCannedKey, StringComparison.Ordinal)

@@ -665,6 +665,26 @@ ended while d47 was not running is not mentioned. The same total and the time to
 the game state the model reads, so *"how many merits have I earned this week"* has an answer. Turn
 this one off with the Powerplay cycle row.
 
+#### Powerplay handler {#powerplay-handler}
+
+When you take a Powerplay order (see [Take one order](powerplay.md#take-one-order)), your Power's
+handler briefs it over comms: the order and the reason it ranks, up to three activities that count
+for it with your Power's favoured ones first and a count of the rest, and what the first of them
+involves.
+
+```text
+The order is to defend Lave. Undermining leads reinforcement by 1,200 this cycle. These activities count there: Sell exobiology data, Sell cartography data and Sell high-profit goods, and 13 more. Sell exobiology data: Sell exobiology data at Vista Genomics in the system.
+```
+
+The handler's part follows the kind of order: defence coordinator for Defend, field coordinator for
+Contest, expansion coordinator for Acquire. Its manner follows your Power, written in code, so it is
+the same in every session. The model rewords the facts and may add none; with no model, or when its
+line fails the checks, the facts are said as written. It speaks in the comms voice credited to
+"Handler", in a voice picked by your Power's name. It speaks when the order taken changes, not for the
+order already taken when d47 starts, and waits while you are in a fight, in supercruise or a jump, or
+in an Operation. It speaks while a stock core is aboard. Turn this one off with the Powerplay handler
+row.
+
 #### BGS tick {#bgs-tick}
 
 When the BGS ticks, once per tick, soon after the [tick detector](galaxy.md#bgs-tick-time) reports it.

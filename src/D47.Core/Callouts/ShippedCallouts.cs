@@ -134,6 +134,15 @@ public static class ShippedCallouts
         /// <summary>The campaign Liaison's voice for a faction, or null.</summary>
         public Func<string, PinnedVoice?> LiaisonVoice { get; init; } = _ => null;
 
+        /// <summary>The order each Commander has taken, or null.</summary>
+        public D47.Core.Powerplay.PowerplayOrderStore? PowerplayOrderStore { get; init; }
+
+        /// <summary>The pledged Power's ranked orders, or null.</summary>
+        public Func<D47.Core.Powerplay.PowerplayOrdersSnapshot?> PowerplayOrders { get; init; } = () => null;
+
+        /// <summary>The handler's voice for a Power, or null.</summary>
+        public Func<string, PinnedVoice?> HandlerVoice { get; init; } = _ => null;
+
         /// <summary>The campaign Nemesis's voice for a rival and the campaign faction, or null.</summary>
         public Func<string, string, PinnedVoice?> NemesisVoice { get; init; } = (_, _) => null;
 
@@ -288,6 +297,8 @@ public static class ShippedCallouts
 
             .Add(new CampaignLiaisonCallout(sources.Fight) { TopicOn = topic => TopicOn(settings.Current.Callouts, topic) })
 
+            .Add(new PowerplayHandlerCallout(sources.Fight))
+
             .Add(new CampaignArcCallout(sources.Fight) { TopicOn = topic => TopicOn(settings.Current.Callouts, topic) })
 
             .Add(new FriendsCallout(sources.Friends))
@@ -435,6 +446,12 @@ public static class ShippedCallouts
                     liaison.Voice = services.LiaisonVoice;
                     break;
 
+                case PowerplayHandlerCallout handler:
+                    handler.Store = services.PowerplayOrderStore;
+                    handler.Orders = services.PowerplayOrders;
+                    handler.Voice = services.HandlerVoice;
+                    break;
+
                 case CampaignArcCallout arcs:
                     arcs.Campaigns = services.Campaigns;
                     arcs.Fronts = services.CampaignFronts;
@@ -562,6 +579,7 @@ public static class ShippedCallouts
         engine.SetEnabled("powerplay-merits", callouts.PowerplayMerits, now);
         engine.SetEnabled("powerplay-salvage", callouts.PowerplaySalvage, now);
         engine.SetEnabled("powerplay-cycle", callouts.PowerplayCycle, now);
+        engine.SetEnabled(PowerplayHandlerCallout.CalloutId, callouts.PowerplayHandler, now);
         engine.SetEnabled("bgs-tick", callouts.BgsTick, now);
         engine.SetEnabled("campaign-warnings", callouts.CampaignWarnings, now);
         engine.SetEnabled(BindingConflictCallout.CalloutId, callouts.BindingConflicts, now);
