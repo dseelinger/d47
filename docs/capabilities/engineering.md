@@ -312,7 +312,7 @@ not carry it, which is a fact about the index.
 state yields, the answer becomes a system search:
 
 ```text
-Nearest systems reported Independent-aligned, in Boom or Expansion, over 1,000,000 people:
+Nearest systems reported Independent-aligned, in Boom, over 1,000,000 people:
   Alpha Centauri — 4.4 ly, population 12,000,000
 ```
 

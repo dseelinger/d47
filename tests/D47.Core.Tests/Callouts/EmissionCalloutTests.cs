@@ -138,21 +138,17 @@ public class EmissionCalloutTests
         var said = Said(
             new EmissionCallout(),
             Commander(),
-            Arrival("Shinrarta Dezhra", 85_000_000, "Independent", "CivilUnrest", "Expansion"));
+            Arrival("Shinrarta Dezhra", 85_000_000, "Independent", "CivilUnrest", "Boom"));
 
         Assert.Contains("Improvised Components", said, StringComparison.Ordinal);
         Assert.Contains("Proto Radiolic Alloys", said, StringComparison.Ordinal);
     }
 
-    /// <summary>Expansion counts, beside Boom.</summary>
+    /// <summary>Only Boom produces the Proto materials.</summary>
     [Fact]
-    public void ExpansionOffersTheProtoMaterialsToo()
+    public void ExpansionOffersNoProtoMaterials()
     {
-        var said = Said(new EmissionCallout(), Commander(), Arrival("Alioth", 8_000_000, "Independent", "Expansion"));
-
-        Assert.Contains("Proto Heat Radiators", said, StringComparison.Ordinal);
-        Assert.Contains("Proto Light Alloys", said, StringComparison.Ordinal);
-        Assert.Contains("Proto Radiolic Alloys", said, StringComparison.Ordinal);
+        Assert.Empty(Heard(Arrival("Piscium Sector JH-V b2-3", 443_658_252, "Independent", "Expansion")));
     }
 
     /// <summary>An Alliance faction's state produces the same materials an Independent faction's does.</summary>

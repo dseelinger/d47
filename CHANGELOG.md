@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: d47 no longer names Proto Heat Radiators, Proto Light Alloys or Proto Radiolic Alloys for a system whose factions are in Expansion. Only Boom produces them, in the high grade emissions callout, the HGE search on the Materials page and the farming advice.
+
 Changed: Powerplay orders are fetched again every hour, not only after you change system, so a Commander who stays put sees the reports other Commanders make through the cycle.
 
 Fixed: Powerplay orders no longer go missing where many nearby systems have not been reported this cycle. d47 now asks Spansh only for systems updated since the cycle started, so the 100 results it gets are ones an order can use.

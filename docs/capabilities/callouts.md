@@ -927,7 +927,7 @@ four go by any Independent or Alliance faction present:
 | Imperial | Imperial Shielding |
 | An Independent or Alliance faction present in Civil Unrest | Improvised Components |
 | An Independent or Alliance faction present in War or Civil War | Military Grade Alloys, Military Supercapacitors |
-| An Independent or Alliance faction present in Boom or Expansion | Proto Heat Radiators, Proto Light Alloys, Proto Radiolic Alloys |
+| An Independent or Alliance faction present in Boom | Proto Heat Radiators, Proto Light Alloys, Proto Radiolic Alloys |
 | An Independent or Alliance faction present in Outbreak | Pharmaceutical Isolators |
 
 A minority Federal faction in an Independent system does not make it Federal. Systems under a
@@ -935,7 +935,7 @@ million people are not mentioned at all; that floor is D47's, so it only names s
 be worth the trip.
 
 A system can offer several unrelated groups, when its factions are in different states, or one faction
-is in two states at once. Civil Unrest *and* Expansion gives you Improvised Components and all three
+is in two states at once. Civil Unrest *and* Boom gives you Improvised Components and all three
 Proto materials. Because an emission can belong to any faction present, a system named for one group
 can also hold emissions with other materials.
 

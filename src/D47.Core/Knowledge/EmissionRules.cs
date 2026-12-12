@@ -40,11 +40,7 @@ public static class EmissionRules
         new(["Empire"], [], ["imperialshielding"]),
         new(StateAllegiances, ["CivilUnrest"], ["improvisedcomponents"]),
         new(StateAllegiances, ["War", "CivilWar"], ["militarygradealloys", "militarysupercapacitors"]),
-
-        // Expansion beside Boom.
-        new(StateAllegiances, ["Boom", "Expansion"],
-            ["protoheatradiators", "protolightalloys", "protoradiolicalloys"]),
-
+        new(StateAllegiances, ["Boom"], ["protoheatradiators", "protolightalloys", "protoradiolicalloys"]),
         new(StateAllegiances, ["Outbreak"], ["pharmaceuticalisolators"]),
     ];
 
