@@ -89,7 +89,7 @@ nav_order: 115
  <rect x="458" y="20" width="402" height="60" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
  <text x="484" y="56" font-size="16" fill="var(--text)">the spine, written against them</text>
  <rect x="458" y="92" width="402" height="60" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
- <text x="484" y="128" font-size="16" fill="var(--text)">each objective's reason and lines</text>
+ <text x="484" y="128" font-size="16" fill="var(--text)">each step's reason, each objective's lines</text>
  <rect x="458" y="164" width="402" height="60" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
  <text x="484" y="200" font-size="16" fill="var(--text)">the opening, before the first</text>
  <text x="440" y="268" text-anchor="middle" font-size="17" font-weight="700" fill="var(--text)">D47 builds the objectives on places that exist. The AI writes the story they tell.</text>
@@ -1075,10 +1075,10 @@ leaves room for one fewer place objective in the draw. Then:
   to two story stops, three to eight objectives in all. In act one, a chapter whose beacon is out of reach ends on the reach objective. Each objective's function (setup, complication, turn, setback,
   resolution) is set by code; the turn is named midpoint or all is lost at those stages.
 - One model call writes the words against that plan: the chapter's title and spine, the opening, the reply, and for each
-  objective its title, reason, one to three lines, the task of an event step, and any boardings and leavings. It is told
+  objective its title, a reason for each step, one to three lines, the task of an event step, and any boardings and leavings. It is told
   each objective in plain words, the stage and its lines, both layers, the genre, the cast, how the previous chapter's spine
   said it ends, and any mission held whose destination is a stop. Its answer has no field for a kind, a place or a count.
-- Code checks the words first: each objective has a title, a line and a reason, an event step's task holds its
+- Code checks the words first: each objective has a title and a line, and each step a reason, an event step's task holds its
   phrase, and every line has one of the story's speakers. Then the fidelity and plain-wording checks read them. A repair writes the lines again for the
   objectives named, against the same plan, and a draft that still fails is written again with the same plan.
 - Where no plan stands, the write fails with the rule that stopped it and is not written again.
@@ -1108,7 +1108,7 @@ A short story is planned by the same planner and draw as a story chapter. The mo
 - **The ship.** A ship the brief names is boarded first, unless it is the ship you are in, **This ship only** is chosen,
   or you cannot afford it with the credit reserve a Goals story keeps.
 - **The place.** A system the brief names is the last objective, an arrival there however far it is.
-- **The words.** One model call writes the title, spine, opening, reply and each objective's title, reason and lines,
+- **The words.** One model call writes the title, spine, opening, reply and each objective's title and lines and each step's reason,
   given your brief for its theme and mood. Its answer has no field for a place, a kind or a count. The code checks and
   the fidelity and plain-wording checks read them as for a chapter. A draft written again keeps the same objectives.
 

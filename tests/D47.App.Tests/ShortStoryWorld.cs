@@ -32,7 +32,7 @@ internal static class ShortStoryWorld
         {
             ["objective"] = number,
             ["title"] = $"Leg {number}",
-            ["reason"] = "The freight's manifest names the next place the Commander goes.",
+            ["reasons"] = new JsonArray([.. Enumerable.Range(1, 6).Select(_ => (JsonNode)JsonValue.Create("The freight's manifest names the next place the Commander goes.")!)]),
             ["lines"] = new JsonArray(JsonValue.Create($"The manifest's page {number} is stamped.")),
         })]),
     }.ToJsonString();

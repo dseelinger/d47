@@ -65,9 +65,9 @@ public sealed class ADrawnChaptersWordsAreWrittenAgainstItsPlanTests
         var lines = provider.Requests.Single(request => request.ResponseSchema?.Name == "story_lines").ResponseSchema!.SchemaJson;
 
         Assert.Empty(Properties(lines).Intersect(PlaceKindOrCount));
-        Assert.Contains("reason", Properties(lines));
+        Assert.Contains("reasons", Properties(lines));
         Assert.Contains("lines", Properties(lines));
-        Assert.NotEmpty(Properties(lines.Replace("\"reason\":", "\"system\":", StringComparison.Ordinal)).Intersect(PlaceKindOrCount));
+        Assert.NotEmpty(Properties(lines.Replace("\"reasons\":", "\"system\":", StringComparison.Ordinal)).Intersect(PlaceKindOrCount));
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public sealed class ADrawnChaptersWordsAreWrittenAgainstItsPlanTests
     [Fact]
     public async Task ADraftThatStillFailsIsWrittenAgainAgainstTheSamePlan()
     {
-        Action<int, System.Text.Json.Nodes.JsonObject> noReasons = (_, objective) => objective.Remove("reason");
+        Action<int, System.Text.Json.Nodes.JsonObject> noReasons = (_, objective) => objective.Remove("reasons");
         var (first, _, plan) = await Written(Ask(), plan => [Lines(plan.Objectives.Count, noReasons), Lines(plan.Objectives.Count, noReasons), Lines(plan.Objectives.Count, noReasons)]);
 
         Assert.False(first.Succeeded);

@@ -767,7 +767,7 @@ public sealed partial class AdventureGenerator(
 
             foreach (var step in beats.Skip(head + 1).TakeWhile(next => next.Continues))
             {
-                text.Append(", then ").Append(step.Describe());
+                text.Append(", then ").Append(step.Describe()).Append(" Reason: ").Append(step.Reason);
             }
 
             parts.Add(new PlainPart($"objective {(number + 1).ToString(CultureInfo.InvariantCulture)}", text.ToString(), head));
@@ -948,9 +948,20 @@ public sealed partial class AdventureGenerator(
                 }
                 else
                 {
-                    var beat = Swapped(trialBeats[index], found.Quote, found.Plain!);
+                    var at = index;
+                    var beat = Swapped(trialBeats[at], found.Quote, found.Plain!);
+
+                    while (beat is null && ++at < trialBeats.Count && trialBeats[at].Continues)
+                    {
+                        beat = Swapped(trialBeats[at], found.Quote, found.Plain!);
+                    }
+
                     applied = beat is not null;
-                    trialBeats[index] = beat ?? trialBeats[index];
+
+                    if (beat is not null)
+                    {
+                        trialBeats[at] = beat;
+                    }
                 }
 
                 if (!applied)

@@ -38,10 +38,13 @@ public sealed partial class AdventureGenerator
             : ChapterDraw.Seed(ask.Story.Id, ask.Story.Chapter);
     }
 
-    /// <summary>What the model wrote for one planned objective.</summary>
-    private sealed record ObjectiveWords(string? Title, string? Reason, IReadOnlyList<AdventureLine> Lines, string? Task, IReadOnlyList<string> Boards, IReadOnlyList<string> Leaves)
+    /// <summary>What the model wrote for one planned objective: a reason for each step, in order, and the rest for the objective.</summary>
+    private sealed record ObjectiveWords(string? Title, IReadOnlyList<string?> Reasons, IReadOnlyList<AdventureLine> Lines, string? Task, IReadOnlyList<string> Boards, IReadOnlyList<string> Leaves)
     {
-        public static readonly ObjectiveWords None = new(null, null, [], null, [], []);
+        public static readonly ObjectiveWords None = new(null, [], [], null, [], []);
+
+        /// <summary>The reason written for the step at <paramref name="step"/>, or null.</summary>
+        public string? ReasonOf(int step) => step >= 0 && step < Reasons.Count ? Reasons[step] : null;
     }
 
     /// <summary>A lines answer: the name and spine when given, the opening and reply, and the words of each objective by its number from 1.</summary>
@@ -469,7 +472,7 @@ public sealed partial class AdventureGenerator
         return index;
     }
 
-    /// <summary>The plan's steps in order, each a read beat carrying its trigger's fields, with the words written for its objective on the first step.</summary>
+    /// <summary>The plan's steps in order, each a read beat carrying its trigger's fields, with its own reason and, on the first step, the rest of the words written for its objective.</summary>
     private static ReadAnswer PlannedRead(ChapterPlan plan, AdventureStory? story, WrittenLines written)
     {
         var beats = new List<ReadBeat>();
@@ -480,10 +483,10 @@ public sealed partial class AdventureGenerator
 
             foreach (var (trigger, step) in objective.Steps.Select((trigger, step) => (trigger, step)))
             {
-                var beat = StepOf(trigger, story) with { Title = words.Title ?? Untitled, Continues = step > 0, Function = step == 0 ? objective.Function : null };
+                var beat = StepOf(trigger, story) with { Title = words.Title ?? Untitled, Continues = step > 0, Function = step == 0 ? objective.Function : null, Reason = words.ReasonOf(step) };
 
                 beats.Add(step == 0
-                    ? beat with { Reason = words.Reason, Lines = words.Lines, Boards = words.Boards, Leaves = words.Leaves, Task = beat.Kind == TriggerKind.Event ? words.Task : null }
+                    ? beat with { Lines = words.Lines, Boards = words.Boards, Leaves = words.Leaves, Task = beat.Kind == TriggerKind.Event ? words.Task : null }
                     : beat with { Task = beat.Kind == TriggerKind.Event ? words.Task : null });
             }
         }
@@ -505,7 +508,7 @@ public sealed partial class AdventureGenerator
         beats[head] = beats[head] with
         {
             Title = title,
-            Reason = words.Reason,
+            Reason = words.ReasonOf(0),
             Lines = words.Lines,
             Boards = words.Boards,
             Leaves = words.Leaves,
@@ -514,7 +517,7 @@ public sealed partial class AdventureGenerator
 
         for (var index = head + 1; index < beats.Count && beats[index].Continues; index++)
         {
-            beats[index] = beats[index] with { Title = title, Task = beats[index].Kind == TriggerKind.Event ? words.Task : null };
+            beats[index] = beats[index] with { Title = title, Reason = words.ReasonOf(index - head), Task = beats[index].Kind == TriggerKind.Event ? words.Task : null };
         }
 
         return read with { Beats = beats };
@@ -579,6 +582,13 @@ public sealed partial class AdventureGenerator
                         + "and where in the story that comes from, never an order from someone unnamed.",
                         [index]));
                 }
+            }
+            else if (beat.Kind != TriggerKind.Choice && string.IsNullOrWhiteSpace(beat.Reason))
+            {
+                refusals.Add(new Refusal(
+                    $"{where} has no \"reason\" for step {(index - head + 1).ToString(CultureInfo.InvariantCulture)} ({beat.Describe()}); \"reasons\" needs one plain sentence for each step, in order, "
+                    + "each saying why the Commander does that step and where in the story that comes from.",
+                    [head]));
             }
 
             if (trigger.Kind == TriggerKind.Event)
@@ -676,7 +686,7 @@ public sealed partial class AdventureGenerator
             {
                 objectives[number] = new ObjectiveWords(
                     Text(element, "title"),
-                    Text(element, "reason"),
+                    ReasonsOf(element),
                     element.TryGetProperty("lines", out var lines) && lines.ValueKind == JsonValueKind.Array ? LinesOf(lines) : [],
                     Text(element, "task"),
                     Ids(element, "boards"),
@@ -701,6 +711,17 @@ public sealed partial class AdventureGenerator
         };
     });
 
+    /// <summary>The reasons an objective's answer gives, one per step: the "reasons" list, else a single "reason" for the first step.</summary>
+    private static IReadOnlyList<string?> ReasonsOf(JsonElement element)
+    {
+        if (element.TryGetProperty("reasons", out var list) && list.ValueKind == JsonValueKind.Array)
+        {
+            return [.. list.EnumerateArray().Select(item => item.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(item.GetString()) ? item.GetString()!.Trim() : null)];
+        }
+
+        return Text(element, "reason") is { } reason ? [reason] : [];
+    }
+
     /// <summary>The plan as one line for the log.</summary>
     private static string Describe(ChapterPlan plan) =>
         string.Join("; ", plan.Objectives.Select((objective, index) =>
@@ -722,6 +743,11 @@ public sealed partial class AdventureGenerator
     private const string SightReason =
         " Seeing the sight is not by itself a reason: this objective's reason ties the trip to the chapter's premise, want or stake, a cast member, "
         + "or what an earlier objective found; on the objective the turn falls on, it may tie the trip to where the turn happens, without saying what the turn reveals.";
+
+    /// <summary>Whether the step at <paramref name="at"/> is a mission activity run after a place the planner drew in front of it, which is not where the missions are done.</summary>
+    private static bool UntiedActivity(PlannedObjective objective, int at) =>
+        objective.Purpose == PlannedPurpose.Activity && at == 1 && objective.Steps.Count == 2
+        && objective.Steps[0].Kind is TriggerKind.Arrive or TriggerKind.Dock && objective.Steps[1].Kind == TriggerKind.Mission;
 
     /// <summary>What a planned objective is for, as the lines writer is told it; empty for a drawn activity or a story stop.</summary>
     private static string PurposeLine(PlannedObjective objective, AdventureStory? story) => objective.Purpose switch
@@ -773,7 +799,7 @@ public sealed partial class AdventureGenerator
 
         foreach (var (objective, index) in plan.Objectives.Select((objective, index) => (objective, index)))
         {
-            text.AppendLine($"{(index + 1).ToString(CultureInfo.InvariantCulture)}. {objective.Function}: {string.Join(", then ", objective.Steps.Select(step => StepLine(step, story)))}.{PurposeLine(objective, story)}");
+            text.AppendLine($"{(index + 1).ToString(CultureInfo.InvariantCulture)}. {objective.Function}: {string.Join(", then ", objective.Steps.Select((step, at) => (UntiedActivity(objective, at) ? "at any station that offers them, " : string.Empty) + StepLine(step, story)))}.{PurposeLine(objective, story)}");
 
             foreach (var mission in objective.Steps.Select(step => MissionAt(step, facts)).OfType<Mission>().Distinct())
             {
@@ -804,7 +830,7 @@ public sealed partial class AdventureGenerator
 
         text.AppendLine();
         text.Append(TriggerConfirms.Section([.. plan.Objectives.SelectMany(objective => objective.Steps).Select(step => step.Kind.ToString().ToLowerInvariant()).Distinct()], story: story is not null));
-        AppendLineRules(text, task);
+        AppendLineRules(text, task, plan.Objectives.Any(objective => objective.Steps.Count > 1));
 
         var due = Due(ask, facts);
         var switches = due.Count > 0
@@ -911,17 +937,27 @@ public sealed partial class AdventureGenerator
     }
 
     /// <summary>The rules every line, reason, title and task of a planned objective is written to.</summary>
-    private static void AppendLineRules(StringBuilder text, bool task)
+    private static void AppendLineRules(StringBuilder text, bool task, bool steps)
     {
         text.AppendLine("Rules for the lines: show the place and what is in it; never tell the Commander what they feel. Two to four sentences each, spoken in a cockpit. Foreshadow the turn and the ending in the earlier objectives' lines — you know how it ends and the voice that will read these lines to the Commander does not, so anything the Commander is to suspect early must be in the line itself. A line that sets up something for later makes sense when heard alone. The opening is said when the chapter begins and before the first objective; the last objective's lines are the ending. An objective's lines are spoken when its last step is done.");
         text.AppendLine(PlainWords.Rule + " Whoever says a line, it is written this way. Do not repeat the spine's premise, want, stake, turn or ending as a line.");
         text.AppendLine("A line never gives the Commander a task. The game has no way to find, meet, question or watch a person — so a line may say what somebody did, signed or left behind, but never \"ask the clerk\", \"find the pilot\" or \"see what their face does\". What the Commander does next is always the next objective, and the line may point them at it.");
         text.AppendLine(
-            "Give every objective a \"reason\": one plain sentence, said before the Commander sets off, saying why they go — what they go to do or get "
+            "Give every objective \"reasons\", one for each of its steps (most have one): each is one plain sentence, said before the Commander sets off, saying why they go — what they go to do or get "
             + "there and how it serves the chapter — and where in the story that comes from, such as a record, a note, a cast member, or what an earlier "
             + "objective found. The reason never says what the line will say, and never attributes the objective to someone unnamed (\"I'm told\"). "
             + "The Narrator reads the reason aloud as narration: write it in the third person, about the Commander, never as \"I\", \"me\" or \"we\"; it "
             + "never speaks to the Commander, and never offers or asks.");
+
+        if (steps)
+        {
+            text.AppendLine(
+                "The reasons are in the order of the steps, and each is true of its own step. The reason for a step that goes to a place says why "
+                + "the Commander goes there: something in the story, or what the place is, such as a neutron star worth seeing. It never says that the step after it is done "
+                + "there. The reason for an activity step says why the Commander does the activity and where in the story that comes from; where the step line says "
+                + "the activity is done at any station that offers it, it is not tied to the place before it, and its reason never names that place as where it happens. "
+                + "An objective's title and lines are written once, and its lines are spoken after its last step.");
+        }
         text.AppendLine("Give each objective a short title — a chapter name, never a number.");
 
         if (task)
@@ -1018,7 +1054,10 @@ public sealed partial class AdventureGenerator
         {
             var beat = repair.Read.Beats[head];
 
-            text.AppendLine($"{(index + 1).ToString(CultureInfo.InvariantCulture)}. {beat.Title} ({plan.Objectives[index].Function}) — reason: \"{beat.Reason}\"{(beat.Task is { } task ? $" — task: \"{task}\"" : string.Empty)} — lines: {Quoted(beat.Lines)}{Switched(beat.Boards, beat.Leaves)}");
+            var further = repair.Read.Beats.Skip(head + 1).TakeWhile(next => next.Continues)
+                .Select((step, at) => $" — reason for step {(at + 2).ToString(CultureInfo.InvariantCulture)}: \"{step.Reason}\"");
+
+            text.AppendLine($"{(index + 1).ToString(CultureInfo.InvariantCulture)}. {beat.Title} ({plan.Objectives[index].Function}) — reason: \"{beat.Reason}\"{string.Concat(further)}{(beat.Task is { } task ? $" — task: \"{task}\"" : string.Empty)} — lines: {Quoted(beat.Lines)}{Switched(beat.Boards, beat.Leaves)}");
         }
 
         text.AppendLine();
@@ -1037,7 +1076,7 @@ public sealed partial class AdventureGenerator
 
         if (numbers.Count > 0)
         {
-            again.Add($"the title, reason and lines of objective{(numbers.Count == 1 ? string.Empty : "s")} {string.Join(", ", numbers)}");
+            again.Add($"the title, reasons and lines of objective{(numbers.Count == 1 ? string.Empty : "s")} {string.Join(", ", numbers)}");
         }
 
         if (repair.Opening)

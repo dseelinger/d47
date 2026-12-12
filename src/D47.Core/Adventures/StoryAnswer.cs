@@ -152,12 +152,12 @@ internal static class StoryAnswer
         + (spine ? ", " + string.Join(", ", SpineFields.Select(field => $"\"{field}\": string")) : string.Empty) + "}";
 
     private static string ObjectiveWordsShape(bool task, StorySwitches? switches, bool speakers = true) =>
-        "{\"objective\": number, \"title\": string, \"reason\": string, \"lines\": " + (speakers ? "[{\"text\": string, \"speaker\": string}]" : "[string]")
+        "{\"objective\": number, \"title\": string, \"reasons\": [string], \"lines\": " + (speakers ? "[{\"text\": string, \"speaker\": string}]" : "[string]")
         + (task ? ", \"task\": string|null" : string.Empty)
         + SwitchesShape(switches, "boards", "leaves") + "}";
 
     /// <summary>
-    /// The schema of a planned chapter's answer: the spine, the opening and reply, and each objective's number, title, reason and
+    /// The schema of a planned chapter's answer: the spine, the opening and reply, and each objective's number, title, a reason for each step and
     /// lines, with the task where <paramref name="task"/> and the boardings and leavings due. It has no field for a place, a kind or a count.
     /// With no <paramref name="speakers"/>, as for a short story, the opening is a string and each line is a string.
     /// </summary>
@@ -213,7 +213,7 @@ internal static class StoryAnswer
         {
             ("objective", new JsonObject { ["type"] = "integer" }),
             ("title", Text()),
-            ("reason", Text()),
+            ("reasons", new JsonObject { ["type"] = "array", ["items"] = Text() }),
             ("lines", speakers is not null ? Lines(speakers) : new JsonObject { ["type"] = "array", ["items"] = Text() }),
         };
 

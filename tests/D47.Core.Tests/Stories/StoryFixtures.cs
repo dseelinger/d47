@@ -158,7 +158,7 @@ internal sealed class StoryFixtures : IDisposable
             {
                 ["objective"] = objective,
                 ["title"] = "Part Again",
-                ["reason"] = "The broker's ledger points the Commander onward again.",
+                ["reasons"] = PlannedChapterWorld.Reasons("The broker's ledger points the Commander onward again."),
                 ["lines"] = new System.Text.Json.Nodes.JsonArray(Line(text, speaker)),
             }),
         };

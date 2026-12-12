@@ -18,7 +18,7 @@ public sealed class EveryObjectiveStatesWhyTheCommanderGoesTests
         var ask = Stories.PlannedChapterWorld.Ask();
         var plan = await Stories.PlannedChapterWorld.PlanAsync(ask);
         var provider = new RoundScriptedLlmProvider(
-            RoundScriptedLlmProvider.Saying(Stories.PlannedChapterWorld.Lines(plan.Objectives.Count, (number, objective) => objective["reason"] = Reason)),
+            RoundScriptedLlmProvider.Saying(Stories.PlannedChapterWorld.Lines(plan.Objectives.Count, (number, objective) => objective["reasons"] = Stories.PlannedChapterWorld.Reasons(Reason))),
             RoundScriptedLlmProvider.Saying(Stories.PlannedChapterWorld.NoObjections));
 
         var outcome = await Stories.PlannedChapterWorld.Generator(provider).GenerateAsync(ask, Now, TestContext.Current.CancellationToken);

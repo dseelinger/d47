@@ -35,7 +35,7 @@ public sealed class ATravelBeatSaysWhyTheCommanderGoesTests : IDisposable
             {
                 if (number == 2)
                 {
-                    objective["reason"] = "  ";
+                    objective["reasons"] = new System.Text.Json.Nodes.JsonArray();
                 }
             })),
             RoundScriptedLlmProvider.Saying(Stories.PlannedChapterWorld.Repair(2)),

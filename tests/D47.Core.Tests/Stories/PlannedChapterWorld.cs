@@ -99,7 +99,7 @@ internal static class PlannedChapterWorld
             {
                 ["objective"] = number,
                 ["title"] = $"Part {Word(number)}",
-                ["reason"] = $"The broker's ledger points the Commander onward to part {Word(number)}.",
+                ["reasons"] = Reasons($"The broker's ledger points the Commander onward to part {Word(number)}."),
                 ["lines"] = new JsonArray(new JsonObject { ["text"] = $"The ledger has another page, the {Word(number)}.", ["speaker"] = "ship" }),
             };
 
@@ -133,7 +133,7 @@ internal static class PlannedChapterWorld
             {
                 ["objective"] = number,
                 ["title"] = $"Part {Word(number)} Again",
-                ["reason"] = $"The broker's ledger points the Commander onward to part {Word(number)} again.",
+                ["reasons"] = Reasons($"The broker's ledger points the Commander onward to part {Word(number)} again."),
                 ["lines"] = new JsonArray(new JsonObject { ["text"] = $"The ledger's {Word(number)} page is legible now.", ["speaker"] = "ship" }),
             })]),
         }.ToJsonString();
@@ -149,12 +149,16 @@ internal static class PlannedChapterWorld
             {
                 ["objective"] = number,
                 ["title"] = $"New {char.ToUpperInvariant(Word(number)[0])}{Word(number)[1..]}",
-                ["reason"] = $"The broker's ledger sends the Commander on to new part {Word(number)}.",
+                ["reasons"] = Reasons($"The broker's ledger sends the Commander on to new part {Word(number)}."),
                 ["lines"] = speakers
                     ? new JsonArray(new JsonObject { ["text"] = $"The ledger's new page, the {Word(number)}, is open.", ["speaker"] = "ship" })
                     : new JsonArray(JsonValue.Create($"The ledger's new page, the {Word(number)}, is open.")),
             })]),
         }.ToJsonString();
+
+    /// <summary>A reason for every step an objective can have, the first as given and the rest naming the step.</summary>
+    public static JsonArray Reasons(string first) =>
+        new([.. Enumerable.Range(1, 6).Select(step => (JsonNode)JsonValue.Create(step == 1 ? first : $"{first[..^1]}, step {step}.")!)]);
 
     public const string NoObjections = """{"objections": []}""";
 
