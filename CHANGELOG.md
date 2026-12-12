@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: Powerplay orders are fetched again every hour, not only after you change system, so a Commander who stays put sees the reports other Commanders make through the cycle.
+
 Fixed: Powerplay orders no longer go missing where many nearby systems have not been reported this cycle. d47 now asks Spansh only for systems updated since the cycle started, so the 100 results it gets are ones an order can use.
 
 Added: Contest and Acquire orders now say how far the leader is from taking the system, as whole percentages, and what the figures give at the cycle end: a Power at 100% or more takes it as Exploited, otherwise it stays Unoccupied and the progress carries on. The sentence begins "At these figures" and holds only at the figures read. With two Powers at 100% or more it gives both figures and says nothing about the cycle end. An Acquire order already at 100% ranks last among Acquire orders.

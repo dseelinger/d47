@@ -206,16 +206,20 @@ public sealed class PowerplayOrdersAreFetchedOffTheTickTests
     }
 
     [Fact]
-    public void InOneSystemWithNoNewCycleNoFetchFollowsTheFirst()
+    public void InOneSystemWithNoNewCycleAFetchFollowsAnHourAfterTheLastAndNotBefore()
     {
         var watch = Fetched();
 
-        watch.Poll(Now.AddHours(2));
-        watch.Poll(Now.AddDays(2));
-        watch.Poll(NextCycle.AddHours(-2));
+        watch.Poll(Now.AddMinutes(59));
 
         Assert.Empty(_dispatched);
-        Assert.Single(_controlledAsked);
+
+        watch.Poll(Now.AddHours(1));
+
+        Assert.Single(_dispatched);
+        RunDispatched();
+        Assert.Equal(2, _controlledAsked.Count);
+        Assert.Equal([(Me, "Sol", 100d), (Me, "Sol", 100d)], _acquiringAsked);
     }
 
     [Fact]

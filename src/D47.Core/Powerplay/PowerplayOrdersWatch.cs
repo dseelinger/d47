@@ -58,7 +58,6 @@ public sealed class PowerplayOrdersWatch
 
     private bool _fetching;
     private DateTimeOffset? _lastFetchAt;
-    private string? _lastFetchSystem;
     private DateTimeOffset? _lastFetchCycle;
     private DateTimeOffset? _listsCycle;
     private DateTimeOffset? _failedAt;
@@ -111,7 +110,6 @@ public sealed class PowerplayOrdersWatch
         {
             snapshot = new PowerplayOrdersSnapshot(frontierId, power, null, [], [], null, [], null, null, null);
             _lastFetchAt = null;
-            _lastFetchSystem = null;
             _lastFetchCycle = null;
             _listsCycle = null;
             _failedAt = null;
@@ -186,19 +184,16 @@ public sealed class PowerplayOrdersWatch
         var cycleStart = PowerplayCapability.CycleStart(now);
         var first = _lastFetchAt is null;
         var newCycle = !first && cycleStart != _lastFetchCycle;
-        var moved = _lastFetchAt is { } last
-            && now - last >= RefreshAfter
-            && !string.Equals(system, _lastFetchSystem, StringComparison.OrdinalIgnoreCase);
+        var stale = _lastFetchAt is { } last && now - last >= RefreshAfter;
         var retry = _failedAt is { } failed && now - failed >= RetryAfter;
 
-        if (!first && !newCycle && !moved && !retry)
+        if (!first && !newCycle && !stale && !retry)
         {
             return;
         }
 
         _fetching = true;
         _lastFetchAt = now;
-        _lastFetchSystem = system;
         _lastFetchCycle = cycleStart;
         _failedAt = null;
         Dispatch(() => Fetch(frontierId, power, system, cycleStart, now));

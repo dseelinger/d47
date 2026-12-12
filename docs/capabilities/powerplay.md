@@ -186,7 +186,7 @@ Once D47 knows your pledged Power and the system you are in, it fetches three li
 background: your Power's 100 most undermined systems reported this cycle, the unoccupied systems your Power is acquiring
 within 100 ly of where you are reported this cycle, and up to 100 systems other Powers control within 100 ly of
 where you are reported this cycle, nearest first. A failure of any of the three is a failed fetch. It fetches them again at the start of each Powerplay cycle, an hour after the
-last fetch once you have changed system, and half an hour after a fetch that failed. It ranks the orders from
+last fetch, and half an hour after a fetch that failed. It ranks the orders from
 those lists and from your own reading of the system you are in, which replaces an older listed record: Defend
 where undermining leads reinforcement, Contest where another Power also has progress, Acquire where your Power
 has progress alone, Undermine where another Power controls the system and its control progress is above zero. An
