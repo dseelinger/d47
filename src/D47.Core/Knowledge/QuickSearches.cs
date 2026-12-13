@@ -24,6 +24,7 @@ public static class QuickSearches
         Of("universal cartographics", Stations, ("services", "Universal Cartographics")),
         Of("vista genomics", Stations, ("services", "Vista Genomics")),
         Of("black market", Stations, ("services", "Black Market")),
+        Of("record cleaner", Stations, ("services", "Record Cleaner")),
         Of("pioneer supplies", Stations, ("services", "Pioneer Supplies")),
         Of("anarchy outbreak", "search_systems", ("government", "Anarchy"), ("state", "Outbreak")),
     ];

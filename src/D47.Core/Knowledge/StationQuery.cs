@@ -420,6 +420,7 @@ public sealed record StationQuery
         new("Universal Cartographics", "Universal Cartographics"),
         new("Vista Genomics", "Vista Genomics"),
         new("Pioneer Supplies", "Pioneer Supplies"),
+        new("Record Cleaner", "UnderworldContact"),
         new("Bartender", "Bartender"),
         new("Apex Interstellar", "Apex Interstellar"),
         new("Frontline Solutions", "Frontline Solutions"),

@@ -42,6 +42,7 @@ public sealed record StationService(string Label, string Spansh)
         new("Technology broker", "Technology Broker"),
         new("Universal Cartographics", "Universal Cartographics"),
         new("Vista Genomics", "Vista Genomics"),
+        new("Record Cleaner", "UnderworldContact"),
         new("Refuel", "Refuel"),
         new("Repair", "Repair"),
         new("Rearm", "Restock"),

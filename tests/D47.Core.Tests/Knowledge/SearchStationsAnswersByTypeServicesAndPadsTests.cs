@@ -71,9 +71,19 @@ public class SearchStationsAnswersByTypeServicesAndPadsTests
             TestContext.Current.CancellationToken);
 
     [Fact]
+    public void TheRecordCleanerIsSentAsSpansHUnderworldContact()
+    {
+        Assert.True(StationQuery.TryParse(
+            new StationSearch { ReferenceSystem = "Sol", Services = "record cleaner" },
+            out var query,
+            out var failure), failure);
+        Assert.Equal(["UnderworldContact"], query.Services);
+    }
+
+    [Fact]
     public void EveryOfferedServiceParsesAndAnUnknownOneIsRefusedWithTheWholeList()
     {
-        Assert.Equal(36, StationQuery.ServiceNames.Count);
+        Assert.Equal(37, StationQuery.ServiceNames.Count);
 
         foreach (var service in StationQuery.ServiceNames)
         {
@@ -94,7 +104,7 @@ public class SearchStationsAnswersByTypeServicesAndPadsTests
             "'Dock' is not a station service I know. It has to be one of: "
             + $"{string.Join(", ", StationQuery.ServiceNames.Select(known => known.Name))}.",
             refusal);
-        Assert.Equal(36, refusal.Split(", ").Length);
+        Assert.Equal(37, refusal.Split(", ").Length);
 
         Assert.False(StationQuery.TryParse(
             new StationSearch { ReferenceSystem = "Sol", Services = "Interstellar Factors" },

@@ -130,7 +130,8 @@ public static class GalaxyFilters
             "Agriculture", "Colony", "Extraction", "High Tech", "Industrial", "Military", "None", "Refinery",
             "Service", "Terraforming", "Tourism")
             .On(GalaxySearchKind.Stations, "system_primary_economy"),
-        GalaxyFilter.Choice("security", "Security level.", "Anarchy", "High", "Low", "Medium"),
+        GalaxyFilter.Choice("security", "Security level.", "Anarchy", "High", "High Criminal", "Low", "Low Criminal", "Medium",
+            "Medium Criminal"),
         new GalaxyFilter(
             "station_economy",
             GalaxyFilterKind.Choice,

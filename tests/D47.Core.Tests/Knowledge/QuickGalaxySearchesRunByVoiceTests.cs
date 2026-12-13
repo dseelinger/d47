@@ -39,6 +39,7 @@ public class QuickGalaxySearchesRunByVoiceTests
 
     [Theory]
     [InlineData("pioneer supplies search", "search_stations", "services", "Pioneer Supplies")]
+    [InlineData("nearest record cleaner", "search_stations", "services", "Record Cleaner")]
     [InlineData("nearest black market", "search_stations", "services", "Black Market")]
     [InlineData("run the anarchy outbreak search", "search_systems", "government", "Anarchy")]
     [InlineData("find the nearest raw material trader", "search_stations", "material_trader", "Raw")]

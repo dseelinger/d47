@@ -10,6 +10,8 @@
 
 Fixed: farm advice for Manganese and Zirconium now leads with the HR 3230 3 a a brain trees, which drop both directly and are over 1,100 ly nearer than the shard sites. The shard site and its trade down come second. Other materials are unchanged.
 
+Added: d47 now offers the Record Cleaner, which Elite 4.5 added at stations in High Criminal systems. Say "record cleaner search" or "nearest record cleaner" to find one, ask the station search for the service "Record Cleaner", or tick it in a system page's station filter; the Docked callout and station page name it. The system search's security filter also takes Low Criminal, Medium Criminal and High Criminal.
+
 Fixed: a targeted ship's bounty is read again. Elite 4.5 writes it as `GlobalBounty` at scan stage 3 instead of `Bounty`, so "what have I targeted" and a hailed pilot never had one. d47 also reads the unconfirmed bounty from scan stage 2, says it after the bounty when it is above zero, and tells a hailed pilot about it.
 
 Fixed: the Crime figures Elite 4.5 added now read in words on the Statistics page and in "get_commander_statistics": Powerplay fines and bounties, Pilots' Federation bounties, and payoffs on a ship scan, to a contact and to a Record Cleaner, instead of "Pp2 Fines" or "Pfb Total".

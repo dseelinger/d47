@@ -28,6 +28,7 @@ public static class StationServices
         ("searchrescue", "Search and rescue"),
         ("voucherredemption", "Redeem vouchers"),
         ("powerplay", "Powerplay"),
+        ("UnderworldContact", "Record Cleaner"),
         ("facilitator", "Interstellar Factors"),
         ("crewlounge", "Crew lounge"),
         ("bartender", "Bartender"),
