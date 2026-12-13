@@ -733,6 +733,9 @@ public sealed record CalloutSettings
     /// <summary>An unconfirmed crime, a faction turning hostile or a confirmed bounty as it happens (#2873).</summary>
     public bool CrimeCommitted { get; init; } = true;
 
+    /// <summary>A locked target's unconfirmed bounty, once per lock (#2875).</summary>
+    public bool TargetBounty { get; init; } = true;
+
     /// <summary>Organic sampling progress on the surface (Phase 18).</summary>
     public bool Sampling { get; init; } = true;
 

@@ -192,6 +192,7 @@ public static class ShippedCallouts
             .Add(new AnnouncedAttackCallout())
             .Add(new KillCallout())
             .Add(new MetBeforeCallout(sources.CommanderLog))
+            .Add(new TargetBountyCallout())
             .Add(new FuelCallout(loggers.CreateLogger<FuelCallout>()))
             .Add(new FuelReachCallout(loggers.CreateLogger<FuelReachCallout>()))
             .Add(new RebuyCallout())
@@ -576,6 +577,7 @@ public static class ShippedCallouts
         engine.SetEnabled("announced-attack", callouts.AnnouncedAttack, now);
         engine.SetEnabled("kills", callouts.Kills, now);
         engine.SetEnabled("met-before", callouts.MetBefore, now);
+        engine.SetEnabled("target-unconfirmed-bounty", callouts.TargetBounty, now);
         engine.SetEnabled("rebuy", callouts.Rebuy, now);
         engine.SetEnabled("fighter-crew", callouts.FighterCrew, now);
         engine.SetEnabled("rival-territory", callouts.RivalTerritory, now);

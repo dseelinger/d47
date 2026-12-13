@@ -288,6 +288,21 @@ speaks for your ship.
 Commander Arden Vale — you met three weeks ago in Shinrarta Dezhra; they assaulted you.
 ```
 
+#### Target bounties {#target-unconfirmed-bounty}
+
+When you lock a target whose unconfirmed bounty is above zero, your core says it once for that lock
+([#2875](https://github.com/dseelinger/d47/issues/2875)). Elite 4.5 writes `LocalUnconfirmedFactionBounty`
+and `LocalUnconfirmedPowerBounty` on `ShipTargeted` from scan stage 2, and the two are added. The setting
+is "Target bounties", on by default.
+
+```text
+Target carries an unconfirmed bounty, 1,000 credits.
+```
+
+Later scans of the same lock say nothing, and a new lock starts again. A Commander's ship is said the same
+way, with no name. The line does not say the target is legal to attack. Nothing is said while d47 is
+catching up on older journals.
+
 #### Notable kills {#kills}
 
 When you destroy a ship, your core remarks on it if the kill is a notable one:

@@ -16,6 +16,8 @@ Fixed: farm advice for Manganese and Zirconium now leads with the HR 3230 3 a a 
 
 Added: d47 now offers the Record Cleaner, which Elite 4.5 added at stations in High Criminal systems. Say "record cleaner search" or "nearest record cleaner" to find one, ask the station search for the service "Record Cleaner", or tick it in a system page's station filter; the Docked callout and station page name it. The system search's security filter also takes Low Criminal, Medium Criminal and High Criminal.
 
+Added: d47 now says a locked target's unconfirmed bounty, such as "Target carries an unconfirmed bounty, 1,000 credits.", once for each lock, and never names a Commander. Say "stop calling out target bounties" to turn it off.
+
 Added: d47 now says an unconfirmed crime as you commit it, such as "Unconfirmed bounty with Turner Research Group, 1,000 credits. Leave unreported and it lapses.", says when a faction turns hostile, and says when a bounty is confirmed. Later crimes against the same faction add to a total that "am I wanted" reads. Say "stop calling out crimes" to turn it off.
 
 Fixed: a targeted ship's bounty is read again. Elite 4.5 writes it as `GlobalBounty` at scan stage 3 instead of `Bounty`, so "what have I targeted" and a hailed pilot never had one. d47 also reads the unconfirmed bounty from scan stage 2, says it after the bounty when it is above zero, and tells a hailed pilot about it.

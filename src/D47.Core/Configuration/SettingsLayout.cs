@@ -299,6 +299,7 @@ public static class SettingsLayout
                                 E("callouts.announcedAttack"),
                                 E("callouts.kills"),
                                 E("callouts.crimeCommitted"),
+                                E("callouts.targetBounty"),
                                 E("callouts.rivalTerritory"),
                                 E("callouts.powerplayMerits"),
                                 E("callouts.powerplaySalvage"),

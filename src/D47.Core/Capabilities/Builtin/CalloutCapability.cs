@@ -38,6 +38,7 @@ public static class CalloutCapability
     public const string UnsoldDataAtRiskKey = "callouts.unsoldDataAtRisk";
     public const string OutstandingCrimesKey = "callouts.outstandingCrimes";
     public const string CrimeCommittedKey = "callouts.crimeCommitted";
+    public const string TargetBountyKey = "callouts.targetBounty";
 
     public const string SamplingKey = "callouts.sampling";
     public const string SamplingRangeKey = "callouts.samplingRange";
@@ -548,6 +549,21 @@ public static class CalloutCapability
                 "crimes",
                 s => s.Callouts.CrimeCommitted,
                 (s, v) => s with { Callouts = s.Callouts with { CrimeCommitted = v } }),
+
+            Toggle(
+                TargetBountyKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Your core › In flight, group Flight callouts, and find Target bounties "
+                + "(on by default). Lock a target that carries an unconfirmed bounty: D47 says the amount once "
+                + "for that lock. Say \"stop calling out target bounties\": the row shows off and that is no longer "
+                + "said. Say \"start calling out target bounties\" and the row shows on. The row is absent while "
+                + "Speak without being asked is off.",
+                "Target bounties",
+                "A locked target's unconfirmed bounty, said once for that lock.",
+                "target-unconfirmed-bounty",
+                "target bounties",
+                s => s.Callouts.TargetBounty,
+                (s, v) => s with { Callouts = s.Callouts with { TargetBounty = v } }),
 
             Toggle(
                 SamplingKey,
