@@ -518,6 +518,23 @@ Your home system, where your carrier is, and ships you have stored where you hav
 Home. Welcome back to Shinrarta Dezhra.
 ```
 
+#### Criminal systems {#criminal-system}
+
+On arrival in a system whose security is Low, Medium or High Criminal, your core says the level, the faction
+that runs it and your standing with that faction ([#2876](https://github.com/dseelinger/d47/issues/2876)).
+Elite 4.5 writes `$GALAXY_MAP_SECURITY_low_criminal;` or `$GALAXY_MAP_SECURITY_high_criminal;` in `SystemSecurity`
+on `FSDJump`, `CarrierJump` and `Location`; the Medium symbol is taken from Spansh and has not been seen in a
+journal. The setting is "Criminal systems", on by default.
+
+```text
+Low Criminal system. Turner Research Group runs it; you are Neutral with them.
+```
+
+When your standing is Hostile or Unfriendly it adds "They may demand a toll on valuable cargo." The toll rests on
+Frontier's release notes; no journal shows one, and the reputation at which it starts is not known. With no
+`MyReputation` for the controlling faction, the standing is left out. A system is said at most once an hour, and
+nothing is said while d47 is catching up on older journals.
+
 #### Expedition stops {#expedition-stop}
 
 When a jump brings you to a stop of your active expedition, which stop it is, its note if it has one, and the next

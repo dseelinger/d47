@@ -16,6 +16,8 @@ Fixed: farm advice for Manganese and Zirconium now leads with the HR 3230 3 a a 
 
 Added: d47 now offers the Record Cleaner, which Elite 4.5 added at stations in High Criminal systems. Say "record cleaner search" or "nearest record cleaner" to find one, ask the station search for the service "Record Cleaner", or tick it in a system page's station filter; the Docked callout and station page name it. The system search's security filter also takes Low Criminal, Medium Criminal and High Criminal.
 
+Added: d47 now briefs a Low, Medium or High Criminal system on arrival, such as "Low Criminal system. Turner Research Group runs it; you are Neutral with them.", and adds a warning about a toll on valuable cargo when you are Unfriendly or Hostile with that faction. Say "stop calling out criminal systems" to turn it off.
+
 Added: d47 now says a locked target's unconfirmed bounty, such as "Target carries an unconfirmed bounty, 1,000 credits.", once for each lock, and never names a Commander. Say "stop calling out target bounties" to turn it off.
 
 Added: d47 now says an unconfirmed crime as you commit it, such as "Unconfirmed bounty with Turner Research Group, 1,000 credits. Leave unreported and it lapses.", says when a faction turns hostile, and says when a bounty is confirmed. Later crimes against the same faction add to a total that "am I wanted" reads. Say "stop calling out crimes" to turn it off.

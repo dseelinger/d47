@@ -200,6 +200,7 @@ public static class ShippedCallouts
             .Add(new RouteCallout(loggers.CreateLogger<RouteCallout>()) { Offer = sources.NeutronOffer })
             .Add(new LongJumpCallout())
             .Add(new ArrivalCallout())
+            .Add(new CriminalSystemCallout())
             .Add(new ExpeditionStopCallout(sources.Expeditions))
 
             // Capacity comes from the derived grade table.
@@ -570,6 +571,7 @@ public static class ShippedCallouts
         engine.SetEnabled("route", callouts.Route, now);
         engine.SetEnabled("hyperspace-tunnel-delay", callouts.LongJump, now);
         engine.SetEnabled("arrival", callouts.Arrival, now);
+        engine.SetEnabled("criminal-system", callouts.CriminalSystem, now);
         engine.SetEnabled("expedition-stop", callouts.ExpeditionStop, now);
         engine.SetEnabled("materials", callouts.Materials, now);
         engine.SetEnabled("emissions", callouts.Emissions, now);

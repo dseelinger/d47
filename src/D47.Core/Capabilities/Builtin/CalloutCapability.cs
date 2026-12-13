@@ -22,6 +22,7 @@ public static class CalloutCapability
     public const string RouteKey = "callouts.routeProgress";
     public const string LongJumpKey = "callouts.longJumpRemark";
     public const string ArrivalKey = "callouts.arrival";
+    public const string CriminalSystemKey = "callouts.criminalSystem";
     public const string ExpeditionStopKey = "callouts.expeditionStop";
     public const string MaterialsKey = "callouts.materials";
     public const string EmissionsKey = "callouts.emissions";
@@ -350,6 +351,21 @@ public static class CalloutCapability
                 "arrivals",
                 s => s.Callouts.Arrival,
                 (s, v) => s with { Callouts = s.Callouts with { Arrival = v } }),
+
+            Toggle(
+                CriminalSystemKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Your core › Exploring, group Exploration callouts, and find Criminal systems (on "
+                + "by default). Arrive in a Low, Medium or High Criminal system: D47 says its security level, the "
+                + "faction that runs it and your standing with them. Say \"stop calling out criminal systems\": the "
+                + "row shows off and that is no longer said. Say \"start calling out criminal systems\" and the row "
+                + "shows on. The row is absent while Speak without being asked is off.",
+                "Criminal systems",
+                "On arrival in a Criminal system, its security level, controlling faction and your standing with it.",
+                "criminal-system",
+                "criminal systems",
+                s => s.Callouts.CriminalSystem,
+                (s, v) => s with { Callouts = s.Callouts with { CriminalSystem = v } }),
 
             Toggle(
                 ExpeditionStopKey,

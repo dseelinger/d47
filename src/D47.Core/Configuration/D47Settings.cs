@@ -733,6 +733,9 @@ public sealed record CalloutSettings
     /// <summary>An unconfirmed crime, a faction turning hostile or a confirmed bounty as it happens (#2873).</summary>
     public bool CrimeCommitted { get; init; } = true;
 
+    /// <summary>A Criminal-security system on arrival, with its faction and the Commander's standing (#2876).</summary>
+    public bool CriminalSystem { get; init; } = true;
+
     /// <summary>A locked target's unconfirmed bounty, once per lock (#2875).</summary>
     public bool TargetBounty { get; init; } = true;
 
