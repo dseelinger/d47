@@ -49,9 +49,20 @@ public sealed class MaterialDetailPage : UserControl
     private string? _failure;
     private WaitingState? _searching;
     private readonly D47.App.Voice.WaitSound? _waitSound;
+    private readonly Func<string, Task<bool>>? _copy;
+    private readonly Action<GalaxyMapStar>? _showOnMap;
 
-    public MaterialDetailPage(GapSource gap, PanelNavigator nav, MaterialEntry material, JournalClock clock, D47.App.Voice.WaitSound? waitSound = null)
+    public MaterialDetailPage(
+        GapSource gap,
+        PanelNavigator nav,
+        MaterialEntry material,
+        JournalClock clock,
+        D47.App.Voice.WaitSound? waitSound = null,
+        Func<string, Task<bool>>? copy = null,
+        Action<GalaxyMapStar>? showOnMap = null)
     {
+        _copy = copy;
+        _showOnMap = showOnMap;
         _waitSound = waitSound;
         _gap = gap;
         _nav = nav;
@@ -134,7 +145,7 @@ public sealed class MaterialDetailPage : UserControl
 
         if (detail is { HowToFarm.Count: > 0 })
         {
-            _body.Children.Add(Section("How to farm it", null, Slab(Prose(string.Join(" ", detail.HowToFarm)))));
+            _body.Children.Add(Section("How to farm it", null, Slab(FarmSteps(detail.HowToFarm))));
         }
 
         if (MaterialGuide.Searchable(_material))
@@ -443,6 +454,47 @@ public sealed class MaterialDetailPage : UserControl
         return Row("*,110,110", name, need, shortfall);
     }
 
+    /// <summary>One line per step; a step that names a site links its system and ends with the copy and map glyphs.</summary>
+    private StackPanel FarmSteps(IReadOnlyList<FarmingStep> steps)
+    {
+        var lines = new StackPanel { Spacing = 8 };
+
+        foreach (var step in steps)
+        {
+            var text = Prose(step.Text);
+
+            if (step.Site is not { } site)
+            {
+                lines.Children.Add(text);
+                continue;
+            }
+
+            text.VerticalAlignment = VerticalAlignment.Center;
+            SystemLink.InSentence(text, site.System, part => Prose(part));
+
+            var line = new Grid
+            {
+                ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+                ColumnSpacing = 6,
+                Children = { text },
+            };
+
+            if (CopyGlyph.Glyphs(site.System, _copy, MapAction(site.System, site.Position)) is { } glyphs)
+            {
+                glyphs.VerticalAlignment = VerticalAlignment.Center;
+                Grid.SetColumn(glyphs, 1);
+                line.Children.Add(glyphs);
+            }
+
+            lines.Children.Add(line);
+        }
+
+        return lines;
+    }
+
+    private Action? MapAction(string system, StarPosition? at) =>
+        at is { } position && _showOnMap is { } show ? () => show(new GalaxyMapStar(system, position)) : null;
+
     /// <summary>The search results nearest first, the unavailable line, or what the search said.</summary>
     private Control Nearest()
     {
@@ -493,7 +545,11 @@ public sealed class MaterialDetailPage : UserControl
                 place.Distance is { } ly ? ly.ToString("N1", CultureInfo.InvariantCulture) + " LY" : "—",
                 ThemeManager.WhiteKey);
 
-            rows.Children.Add(Row("*,200,110", where, note, distance));
+            rows.Children.Add(Row(
+                "*,200,110",
+                CopyGlyph.LinkBeside(where, place.System, _copy, MapAction(place.System, place.Position)),
+                note,
+                distance));
         }
 
         return rows;

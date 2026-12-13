@@ -92,6 +92,7 @@ public sealed partial class MaterialsPage : UserControl
     private readonly PanelNavigator? _nav;
     private readonly Func<string, Task<bool>>? _copy;
     private readonly Func<SystemSearchLink?>? _systemSearch;
+    private readonly Action<GalaxyMapStar>? _showOnMap;
     private readonly ContentControl _list = new();
     private readonly StackPanel _body = new();
     private readonly Avalonia.Controls.Panel _detailLayer = new() { IsVisible = false };
@@ -108,8 +109,10 @@ public sealed partial class MaterialsPage : UserControl
         Func<string, Task<bool>>? copy = null,
         ColumnWidthMemory? columnWidths = null,
         ColumnArrangementMemory? columnArrangements = null,
-        Func<SystemSearchLink?>? systemSearch = null)
+        Func<SystemSearchLink?>? systemSearch = null,
+        Action<GalaxyMapStar>? showOnMap = null)
     {
+        _showOnMap = showOnMap;
         _systemSearch = systemSearch;
         _needed = new ArrangedTable<GapBuildLine>(NeededTable, Fields(), columnArrangements, columnWidths, columnArrangements?.Headset == true ? 12 : 16, headName: "MaterialsHead");
         _gap = gap;
@@ -801,7 +804,7 @@ public sealed partial class MaterialsPage : UserControl
 
         foreach (var stop in route.Stops)
         {
-            _sites.Children.Add(SiteCard(stop, _copy));
+            _sites.Children.Add(SiteCard(stop, _copy, _showOnMap));
         }
     }
 
@@ -809,7 +812,7 @@ public sealed partial class MaterialsPage : UserControl
     /// One site on slab: kinds, the material, system and body with coordinates, and the distance or
     /// <c>HERE</c>; then how to collect, respawn and trade down under a Line2 rule.
     /// </summary>
-    private static Border SiteCard(FarmingStop stop, Func<string, Task<bool>>? copy)
+    private static Border SiteCard(FarmingStop stop, Func<string, Task<bool>>? copy, Action<GalaxyMapStar>? showOnMap = null)
     {
         var kinds = Chrome(stop.Kind ?? "Material", ThemeManager.GreyKey);
         kinds.HorizontalAlignment = HorizontalAlignment.Left;
@@ -871,6 +874,11 @@ public sealed partial class MaterialsPage : UserControl
         else
         {
             where.Margin = new Thickness(0, 4, 0, 0);
+        }
+
+        if (showOnMap is not null)
+        {
+            where.Children.Add(MapGlyph.For(() => showOnMap(new GalaxyMapStar(stop.System, stop.Site.Position))));
         }
 
         where.Children.Add(coordinates);

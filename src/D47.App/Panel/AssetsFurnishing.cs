@@ -170,7 +170,8 @@ internal sealed class AssetsFurnishing(IPanelTabHost host, Func<string?, bool> p
             host.ColumnWidths,
             host.Model?.WaitSound,
             host.ColumnArrangements,
-            () => host.SystemSearch);
+            () => host.SystemSearch,
+            host.ShowOnGalaxyMap);
 
         foreach (var page in pages)
         {

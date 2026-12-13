@@ -3,6 +3,9 @@ using System.Text;
 
 namespace D47.Core.Knowledge;
 
+/// <summary>One line of how to obtain a material, with the farming site it names, if any.</summary>
+public sealed record FarmingStep(string Text, FarmingSite? Site = null);
+
 /// <summary>
 /// The two farming tiers <c>find_material</c> answers with, ahead of the origins text: the general
 /// methods that yield a material, and the one hand-picked site that reaches its trade group fastest
@@ -112,9 +115,9 @@ public static class FarmingAdvice
     }
 
     /// <summary>How to obtain a material, one step per line, best first, ending in the table's other origins.</summary>
-    public static IReadOnlyList<string> HowToObtain(MaterialEntry material)
+    public static IReadOnlyList<FarmingStep> HowToObtain(MaterialEntry material)
     {
-        var steps = new List<string>();
+        var steps = new List<FarmingStep>();
 
         if (material.Line is null && FarmingSites.DirectSite(material.Symbol) is { } direct)
         {
@@ -140,13 +143,13 @@ public static class FarmingAdvice
 
         if (material.Origins.Count > 0)
         {
-            steps.Add((steps.Count > 0 ? "Otherwise: " : string.Empty) + string.Join(", ", material.Origins));
+            steps.Add(new FarmingStep((steps.Count > 0 ? "Otherwise: " : string.Empty) + string.Join(", ", material.Origins)));
         }
 
         return steps;
     }
 
-    private static void RawSteps(MaterialEntry material, List<string> steps)
+    private static void RawSteps(MaterialEntry material, List<FarmingStep> steps)
     {
         if (material.Line is not { } line || FarmingSites.FastestFor(line) is not { } site)
         {
@@ -162,11 +165,11 @@ public static class FarmingAdvice
 
         if (TradeDownStep(site.MaterialSymbol, material) is { } trade)
         {
-            steps.Add(trade);
+            steps.Add(new FarmingStep(trade));
         }
     }
 
-    private static void ManufacturedSteps(MaterialEntry material, List<string> steps)
+    private static void ManufacturedSteps(MaterialEntry material, List<FarmingStep> steps)
     {
         var top = TopOf(material.Line);
 
@@ -177,18 +180,18 @@ public static class FarmingAdvice
             search.Add(
                 $"population over {EmissionRules.MinimumPopulation.ToString("N0", CultureInfo.InvariantCulture)}");
 
-            steps.Add($"High Grade Emission — search for {string.Join(" · ", search)}.");
+            steps.Add(new FarmingStep($"High Grade Emission — search for {string.Join(" · ", search)}."));
 
             if (TradeDownStep(top.Symbol, material) is { } trade)
             {
-                steps.Add(trade);
+                steps.Add(new FarmingStep(trade));
             }
         }
         else if (material.Grade is { } grade && EngineeringRules.TradeRate(5, grade, sameLine: false) is { } exchange)
         {
-            steps.Add(
+            steps.Add(new FarmingStep(
                 $"Trade across: {exchange.Paid} of any grade 5 manufactured material for {exchange.Received} "
-                + $"{material.Name}.");
+                + $"{material.Name}."));
         }
 
         if (material.Grade is <= 4)
@@ -197,7 +200,7 @@ public static class FarmingAdvice
         }
     }
 
-    private static void EncodedSteps(MaterialEntry material, List<string> steps)
+    private static void EncodedSteps(MaterialEntry material, List<FarmingStep> steps)
     {
         if (FarmingSites.FastestFor("encoded-encryption-files") is not { } jameson
             || MaterialCatalogue.Find(jameson.MaterialSymbol) is not { } donor)
@@ -213,7 +216,7 @@ public static class FarmingAdvice
         {
             if (TradeDownStep(site.MaterialSymbol, material) is { } ownTrade)
             {
-                steps.Add(ownTrade);
+                steps.Add(new FarmingStep(ownTrade));
             }
 
             return;
@@ -221,13 +224,13 @@ public static class FarmingAdvice
 
         if (TradeDownStep(donor.Symbol, material) is { } trade)
         {
-            steps.Add(trade);
+            steps.Add(new FarmingStep(trade));
         }
         else if (!string.Equals(material.Line, donor.Line, StringComparison.Ordinal)
                  && material.Grade is { } grade
                  && EngineeringRules.TradeRate(donor.Grade ?? 5, grade, sameLine: false) is { } exchange)
         {
-            steps.Add($"Trade across: {exchange.Paid} {donor.Name} for {exchange.Received} {material.Name}.");
+            steps.Add(new FarmingStep($"Trade across: {exchange.Paid} {donor.Name} for {exchange.Received} {material.Name}."));
         }
     }
 
@@ -246,7 +249,7 @@ public static class FarmingAdvice
         return $"Trade down: {exchange.Paid} {from.Name} for {exchange.Received} {material.Name}.";
     }
 
-    private static string SiteStep(FarmingSite site)
+    private static FarmingStep SiteStep(FarmingSite site)
     {
         var step = new StringBuilder(
             $"{char.ToUpperInvariant(site.Method[0])}{site.Method[1..]} — {site.System} {site.Body}, {site.Coordinates}.");
@@ -260,7 +263,7 @@ public static class FarmingAdvice
                 + $"{FarmingSites.LongestConfirmedJump.ToString("0.##", CultureInfo.InvariantCulture)} ly.");
         }
 
-        return step.ToString();
+        return new FarmingStep(step.ToString(), site);
     }
 
     /// <summary>A journal state as a Commander reads it — "CivilWar" as "Civil War".</summary>

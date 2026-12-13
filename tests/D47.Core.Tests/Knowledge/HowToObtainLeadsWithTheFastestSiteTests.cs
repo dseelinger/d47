@@ -7,7 +7,7 @@ namespace D47.Core.Tests.Knowledge;
 public class HowToObtainLeadsWithTheFastestSiteTests
 {
     private static IReadOnlyList<string> Steps(string symbol) =>
-        FarmingAdvice.HowToObtain(MaterialCatalogue.Find(symbol)!);
+        [.. FarmingAdvice.HowToObtain(MaterialCatalogue.Find(symbol)!).Select(step => step.Text)];
 
     [Fact]
     public void PoloniumLeadsWithItsShardSite()
@@ -16,6 +16,16 @@ public class HowToObtainLeadsWithTheFastestSiteTests
 
         Assert.StartsWith("Shards — HIP 36601 C 1 a, -57.4599, 126.9543.", steps[0], StringComparison.Ordinal);
         Assert.Contains("Longest jump on the confirmed route: 45.74 ly.", steps[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASiteStepCarriesItsSiteAndOtherStepsCarryNone()
+    {
+        var steps = FarmingAdvice.HowToObtain(MaterialCatalogue.Find("polonium")!);
+
+        Assert.Equal("HIP 36601", steps[0].Site?.System);
+        Assert.Contains(steps.Skip(1), step => step.Text.StartsWith("Otherwise: ", StringComparison.Ordinal));
+        Assert.All(steps.Where(step => step.Text.StartsWith("Otherwise: ", StringComparison.Ordinal)), step => Assert.Null(step.Site));
     }
 
     [Fact]

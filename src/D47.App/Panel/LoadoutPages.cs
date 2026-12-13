@@ -101,7 +101,10 @@ public static class LoadoutPages
         ColumnArrangementMemory? columnArrangements = null,
 
         // Runs a Systems search from the Materials ledgers' search tiles.
-        Func<SystemSearchLink?>? systemSearch = null)
+        Func<SystemSearchLink?>? systemSearch = null,
+
+        // Opens Astrometrics › Galaxy map on a system; null where there is no galaxy map.
+        Action<GalaxyMapStar>? showOnMap = null)
     {
         if (crumb.Key == ComparePage.Key && compare is not null)
         {
@@ -152,14 +155,14 @@ public static class LoadoutPages
 
         if (crumb.Key == GapRoot && gap is not null)
         {
-            return new MaterialsPage(gap, materialsClock ?? new JournalClock(() => null), engineers, nav, copy, columnWidths, columnArrangements, systemSearch);
+            return new MaterialsPage(gap, materialsClock ?? new JournalClock(() => null), engineers, nav, copy, columnWidths, columnArrangements, systemSearch, showOnMap);
         }
 
         if (crumb.Key.StartsWith(MaterialsPage.DetailPrefix, StringComparison.Ordinal)
             && gap is not null
             && MaterialCatalogue.Find(crumb.Key[MaterialsPage.DetailPrefix.Length..]) is { } material)
         {
-            return new MaterialDetailPage(gap, nav, material, materialsClock ?? new JournalClock(() => null), waitSound);
+            return new MaterialDetailPage(gap, nav, material, materialsClock ?? new JournalClock(() => null), waitSound, copy, showOnMap);
         }
 
         if (crumb.Key.StartsWith(MaterialsPage.OnFootPrefix, StringComparison.Ordinal)

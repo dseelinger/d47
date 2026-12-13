@@ -33,7 +33,7 @@ public sealed record MaterialDetail(
     int? Grade,
     int? Held,
     int? Capacity,
-    IReadOnlyList<string> HowToFarm);
+    IReadOnlyList<FarmingStep> HowToFarm);
 
 public enum MaterialPlaceKind
 {
@@ -42,7 +42,7 @@ public enum MaterialPlaceKind
 }
 
 /// <summary>One place a search found a material, with a note such as a share or a population.</summary>
-public sealed record MaterialPlace(string Place, string System, string Note, double? Distance);
+public sealed record MaterialPlace(string Place, string System, string Note, double? Distance, StarPosition? Position);
 
 /// <summary>
 /// The places a galaxy search found, nearest or richest first. <see cref="Message"/> says why there are
@@ -200,7 +200,8 @@ public static class MaterialGuide
                 pair.Body.Name,
                 pair.Body.SystemName,
                 pair.Share.ToString("0.0", CultureInfo.InvariantCulture) + "%",
-                pair.Body.Distance))
+                pair.Body.Distance,
+                pair.Body.Position))
             .ToArray();
 
         return new MaterialPlaces(
@@ -250,7 +251,8 @@ public static class MaterialGuide
                 system.Population is { } population
                     ? "population " + population.ToString("N0", CultureInfo.InvariantCulture)
                     : string.Empty,
-                system.Distance))],
+                system.Distance,
+                system.Position))],
             null);
     }
 }
