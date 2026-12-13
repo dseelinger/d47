@@ -77,6 +77,20 @@ public sealed partial record CareerStatistics
         {
             ["FLEETCARRIER"] = "Fleet carrier",
             ["Material_Trader_Stats"] = "Material trader",
+            ["PP2_Fines"] = "Powerplay fines",
+            ["PP2_Total_Fines"] = "Powerplay total fines",
+            ["PP2_Bounties_Received"] = "Powerplay bounties received",
+            ["PP2_Total_Bounties"] = "Powerplay total bounties",
+            ["PP2_Highest_Bounty"] = "Powerplay highest bounty",
+            ["pfb_received"] = "Pilots' Federation bounties received",
+            ["pfb_total"] = "Pilots' Federation bounties total",
+            ["pfb_highest"] = "Pilots' Federation highest bounty",
+            ["Payoff_shipscan_Count"] = "Payoffs on a ship scan",
+            ["Payoff_shipscan_Total"] = "Payoffs on a ship scan total",
+            ["Payoff_contact_Count"] = "Payoffs to a contact",
+            ["Payoff_contact_Total"] = "Payoffs to a contact total",
+            ["Payoff_underworld_Count"] = "Payoffs to a Record Cleaner",
+            ["Payoff_underworld_Total"] = "Payoffs to a Record Cleaner total",
         };
 
     /// <summary>

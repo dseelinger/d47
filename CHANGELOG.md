@@ -10,6 +10,8 @@
 
 Fixed: a targeted ship's bounty is read again. Elite 4.5 writes it as `GlobalBounty` at scan stage 3 instead of `Bounty`, so "what have I targeted" and a hailed pilot never had one. d47 also reads the unconfirmed bounty from scan stage 2, says it after the bounty when it is above zero, and tells a hailed pilot about it.
 
+Fixed: the Crime figures Elite 4.5 added now read in words on the Statistics page and in "get_commander_statistics": Powerplay fines and bounties, Pilots' Federation bounties, and payoffs on a ship scan, to a contact and to a Record Cleaner, instead of "Pp2 Fines" or "Pfb Total".
+
 Fixed: crimes from the current game are counted again. Elite 4.5 writes a crime's faction, fine and bounty in a list of jurisdictions instead of at the top of the event, so unpaid fines and bounties, the arrival callout and "what do I owe" showed nothing owed. d47 now reads each jurisdiction, and counts only the ones the game has confirmed. A murder in another faction's jurisdiction no longer draws a campaign warning.
 
 Fixed: the suggested phrase at the bottom of a ship slot's page now fits the slot. It names the slot as the page does ("on the frame shift drive") and a blueprint that slot's module can take, at the planned grade where there is a plan. A slot with nothing to engineer, such as an empty slot or a cargo rack, shows no suggestion.
