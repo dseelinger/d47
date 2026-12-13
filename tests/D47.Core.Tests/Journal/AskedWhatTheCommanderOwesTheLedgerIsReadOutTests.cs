@@ -69,7 +69,7 @@ public class AskedWhatTheCommanderOwesTheLedgerIsReadOutTests
             "Turner Research Group: 400 credits in fines and 1,000 credits in bounties on foot, newest crime 2026-09-05",
             result.Content,
             StringComparison.Ordinal);
-        Assert.Contains("Notoriety 3", result.Content, StringComparison.Ordinal);
+        Assert.DoesNotContain("Notoriety", result.Content, StringComparison.Ordinal);
     }
 
     [Fact]

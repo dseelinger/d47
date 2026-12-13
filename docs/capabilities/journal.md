@@ -746,8 +746,6 @@ every stored module.
 - The crimes committed since the last jump or supercruise entry that the game has not confirmed, as a
   total for each faction: *"Unconfirmed here: Sirius Inc, 1,000 credits in bounties."* They are kept in
   memory for the session, whether or not the *Crimes as they happen* callout is on.
-- Notoriety from the last `Statistics` event, with the time it was read, since Elite writes it only
-  at login. With no `Statistics` event yet, notoriety is left out.
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}

@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: "am I wanted" and "what do I owe" no longer end with a notoriety line. Elite 4.5.0.0 stopped writing notoriety to the journal, so the figure was missing for a Commander who had logged in since the update and out of date for one who had not.
+
 Changed: the Materials pages put a system link, a copy glyph and a show-on-galaxy-map glyph beside every system they name. How to farm it is now one line per step, and a step that names a farming site ends with the glyphs for that site's system. Nearest to you rows have them for the row's system, and each Farming site card has a map glyph after its copy glyph. With no galaxy map there is no map glyph, and with no clipboard no copy glyph.
 
 Changed: stored modules no longer show a Hot flag. Elite 4.5.0.0 stopped writing it, so every module read as not hot. The Stored modules page loses its Hot column, and a module's description no longer ends in ", hot".

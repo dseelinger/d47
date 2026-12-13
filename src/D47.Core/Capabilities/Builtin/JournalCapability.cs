@@ -562,8 +562,8 @@ public static class JournalCapability
                         "Report whether the Commander is wanted and what they owe: their legal state now from "
                         + "the game, whether they are on foot, the unpaid fines and bounties the journal records "
                         + "for each faction on foot and on the ship they are flying, largest first, with the "
-                        + "date of the newest crime, how many other ships carry debts, and their notoriety as "
-                        + "last written at login. It adds the crimes committed since the last jump or supercruise "
+                        + "date of the newest crime, how many other ships carry debts. "
+                        + "It adds the crimes committed since the last jump or supercruise "
                         + "entry that the game has not confirmed, as a total for each faction. A fine the game "
                         + "never journaled is not in the ledger.",
                     Parameters = [],
@@ -3007,12 +3007,6 @@ public static class JournalCapability
             var more = $"{others} other ship{(others == 1 ? " carries" : "s carry")} unpaid debts.";
             report.AppendLine(more);
             spoken.Append(' ').Append(more);
-        }
-
-        if (active.Statistics is { IsKnown: true } statistics && statistics.Read("Crime.Notoriety") is { } notoriety)
-        {
-            report.AppendLine(
-                $"Notoriety {notoriety.ToString("0.##", CultureInfo.InvariantCulture)}, written at login{AsOf(statistics.TakenAt!.Value)}.");
         }
 
         report.AppendLine("A fine the game never journaled is not in this ledger.");
