@@ -29,6 +29,7 @@ public sealed class EveryFeaturesSettingLineCanBeRevealedTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
+        var before = settings.Current;
         var settingItems = CoverageInventory.Of(registry).Where(item => item.Kind == CoverageKind.Setting).ToList();
         var unreachable = settingItems
             .Where(item => !OnAStrip(item.Id) && !OnThePageBar(registry, item.Id) && !Revealed(window, page, item.Id))
@@ -36,6 +37,7 @@ public sealed class EveryFeaturesSettingLineCanBeRevealedTests
             .ToList();
 
         Assert.NotEmpty(settingItems);
+        Assert.True(settings.Current == before, "The walk changed a setting.");
         Assert.True(unreachable.Count == 0, "No row to reveal: " + string.Join(", ", unreachable));
 
         window.Close();
@@ -47,9 +49,9 @@ public sealed class EveryFeaturesSettingLineCanBeRevealedTests
     /// </summary>
     private static bool Revealed(Window window, SettingsView page, string key)
     {
-        // A press takes the last key's mark off; off the window, no control is in its hover ink.
-        window.MouseDown(new Point(600, 10), MouseButton.Left);
-        window.MouseUp(new Point(600, 10), MouseButton.Left);
+        // A middle press takes the last key's mark off without acting on a control; off the window, no control is in its hover ink.
+        window.MouseDown(new Point(600, 10), MouseButton.Middle);
+        window.MouseUp(new Point(600, 10), MouseButton.Middle);
         window.MouseMove(new Point(-50, -50));
         Dispatcher.UIThread.RunJobs();
 
