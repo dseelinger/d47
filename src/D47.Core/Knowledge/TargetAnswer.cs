@@ -28,7 +28,7 @@ public static class TargetAnswer
         _ => NothingTargeted,
     };
 
-    /// <summary>The locked ship's hull, pilot, rank, faction, legal status and bounty. A Commander's name is never spoken.</summary>
+    /// <summary>The locked ship's hull, pilot, rank, faction, legal status, bounty and unconfirmed bounty. A Commander's name is never spoken.</summary>
     public static string DescribeShip(TargetedShip ship)
     {
         var hull = ship.Ship is { Length: > 0 } named ? named : "unknown hull";
@@ -65,6 +65,11 @@ public static class TargetAnswer
         if (ship.Bounty is > 0 and var bounty)
         {
             details.Add($"bounty {bounty.ToString("N0", CultureInfo.InvariantCulture)} credits");
+        }
+
+        if (ship.UnconfirmedBounty is > 0 and var unconfirmed)
+        {
+            details.Add($"unconfirmed bounty {unconfirmed.ToString("N0", CultureInfo.InvariantCulture)} credits");
         }
 
         return $"Your locked ship: {string.Join("; ", details)}.";

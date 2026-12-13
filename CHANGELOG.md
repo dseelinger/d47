@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: a targeted ship's bounty is read again. Elite 4.5 writes it as `GlobalBounty` at scan stage 3 instead of `Bounty`, so "what have I targeted" and a hailed pilot never had one. d47 also reads the unconfirmed bounty from scan stage 2, says it after the bounty when it is above zero, and tells a hailed pilot about it.
+
 Fixed: crimes from the current game are counted again. Elite 4.5 writes a crime's faction, fine and bounty in a list of jurisdictions instead of at the top of the event, so unpaid fines and bounties, the arrival callout and "what do I owe" showed nothing owed. d47 now reads each jurisdiction, and counts only the ones the game has confirmed. A murder in another faction's jurisdiction no longer draws a campaign warning.
 
 Fixed: renaming a ship in game now renames its plan. The Needed by plans heads, the ship plan page title and the spoken plan sentences show the name the journal last gave the ship, and a plan saved under an old name is corrected without a new journal event. A name cleared in game clears the plan's name.

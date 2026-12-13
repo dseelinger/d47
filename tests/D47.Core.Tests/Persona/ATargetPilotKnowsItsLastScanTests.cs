@@ -46,6 +46,16 @@ public class ATargetPilotKnowsItsLastScanTests
     }
 
     [Fact]
+    public async Task TheBriefSaysAnUnconfirmedBountyOnlyAboveZero()
+    {
+        var brief = await BriefAsync(Full with { UnconfirmedBounty = 1500 }, Now);
+        var zero = await BriefAsync(Full with { UnconfirmedBounty = 0 }, Now);
+
+        Assert.Contains("There is an unconfirmed bounty of 1,500 credits on you.", brief, StringComparison.Ordinal);
+        Assert.DoesNotContain("unconfirmed", zero, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task TheBriefLeavesOutWhatIsNotHeld()
     {
         var brief = await BriefAsync(new TargetedShip("Cobra Mk III", "Jessa Corvane"), Now);

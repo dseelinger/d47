@@ -35,6 +35,27 @@ public class ATargetedShipIsHeldUntilItIsDroppedTests
         Assert.Null(early.SubsystemHealth);
     }
 
+    [Fact]
+    public void ABountyIsReadFromGlobalBountyAndFromAnOlderBounty()
+    {
+        var current = Fold(Stage3.Replace("\"Bounty\":92454", "\"GlobalBounty\":92454", StringComparison.Ordinal)).Target!;
+        var older = Fold(Stage3).Target!;
+
+        Assert.Equal(92454, current.Bounty);
+        Assert.Equal(older.Bounty, current.Bounty);
+    }
+
+    [Fact]
+    public void UnconfirmedBountiesAreSummedAndNullWhereNeitherIsWritten()
+    {
+        const string Stage2Unconfirmed = """{ "timestamp":"2025-07-05T02:18:52Z", "event":"ShipTargeted", "TargetLocked":true, "Ship":"adder", "ScanStage":2, "LocalUnconfirmedFactionBounty":1200, "LocalUnconfirmedPowerBounty":300 }""";
+        const string FactionOnly = """{ "timestamp":"2025-07-05T02:18:52Z", "event":"ShipTargeted", "TargetLocked":true, "Ship":"adder", "ScanStage":2, "LocalUnconfirmedFactionBounty":1200 }""";
+
+        Assert.Equal(1500, Fold(Stage2Unconfirmed).Target!.UnconfirmedBounty);
+        Assert.Equal(1200, Fold(FactionOnly).Target!.UnconfirmedBounty);
+        Assert.Null(Fold(Stage2).Target!.UnconfirmedBounty);
+    }
+
     private static CommanderGameState Fold(params string[] lines)
     {
         var state = new CommanderGameState(new CommanderIdentity("F1", "Tester"));

@@ -53,6 +53,16 @@ public class TheTargetedShipIsDescribedFromItsScanTests
     }
 
     [Fact]
+    public async Task AnUnconfirmedBountyIsSaidAfterTheBountyAndZeroIsNot()
+    {
+        var current = Npc.Replace("\"Bounty\":92454", "\"GlobalBounty\":92454, \"LocalUnconfirmedFactionBounty\":1200, \"LocalUnconfirmedPowerBounty\":300", StringComparison.Ordinal);
+        var zero = Npc.Replace("\"Bounty\":92454", "\"GlobalBounty\":92454, \"LocalUnconfirmedFactionBounty\":0, \"LocalUnconfirmedPowerBounty\":0", StringComparison.Ordinal);
+
+        Assert.EndsWith("bounty 92,454 credits; unconfirmed bounty 1,500 credits.", await AskAsync(new GameStatus(), current), StringComparison.Ordinal);
+        Assert.DoesNotContain("unconfirmed", await AskAsync(new GameStatus(), zero), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AShipHealthIsLeftOut()
     {
         var answer = await AskAsync(new GameStatus(), Npc);

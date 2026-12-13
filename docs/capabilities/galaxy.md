@@ -858,7 +858,7 @@ it" reaches it too, and the model answers from its reply.
 
 A locked ship comes first. It is the last `ShipTargeted` event with `TargetLocked` true, and gives the
 hull, the pilot's name, rank, faction, legal status and bounty, as far as the scan has read them: the
-name and rank at scan stage 1, the faction, legal status and sometimes the bounty at stage 3. A
+name and rank at scan stage 1, the unconfirmed bounty at stage 2, and the faction, legal status and sometimes the bounty at stage 3. A
 Commander's ship is said to be a Commander's, with its hull and legal status and no name. Shield and
 hull health are left out because the game writes them only when a scan stage completes. Once the
 target is dropped, the answer no longer mentions a ship. With a ship and a navigation selection, the

@@ -181,6 +181,11 @@ public sealed class TargetLine(
             facts.Add($"There is a bounty of {bounty:N0} credits on you.");
         }
 
+        if (ship.UnconfirmedBounty is > 0 and var unconfirmed)
+        {
+            facts.Add($"There is an unconfirmed bounty of {unconfirmed:N0} credits on you.");
+        }
+
         if (LastScan(ship, now) is { } scan)
         {
             facts.Add(scan);
