@@ -37,6 +37,7 @@ public static class CalloutCapability
     public const string HoldFullKey = "callouts.holdFull";
     public const string UnsoldDataAtRiskKey = "callouts.unsoldDataAtRisk";
     public const string OutstandingCrimesKey = "callouts.outstandingCrimes";
+    public const string CrimeCommittedKey = "callouts.crimeCommitted";
 
     public const string SamplingKey = "callouts.sampling";
     public const string SamplingRangeKey = "callouts.samplingRange";
@@ -530,6 +531,23 @@ public static class CalloutCapability
                 "unpaid fines warning",
                 s => s.Callouts.OutstandingCrimes,
                 (s, v) => s with { Callouts = s.Callouts with { OutstandingCrimes = v } }),
+
+            Toggle(
+                CrimeCommittedKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Your core › In flight, group Flight callouts, and find Crimes as they "
+                + "happen (on by default). Commit a crime the game has not yet confirmed: D47 names the faction "
+                + "and the amount once, says when a faction turns hostile, and says when a bounty is confirmed. "
+                + "Say \"stop calling out crimes\": the row shows off and that is no longer said. Say \"start "
+                + "calling out crimes\" and the row shows on. The row is absent while Speak without being asked "
+                + "is off.",
+                "Crimes as they happen",
+                "When you commit a crime the game has not yet confirmed, when a faction turns hostile, and when a "
+                + "bounty is confirmed. Later crimes against the same faction add to a total and are not said.",
+                "crime-committed",
+                "crimes",
+                s => s.Callouts.CrimeCommitted,
+                (s, v) => s with { Callouts = s.Callouts with { CrimeCommitted = v } }),
 
             Toggle(
                 SamplingKey,

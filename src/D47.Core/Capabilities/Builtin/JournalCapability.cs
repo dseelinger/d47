@@ -557,13 +557,15 @@ public static class JournalCapability
                     Name = "get_crime_status",
                     Exercise =
                         "Say \"am I wanted\". The reply gives your legal state and the unpaid fines and bounties "
-                        + "for each faction, largest first.",
+                        + "for each faction, largest first, and any crimes not yet confirmed.",
                     Description =
                         "Report whether the Commander is wanted and what they owe: their legal state now from "
                         + "the game, whether they are on foot, the unpaid fines and bounties the journal records "
                         + "for each faction on foot and on the ship they are flying, largest first, with the "
                         + "date of the newest crime, how many other ships carry debts, and their notoriety as "
-                        + "last written at login. A fine the game never journaled is not in the ledger.",
+                        + "last written at login. It adds the crimes committed since the last jump or supercruise "
+                        + "entry that the game has not confirmed, as a total for each faction. A fine the game "
+                        + "never journaled is not in the ledger.",
                     Parameters = [],
                     Commands = Asking(CrimeStatus),
                     Handler = (_, _) => Task.FromResult(DescribeCrimeStatus(gameState, crimes, liveStatus)),
@@ -2988,6 +2990,18 @@ public static class JournalCapability
                 .Append('.');
         }
 
+        var unconfirmed = crimes.Unconfirmed();
+
+        if (unconfirmed.Count > 0)
+        {
+            foreach (var crime in unconfirmed)
+            {
+                report.AppendLine($"  {DescribeUnconfirmed(crime)}");
+            }
+
+            spoken.Append(' ').Append(SpokenList.Names([.. unconfirmed.Select(DescribeUnconfirmed)])).Append('.');
+        }
+
         if (others > 0)
         {
             var more = $"{others} other ship{(others == 1 ? " carries" : "s carry")} unpaid debts.";
@@ -3004,6 +3018,23 @@ public static class JournalCapability
         report.AppendLine("A fine the game never journaled is not in this ledger.");
 
         return ToolResult.Ok(report.ToString().TrimEnd(), spoken.ToString());
+    }
+
+    private static string DescribeUnconfirmed(UnconfirmedCrime crime)
+    {
+        var amounts = new List<string>();
+
+        if (crime.Bounties > 0)
+        {
+            amounts.Add($"{SpokenCredits.Band(crime.Bounties)} credits in bounties");
+        }
+
+        if (crime.Fines > 0)
+        {
+            amounts.Add($"{SpokenCredits.Band(crime.Fines)} credits in fines");
+        }
+
+        return $"Unconfirmed here: {crime.Faction}, {string.Join(" and ", amounts)}";
     }
 
     private static string DescribeDebt(CrimeDebt debt, bool withDate)

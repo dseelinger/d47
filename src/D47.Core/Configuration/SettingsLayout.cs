@@ -298,6 +298,7 @@ public static class SettingsLayout
                                 E("callouts.longJumpSeconds", under: true),
                                 E("callouts.announcedAttack"),
                                 E("callouts.kills"),
+                                E("callouts.crimeCommitted"),
                                 E("callouts.rivalTerritory"),
                                 E("callouts.powerplayMerits"),
                                 E("callouts.powerplaySalvage"),

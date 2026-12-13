@@ -244,6 +244,7 @@ public static class ShippedCallouts
             .Add(new BodyValueCallout { Ledger = sources.Cartography })
             .Add(new UnsoldDataAtRiskCallout(sources.Cartography, sources.Exobiology))
             .Add(new OutstandingCrimesCallout(sources.Crimes))
+            .Add(new CrimeCommittedCallout(sources.Crimes))
             .Add(surveyedBiology)
             .Add(new EarlierFindsCallout(loggers.CreateLogger<EarlierFindsCallout>()))
             .Add(biology)
@@ -624,6 +625,7 @@ public static class ShippedCallouts
         engine.SetEnabled("hold-full", callouts.HoldFull, now);
         engine.SetEnabled("unsold-data-at-risk", callouts.UnsoldDataAtRisk, now);
         engine.SetEnabled("outstanding-crimes", callouts.OutstandingCrimes, now);
+        engine.SetEnabled("crime-committed", callouts.CrimeCommitted, now);
         engine.SetEnabled("checklist", callouts.Checklist, now);
         engine.SetEnabled("ambient", callouts.Ambient, now);
         engine.SetEnabled("narrator", callouts.Narrator, now);

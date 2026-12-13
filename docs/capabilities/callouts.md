@@ -1136,6 +1136,27 @@ clears that faction's debt in full. Paying a faction's bounties also clears its 
 ship clears its debts, and selling a ship clears them too; dying on foot does not clear on-foot debts. Nothing is said while d47 is catching up
 on older journals. Switching this off silences this warning and nothing else.
 
+#### Crimes as they happen {#crime-committed}
+
+When you commit a crime the game has not yet confirmed, when a faction turns hostile, and when a
+bounty is confirmed ([#2873](https://github.com/dseelinger/d47/issues/2873)). Elite 4.5 writes each
+crime's factions in a `Jurisdictions` array, with `Confirmed` and `Hostile` on each entry. The setting
+is "Crimes as they happen", on by default.
+
+```text
+Unconfirmed bounty with Turner Research Group, 1,000 credits. Leave unreported and it lapses.
+Unconfirmed fine with Sirius Inc, 400 credits. Leave unreported and it lapses.
+Turner Research Group is now hostile.
+Bounty confirmed with Turner Research Group, 1,000 credits.
+```
+
+The first unconfirmed crime against a faction is said. Later ones against the same faction add to a
+running total and are not said. A faction turning hostile is said once, in the same line when it
+happens on the same crime. The totals are dropped on entering supercruise, on a jump, on dying and at
+the start of a session, because the journal writes nothing when an unconfirmed bounty lapses. They are
+kept in memory only, and *"am I wanted"* reads them (see `get_crime_status`). Switching this off
+silences these lines and not the totals. Nothing is said while d47 is catching up on older journals.
+
 #### Sampling progress {#sampling}
 
 Each organic specimen as it lands, with the distance you covered to get it:

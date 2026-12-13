@@ -10,6 +10,27 @@ public sealed record CrimeDebt(string Faction, int? ShipId, long Fines, long Bou
     public long Total => Fines + Bounties;
 }
 
+/// <summary>What one jurisdiction entry of a live <c>CommitCrime</c> changed in the session's unconfirmed totals.</summary>
+/// <param name="Event">Which event of the tick it came from, so the notices of one event can be said together.</param>
+/// <param name="Moment">The event's timestamp.</param>
+public sealed record CrimeNotice(int Event, DateTimeOffset Moment, CrimeNoticeKind Kind, string Faction, bool IsFine, long Amount);
+
+/// <summary>What a <see cref="CrimeNotice"/> reports.</summary>
+public enum CrimeNoticeKind
+{
+    /// <summary>The first unconfirmed crime against a faction since the totals were last dropped.</summary>
+    Unconfirmed,
+
+    /// <summary>The first hostile entry for a faction since the totals were last dropped.</summary>
+    Hostile,
+
+    /// <summary>The game confirmed the crime as a debt.</summary>
+    Confirmed,
+}
+
+/// <summary>What the session owes a faction in crimes the game has not confirmed.</summary>
+public sealed record UnconfirmedCrime(string Faction, long Fines, long Bounties);
+
 /// <summary>
 /// Unpaid fines and bounties per Commander, across sessions (#639): a ledger per ship, keyed by <c>ShipID</c>
 /// and faction, and an on-foot ledger keyed by faction. A payment clears the entry it names; it never
@@ -57,6 +78,12 @@ public sealed class OutstandingCrimes(IFileSystem fileSystem, ILogger logger)
 
     private int _order;
 
+    private readonly Dictionary<string, (long Fines, long Bounties)> _unconfirmed = new(StringComparer.OrdinalIgnoreCase);
+
+    private readonly HashSet<string> _hostile = new(StringComparer.OrdinalIgnoreCase);
+
+    private List<CrimeNotice> _notices = [];
+
     /// <summary>Whether the journals older than this session have been folded in.</summary>
     public bool HistoryFolded
     {
@@ -81,16 +108,92 @@ public sealed class OutstandingCrimes(IFileSystem fileSystem, ILogger logger)
         }
     }
 
+    /// <summary>What the last <see cref="Apply"/> changed in the unconfirmed totals, in event order.</summary>
+    public IReadOnlyList<CrimeNotice> Notices
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _notices;
+            }
+        }
+    }
+
+    /// <summary>The crimes this session has committed that the game has not confirmed, largest first.</summary>
+    public IReadOnlyList<UnconfirmedCrime> Unconfirmed()
+    {
+        lock (_gate)
+        {
+            return [.. _unconfirmed
+                .Select(pair => new UnconfirmedCrime(pair.Key, pair.Value.Fines, pair.Value.Bounties))
+                .OrderByDescending(crime => crime.Fines + crime.Bounties)];
+        }
+    }
+
     /// <summary>Folds a tick's events, in order, attributing them to <paramref name="commander"/> until one names another.</summary>
     public void Apply(IReadOnlyList<JournalEvent> events, string? commander = null)
     {
         lock (_gate)
         {
             _live.Commander ??= commander;
+            _notices = [];
 
-            foreach (var journalEvent in events)
+            for (var index = 0; index < events.Count; index++)
             {
-                Fold(journalEvent, _live);
+                TrackUnconfirmed(events[index], index);
+                Fold(events[index], _live);
+            }
+        }
+    }
+
+    private void TrackUnconfirmed(JournalEvent journalEvent, int index)
+    {
+        switch (journalEvent.Kind)
+        {
+            case "SupercruiseEntry" or "FSDJump" or "CarrierJump" or "Died" or "LoadGame":
+                _unconfirmed.Clear();
+                _hostile.Clear();
+                return;
+
+            case "CommitCrime":
+                break;
+
+            default:
+                return;
+        }
+
+        foreach (var jurisdiction in journalEvent.Items("Jurisdictions"))
+        {
+            if (jurisdiction.String("Type") != "Faction" || jurisdiction.String("Name") is not { Length: > 0 } faction)
+            {
+                continue;
+            }
+
+            var fine = jurisdiction.Long("Fine") ?? 0;
+            var bounty = jurisdiction.Long("Bounty") ?? 0;
+            var isFine = bounty <= 0;
+            var amount = isFine ? fine : bounty;
+
+            if (jurisdiction.Bool("Confirmed"))
+            {
+                _ = _unconfirmed.Remove(faction);
+                _notices.Add(new CrimeNotice(index, journalEvent.Timestamp, CrimeNoticeKind.Confirmed, faction, isFine, amount));
+                continue;
+            }
+
+            var before = _unconfirmed.GetValueOrDefault(faction);
+
+            if (!_unconfirmed.ContainsKey(faction))
+            {
+                _notices.Add(new CrimeNotice(index, journalEvent.Timestamp, CrimeNoticeKind.Unconfirmed, faction, isFine, amount));
+            }
+
+            _unconfirmed[faction] = (before.Fines + fine, before.Bounties + bounty);
+
+            if (jurisdiction.Bool("Hostile") && _hostile.Add(faction))
+            {
+                _notices.Add(new CrimeNotice(index, journalEvent.Timestamp, CrimeNoticeKind.Hostile, faction, isFine, amount));
             }
         }
     }
