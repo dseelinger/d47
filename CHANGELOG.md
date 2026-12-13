@@ -14,6 +14,8 @@ Fixed: renaming a ship in game now renames its plan. The Needed by plans heads, 
 
 Fixed: a chapter objective that sends you to a place and then asks for an activity, such as arriving at a system and then completing on-foot heist missions, now gives each step its own reason. The place no longer gets the activity's reason, so asking "why am I going there?" is no longer answered with work that cannot be done there, and the heist step answers for itself.
 
+Fixed: the Plan table on a ship's page no longer squeezes a material name into a column a letter wide when the pane is narrow. The name wraps at word breaks, and the table scrolls sideways once its columns do not fit.
+
 Fixed: d47 no longer names Proto Heat Radiators, Proto Light Alloys or Proto Radiolic Alloys for a system whose factions are in Expansion. Only Boom produces them, in the high grade emissions callout, the HGE search on the Materials page and the farming advice.
 
 Changed: Powerplay orders are fetched again every hour, not only after you change system, so a Commander who stays put sees the reports other Commanders make through the cycle.

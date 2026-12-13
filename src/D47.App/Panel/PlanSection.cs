@@ -91,25 +91,29 @@ public static class PlanSection
 
     private static Control Table(IReadOnlyList<ShortfallRow> rows)
     {
+        var layout = new TableLayout(
+            "ship.plan",
+            [
+                new("name", ColumnFit.Fill) { Min = 150 },
+                new("ledger", ColumnFit.Fixed) { Fixed = 130 },
+                new("held", ColumnFit.Fixed) { Fixed = 110 },
+                new("short", ColumnFit.Fixed) { Fixed = 90 },
+                new("gauge", ColumnFit.Fixed) { Fixed = 220 },
+            ],
+            spacing: 12);
+
         var table = new StackPanel { Spacing = Gaps.Tile };
 
         foreach (var row in rows)
         {
-            table.Children.Add(Row(row));
+            table.Children.Add(Row(layout, row));
         }
 
-        return table;
+        return new TableScroll(layout, table);
     }
 
-    private static Control Row(ShortfallRow row)
+    private static Control Row(TableLayout layout, ShortfallRow row)
     {
-        var grid = new Grid
-        {
-            MinHeight = TypeScale.MinimumTarget,
-            Margin = new Thickness(12, 0),
-            ColumnSpacing = 12,
-            ColumnDefinitions = new ColumnDefinitions("*,130,110,90,220"),
-        };
 
         var name = LoadoutPages.Toned(
             row.Grade is { } grade ? $"{row.Name} (grade {grade.ToString(CultureInfo.InvariantCulture)})" : row.Name,
@@ -129,11 +133,14 @@ public static class PlanSection
         var gauge = Gauge.Track(fill, met ? ThemeManager.CyanKey : Gauge.FillKey(GaugeFill.Capacity));
         gauge.VerticalAlignment = VerticalAlignment.Center;
 
-        Place(grid, name, 0);
-        Place(grid, where, 1);
-        Place(grid, held, 2);
-        Place(grid, left, 3);
-        Place(grid, gauge, 4);
+        foreach (var cell in new Control[] { name, where, held, left, gauge })
+        {
+            cell.VerticalAlignment = VerticalAlignment.Center;
+        }
+
+        var grid = layout.Row([name, where, held, left, gauge]);
+        grid.MinHeight = TypeScale.MinimumTarget;
+        grid.Margin = new Thickness(12, 0);
 
         var slab = new Border { Child = grid };
         ThemeInk.Bind(slab, Border.BackgroundProperty, ThemeManager.SlabKey);
