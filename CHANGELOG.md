@@ -12,6 +12,8 @@ Fixed: a targeted ship's bounty is read again. Elite 4.5 writes it as `GlobalBou
 
 Fixed: crimes from the current game are counted again. Elite 4.5 writes a crime's faction, fine and bounty in a list of jurisdictions instead of at the top of the event, so unpaid fines and bounties, the arrival callout and "what do I owe" showed nothing owed. d47 now reads each jurisdiction, and counts only the ones the game has confirmed. A murder in another faction's jurisdiction no longer draws a campaign warning.
 
+Fixed: the suggested phrase at the bottom of a ship slot's page now fits the slot. It names the slot as the page does ("on the frame shift drive") and a blueprint that slot's module can take, at the planned grade where there is a plan. A slot with nothing to engineer, such as an empty slot or a cargo rack, shows no suggestion.
+
 Fixed: renaming a ship in game now renames its plan. The Needed by plans heads, the ship plan page title and the spoken plan sentences show the name the journal last gave the ship, and a plan saved under an old name is corrected without a new journal event. A name cleared in game clears the plan's name.
 
 Fixed: a chapter objective that sends you to a place and then asks for an activity, such as arriving at a system and then completing on-foot heist missions, now gives each step its own reason. The place no longer gets the activity's reason, so asking "why am I going there?" is no longer answered with work that cannot be done there, and the heist step answers for itself.

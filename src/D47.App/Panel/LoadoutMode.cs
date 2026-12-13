@@ -454,5 +454,6 @@ public interface ILoadoutMode
 
     string SayAtItem { get; }
 
-    string SayAtSlot(string slot);
+    /// <summary>The phrase for one slot's page, or null where nothing fits to say.</summary>
+    string? SayAtSlot(string item, string slot);
 }

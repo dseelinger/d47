@@ -89,7 +89,62 @@ public sealed class ShipsMode(
 
     public string SayAtItem => "put that on my checklist";
 
-    public string SayAtSlot(string slot) => $"plan grade 5 dirty drives on {slot}";
+    /// <summary>A plan phrase that fits the slot: its name as the page shows it and a blueprint it can take.</summary>
+    public string? SayAtSlot(string item, string slot)
+    {
+        if (Resolve(item) is not { } build)
+        {
+            return null;
+        }
+
+        var word = Slots(item)
+            .FirstOrDefault(candidate => string.Equals(candidate.Key, $"{item}|{slot}", StringComparison.Ordinal))
+            ?.Word ?? slot;
+
+        var fitted = Modules(build).FirstOrDefault(candidate =>
+            string.Equals(candidate.Slot, slot, StringComparison.OrdinalIgnoreCase));
+
+        var core = EliteSpecifications.Slots(build.Hull)
+            .Any(candidate => candidate.Kind == ShipSlotKind.Core
+                && string.Equals(candidate.Name, slot, StringComparison.OrdinalIgnoreCase));
+
+        string? name;
+        int grade;
+
+        if (build.For(slot) is { Blueprint: { Length: > 0 } planned } plan)
+        {
+            name = planned;
+            grade = plan.Grade > 0 ? plan.Grade : 5;
+        }
+        else
+        {
+            var offered = fitted is not null
+                ? BlueprintCatalogue.For(EliteSpecifications.Module(fitted.Item))
+                : Picture(build) is null && core
+                    ? BlueprintCatalogue.ForModule(word)
+                    : null;
+
+            var modifications = offered?.Where(recipe => recipe.Kind == BlueprintKind.Modification).ToList();
+
+            if (modifications is not { Count: > 0 })
+            {
+                return null;
+            }
+
+            var first = modifications.FirstOrDefault(recipe => recipe.Name == DefaultThrusterBlueprint) ?? modifications[0];
+
+            name = first.Name;
+            grade = Math.Min(5, modifications.Where(recipe => recipe.Name == first.Name).Max(recipe => recipe.Grade ?? 1));
+        }
+
+        var spoken = string.Equals(name, DefaultThrusterBlueprint, StringComparison.OrdinalIgnoreCase)
+            ? "dirty drives"
+            : (BlueprintCatalogue.NameOf(name) ?? name).ToLowerInvariant();
+
+        return $"plan grade {grade.ToString(CultureInfo.InvariantCulture)} {spoken} on the {word.ToLowerInvariant()}";
+    }
+
+    private const string DefaultThrusterBlueprint = "Dirty Drive Tuning";
 
     /// <summary>The fleet, in one alphabet (asked for 2026-09-03).</summary>
     public IReadOnlyList<LoadoutRow> Items() =>

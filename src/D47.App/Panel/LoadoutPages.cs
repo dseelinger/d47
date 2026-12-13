@@ -3026,11 +3026,16 @@ public sealed class SlotPage : LoadoutPage
         _copy = copy;
 
         var root = new DockPanel { Margin = new Thickness(14) };
-        var say = LoadoutPages.SayLine(mode.SayAtSlot(slot));
 
-        DockPanel.SetDock(say, Dock.Bottom);
+        if (mode.SayAtSlot(item, slot) is { Length: > 0 } phrase)
+        {
+            var say = LoadoutPages.SayLine(phrase);
 
-        root.Children.Add(say);
+            DockPanel.SetDock(say, Dock.Bottom);
+
+            root.Children.Add(say);
+        }
+
         root.Children.Add(LoadoutPages.Scrolling(_body));
 
         Content = root;

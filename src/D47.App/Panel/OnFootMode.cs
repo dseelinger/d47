@@ -76,7 +76,7 @@ public sealed class OnFootMode(
 
     public string SayAtItem => "put that on my checklist";
 
-    public string SayAtSlot(string slot) =>
+    public string? SayAtSlot(string item, string slot) =>
         string.Equals(slot, OnFootBuild.GradeSlot, StringComparison.OrdinalIgnoreCase)
             ? "take my Maverick to grade 5"
             : "plan night vision on my suit";
