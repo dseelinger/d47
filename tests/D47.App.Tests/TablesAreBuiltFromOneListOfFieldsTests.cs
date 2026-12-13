@@ -27,7 +27,7 @@ public class TablesAreBuiltFromOneListOfFieldsTests
         """
         {"timestamp":"2026-10-04T09:01:00Z","event":"StoredModules","MarketID":128666762,"StationName":"Jameson Memorial","StarSystem":"Shinrarta Dezhra","Items":[
          {"Name":"$int_shieldgenerator_size6_class5_name;","Name_Localised":"Shield Generator","StorageSlot":1,"BuyPrice":16179531,"Hot":false},
-         {"Name":"$int_powerdistributor_size5_class5_name;","Name_Localised":"Power Distributor","StorageSlot":3,"StarSystem":"Deciat","MarketID":3221636096,"TransferCost":212400,"TransferTime":840,"BuyPrice":3475688,"Hot":true},
+         {"Name":"$int_powerdistributor_size5_class5_name;","Name_Localised":"Power Distributor","StorageSlot":3,"StarSystem":"Deciat","MarketID":3221636096,"TransferCost":212400,"TransferTime":840,"BuyPrice":3475688,"Hot":false,"InTransit":true},
          {"Name":"$int_cargorack_size7_class1_name;","Name_Localised":"Cargo Rack","StorageSlot":4,"StarSystem":"LHS 20","MarketID":3230448384,"TransferCost":38800,"TransferTime":1260,"BuyPrice":1178420,"Hot":false}
         ]}
         """,
@@ -99,7 +99,7 @@ public class TablesAreBuiltFromOneListOfFieldsTests
     public void EveryGroupDrawsTheStoredColumnsInTheirOrder()
     {
         var memory = new ColumnArrangementMemory(ViewState());
-        memory.Remember(StoredModulesPage.TableId, ["Class", "Module", "Hot"]);
+        memory.Remember(StoredModulesPage.TableId, ["Class", "Module", "InTransit"]);
         var store = Store();
         var window = Show(new StoredModulesPage(() => store.Active, columnArrangements: memory));
 
@@ -109,18 +109,18 @@ public class TablesAreBuiltFromOneListOfFieldsTests
 
         foreach (var grid in grids)
         {
-            Assert.Equal(["Class", "Module", "Hot"], Keys(grid));
+            Assert.Equal(["Class", "Module", "InTransit"], Keys(grid));
         }
 
         foreach (var header in grids.Where(grid => grid.IsHeader))
         {
-            Assert.Equal(["StoredHead.Class", "StoredHead.Module", "StoredHead.Hot"], HeadNames(header));
+            Assert.Equal(["StoredHead.Class", "StoredHead.Module", "StoredHead.Intransit"], HeadNames(header));
         }
 
-        var hot = grids.Where(grid => !grid.IsHeader)
+        var inTransit = grids.Where(grid => !grid.IsHeader)
             .Select(grid => grid.Children.OfType<TextBlock>().Single(cell => Grid.GetColumn(cell) == 2).Text)
             .ToList();
-        Assert.Equal(["No", "Yes", "No"], hot);
+        Assert.Equal(["No", "No", "Yes"], inTransit);
         window.Close();
     }
 
@@ -185,8 +185,8 @@ public class TablesAreBuiltFromOneListOfFieldsTests
     {
         var views = ViewState();
         new ColumnArrangementMemory(views).Remember(StoredModulesPage.TableId, ["Class"]);
-        new ColumnArrangementMemory(views, headset: true).Remember(StoredModulesPage.TableId, ["Hot", "Module"]);
-        Assert.Equal(["Hot", "Module"], views.Load().ColumnArrangements[StoredModulesPage.TableId + "@headset"]);
+        new ColumnArrangementMemory(views, headset: true).Remember(StoredModulesPage.TableId, ["InTransit", "Module"]);
+        Assert.Equal(["InTransit", "Module"], views.Load().ColumnArrangements[StoredModulesPage.TableId + "@headset"]);
 
         var root = TestSurface.MemoryFolder("d47-arranged-table-tests");
         var store = Store();
@@ -210,7 +210,7 @@ public class TablesAreBuiltFromOneListOfFieldsTests
 
         foreach (var grid in grids)
         {
-            Assert.Equal(["Hot", "Module"], Keys(grid));
+            Assert.Equal(["InTransit", "Module"], Keys(grid));
         }
 
         window.Close();

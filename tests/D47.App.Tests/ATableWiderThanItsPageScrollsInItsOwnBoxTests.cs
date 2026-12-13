@@ -23,7 +23,7 @@ public class ATableWiderThanItsPageScrollsInItsOwnBoxTests
     private const string Id = StoredModulesPage.TableId;
 
     internal static readonly string[] Every =
-        ["Module", "Class", "TransferCost", "TransferTime", "System", "Station", "InTransit", "Hot", "Engineering", "Grade"];
+        ["Module", "Class", "TransferCost", "TransferTime", "System", "Station", "InTransit", "Engineering", "Grade"];
 
     private static readonly string[] Journal =
     [

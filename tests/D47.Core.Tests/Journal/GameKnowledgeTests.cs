@@ -368,8 +368,6 @@ public class GameKnowledgeTests
         Assert.Equal("int powerplant size6 class5", powerPlant.Name);
         Assert.Equal("PowerPlant Boosted", powerPlant.Engineering);
         Assert.Equal(5, powerPlant.EngineeringGrade);
-        Assert.True(powerPlant.Hot);
-        Assert.Contains("hot", powerPlant.Describe(), StringComparison.Ordinal);
         Assert.Contains("grade 5", powerPlant.Describe(), StringComparison.Ordinal);
     }
 

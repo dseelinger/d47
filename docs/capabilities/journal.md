@@ -267,7 +267,7 @@ always "can I fit it here, or do I have to fetch it":
 3 modules in storage, as of 3311-01-01 00:01 UTC.
 
 Deciat:
-  int powerplant size6 class5 (PowerPlant Boosted, grade 5), hot — 58,000 cr to transfer, 60 minutes
+  int powerplant size6 class5 (PowerPlant Boosted, grade 5) — 58,000 cr to transfer, 60 minutes
 
 Shinrarta Dezhra (where you are):
   Beam Laser

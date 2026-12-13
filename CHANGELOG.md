@@ -10,6 +10,8 @@
 
 Changed: the Materials pages put a system link, a copy glyph and a show-on-galaxy-map glyph beside every system they name. How to farm it is now one line per step, and a step that names a farming site ends with the glyphs for that site's system. Nearest to you rows have them for the row's system, and each Farming site card has a map glyph after its copy glyph. With no galaxy map there is no map glyph, and with no clipboard no copy glyph.
 
+Changed: stored modules no longer show a Hot flag. Elite 4.5.0.0 stopped writing it, so every module read as not hot. The Stored modules page loses its Hot column, and a module's description no longer ends in ", hot".
+
 Fixed: farm advice for Manganese and Zirconium now leads with the HR 3230 3 a a brain trees, which drop both directly and are over 1,100 ly nearer than the shard sites. The shard site and its trade down come second. Other materials are unchanged.
 
 Added: d47 now offers the Record Cleaner, which Elite 4.5 added at stations in High Criminal systems. Say "record cleaner search" or "nearest record cleaner" to find one, ask the station search for the service "Record Cleaner", or tick it in a system page's station filter; the Docked callout and station page name it. The system search's security filter also takes Low Criminal, Medium Criminal and High Criminal.

@@ -110,13 +110,6 @@ public sealed class StoredModulesPage : UserControl, IFilterablePage
             Filters = [ValueLists.Flag<Held>(InTransit, row => row.Module.InTransit, "Not known")],
             ByDefault = false,
         },
-        new("Hot", new TableColumn("Hot"), row => TableCells.Flag(row.Module.Hot))
-        {
-            Label = "Hot",
-            Sort = SortColumn<Held>.Figure("Hot", row => (int?)(row.Module.Hot ? 1 : 0), SortDirection.Descending),
-            Filters = [ValueLists.Flag<Held>("Hot", row => row.Module.Hot, "Not known")],
-            ByDefault = false,
-        },
         new("Engineering", new TableColumn("Engineering"), row => TableCells.Text(row.Module.Engineering))
         {
             Label = "Engineering",

@@ -129,26 +129,26 @@ public class ColumnsAreArrangedInTheTableTests
 
         Press(window, Part("Tile"));
         Press(window, Part("Add"));
-        Tick(window, "Hot", on: true);
-        Assert.Equal(["Module", "Class", "TransferCost", "TransferTime", "Hot"], Keys(window));
+        Tick(window, "InTransit", on: true);
+        Assert.Equal(["Module", "Class", "TransferCost", "TransferTime", "InTransit"], Keys(window));
 
         Press(window, Part("MoveLeft"));
         Press(window, Part("MoveLeft"));
         Press(window, Part("MoveLeft"));
-        Assert.Equal(["Module", "Hot", "Class", "TransferCost", "TransferTime"], Keys(window));
+        Assert.Equal(["Module", "InTransit", "Class", "TransferCost", "TransferTime"], Keys(window));
 
         Press(window, Choose("TransferTime"));
         Press(window, Part("Remove"));
         Press(window, Part("Done"));
-        Assert.Equal(["Module", "Hot", "Class", "TransferCost"], Keys(window));
+        Assert.Equal(["Module", "InTransit", "Class", "TransferCost"], Keys(window));
         window.Close();
 
         var again = Show(new StoredModulesPage(() => store.Active, columnArrangements: new ColumnArrangementMemory(views, headset)));
-        Assert.Equal(["Module", "Hot", "Class", "TransferCost"], Keys(again));
+        Assert.Equal(["Module", "InTransit", "Class", "TransferCost"], Keys(again));
         Assert.False(Has(again, Part("Done")));
 
         var stored = views.Load().ColumnArrangements;
-        Assert.Equal(["Module", "Hot", "Class", "TransferCost"], stored[ColumnArrangement.IdFor(Id, headset)]);
+        Assert.Equal(["Module", "InTransit", "Class", "TransferCost"], stored[ColumnArrangement.IdFor(Id, headset)]);
         Assert.False(stored.ContainsKey(ColumnArrangement.IdFor(Id, !headset)));
         again.Close();
     }
@@ -288,7 +288,7 @@ public class ColumnsAreArrangedInTheTableTests
         var labels = Named<StackPanel>(window, Part("Panel")).GetVisualDescendants().OfType<CheckBox>()
             .Select(box => box.Name!.Replace(Part("Show."), string.Empty, StringComparison.Ordinal))
             .ToList();
-        Assert.Equal(["Module", "Class", "TransferCost", "TransferTime", "Engineering", "Grade", "Hot", "InTransit", "Station", "System"], labels);
+        Assert.Equal(["Module", "Class", "TransferCost", "TransferTime", "Engineering", "Grade", "InTransit", "Station", "System"], labels);
 
         Tick(window, "Class", on: false);
         Tick(window, "TransferCost", on: false);
@@ -312,7 +312,7 @@ public class ColumnsAreArrangedInTheTableTests
         var widths = new ColumnWidthMemory(views);
         widths.Remember(Id, "Module", 0.25);
         var memory = new ColumnArrangementMemory(views);
-        memory.Remember(Id, ["Hot", "Module"]);
+        memory.Remember(Id, ["InTransit", "Module"]);
         var store = Store();
         var window = Show(new StoredModulesPage(() => store.Active, widths, columnArrangements: memory));
 

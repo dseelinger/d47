@@ -23,9 +23,6 @@ public sealed record StoredModule(string Name, string StarSystem)
     /// <summary>Being moved right now, so it is neither here nor there yet.</summary>
     public bool InTransit { get; init; }
 
-    /// <summary>Stolen.</summary>
-    public bool Hot { get; init; }
-
     /// <summary>The blueprint applied to it, if any — the journal's symbol, tidied.</summary>
     public string? Engineering { get; init; }
 
@@ -45,7 +42,7 @@ public sealed record StoredModule(string Name, string StarSystem)
                 : $" ({Engineering})";
         }
 
-        return Hot ? described + ", hot" : described;
+        return described;
     }
 }
 
@@ -115,7 +112,6 @@ public sealed record ModuleStore
                 TransferCost = element.Long("TransferCost"),
                 TransferTime = element.Int("TransferTime"),
                 InTransit = element.Bool("InTransit"),
-                Hot = element.Bool("Hot"),
                 Engineering = ModuleNames.ReadableOrNull(element.String("EngineerModifications")),
                 EngineeringGrade = element.Int("Level"),
             };
