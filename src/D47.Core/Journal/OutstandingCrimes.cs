@@ -273,18 +273,64 @@ public sealed class OutstandingCrimes(IFileSystem fileSystem, ILogger logger)
                 return;
         }
 
-        if (reading.Commander is not { } commander || EntryOf(journalEvent, reading.Ship) is not { } entry)
+        if (reading.Commander is not { } commander)
         {
             return;
         }
 
         // The same event folded by the history walk and by the live tick has the same key, and is kept once.
         // Identical events in one second are told apart by how many came before them in the file.
+        // An event with several jurisdictions adds the entry's index to the key.
         var key = journalEvent.Timestamp.UtcTicks + "|" + journalEvent.Raw.GetRawText();
         var seen = reading.Seen.GetValueOrDefault(key);
         reading.Seen[key] = seen + 1;
 
-        LedgerBooks.Open(_books, commander).Entries.TryAdd(key + "|" + seen, entry);
+        var index = 0;
+
+        foreach (var entry in EntriesOf(journalEvent, reading.Ship))
+        {
+            LedgerBooks.Open(_books, commander).Entries.TryAdd(key + "|" + seen + "|" + index++, entry);
+        }
+    }
+
+    private IEnumerable<Entry> EntriesOf(JournalEvent journalEvent, int? ship)
+    {
+        if (journalEvent.Kind == "CommitCrime" && journalEvent.String("Faction") is not { Length: > 0 })
+        {
+            var onFoot = journalEvent.String("CrimeType")?.StartsWith("onFoot_", StringComparison.Ordinal) == true;
+
+            if (!onFoot && ship is null)
+            {
+                yield break;
+            }
+
+            foreach (var jurisdiction in journalEvent.Items("Jurisdictions"))
+            {
+                if (jurisdiction.String("Type") != "Faction"
+                    || !jurisdiction.Bool("Confirmed")
+                    || jurisdiction.String("Name") is not { Length: > 0 } name)
+                {
+                    continue;
+                }
+
+                yield return new Entry(
+                    journalEvent.Timestamp,
+                    ++_order,
+                    Kind.Crime,
+                    name,
+                    onFoot ? null : ship,
+                    jurisdiction.Long("Fine") ?? 0,
+                    jurisdiction.Long("Bounty") ?? 0,
+                    All: false);
+            }
+
+            yield break;
+        }
+
+        if (EntryOf(journalEvent, ship) is { } entry)
+        {
+            yield return entry;
+        }
     }
 
     private Entry? EntryOf(JournalEvent journalEvent, int? ship)

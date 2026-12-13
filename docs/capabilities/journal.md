@@ -750,7 +750,7 @@ every stored module.
 {"type":"object","properties":{},"required":[],"additionalProperties":false}
 ```
 
-Amounts are what the journal records. A fine paid with no `CommitCrime` behind it is not in the
+Amounts are what the journal records. A bounty the game has not confirmed is not counted. A fine paid with no `CommitCrime` behind it is not in the
 ledger, so the answer says so. Paying a faction's fines or bounties clears its entry, as it does for
 the arrival reminder.
 

@@ -123,6 +123,24 @@ public class CampaignWarningsAreSaidOncePerKindTests
     }
 
     [Fact]
+    public void AMurderWhoseJurisdictionNamesAnotherFactionDrawsNoWarning()
+    {
+        var state = Where(Jump(Ours, "Lave Pirates"));
+
+        Assert.Empty(Said(Callout(), state, false, Line(At("\"event\":\"CommitCrime\", \"CrimeType\":\"murder\", \"Jurisdictions\":[{\"Type\":\"Faction\", \"Name\":\"Lave Pirates\", \"Bounty\":1000, \"Confirmed\":false}]"))));
+    }
+
+    [Fact]
+    public void AMurderWhoseJurisdictionNamesTheFactionIsWarnedOf()
+    {
+        var state = Where(Jump(Ours));
+
+        var said = Said(Callout(), state, false, Line(At($"\"event\":\"CommitCrime\", \"CrimeType\":\"murder\", \"Jurisdictions\":[{{\"Type\":\"Faction\", \"Name\":\"{Ours}\", \"Bounty\":1000, \"Confirmed\":false}}]")));
+
+        Assert.Equal(["A murder in Lave counts against Lave Revolutionary Party."], said);
+    }
+
+    [Fact]
     public void AnAssaultIsNotAMurder()
     {
         var state = Where(Jump(Ours));

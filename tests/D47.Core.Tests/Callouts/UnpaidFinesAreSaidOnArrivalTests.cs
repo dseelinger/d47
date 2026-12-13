@@ -60,6 +60,49 @@ public class UnpaidFinesAreSaidOnArrivalTests
         return [.. new OutstandingCrimesCallout(crimes).Examine(context)];
     }
 
+    private static string Jurisdictions(string at, params string[] entries) =>
+        $$"""{"timestamp":"2026-09-05T{{at}}Z","event":"CommitCrime","CrimeType":"assault","Jurisdictions":[{{string.Join(',', entries)}}]}""";
+
+    private static string Jurisdiction(string name, string amount, bool confirmed, string type = "Faction") =>
+        $$"""{"Type":"{{type}}","Name":"{{name}}","FactionID":1,{{amount}},"Confirmed":{{confirmed.ToString().ToLowerInvariant()}},"Hostile":false}""";
+
+    [Fact]
+    public void AConfirmedJurisdictionIsSaidOnArrival()
+    {
+        var crimes = Ledger(Load(2), Jurisdictions("10:05:00", Jurisdiction(Sirius, "\"Bounty\":400", true)));
+
+        Assert.Equal(
+            "You owe Sirius Inc 400 credits in bounties on this ship.",
+            Assert.Single(Arrive(crimes, Jump(Sirius))).Text);
+    }
+
+    [Fact]
+    public void AnUnconfirmedJurisdictionIsNotADebt() =>
+        Assert.Empty(Ledger(Load(2), Jurisdictions("10:05:00", Jurisdiction(Sirius, "\"Bounty\":400", false))).Owed(Fid, 2));
+
+    [Fact]
+    public void AJurisdictionOfAnotherTypeIsNotADebt() =>
+        Assert.Empty(Ledger(Load(2), Jurisdictions("10:05:00", Jurisdiction(Sirius, "\"Fine\":400", true, "Power"))).Owed(Fid, 2));
+
+    [Fact]
+    public void TwoConfirmedJurisdictionsOnOneEventMakeTwoDebts()
+    {
+        var crimes = Ledger(
+            Load(2),
+            Jurisdictions("10:05:00", Jurisdiction(Sirius, "\"Fine\":150", true), Jurisdiction(Turner, "\"Bounty\":400", true)));
+
+        Assert.Equal([Turner, Sirius], crimes.Owed(Fid, 2).Select(debt => debt.Faction));
+    }
+
+    [Fact]
+    public void AnEventInTheOldShapeGivesTheSameLedger()
+    {
+        var crimes = Ledger(Load(2), Crime(Sirius, "dumpingDangerous", "\"Fine\":150", "10:05:00"));
+
+        var debt = Assert.Single(crimes.Owed(Fid, 2));
+        Assert.Equal((Sirius, 150L, 0L), (debt.Faction, debt.Fines, debt.Bounties));
+    }
+
     [Fact]
     public void AFineOwedToAFactionInTheSystemIsSaidOnce()
     {

@@ -87,7 +87,9 @@ public sealed class CampaignWarningCallout : ICallout
     private static bool MurderTouches(JournalEvent journalEvent, CommanderGameState? state, string faction) =>
         journalEvent.String("Faction") is { Length: > 0 } jurisdiction
             ? Same(jurisdiction, faction)
-            : FactionPresent(state, faction);
+            : journalEvent.Items("Jurisdictions").Select(entry => entry.String("Name")).Where(name => name is { Length: > 0 }).ToList() is { Count: > 0 } named
+                ? named.Any(name => Same(name, faction))
+                : FactionPresent(state, faction);
 
     private static bool IsFleetCarrierSale(JournalEvent journalEvent, CommanderGameState? state) =>
         state?.Location is { Docked: true } location

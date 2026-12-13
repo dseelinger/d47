@@ -1123,7 +1123,8 @@ counted. Switching this off silences this warning and nothing else.
 When you arrive in a system where a faction you owe fines or bounties is present
 ([#639](https://github.com/dseelinger/d47/issues/639)). d47 reads every journal you have, so a debt
 left unpaid for weeks still counts. A debt from flying is held against the ship you committed it in,
-and is said only while you fly that ship. A debt from on foot follows you into any ship.
+and is said only while you fly that ship. A debt from on foot follows you into any ship. A bounty the
+game has not confirmed is not counted.
 
 ```text
 You owe Sirius Inc 150 credits in fines on this ship.

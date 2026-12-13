@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: crimes from the current game are counted again. Elite 4.5 writes a crime's faction, fine and bounty in a list of jurisdictions instead of at the top of the event, so unpaid fines and bounties, the arrival callout and "what do I owe" showed nothing owed. d47 now reads each jurisdiction, and counts only the ones the game has confirmed. A murder in another faction's jurisdiction no longer draws a campaign warning.
+
 Fixed: a chapter objective that sends you to a place and then asks for an activity, such as arriving at a system and then completing on-foot heist missions, now gives each step its own reason. The place no longer gets the activity's reason, so asking "why am I going there?" is no longer answered with work that cannot be done there, and the heist step answers for itself.
 
 Fixed: d47 no longer names Proto Heat Radiators, Proto Light Alloys or Proto Radiolic Alloys for a system whose factions are in Expansion. Only Boom produces them, in the high grade emissions callout, the HGE search on the Materials page and the farming advice.
