@@ -438,7 +438,8 @@ covers everything below them — neither needs the network. **General** names th
 material's kind at all: crystalline shards or brain trees for a raw material, a High Grade Emission for
 a manufactured one, data points at crash sites for an encoded one. **Fastest** names the one site the
 maintainer's own journals confirmed for the top grade of that material's trade group, and the trade
-that turns it into the grade actually asked about:
+that turns it into the grade actually asked about. Where a table site also yields the material itself, as the HR 3230 brain
+trees yield Manganese and Zirconium, that site comes first and the group's site follows on an `Otherwise:` line:
 
 ```text
 General: crystalline shards or brain trees for grade 4 raws, then trade down.

@@ -41,6 +41,33 @@ public class HowToObtainLeadsWithTheFastestSiteTests
         Assert.Contains($"{site.System} {site.Body}", Steps(symbol)[0], StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("manganese", "HIP 36601 C 1 d", "Trade down: 1 Ruthenium for 9 Manganese.")]
+    [InlineData("zirconium", "Outotz LS-K d8-3 B 5 c", "Trade down: 1 Antimony for 9 Zirconium.")]
+    public void ARawTheBrainTreesYieldLeadsWithThemThenTheGroupsShards(string symbol, string shards, string trade)
+    {
+        var steps = Steps(symbol);
+
+        Assert.Equal("Brain trees — HR 3230 3 a a, 45.66, -30.49. Does not reliably respawn on a relog.", steps[0]);
+        Assert.StartsWith("Shards — " + shards, steps[1], StringComparison.Ordinal);
+        Assert.Equal(trade, steps[2]);
+        Assert.StartsWith("Otherwise: ", steps[3], StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("manganese")]
+    [InlineData("zirconium")]
+    public void FindMaterialNamesTheBrainTreesFirstAndOffersThemForCopyThat(string symbol)
+    {
+        var (report, system) = FarmingAdvice.For(MaterialCatalogue.Find(symbol)!, null);
+        var lines = report.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        Assert.StartsWith("General: ", lines[0], StringComparison.Ordinal);
+        Assert.StartsWith("Fastest: HR 3230 3 a a, brain trees", lines[1], StringComparison.Ordinal);
+        Assert.Contains("Farm ", lines[2], StringComparison.Ordinal);
+        Assert.Equal("HR 3230", system);
+    }
+
     [Fact]
     public void ALowerRawNamesTheSiteThenTheTradeDown()
     {

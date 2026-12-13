@@ -39,6 +39,13 @@ public static class FarmingAdvice
             return (report.ToString(), null);
         }
 
+        if (FarmingSites.AlsoYieldingSite(material.Symbol) is { } yielding)
+        {
+            report.AppendLine("Fastest: " + Site(yielding, jumpRange));
+            report.AppendLine("Otherwise: " + Site(site, jumpRange, DownTrade(site, material)));
+            return (report.ToString(), yielding.System);
+        }
+
         report.AppendLine("Fastest: " + Site(site, jumpRange, DownTrade(site, material)));
         return (report.ToString(), site.System);
     }
@@ -144,6 +151,11 @@ public static class FarmingAdvice
         if (material.Line is not { } line || FarmingSites.FastestFor(line) is not { } site)
         {
             return;
+        }
+
+        if (FarmingSites.AlsoYieldingSite(material.Symbol) is { } yielding)
+        {
+            steps.Add(SiteStep(yielding));
         }
 
         steps.Add(SiteStep(site));

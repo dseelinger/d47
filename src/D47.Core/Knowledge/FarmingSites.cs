@@ -11,6 +11,7 @@ namespace D47.Core.Knowledge;
 /// The trade group (a <see cref="MaterialEntry.Line"/>) this site is the fastest site for, or null where
 /// the site names no group at all (Sensor Fragment) or is an alternate to another site.
 /// </param>
+/// <param name="AlsoYields">Other materials the site yields directly, which the farm advice offers before the group's site.</param>
 public sealed record FarmingSite(
     string System,
     StarPosition Position,
@@ -22,7 +23,8 @@ public sealed record FarmingSite(
     double? Longitude,
     bool RespawnsOnRelog,
     bool JumpRangeWarning,
-    bool IsAlternate = false)
+    bool IsAlternate = false,
+    IReadOnlyList<string>? AlsoYields = null)
 {
     /// <summary>The material, the method and the body, as the Galaxy map's strip lists a site.</summary>
     public string Label =>
@@ -73,7 +75,7 @@ public static class FarmingSites
         new(
             "HR 3230", new StarPosition(394.15625, 19.25, -152.375), "3 a a", "brain trees",
             "selenium", "raw-4", 45.66, -30.49,
-            RespawnsOnRelog: false, JumpRangeWarning: false),
+            RespawnsOnRelog: false, JumpRangeWarning: false, AlsoYields: ["manganese", "zirconium"]),
 
         new(
             "HIP 36601", new StarPosition(337.8125, 562.96875, -1457.84375), "C 1 a", "shards",
@@ -127,6 +129,12 @@ public static class FarmingSites
             ? null
             : All.FirstOrDefault(site => !site.IsAlternate
                 && string.Equals(site.TopsGroup, tradeGroup, StringComparison.Ordinal));
+
+    /// <summary>A table site that also yields this material itself, other than its own material.</summary>
+    public static FarmingSite? AlsoYieldingSite(string materialSymbol) =>
+        All.FirstOrDefault(site => !site.IsAlternate
+            && site.AlsoYields is { } yields
+            && yields.Contains(materialSymbol, StringComparer.Ordinal));
 
     /// <summary>A site that farms this exact material, for the materials no trade group ever reaches.</summary>
     public static FarmingSite? DirectSite(string materialSymbol) =>
