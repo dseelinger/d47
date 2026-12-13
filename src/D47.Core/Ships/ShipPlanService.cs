@@ -565,7 +565,8 @@ public sealed class ShipPlanService(
 
     /// <summary>
     /// Deletes each build whose ship is gone — sold in <paramref name="events"/>, or its id now reporting
-    /// a different hull — with the derived checklist lines about that ship, and says nothing. Pass no
+    /// a different hull — with the derived checklist lines about that ship, and says nothing. An owned
+    /// ship's build also takes the name the journal last gave it. Pass no
     /// events for a replayed backlog, where a sold id may already belong to a later ship.
     /// </summary>
     public void DropGone(IEnumerable<JournalEvent> events)
@@ -588,15 +589,30 @@ public sealed class ShipPlanService(
 
         // Only a loadout actually reported for the id counts: a sale removes the id's loadout, so a sold id is
         // not compared.
+        var renamed = new Dictionary<string, string?>();
+
         foreach (var build in Mine)
         {
-            if (build.ShipId is { } id
-                && loadouts.For(id)?.Loadout.Type is { } type
-                && !ChecklistEvaluator.SameHull(build.Hull, type))
+            if (build.ShipId is not { } id || loadouts.For(id)?.Loadout is not { } loadout)
+            {
+                continue;
+            }
+
+            if (loadout.Type is { } type && !ChecklistEvaluator.SameHull(build.Hull, type))
             {
                 Drop(build);
                 checklists.ForgetShip(id, item => item.Hull is not { } hull || !ChecklistEvaluator.SameHull(hull, type));
             }
+            else if (loadout.Name != build.Name)
+            {
+                renamed[build.Id] = loadout.Name;
+            }
+        }
+
+        // The journal's name for an owned ship, saved once.
+        if (renamed.Count > 0)
+        {
+            store.Save([.. store.Builds.Select(build => renamed.TryGetValue(build.Id, out var name) ? build with { Name = name } : build)]);
         }
 
         // Lines with no build behind them are judged by the hull written on each.

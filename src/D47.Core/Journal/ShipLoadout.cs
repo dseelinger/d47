@@ -286,7 +286,7 @@ public sealed record ShipLoadout
 
         "SetUserShipName" => this with
         {
-            Name = Blank(journalEvent.String("UserShipName")) ?? Name,
+            Name = Blank(journalEvent.String("UserShipName")),
             // Both spellings.
             Ident = Blank(journalEvent.String("UserShipId"))
                     ?? Blank(journalEvent.String("UserShipID"))
