@@ -28,7 +28,10 @@ public class MeasureWhisperModelsAgainstRecordedCommandsTests
         var ids = (Variable("D47_STT_IDS") ?? DefaultIds).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var cpuSample = int.TryParse(Variable("D47_STT_CPU_SAMPLE"), out var sample) ? sample : 50;
 
-        var results = await SttComparison.RunAsync(corpus, models, ids, cpuSample, output, TestContext.Current.CancellationToken);
+        var devices = Variable("D47_STT_DEVICES")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        var results = await SttComparison.RunAsync(
+            corpus, models, ids, cpuSample, output, TestContext.Current.CancellationToken, devices);
 
         Assert.NotEmpty(results);
     }
@@ -73,6 +76,25 @@ public class MeasureWhisperModelsAgainstRecordedCommandsTests
     [InlineData("", "anything", 1)]
     public void WordErrorRateIgnoresCaseAndPunctuation(string reference, string heard, double expected) =>
         Assert.Equal(expected, SttComparison.WordErrorRate(reference, heard), precision: 6);
+
+    [Theory]
+    [InlineData("Plot a course to Kappa Reticuli.", "Kappa Reticuli", true)]
+    [InlineData("plot a course to kappa, reticuli", "Kappa Reticuli", true)]
+    [InlineData("Plot a course to Capa Reticuli.", "Kappa Reticuli", false)]
+    [InlineData("Where is Brutus?", "Brutus", true)]
+    [InlineData("Where is Brutusk?", "Brutus", false)]
+    public void ANameIsRightWhenItsWordsAreHeardInOrder(string transcript, string name, bool expected) =>
+        Assert.Equal(expected, SttComparison.Holds(transcript, name));
+
+    [Fact]
+    public void AClipsNamesComeFirstAfterTheShipsAiNames()
+    {
+        var clip = new SttClip("one.wav", "how far is Punna", "en", "recorded", true) { Names = ["Punna"] };
+
+        Assert.Equal(
+            ["D47", "Directive 47", "Punna", "Nankul", "Khered"],
+            SttComparison.NamesFor(clip, ["Khered", "Punna", "Nankul"]));
+    }
 
     private static byte[] Wav(int seconds, bool tone)
     {

@@ -11,7 +11,11 @@ using Xunit;
 namespace D47.App.Tests;
 
 /// <summary>One clip in a comparison corpus's <c>manifest.json</c>.</summary>
-internal sealed record SttClip(string Clip, string Text, string Language, string Source, bool Routable);
+internal sealed record SttClip(string Clip, string Text, string Language, string Source, bool Routable)
+{
+    /// <summary>The system, station and ship names in <see cref="Text"/>.</summary>
+    public IReadOnlyList<string> Names { get; init; } = [];
+}
 
 /// <summary>One clip run through one model in one configuration.</summary>
 internal sealed record SttResult(
@@ -31,7 +35,9 @@ internal sealed record SttResult(
     bool? RoutingAgrees,
     double ElapsedSeconds,
     double ClipSeconds,
-    long ModelBytes);
+    long ModelBytes,
+    int NamesExpected = 0,
+    int NamesRight = 0);
 
 /// <summary>Runs ggml models over a corpus of recorded clips, with the configuration d47 ships.</summary>
 [Trait("Category", "Integration")]
@@ -46,9 +52,31 @@ internal static class SttComparison
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
-    /// <summary>The names prompt, as d47 builds it from the ship's AI names and the game state it knows.</summary>
-    private static readonly string NamesPrompt = WhisperTranscriber.Vocabulary(
-        ["D47", "Directive 47", "Sol", "Colonia", "Jameson Memorial", "Sidewinder", "Anaconda"])!;
+    internal static readonly string[] ShipAi = ["D47", "Directive 47"];
+
+    private static readonly string[] FixedNames = ["Sol", "Colonia", "Jameson Memorial", "Sidewinder", "Anaconda"];
+
+    /// <summary>The names the corpus lists in <c>names.txt</c>, one per line, or a fixed list.</summary>
+    internal static IReadOnlyList<string> NamePool(string corpus)
+    {
+        var path = Path.Combine(corpus, "names.txt");
+
+        return File.Exists(path)
+            ? [.. File.ReadAllLines(path).Select(line => line.Trim()).Where(line => line.Length > 0)]
+            : FixedNames;
+    }
+
+    /// <summary>
+    /// The names offered for one clip, in d47's order: the ship's AI names, then the pool starting at the
+    /// clip's first name, so a pool longer than the prompt budget still offers the names the clip holds.
+    /// </summary>
+    internal static IReadOnlyList<string> NamesFor(SttClip clip, IReadOnlyList<string> pool)
+    {
+        var first = clip.Names.Count == 0 ? -1 : pool.ToList().IndexOf(clip.Names[0]);
+        var start = Math.Max(first, 0);
+
+        return [.. ShipAi, .. pool.Skip(start), .. pool.Take(start)];
+    }
 
     public static async Task<IReadOnlyList<SttResult>> RunAsync(
         string corpus,
@@ -56,18 +84,13 @@ internal static class SttComparison
         IReadOnlyList<string> ids,
         int cpuSample,
         string output,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<string>? devices = null)
     {
-        var clips = JsonSerializer.Deserialize<List<SttClip>>(
-                File.ReadAllText(Path.Combine(corpus, "manifest.json")), Json)
-            ?? throw new InvalidOperationException("manifest.json holds no clips.");
-
+        var clips = Clips(corpus);
         var router = new KeywordRouter(TestSurface.CreateFull().Registry);
-
-        var onCpu = clips
-            .GroupBy(clip => (clip.Language, clip.Source))
-            .SelectMany(group => group.Take(cpuSample))
-            .ToHashSet();
+        var pool = NamePool(corpus);
+        var onCpu = CpuSample(clips, cpuSample);
 
         RuntimeOptions.RuntimeLibraryOrder = [RuntimeLibrary.Vulkan, RuntimeLibrary.Cpu];
 
@@ -80,10 +103,10 @@ internal static class SttComparison
             var multilingual = !id.EndsWith(".en", StringComparison.Ordinal);
             var size = new FileInfo(path).Length;
 
-            foreach (var device in new[] { "gpu", "cpu" })
+            foreach (var device in devices ?? ["gpu", "cpu"])
             {
                 using var factory = WhisperFactory.FromPath(path, new WhisperFactoryOptions { UseGpu = device == "gpu" });
-                var processors = new Dictionary<(string Language, bool Names), WhisperProcessor>();
+                var processors = new Dictionary<(string Language, string? Prompt), WhisperProcessor>();
 
                 try
                 {
@@ -103,16 +126,24 @@ internal static class SttComparison
 
                             foreach (var names in clip.Routable ? new[] { false, true } : [false])
                             {
-                                if (!processors.TryGetValue((language, names), out var processor))
+                                var prompt = names ? WhisperTranscriber.Vocabulary(NamesFor(clip, pool)) : null;
+
+                                if (!processors.TryGetValue((language, prompt), out var processor))
                                 {
-                                    processor = WhisperTranscriber.Processor(
-                                        factory, names ? NamesPrompt : null, language);
-                                    processors[(language, names)] = processor;
+                                    processor = WhisperTranscriber.Processor(factory, prompt, language);
+                                    processors[(language, prompt)] = processor;
                                 }
 
                                 results.Add(await MeasureAsync(
                                     router, processor, clip, samples, id, mode, device, names, size, cancellationToken)
                                     .ConfigureAwait(false));
+
+                                // A prompt that starts at one clip's name is used by that clip only.
+                                if (clip.Names.Count > 0 && prompt is not null)
+                                {
+                                    processors.Remove((language, prompt));
+                                    processor.Dispose();
+                                }
                             }
                         }
                     }
@@ -127,13 +158,31 @@ internal static class SttComparison
             }
         }
 
+        Write(output, results, "Whisper comparison");
+
+        return results;
+    }
+
+    internal static List<SttClip> Clips(string corpus) =>
+        JsonSerializer.Deserialize<List<SttClip>>(File.ReadAllText(Path.Combine(corpus, "manifest.json")), Json)
+        ?? throw new InvalidOperationException("manifest.json holds no clips.");
+
+    /// <summary>The first <paramref name="cpuSample"/> clips of each language and source, which also run on the CPU.</summary>
+    internal static HashSet<SttClip> CpuSample(IReadOnlyList<SttClip> clips, int cpuSample) =>
+        clips
+            .GroupBy(clip => (clip.Language, clip.Source))
+            .SelectMany(group => group.Take(cpuSample))
+            .ToHashSet();
+
+    internal static void Write(string output, IReadOnlyList<SttResult> results, string title)
+    {
+        Directory.CreateDirectory(output);
+
         File.WriteAllLines(
             Path.Combine(output, "results.jsonl"),
             results.Select(result => JsonSerializer.Serialize(result, Json)));
 
-        File.WriteAllText(Path.Combine(output, "summary.md"), Summary(results));
-
-        return results;
+        File.WriteAllText(Path.Combine(output, "summary.md"), Summary(results, title));
     }
 
     private static async Task<SttResult> MeasureAsync(
@@ -164,7 +213,34 @@ internal static class SttComparison
 
         stopwatch.Stop();
 
-        var transcript = text.ToString().Trim();
+        return Score(
+            router,
+            clip,
+            model,
+            mode,
+            device,
+            names,
+            text.ToString().Trim(),
+            detected,
+            stopwatch.Elapsed.TotalSeconds,
+            (double)samples.Length / SampleRate,
+            size);
+    }
+
+    /// <summary>One transcript against its clip's text: word error rate, routing and names.</summary>
+    internal static SttResult Score(
+        KeywordRouter router,
+        SttClip clip,
+        string model,
+        string mode,
+        string device,
+        bool names,
+        string transcript,
+        string? detected,
+        double elapsedSeconds,
+        double clipSeconds,
+        long size)
+    {
         var routedTranscript = clip.Routable ? Route(router, transcript) : null;
         var routedExpected = clip.Routable ? Route(router, clip.Text) : null;
 
@@ -183,12 +259,19 @@ internal static class SttComparison
             routedTranscript,
             routedExpected,
             clip.Routable ? routedTranscript == routedExpected : null,
-            stopwatch.Elapsed.TotalSeconds,
-            (double)samples.Length / SampleRate,
-            size);
+            elapsedSeconds,
+            clipSeconds,
+            size,
+            clip.Names.Count,
+            clip.Names.Count(name => Holds(transcript, name)));
     }
 
-    private const int SampleRate = 16_000;
+    /// <summary>Whether the transcript holds the name's words in order, ignoring case and punctuation.</summary>
+    internal static bool Holds(string transcript, string name) =>
+        $" {string.Join(' ', Words(transcript))} ".Contains(
+            $" {string.Join(' ', Words(name))} ", StringComparison.Ordinal);
+
+    internal const int SampleRate = 16_000;
 
     /// <summary>The capability that <c>TurnLoop</c> would reach for the text without the model, or null.</summary>
     internal static string? Route(KeywordRouter router, string text) =>
@@ -230,16 +313,16 @@ internal static class SttComparison
         return (double)previous[heard.Length] / expected.Length;
     }
 
-    internal static string Summary(IReadOnlyList<SttResult> results)
+    internal static string Summary(IReadOnlyList<SttResult> results, string title = "Whisper comparison")
     {
-        var text = new StringBuilder("# Whisper comparison\n");
+        var text = new StringBuilder($"# {title}\n");
         var invariant = CultureInfo.InvariantCulture;
 
         foreach (var model in results.GroupBy(result => result.Model))
         {
             text.Append(invariant, $"\n## {model.Key} ({model.First().ModelBytes / 1_000_000} MB)\n\n");
-            text.Append("| Language | Source | Mode | Device | Names | Clips | Mean WER | Routing agrees | Time / clip |\n");
-            text.Append("|---|---|---|---|---|---|---|---|---|\n");
+            text.Append("| Language | Source | Mode | Device | Names | Clips | Mean WER | Routing agrees | Names right | Time / clip |\n");
+            text.Append("|---|---|---|---|---|---|---|---|---|---|\n");
 
             foreach (var group in model
                          .GroupBy(result => (result.Language, result.Source, result.Mode, result.Device, result.Names))
@@ -251,11 +334,14 @@ internal static class SttComparison
                     ? "-"
                     : $"{routable.Count(result => result.RoutingAgrees == true)}/{routable.Count}";
 
+                var expected = group.Sum(result => result.NamesExpected);
+                var spelled = expected == 0 ? "-" : $"{group.Sum(result => result.NamesRight)}/{expected}";
+
                 text.Append(
                     invariant,
                     $"| {group.Key.Language} | {group.Key.Source} | {group.Key.Mode} | {group.Key.Device} | "
                     + $"{(group.Key.Names ? "yes" : "no")} | {group.Count()} | "
-                    + $"{group.Average(result => result.WordErrorRate):P1} | {agreement} | "
+                    + $"{group.Average(result => result.WordErrorRate):P1} | {agreement} | {spelled} | "
                     + $"{group.Sum(result => result.ElapsedSeconds) / group.Sum(result => result.ClipSeconds):0.00}x |\n");
             }
         }
