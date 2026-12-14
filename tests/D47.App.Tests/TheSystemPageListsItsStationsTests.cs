@@ -174,7 +174,7 @@ public sealed class TheSystemPageListsItsStationsTests
         var profile = Ltt7786Profile();
 
         Assert.Equal(
-            [82, 1, 5, 9, 0, 0, 8, 6, 82, 81, 18],
+            [82, 1, 5, 9, 0, 0, 8, 6, 0, 82, 81, 18],
             StationService.All.Select(service => profile.Stations.Count(service.OfferedBy)));
     }
 
