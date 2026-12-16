@@ -1,3 +1,4 @@
+using D47.Core.Conversation;
 using D47.Core.Journal;
 using D47.Core.Listening;
 using D47.Core.Tests.Journal;
@@ -59,6 +60,37 @@ public class ProperNounTests
         Assert.Contains("Jameson Memorial", names);
         Assert.Contains("Bold Endeavour", names);
         Assert.Contains("Anaconda", names);
+    }
+
+    [Fact]
+    public void TheHomeSystemFollowsWhereTheCommanderIs()
+    {
+        var names = ProperNouns.From(
+            StateFrom("""{"timestamp":"3311-01-01T00:01:00Z","event":"Docked","StarSystem":"Shinrarta Dezhra","StationName":"Jameson Memorial"}"""),
+            home: "Eurybia");
+
+        Assert.Equal(["Shinrarta Dezhra", "Jameson Memorial", "Eurybia"], names.Take(3));
+    }
+
+    [Fact]
+    public void TheNewestBookmarksFollowTheFleetUpToTheirShare()
+    {
+        var bookmarks = Enumerable.Range(0, 30)
+            .Select(number => new Bookmark(
+                $"Label {number}", $"Marked System {number}", DateTimeOffset.UnixEpoch.AddDays(-number), BookmarkKind.Station, $"Port {number}"))
+            .ToList();
+
+        var names = ProperNouns.From(
+            StateFrom(
+                """{"timestamp":"3311-01-01T00:01:00Z","event":"Location","StarSystem":"Sol"}""",
+                """{"timestamp":"3311-01-01T00:02:00Z","event":"StoredShips","StarSystem":"Sol","StationName":"Abraham Lincoln","ShipsHere":[{"ShipID":1,"ShipType":"Krait","Name":"Wandering Albatross","Value":1}],"ShipsRemote":[]}"""),
+            bookmarks: bookmarks).ToList();
+
+        var first = names.IndexOf("Label 0");
+
+        Assert.True(names.IndexOf("Wandering Albatross") < first);
+        Assert.Equal(["Label 0", "Port 0", "Marked System 0", "Label 1"], names.Skip(first).Take(4));
+        Assert.Equal("gear", names[first + ProperNouns.BookmarkShare]);
     }
 
     [Fact]

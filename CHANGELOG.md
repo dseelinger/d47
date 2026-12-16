@@ -12,6 +12,8 @@ Added: Cohere Nano, a speech model that turns what you say into words on the CPU
 
 Changed: a new install now selects Cohere Nano and downloads it, about 481 MB, in place of Base at 142 MB. The Listening step of the first-run setup states the size. A processor without AVX2 and FMA still gets Base. An install that already has D47 keeps the model it has and downloads nothing; to switch, choose Cohere Nano in Settings › Providers › Speech recognition › Speech model.
 
+Fixed: a misheard system name is now corrected more often. D47 gives the speech model your Home system and your newest bookmarks to listen for, as well as the names from your journal. When it does not know a system you named, it now asks "Did you mean" the first time it finds a close match, even if an earlier try sounded like nothing you have visited.
+
 Changed: the hearing provider that runs on this computer is now called "Local model" instead of "Whisper".
 
 Changed: the OpenAI voice uses OpenAI's new voice service, because OpenAI closes the old one on January 6, 2027. d47 checks each line against its text before playing it, asks once more for a line that was misread, and shows an error instead of speaking a line that was misread twice. A line starts later than before, because it plays only once all of it has arrived. The Fable, Nova and Onyx voices are gone: a core that used one is given another voice, and a story character that used one goes back to its own. The fastest speaking rate on OpenAI is now 1.5, and the voice costs about $0.026 a minute, up from $0.015.

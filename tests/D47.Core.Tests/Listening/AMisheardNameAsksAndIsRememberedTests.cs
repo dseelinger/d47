@@ -40,7 +40,7 @@ public class AMisheardNameAsksAndIsRememberedTests : IDisposable
 
         Assert.Equal("Eurybia", Assert.Single(near));
 
-        var asked = MishearingWatch.Ask("system", "Eurebia", near, firstTime: true);
+        var asked = MishearingWatch.Ask("system", "Eurebia", near, mayOffer: true);
 
         Assert.Contains("Did you mean Eurybia?", asked, StringComparison.Ordinal);
         Assert.Contains("run it again", asked, StringComparison.Ordinal);
@@ -128,7 +128,7 @@ public class AMisheardNameAsksAndIsRememberedTests : IDisposable
     {
         var watch = new MishearingWatch();
 
-        Assert.True(watch.Rejected("Eurebia"));
+        Assert.True(watch.Rejected("Eurebia", hasNear: true));
 
         var learned = watch.Confirmed("Eurybia");
 
@@ -145,13 +145,13 @@ public class AMisheardNameAsksAndIsRememberedTests : IDisposable
     {
         var watch = new MishearingWatch();
 
-        Assert.True(watch.Rejected("Eurebia"));
-        Assert.False(watch.Rejected("Yourebia"));
+        Assert.True(watch.Rejected("Eurebia", hasNear: true));
+        Assert.False(watch.Rejected("Yourebia", hasNear: true));
 
         // Nothing is held after the second one, so a later success cannot attach itself to it.
         Assert.Null(watch.Confirmed("Eurybia"));
 
-        var asked = MishearingWatch.Ask("system", "Yourebia", ["Eurybia"], firstTime: false);
+        var asked = MishearingWatch.Ask("system", "Yourebia", ["Eurybia"], mayOffer: false);
 
         Assert.Contains("Spell it out", asked, StringComparison.Ordinal);
         Assert.DoesNotContain("Did you mean", asked, StringComparison.Ordinal);

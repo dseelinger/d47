@@ -1652,9 +1652,12 @@ public static class GalaxyCapability
             ? ToolResult.Error($"I couldn't find one of those systems — '{from}' or '{to}'.")
             : ToolResult.Error(Ask(heard, to));
 
-        static string Ask(SpokenNamesSurface heard, string spoken) =>
-            MishearingWatch.Ask(
-                "system", spoken, heard.Names().Near(spoken), heard.Watch.Rejected(spoken));
+        static string Ask(SpokenNamesSurface heard, string spoken)
+        {
+            var near = heard.Names().Near(spoken);
+
+            return MishearingWatch.Ask("system", spoken, near, heard.Watch.Rejected(spoken, near.Count > 0));
+        }
     }
 
     private static async Task<ToolResult> DistanceAsync(

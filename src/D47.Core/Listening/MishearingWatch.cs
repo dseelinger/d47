@@ -9,27 +9,32 @@ public sealed class MishearingWatch
 
     private string? _outstanding;
     private bool _asked;
+    private bool _offered;
 
     /// <summary>
-    /// Records a name that did not resolve, and answers whether this is the first time of asking.
+    /// Records a name that did not resolve, and answers whether to ask about it again rather than for the
+    /// letters. Close matches are offered once in an exchange.
     /// </summary>
-    public bool Rejected(string spoken)
+    /// <param name="hasNear">Whether there are close matches to offer.</param>
+    public bool Rejected(string spoken, bool hasNear)
     {
         var token = SoundsLike.Token(spoken);
 
         lock (_gate)
         {
-            // A second failure, whether or not it is the same word: the Commander answered and was misheard
+            // A later failure, whether or not it is the same word: the Commander answered and was misheard
             // again, and another round of "did you mean" is the loop.
-            if (_asked)
+            if (_asked && (_offered || !hasNear))
             {
                 _outstanding = null;
                 _asked = false;
+                _offered = false;
                 return false;
             }
 
             _outstanding = token;
             _asked = true;
+            _offered = hasNear;
 
             return true;
         }
@@ -44,6 +49,7 @@ public sealed class MishearingWatch
 
             _outstanding = null;
             _asked = false;
+            _offered = false;
 
             return heard is not null && SoundsLike.Token(resolved) is { } meant
                    && !string.Equals(heard, meant, StringComparison.OrdinalIgnoreCase)
@@ -53,11 +59,11 @@ public sealed class MishearingWatch
     }
 
     /// <summary>The sentence a name that would not resolve gets (#134).</summary>
-    public static string Ask(string kind, string spoken, IReadOnlyList<string> near, bool firstTime)
+    public static string Ask(string kind, string spoken, IReadOnlyList<string> near, bool mayOffer)
     {
         ArgumentNullException.ThrowIfNull(near);
 
-        if (!firstTime)
+        if (!mayOffer)
         {
             return $"I still can't find a {kind} called '{spoken}'. Spell it out for me a letter "
                    + "at a time, or type it into the ask box.";

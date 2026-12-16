@@ -185,6 +185,35 @@ public class TheCorrectionReachesTheWholeSentenceTests
         Assert.DoesNotContain("Did you mean", again.Content, StringComparison.Ordinal);
     }
 
+    /// <summary>A first miss that sounds like nothing known does not use up the one offer (#2900).</summary>
+    [Fact]
+    public async Task ACloseMatchOnTheSecondMissIsOfferedOnce()
+    {
+        var surface = TestSurface.For(new MemoryInstall());
+
+        var galaxy = GalaxyCapability.Create(
+            new OneSystem("Eurybia"),
+            () => "Sol",
+            surface.Settings,
+            heard: new SpokenNamesSurface(
+                () => SpokenNames.Empty.With(["Eurybia", "Sol"]),
+                new MishearingWatch(),
+                (_, _) => { }));
+
+        var distance = galaxy.Tools.Single(tool => tool.Name == "distance_between");
+
+        async Task<string> Ask(string to) => (await distance.Handler(
+            new ToolArguments(new Dictionary<string, string> { ["to"] = to }), TestContext.Current.CancellationToken)).Content;
+
+        Assert.Contains("nothing you have visited sounds like it", await Ask("The Wardrobe"), StringComparison.Ordinal);
+        Assert.Contains("Did you mean Eurybia?", await Ask("Eurebia"), StringComparison.Ordinal);
+
+        var third = await Ask("Yourebia");
+
+        Assert.Contains("a letter at a time", third, StringComparison.Ordinal);
+        Assert.DoesNotContain("Did you mean", third, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// With no catalogue behind it the wording is what it always was, so a machine with no journals
     /// read yet is no worse off than before.

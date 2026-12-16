@@ -1,3 +1,4 @@
+using D47.Core.Conversation;
 using D47.Core.Input;
 using D47.Core.Journal;
 
@@ -18,6 +19,9 @@ public static class ProperNouns
     /// <summary>How much of the list is kept for the names of the game actions d47 can take.</summary>
     public const int CommandShare = 180;
 
+    /// <summary>How many names the bookmarks may add, within the journal's part of the list.</summary>
+    public const int BookmarkShare = 10;
+
     /// <summary>A cap on how many names are offered.</summary>
     public const int Limit = 60 + CommandShare;
 
@@ -25,12 +29,16 @@ public static class ProperNouns
     /// <param name="shipAi">The names that address the ship's AI, ahead of every other name.</param>
     /// <param name="speakers">The invented speakers the Commander can answer now, straight after <paramref name="shipAi"/>.</param>
     /// <param name="commands">Whether the names of the game actions are among them.</param>
+    /// <param name="home">The Commander's Home system.</param>
+    /// <param name="bookmarks">The Commander's bookmarks, newest first.</param>
     public static IReadOnlyList<string> From(
         CommanderGameState? state,
         NavRoute? route = null,
         IReadOnlyList<string>? shipAi = null,
         IReadOnlyList<string>? speakers = null,
-        bool commands = true)
+        bool commands = true,
+        string? home = null,
+        IReadOnlyList<Bookmark>? bookmarks = null)
     {
         var addressing = (shipAi ?? [])
             .Concat(speakers ?? [])
@@ -48,6 +56,8 @@ public static class ProperNouns
             state.Location.StarSystem,
             state.Location.StationName,
             state.Location.Body,
+
+            home,
 
             // Where they are going.
             state.Location.JumpDestination,
@@ -73,6 +83,12 @@ public static class ProperNouns
         // recogniser has never seen.
         names.AddRange(state.Fleet.Ships.Select(ship => ship.Name));
         names.AddRange(state.Fleet.Systems);
+
+        names.AddRange((bookmarks ?? [])
+            .SelectMany(bookmark => new[] { bookmark.Name, bookmark.Place, bookmark.System })
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(BookmarkShare));
 
         var journal = names
             .Where(name => !string.IsNullOrWhiteSpace(name))

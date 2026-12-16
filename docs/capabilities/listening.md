@@ -556,9 +556,9 @@ is not offered, a new install has Base selected, and Base is used if your settin
 **Base (English only)** is a 142 MB download. Tiny is cheaper and is offered, but it mis-hears the
 words Directive 47 acts on.
 
-Nano is given your ship AI's name, the people you can answer, the names from your journal and the
-engineers, so that it spells them correctly. The Whisper models are also given the names of ship
-commands, such as "landing gear".
+Nano is given your ship AI's name, the people you can answer, the names from your journal, your Home
+system, your newest bookmarks and the engineers, so that it spells them correctly. Bookmarks add at
+most 10 names. The Whisper models are also given the names of ship commands, such as "landing gear".
 
 **On a Windows N edition, Nano needs the Media Feature Pack.** Add it from Optional features in
 Windows Settings. Without it Nano does not load, and "can you hear me" says so.
