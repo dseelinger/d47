@@ -265,14 +265,23 @@ public sealed class SettlementVisit
 
 /// <summary>
 /// The ambience layer: which situation is playing and which track comes next (Phase 12, "Ambient
-/// music"). Each folder keeps its own shuffle, so coming back to a folder continues its order. A track
+/// music"). Each folder keeps its own shuffle, so coming back to a folder continues its order. A folder with
+/// library tracks and tracks of the Commander's own takes them in turn, each kind in its own shuffle. A track
 /// <paramref name="rejected"/> says is queued for deletion is never drawn.
 /// </summary>
 public sealed class Ambience(Random? shuffle = null, Func<MusicTrack, bool>? rejected = null)
 {
     private readonly Random _shuffle = shuffle ?? Random.Shared;
 
-    private readonly Dictionary<string, Order> _orders = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Order> _own = new(StringComparer.OrdinalIgnoreCase);
+
+    private readonly Dictionary<string, Order> _pack = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether each folder's last track came from the library.</summary>
+    private readonly Dictionary<string, bool> _lastFromPack = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Each folder's library files that have played and are still in the library.</summary>
+    private readonly Dictionary<string, HashSet<string>> _spent = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Null until the first <see cref="Enter"/>, so the first one is always a change.</summary>
     private string? _situation;
@@ -308,35 +317,76 @@ public sealed class Ambience(Random? shuffle = null, Func<MusicTrack, bool>? rej
     }
 
     /// <summary>
-    /// The next track of a folder's shuffle, whatever the situation is, or null when it is empty. It is
-    /// <paramref name="after"/>, the track that just played, only when the folder has no other.
+    /// A library track has played. It is not drawn again while its folder has an own track or an unplayed library
+    /// track to play.
+    /// </summary>
+    public void Spend(MusicTrack track)
+    {
+        if (track is not { PackFolder: { } folder, PackFile: { } file })
+        {
+            return;
+        }
+
+        if (!_spent.TryGetValue(folder, out var files))
+        {
+            _spent[folder] = files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        files.Add(file);
+    }
+
+    /// <summary>
+    /// The next track of a folder, whatever the situation is, or null when it is empty: a library track and an own
+    /// track in turn where the folder has both, each from its own shuffle. It is <paramref name="after"/>, the track
+    /// that just played, only when the folder has no other.
     /// </summary>
     public MusicTrack? Draw(string folder, CueLibrary library, MusicTrack? after = null)
     {
-        MusicTrack? repeat = null;
+        var own = Current(_own, folder, library, fromPack: false);
+        var pack = Current(_pack, folder, library, fromPack: true);
 
+        var packTurn = own.Tracks.Count > 0
+            && pack.Tracks.Count > 0
+            && (_lastFromPack.TryGetValue(folder, out var last) ? !last : _shuffle.Next(2) == 0);
+
+        var track = (packTurn ? Deal(pack, after, unplayed: true) : null)
+            ?? Deal(own, after)
+            ?? Deal(pack, after, unplayed: true)
+            ?? Deal(pack, after)
+            ?? Deal(own, after: null)
+            ?? Deal(pack, after: null);
+
+        if (track is not null)
+        {
+            _lastFromPack[folder] = track.PackFolder is not null;
+        }
+
+        return track;
+    }
+
+    /// <summary>
+    /// The next track of one shuffle that is not queued for deletion and is not <paramref name="after"/>, dealing the
+    /// shuffle again when it runs out; null when it has none. <paramref name="unplayed"/> also leaves out library
+    /// tracks that have played.
+    /// </summary>
+    private MusicTrack? Deal(Order order, MusicTrack? after, bool unplayed = false)
+    {
         for (var pass = 0; pass < 2; pass++)
         {
-            if (!_orders.TryGetValue(folder, out var order)
-                || order.Next >= order.Tracks.Count
-                || !ReferenceEquals(order.From, library))
+            if (order.Next >= order.Tracks.Count)
             {
-                order = Fill(folder, library);
-                _orders[folder] = order;
+                Shuffle(order.Tracks);
+                order.Next = 0;
             }
 
             while (order.Next < order.Tracks.Count)
             {
                 var track = order.Tracks[order.Next++];
 
-                if (rejected?.Invoke(track) == true)
+                if (rejected?.Invoke(track) == true
+                    || (after is not null && Same(track, after))
+                    || (unplayed && IsSpent(track)))
                 {
-                    continue;
-                }
-
-                if (after is not null && Same(track, after))
-                {
-                    repeat ??= track;
                     continue;
                 }
 
@@ -344,8 +394,13 @@ public sealed class Ambience(Random? shuffle = null, Func<MusicTrack, bool>? rej
             }
         }
 
-        return repeat;
+        return null;
     }
+
+    private bool IsSpent(MusicTrack track) =>
+        track is { PackFolder: { } folder, PackFile: { } file }
+        && _spent.TryGetValue(folder, out var files)
+        && files.Contains(file);
 
     /// <summary>The same file, whichever library it was loaded into.</summary>
     private static bool Same(MusicTrack a, MusicTrack b) =>
@@ -355,24 +410,23 @@ public sealed class Ambience(Random? shuffle = null, Func<MusicTrack, bool>? rej
         && string.Equals(a.OwnPath, b.OwnPath, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Steps the folder's shuffle back from <paramref name="current"/> to the nearest earlier track that is not
-    /// queued for deletion. At the first track it returns <paramref name="current"/> and says it restarted.
+    /// Steps the folder's shuffle of own tracks back from <paramref name="current"/> to the nearest earlier track that
+    /// is not queued for deletion. At the first track it returns <paramref name="current"/> and says it restarted.
     /// </summary>
     public (MusicTrack? Track, bool Restarted) Previous(CueLibrary library, MusicTrack? current)
     {
         var folder = Folder(library);
         Playing = folder;
 
-        if (current is null
-            || !_orders.TryGetValue(folder, out var order)
-            || !ReferenceEquals(order.From, library))
+        if (current is null)
         {
             return (Next(library), false);
         }
 
+        var order = Current(_own, folder, library, fromPack: false);
         var at = Math.Min(order.Next, order.Tracks.Count) - 1;
 
-        while (at >= 0 && !Equals(order.Tracks[at], current))
+        while (at >= 0 && !Same(order.Tracks[at], current))
         {
             at--;
         }
@@ -395,21 +449,76 @@ public sealed class Ambience(Random? shuffle = null, Func<MusicTrack, bool>? rej
         return (current, true);
     }
 
-    private Order Fill(string folder, CueLibrary library)
+    /// <summary>
+    /// The folder's shuffle of one kind of track over the library as it is now. A library that changed keeps the
+    /// shuffle's order: tracks no longer in it are dropped, and new ones go in at random places among those not yet
+    /// played.
+    /// </summary>
+    private Order Current(Dictionary<string, Order> orders, string folder, CueLibrary library, bool fromPack)
     {
-        var tracks = library.Music(folder).ToList();
+        if (orders.TryGetValue(folder, out var order) && ReferenceEquals(order.From, library))
+        {
+            return order;
+        }
 
-        // Fisher-Yates, in place.
+        var now = library.Music(folder).Where(track => track.PackFolder is not null == fromPack).ToList();
+
+        if (fromPack && _spent.TryGetValue(folder, out var spent))
+        {
+            spent.IntersectWith(now.Select(track => track.PackFile ?? string.Empty));
+        }
+
+        var tracks = new List<MusicTrack>(now.Count);
+        var next = 0;
+
+        if (order is null)
+        {
+            tracks.AddRange(now);
+            Shuffle(tracks);
+        }
+        else
+        {
+            for (var i = 0; i < order.Tracks.Count; i++)
+            {
+                var was = order.Tracks[i];
+                var at = now.FindIndex(track => Same(track, was));
+
+                if (at < 0)
+                {
+                    continue;
+                }
+
+                tracks.Add(now[at]);
+                now.RemoveAt(at);
+
+                if (i < order.Next)
+                {
+                    next++;
+                }
+            }
+
+            foreach (var added in now)
+            {
+                tracks.Insert(_shuffle.Next(next, tracks.Count + 1), added);
+            }
+        }
+
+        order = new Order(tracks, library) { Next = next };
+        orders[folder] = order;
+        return order;
+    }
+
+    /// <summary>Fisher-Yates, in place.</summary>
+    private void Shuffle(List<MusicTrack> tracks)
+    {
         for (var i = tracks.Count - 1; i > 0; i--)
         {
             var j = _shuffle.Next(i + 1);
             (tracks[i], tracks[j]) = (tracks[j], tracks[i]);
         }
-
-        return new Order(tracks, library);
     }
 
-    /// <summary>A folder's shuffle, and the library it was drawn from.</summary>
+    /// <summary>A folder's shuffle of one kind of track, and the library it was drawn from.</summary>
     private sealed class Order(List<MusicTrack> tracks, CueLibrary from)
     {
         public List<MusicTrack> Tracks { get; } = tracks;

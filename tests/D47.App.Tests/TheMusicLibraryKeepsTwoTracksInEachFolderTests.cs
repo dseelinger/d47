@@ -290,6 +290,20 @@ public class TheMusicLibraryKeepsTwoTracksInEachFolderTests
     }
 
     [Fact]
+    public async Task AZipWithNoStoredTrackKeepsWhatIsOnDiskAndTheRowSaysSo()
+    {
+        var disk = new Disk();
+        await Store(new Web(new Folder("docked", 1, Five)), disk).Start();
+        var before = disk.Tracks("docked");
+        var store = Store(new Web(new Folder("docked", 2, Five, Deflated: true)), disk);
+
+        await store.Start();
+
+        Assert.Equal(before, disk.Tracks("docked"));
+        Assert.Contains("docked failed: its zip holds no track D47 can fetch", store.Status, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheCrcIsZipsCrc32()
     {
         Assert.Equal(0xCBF43926u, Crc32.Append(0, "123456789"u8));
@@ -302,7 +316,7 @@ public class TheMusicLibraryKeepsTwoTracksInEachFolderTests
     private static MusicTrack Track(string folder, string file) =>
         new(Path.GetFileNameWithoutExtension(file), () => throw new NotSupportedException(), folder, file);
 
-    private sealed record Folder(string Name, int Version, string[] Tracks);
+    private sealed record Folder(string Name, int Version, string[] Tracks, bool Deflated = false);
 
     /// <summary>The release, in memory: a manifest and one stored zip per folder, answering range requests.</summary>
     private sealed class Web : HttpMessageHandler
@@ -393,7 +407,8 @@ public class TheMusicLibraryKeepsTwoTracksInEachFolderTests
             {
                 foreach (var name in folder.Tracks)
                 {
-                    using var track = zip.CreateEntry(name, CompressionLevel.NoCompression).Open();
+                    var level = folder.Deflated ? CompressionLevel.Optimal : CompressionLevel.NoCompression;
+                    using var track = zip.CreateEntry(name, level).Open();
                     track.Write(Content(folder.Name, name));
                 }
             }

@@ -368,7 +368,7 @@ folder for the situation at that moment continues or starts. The track plays to 
 
 With **Download the D47 music library** on, D47 also plays its music library from `data/music-pack/<folder>/`,
 with the same folder names; see [The music library](#the-music-library). Files of your own in
-`data/audio/music/<folder>/` play alongside the library's tracks for that folder, shuffled together. The Music row of **Your own audio** counts only your files.
+`data/audio/music/<folder>/` play in turn with the library's tracks for that folder: one of yours, then one of the library's, however many of each there are. The Music row of **Your own audio** counts only your files.
 
 To hear this music rather than Elite's, set Elite's music volume to zero (Options, Audio).
 
@@ -382,7 +382,8 @@ has played yet. D47 remembers that folder between runs. The music then carries o
 after track, until you pause it, Elite starts and the music moves to the situation the game is in, or Elite
 exits.
 
-Tracks are shuffled within a folder and the whole folder plays before any of them repeats. Two
+Tracks are shuffled within a folder and the whole folder plays before any of them repeats. In a folder with
+both, your tracks and the library's each have their own shuffle. Two
 seconds of silence separate a track that ends from the next one. A situation with nothing in it falls back to `general`; `general` with
 nothing in it is quiet, which is what every Commander gets until they drop something in or download the music
 library.
@@ -412,13 +413,14 @@ again later.
 A library track has played once it ends, is skipped or is thumbed down; one that is paused, faded out while nothing
 happens, or left for another folder has not. Once a played track's replacement is in, the played track is deleted.
 Each folder fetches its tracks at random from those not yet played, and starts again once every track has played, so
-a track comes back in a later round. With no network, a folder keeps and repeats the tracks it has. When the library
+a track comes back in a later round. With no network, a folder keeps and repeats the tracks it has; one that also has tracks of yours
+plays those until a new library track arrives. When the library
 publishes a new version of a folder, D47 keeps only the tracks still in it. A folder holding more than two tracks keeps
 two and deletes the rest at the next start.
 
 Before each track D47 checks for twice its size free on the drive, and stops with a message on the setting's line
 when there is less. The line gives the library's size and the tracks ready, such as "4.4 GB in all. 76 tracks ready
-in 38 folders (198 MB).", names the folder being fetched and says when one failed.
+in 38 folders (198 MB).", names the folder being fetched and says when one failed, including a folder whose zip holds no track D47 can fetch.
 
 Off, nothing more is fetched, the music restarts without the library, and the files stay on disk. Deleting
 `data/music-pack` reclaims the space.

@@ -829,6 +829,7 @@ public sealed class AmbientMusic(
         if (track.PackFolder is not null)
         {
             _played.Add(track);
+            CurrentAmbience.Spend(track);
         }
     }
 

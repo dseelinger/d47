@@ -12,6 +12,10 @@ Added: Cohere Nano, a speech model that turns what you say into words on the CPU
 
 Changed: a new install now selects Cohere Nano and downloads it, about 481 MB, in place of Base at 142 MB. The Listening step of the first-run setup states the size. A processor without AVX2 and FMA still gets Base. An install that already has D47 keeps the model it has and downloads nothing; to switch, choose Cohere Nano in Settings › Providers › Speech recognition › Speech model.
 
+Changed: a music folder that has tracks of yours and tracks from the music library now plays one of each in turn. Before, every file had the same chance, so a folder with two hundred of your tracks and the library's two played the library about once in a hundred tracks. A library track that has played is not played again while the folder has another track to play.
+
+Fixed: the music library's Docked, Supercruise, Normal space, On foot, On foot station, Docking computer, Galaxy map and two arrival folders download again. Their zips had been published in a form D47 does not fetch, and the folders stayed empty with nothing said. The setting's line now says when a folder's zip holds no track D47 can fetch, and the tracks already on this PC are kept.
+
 Fixed: a misheard system name is now corrected more often. D47 gives the speech model your Home system and your newest bookmarks to listen for, as well as the names from your journal. When it does not know a system you named, it now asks "Did you mean" the first time it finds a close match, even if an earlier try sounded like nothing you have visited.
 
 Fixed: the size 6 Mk II Economy and Business Class Passenger Cabins are now listed as 6D and 6C. Before, D47 gave them as 5D and 5C, and showed the size 5 and size 6 cabins as separate modules named with "(size5)" and "(size6)".

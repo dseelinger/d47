@@ -19,6 +19,8 @@
     With -Folders only those folders' zips are built and uploaded. The manifest keeps every other
     entry as published and changes only the named ones.
 
+    Runs under pwsh, which writes the entries stored; it stops when a zip it wrote has an entry that is not.
+
     Needs gh on PATH. The repository must exist; the release is created with --latest=false when missing.
 
 .PARAMETER Source
@@ -117,6 +119,16 @@ $entries = foreach ($name in $ordered) {
         finally { $zip.Dispose() }
     }
     finally { $stream.Dispose() }
+
+    # d47 fetches a track by byte range and reads stored entries only. Windows PowerShell writes NoCompression as deflate.
+    $read = [IO.File]::OpenRead($zipPath)
+    try {
+        $written = [IO.Compression.ZipArchive]::new($read, [IO.Compression.ZipArchiveMode]::Read)
+        try { $packed = @($written.Entries | Where-Object { $_.CompressedLength -ne $_.Length }).Count }
+        finally { $written.Dispose() }
+    }
+    finally { $read.Dispose() }
+    if ($packed -gt 0) { throw "$name.zip has $packed entries that are not stored. Run this script with pwsh, not Windows PowerShell." }
 
     $size = (Get-Item $zipPath).Length
     if ($size -ge $limit) { throw "$name.zip is $size bytes; a release asset must stay under 2 GiB" }

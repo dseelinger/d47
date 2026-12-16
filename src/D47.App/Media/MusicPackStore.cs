@@ -297,6 +297,13 @@ internal sealed class MusicPackStore
             return true;
         }
 
+        if (directory.Count == 0)
+        {
+            Fail(entry, "its zip holds no track D47 can fetch");
+            _logger.LogWarning("The zip of music folder {Folder} has no stored MP3 entry", entry.Name);
+            return true;
+        }
+
         var byName = directory.ToDictionary(track => track.Name, StringComparer.Ordinal);
 
         if (!verified)
