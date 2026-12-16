@@ -12,7 +12,7 @@ public sealed class ASpaceKillBondIsDrawnOnlyNearAWarTests
     private static bool Drawable(bool warInReach) =>
         ChapterDraw.Drawable(
             ChapterActivities.All.First(row => row.Kind == TriggerKind.Bond),
-            (ActivityGate)255,
+            [(ActivityGate)255],
             stationsInReach: true,
             refused: null,
             warInReach: warInReach);

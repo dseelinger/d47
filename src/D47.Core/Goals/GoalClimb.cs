@@ -169,8 +169,8 @@ public static class GoalClimb
     {
         ArgumentNullException.ThrowIfNull(standings);
 
-        var held = state is null ? ActivityGate.None : ChapterActivities.Held(state.Ranks, state.Ship, odyssey: true);
-        drawable ??= row => ChapterActivities.Passes(row, held);
+        var fleet = state is null ? null : DrawFleet.Of(state);
+        drawable ??= row => fleet?.Passes(row) ?? ChapterActivities.Passes(row, ActivityGate.None);
         var unpledged = state?.Pledge is { IsKnown: true, IsPledged: false };
 
         return standings

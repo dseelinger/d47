@@ -31,6 +31,9 @@ public sealed record DrawnActivity(TriggerKind Kind, string? Family, int Count)
 
     /// <summary>For a tool run slot: the phrase the Commander says to run the tool.</summary>
     public string? Say { get; init; }
+
+    /// <summary>The hull of the owned ship that can do it when the ship aboard cannot, or null.</summary>
+    public string? Ship { get; init; }
 }
 
 /// <summary>The campaign's chosen front, as a chapter's draw sees it.</summary>
@@ -153,15 +156,16 @@ public static class ChapterDraw
         bool frontlineInReach = true,
         IReadOnlySet<string>? stateFamiliesInReach = null,
         bool warInReach = true,
-        ChapterFront? front = null)
+        ChapterFront? front = null,
+        IReadOnlyList<OwnedShip>? others = null)
     {
         ArgumentNullException.ThrowIfNull(weights);
         ArgumentNullException.ThrowIfNull(ship);
         ArgumentNullException.ThrowIfNull(recent);
         ArgumentNullException.ThrowIfNull(statistics);
 
-        var held = ChapterActivities.Held(ranks, ship, odyssey);
-        var all = ChapterActivities.All.Where(row => weights.Weight(row.Career) > 0 && Drawable(row, held, stationsInReach, refused, frontlineInReach, stateFamiliesInReach, warInReach, front is not null)).ToList();
+        var fleet = DrawFleet.Of(ranks, ship, odyssey, others);
+        var all = ChapterActivities.All.Where(row => weights.Weight(row.Career) > 0 && Drawable(row, fleet.Held, stationsInReach, refused, frontlineInReach, stateFamiliesInReach, warInReach, front is not null)).ToList();
         var pools = Enumerable.Range(0, Math.Max(1, slots))
             .Select(slot => limits?.ElementAtOrDefault(slot) is { } limit && all.Where(limit).ToList() is { Count: > 0 } limited ? limited : all)
             .ToList();
@@ -214,10 +218,15 @@ public static class ChapterDraw
             places += chosen.PlaceBefore ? 1 : 0;
         }
 
-        var result = drawn.Select(row => ForFront(new DrawnActivity(row.Kind, row.Family, Count(row, ship, random)) { Organic = row.Organic, PlaceBefore = row.PlaceBefore }, front)).ToList();
+        var result = drawn.Select(row =>
+            {
+                var (maker, named) = fleet.Maker(row);
+
+                return ForFront(new DrawnActivity(row.Kind, row.Family, Count(row, maker, random)) { Organic = row.Organic, PlaceBefore = row.PlaceBefore, Ship = named }, front);
+            }).ToList();
 
         if (!limitHolds && events is not null && random.NextDouble() < EventShare
-            && DrawEvent(events, tools ?? [], held, refused, recent, weights, [.. drawn.Take(Math.Min(drawn.Count, slots - 1))], random) is { } slot)
+            && DrawEvent(events, tools ?? [], fleet, refused, recent, weights, [.. drawn.Take(Math.Min(drawn.Count, slots - 1))], random) is { } slot)
         {
             if (result.Count >= slots)
             {
@@ -230,20 +239,20 @@ public static class ChapterDraw
         return result;
     }
 
-    /// <summary>Whether <see cref="Draw"/> may draw <paramref name="row"/>: its gates are held, it needs no station out of reach, it needs no Frontline Solutions station out of reach, it needs no war out of reach, a front row needs <paramref name="frontInReach"/>, a state-gated mission family is in <paramref name="stateFamiliesInReach"/> (null does not gate), and it is not refused.</summary>
-    public static bool Drawable(DrawableActivity row, ActivityGate held, bool stationsInReach, IReadOnlyList<string>? refused, bool frontlineInReach = true, IReadOnlySet<string>? stateFamiliesInReach = null, bool warInReach = true, bool frontInReach = false)
+    /// <summary>Whether <see cref="Draw"/> may draw <paramref name="row"/>: one entry of <paramref name="held"/>, the gates each ship passes, holds all its gates, it needs no station out of reach, it needs no Frontline Solutions station out of reach, it needs no war out of reach, a front row needs <paramref name="frontInReach"/>, a state-gated mission family is in <paramref name="stateFamiliesInReach"/> (null does not gate), and it is not refused.</summary>
+    public static bool Drawable(DrawableActivity row, IReadOnlyList<ActivityGate> held, bool stationsInReach, IReadOnlyList<string>? refused, bool frontlineInReach = true, IReadOnlySet<string>? stateFamiliesInReach = null, bool warInReach = true, bool frontInReach = false)
     {
         ArgumentNullException.ThrowIfNull(row);
 
-        return ChapterActivities.Passes(row, held) && (frontInReach || !ChapterActivities.NeedsFront(row)) && (stationsInReach || !ChapterActivities.NeedsStation(row)) && (frontlineInReach || !ChapterActivities.NeedsFrontline(row)) && (warInReach || !ChapterActivities.NeedsWar(row))
+        return held.Any(each => ChapterActivities.Passes(row, each)) && (frontInReach || !ChapterActivities.NeedsFront(row)) && (stationsInReach || !ChapterActivities.NeedsStation(row)) && (frontlineInReach || !ChapterActivities.NeedsFrontline(row)) && (warInReach || !ChapterActivities.NeedsWar(row))
             && (stateFamiliesInReach is null || !ChapterActivities.NeedsStateInReach(row) || stateFamiliesInReach.Contains(row.Family!)) && !RefusedActivities.Refuses(refused, row.Kind, row.Family);
     }
 
-    /// <summary>One event slot from the drawable events whose gates are held and which are not refused, or null when none is left.</summary>
+    /// <summary>One event slot from the drawable events whose gates one ship passes and which are not refused, or null when none is left.</summary>
     private static DrawnActivity? DrawEvent(
         StepEventCatalogue events,
         IReadOnlyList<DrawableTool> tools,
-        ActivityGate held,
+        DrawFleet fleet,
         IReadOnlyList<string>? refused,
         IReadOnlyList<string> recent,
         CareerWeights weights,
@@ -252,7 +261,7 @@ public static class ChapterDraw
     {
         var candidates = new List<(StepEvent Row, string? Tool, string? Say)>();
 
-        foreach (var row in events.Drawable.Where(row => ChapterActivities.Passes(row.Needs, held) && !(Enum.TryParse<Career>(row.Career, out var career) && weights.Weight(career) <= 0)))
+        foreach (var row in events.Drawable.Where(row => fleet.Held.Any(held => ChapterActivities.Passes(row.Needs, held)) && !(Enum.TryParse<Career>(row.Career, out var career) && weights.Weight(career) <= 0)))
         {
             if (row.Event == D47Event.ToolRun)
             {
@@ -286,6 +295,7 @@ public static class ChapterDraw
                 Event = chosen.Row.Event,
                 Where = new EventFilter([new EventField("Tool", chosen.Tool)]),
                 Say = chosen.Say,
+                Ship = fleet.Maker(chosen.Row.Needs).Named,
             };
         }
 
@@ -312,6 +322,7 @@ public static class ChapterDraw
         {
             Event = chosen.Row.Event,
             Where = pair,
+            Ship = fleet.Maker(chosen.Row.Needs).Named,
         };
     }
 
@@ -338,13 +349,13 @@ public static class ChapterDraw
         return rows[random.Weighted(values)];
     }
 
-    /// <summary>A count for <paramref name="row"/> drawn from <paramref name="seed"/> as the draw sets one: within its range, tons capped at the cargo capacity.</summary>
-    public static int CountOf(DrawableActivity row, ShipLoadout ship, uint seed)
+    /// <summary>A count for <paramref name="row"/> drawn from <paramref name="seed"/> as the draw sets one: within its range, tons capped at the hold of the ship that does the row in <paramref name="fleet"/>.</summary>
+    public static int CountOf(DrawableActivity row, DrawFleet fleet, uint seed)
     {
         ArgumentNullException.ThrowIfNull(row);
-        ArgumentNullException.ThrowIfNull(ship);
+        ArgumentNullException.ThrowIfNull(fleet);
 
-        return Count(row, ship, new Random32(seed));
+        return Count(row, fleet.Maker(row).Ship, new Random32(seed));
     }
 
     private static int Count(DrawableActivity row, ShipLoadout ship, Random32 random)

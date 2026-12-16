@@ -195,7 +195,7 @@ public sealed class DetourProposer(
     /// </summary>
     private int? CountFor(TriggerKind kind, string? family, DetourAsk ask) =>
         ChapterActivities.Find(kind, family, null) is { } row
-            ? ChapterDraw.CountOf(row, state()?.Ship ?? ShipLoadout.Unknown, ChapterDraw.Seed(ask.Words.Trim(), ask.Exchange.Count))
+            ? ChapterDraw.CountOf(row, DrawFleet.Of(state()), ChapterDraw.Seed(ask.Words.Trim(), ask.Exchange.Count))
             : null;
 
     /// <summary>

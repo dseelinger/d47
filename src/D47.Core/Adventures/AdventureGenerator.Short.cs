@@ -98,7 +98,8 @@ public sealed partial class AdventureGenerator
                 frontlineInReach: gates[1],
                 stateFamiliesInReach: families,
                 warInReach: gates[2],
-                slots: slots - wanted.Count));
+                slots: slots - wanted.Count,
+                others: ask.ThisShipOnly ? null : DrawFleet.Others(game)));
         }
 
         var inputs = ChapterInputs.Of(game, ask, HomeSystem?.Invoke()) with
@@ -165,9 +166,10 @@ public sealed partial class AdventureGenerator
             }
 
             var row = chosen.Row;
-            var count = said is > 0 and var given ? given : ChapterDraw.CountOf(row, state()?.Ship ?? ShipLoadout.Unknown, ChapterDraw.Seed($"brief|{ask.Brief}", activities.Count));
+            var fleet = DrawFleet.Of(state(), ask.ThisShipOnly);
+            var count = said is > 0 and var given ? given : ChapterDraw.CountOf(row, fleet, ChapterDraw.Seed($"brief|{ask.Brief}", activities.Count));
 
-            activities.Add(new DrawnActivity(row.Kind, row.Family, count) { Organic = row.Organic, PlaceBefore = row.PlaceBefore });
+            activities.Add(new DrawnActivity(row.Kind, row.Family, count) { Organic = row.Organic, PlaceBefore = row.PlaceBefore, Ship = fleet.Maker(row).Named });
         }
 
         var hull = read.Ship is { } ship ? EliteSpecifications.HullSymbol(ship) : null;

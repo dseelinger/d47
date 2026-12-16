@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: a story can now ask for an activity that any ship you own can do, not only the ship you are flying. A passenger mission is offered when a stored ship has cabins, and the objective says which ship has what it needs. One ship must have everything the activity needs, and tons are capped at that ship's hold. **This ship only** keeps a short story to the ship you are in.
+
 Added: Cohere Nano, a speech model that turns what you say into words on the CPU. On 120 recorded commands it got fewer words wrong than Base and took about a seventh of the time. Choose it in Settings › Providers › Speech recognition › Speech model. It is English only and a 481 MB download, and D47 asks first. A processor without AVX2 and FMA is not offered it, and a Windows N edition needs the Media Feature Pack. With it selected, video captions are written by it too, from the time it gives each word, so no Whisper model is needed. It answers without the check for words invented from silence, because it returned none for recorded coughs, clicks and silence.
 
 Fixed: an idle remark from your core no longer names a ship you are not flying. While a story is under way, the core is told that the ship on the game state's Ship line is the one flown and that a ship the story names is not aboard unless it is that ship. An idle remark that names another hull is written again once with your hull stated, and spoken as authored if the second try names another hull too. A remark that mentions a stored ship by its hull is rejected as well.

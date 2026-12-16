@@ -301,6 +301,9 @@ public sealed record AdventureTrigger
     /// <summary>For <see cref="TriggerKind.Reach"/>: true when the ship lacked a laser or railgun when the chapter was written, so arriving does not meet it; null on an objective written before the weapon was asked for.</summary>
     public bool? Unarmed { get; init; }
 
+    /// <summary>The hull of the owned ship that has what the objective needs, set when the ship aboard lacked it; null otherwise.</summary>
+    public string? Ship { get; init; }
+
     /// <summary>For <see cref="TriggerKind.Reach"/>: true when a fleet carrier stood in for the jump range, which the objective then does not name.</summary>
     public bool? Carrier { get; init; }
 
@@ -629,7 +632,7 @@ public sealed record AdventureTrigger
     /// The trigger as a hand-off — "Next: dock at Maren Anchorage in Dyson's Hollow." — said with the
     /// beat before it.
     /// </summary>
-    public string HandOff() => Kind switch
+    public string HandOff() => WithShip(Kind switch
     {
         TriggerKind.Scan =>
             $"Next: {Describe()} — the ship's own scanner from supercruise does it, or a close pass; no surface scanner is needed, and simply going there counts if you have scanned it before.",
@@ -650,7 +653,24 @@ public sealed record AdventureTrigger
         TriggerKind.Bond => $"Next: {Describe()}, counted from now. {Progress(0)}. {BondWhere}",
         _ when IsCounted => $"Next: {Describe()}, counted from now. {Progress(0)}.",
         _ => $"Next: {Describe()}.",
-    };
+    });
+
+    private string WithShip(string text) => ShipSaid() is { } ship ? $"{text} {ship}" : text;
+
+    /// <summary>"Your Type-8 has the passenger cabins for this." when <see cref="Ship"/> is set and the objective names what it needs; otherwise null.</summary>
+    public string? ShipSaid()
+    {
+        if (string.IsNullOrWhiteSpace(Ship))
+        {
+            return null;
+        }
+
+        var gates = Kind == TriggerKind.Event
+            ? Stories.ChapterActivities.EventGates(Event)
+            : (Stories.ChapterActivities.Find(Kind, MissionFamily, Organic)?.Gates ?? Stories.ActivityGate.None) & Stories.ChapterActivities.ShipGates;
+
+        return Stories.ChapterActivities.ShipHas(gates) is { } has ? $"Your {Ship.Trim()} has the {has} for this." : null;
+    }
 
     /// <summary>Where a space kill bond is earned.</summary>
     public const string BondWhere = "Kill bonds are earned in a conflict zone, in a system at war or in civil war.";

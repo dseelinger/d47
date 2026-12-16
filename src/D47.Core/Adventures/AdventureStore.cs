@@ -545,6 +545,7 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         Stage = record.Stage?.Trim(),
         JumpRange = record.JumpRange,
         Unarmed = record.Unarmed,
+        Ship = record.Ship?.Trim(),
         Carrier = record.Carrier,
         Event = record.Event?.Trim(),
         Where = new EventFilter((record.Where ?? []).Where(pair => pair.Field is not null && pair.Value is not null).Select(pair => new EventField(pair.Field!.Trim(), pair.Value!.Trim()))),
@@ -577,6 +578,7 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         Stage = trigger.Stage,
         JumpRange = trigger.JumpRange,
         Unarmed = trigger.Unarmed,
+        Ship = trigger.Ship,
         Carrier = trigger.Carrier,
         Event = trigger.Event,
         Where = trigger.Where.Count > 0 ? [.. trigger.Where.Select(pair => new WhereRecord { Field = pair.Field, Value = pair.Value })] : null,
@@ -884,6 +886,8 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         public double? JumpRange { get; set; }
 
         public bool? Unarmed { get; set; }
+
+        public string? Ship { get; set; }
 
         public bool? Carrier { get; set; }
 

@@ -2518,7 +2518,7 @@ public sealed class StoryDirector(
         var replacing = rewrite.ClosedMarketId is null;
         var others = held
             .Where(slot => slot.Index > rewrite.From || (slot.Index == rewrite.From && !replacing))
-            .Select(slot => new DrawnActivity(slot.Row!.Kind, slot.Row.Family, slot.Trigger.Count ?? slot.Row.Min) { Organic = slot.Trigger.Organic, PlaceBefore = slot.Row.PlaceBefore })
+            .Select(slot => new DrawnActivity(slot.Row!.Kind, slot.Row.Family, slot.Trigger.Count ?? slot.Row.Min) { Organic = slot.Trigger.Organic, PlaceBefore = slot.Row.PlaceBefore, Ship = slot.Trigger.Ship })
             .ToList();
 
         if (rewrite is { Remark: null, ClosedMarketId: null } && held.Any(slot => slot.Index == rewrite.From))
@@ -2541,7 +2541,8 @@ public sealed class StoryDirector(
                 frontlineInReach: await FrontlineInReachAsync(game, cancellationToken).ConfigureAwait(false),
                 stateFamiliesInReach: await StateFamiliesInReachAsync(game, cancellationToken).ConfigureAwait(false),
                 warInReach: await WarInReachAsync(game, cancellationToken).ConfigureAwait(false),
-                front: await FrontInReachAsync(game, cancellationToken).ConfigureAwait(false));
+                front: await FrontInReachAsync(game, cancellationToken).ConfigureAwait(false),
+                others: DrawFleet.Others(game));
 
             others.AddRange(redrawn.Take(1));
         }
@@ -3612,7 +3613,7 @@ public sealed class StoryDirector(
                     listed,
                     game,
                     engineerReport,
-                    row => ChapterDraw.Drawable(row, ChapterActivities.Held(game?.Ranks ?? RankState.Empty, game?.Ship ?? ShipLoadout.Unknown, odyssey: true), stationsInReach, story.Refused, frontlineInReach, stateFamiliesInReach, warInReach, front is not null),
+                    row => ChapterDraw.Drawable(row, DrawFleet.Of(game).Held, stationsInReach, story.Refused, frontlineInReach, stateFamiliesInReach, warInReach, front is not null),
                     offered);
 
             var travellingToEngineer = span is { Kind: DrawnSpanKind.Engineers, Phase: DrawnSpanPhase.Out or DrawnSpanPhase.Back };
@@ -3651,7 +3652,8 @@ public sealed class StoryDirector(
                 frontlineInReach,
                 stateFamiliesInReach,
                 warInReach,
-                front) is { Count: > 0 } drawn
+                front,
+                DrawFleet.Others(game)) is { Count: > 0 } drawn
                 ? drawn
                 : null;
 

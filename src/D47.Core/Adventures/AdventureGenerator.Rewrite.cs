@@ -124,7 +124,7 @@ public sealed partial class AdventureGenerator
             .Select(step => step.Trigger)
             .Select(trigger => (Trigger: trigger, Row: ChapterActivities.Find(trigger.Kind, trigger.MissionFamily, trigger.Organic)))
             .Where(pair => pair.Row is not null && !RefusedActivities.Refuses(ask.Barred, pair.Trigger.Kind, pair.Trigger.MissionFamily))
-            .Select(pair => new DrawnActivity(pair.Row!.Kind, pair.Row.Family, pair.Trigger.Count ?? pair.Row.Min) { Organic = pair.Trigger.Organic ?? pair.Row.Organic, PlaceBefore = pair.Row.PlaceBefore });
+            .Select(pair => new DrawnActivity(pair.Row!.Kind, pair.Row.Family, pair.Trigger.Count ?? pair.Row.Min) { Organic = pair.Trigger.Organic ?? pair.Row.Organic, PlaceBefore = pair.Row.PlaceBefore, Ship = pair.Trigger.Ship });
 
         return [.. rewrite.Activity is { } wanted ? [wanted] : Array.Empty<DrawnActivity>(), .. held];
     }

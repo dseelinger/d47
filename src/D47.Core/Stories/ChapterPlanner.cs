@@ -430,6 +430,7 @@ public static class ChapterPlanner
                 Faction = slot.Faction,
                 System = slot.System,
                 SystemAddress = slot.SystemAddress,
+                Ship = slot.Ship,
             };
 
             if (slot.Kind is TriggerKind.Map or TriggerKind.Signal or TriggerKind.Organic)

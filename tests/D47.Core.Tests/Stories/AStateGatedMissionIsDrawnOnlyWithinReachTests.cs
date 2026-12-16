@@ -9,7 +9,7 @@ public sealed class AStateGatedMissionIsDrawnOnlyWithinReachTests
         ChapterActivities.All.Single(row => row.Family == family);
 
     private static bool Drawable(string family, IReadOnlySet<string>? inReach) =>
-        ChapterDraw.Drawable(Row(family), (ActivityGate)255, stationsInReach: true, refused: null, stateFamiliesInReach: inReach);
+        ChapterDraw.Drawable(Row(family), [(ActivityGate)255], stationsInReach: true, refused: null, stateFamiliesInReach: inReach);
 
     [Fact]
     public void ARebootRowIsRefusedWhenNoFamilyIsInReach()

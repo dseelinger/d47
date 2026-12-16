@@ -1017,7 +1017,7 @@ replaced in a rewrite, so the same inputs give the same activities.
 Never drawn: Altruism, AltruismCredits, MassacreThargoid, every set-aside family, and the onfoot, collect, suitmod
 and faction kinds. An activity the story refuses is excluded.
 
-An activity is excluded unless the ship aboard and the Commander pass its gate:
+An activity is excluded unless the Commander and one ship they own pass its gate: the ship aboard, or a ship remembered from its last loadout wherever it is parked. One ship must pass every ship gate of the row; a mining laser on one ship and a cargo rack on another do not allow mining. A ship that has been sold does not count. When the ship aboard cannot do a drawn activity, its hand-off and "Now:" line name a ship that can, as "Your Type-8 has the passenger cabins for this.":
 
 | Gate | Applies to |
 | --- | --- |
@@ -1027,7 +1027,7 @@ An activity is excluded unless the ship aboard and the Commander pass its gate:
 | `int_passengercabin` or `int_mkii_passengercabin` | the Passengers families |
 | Cargo capacity above zero | sell, salvage, Delivery, Collect, Mining, Smuggle, Piracy |
 | Odyssey | every OnFoot family, onfootbond, organic, and the Exobiology data sale |
-| Combat rank 3 and three engineered modules | bond, conflict, Massacre, Assassinate |
+| Combat rank 3 and three engineered modules on one owned ship | bond, conflict, Massacre, Assassinate |
 | Mercenary rank 2 | the OnFoot combat families |
 | A station within reach | bounty, bond, conflict, sell, both data sales, rescue, every Mission family |
 | A station with Frontline Solutions in a system at war, within reach | onfootbond |
@@ -1059,7 +1059,7 @@ reads the ratings of 0 to 100; while every rating but Crime's is still 50, a car
 weighs 75, and Crime weighs its rating. A career rated 0 is never drawn. In a comfort-zone chapter the first slot is a mission family never completed, else the least-done activity that passes
 the gates. The rest are drawn without replacement, with no two slots in one career while another career has a row
 left. Conflict and every illegal family need a place objective just before them; at most two place objectives may
-be in a chapter, counting those the chapter already has. Tons for sell and mine are 10 to 40, capped at the cargo capacity.
+be in a chapter, counting those the chapter already has. Tons for sell and mine are 10 to 40, capped at the cargo capacity of the ship aboard when it passes the row's gates, otherwise of the passing ship with the largest hold.
 
 ### A chapter planned in code {#drawn-chapters}
 
@@ -1099,14 +1099,14 @@ A short story is planned by the same planner and draw as a story chapter. The mo
   story ends in (home, your carrier's system, Sol, Colonia or a system you name, found by the galaxy search), the
   activities you ask for, each with the count you said, and a ship you ask to fly. With no brief there is no such call.
 - **The activities.** The ones the brief asks for come first; one with no count said takes one from the activity's usual
-  range for your ship. `ChapterDraw.Draw` draws the rest from your **Career ratings**, or from your statistics where
+  range for the ship that does the activity. `ChapterDraw.Draw` draws the rest from your **Career ratings**, or from your statistics where
   they are unset, up to three activities in all, never one you barred, never a crime with Crime at 0, and only what the
   galaxy search finds within a session's reach of you.
 - **The count.** Code draws the number of objectives within the length's range. Story stops at places within reach fill it
   after the activities, and the labels come from code: setup, complication, turn, setback and resolution, and for *Long*
   the opening, the hesitation and the closing as well.
 - **The ship.** A ship the brief names is boarded first, unless it is the ship you are in, **This ship only** is chosen,
-  or you cannot afford it with the credit reserve a Goals story keeps.
+  or you cannot afford it with the credit reserve a Goals story keeps. **This ship only** also limits the draw to the ship aboard.
 - **The place.** A system the brief names is the last objective, an arrival there however far it is.
 - **The words.** One model call writes the title, spine, opening, reply and each objective's title and lines and each step's reason,
   given your brief for its theme and mood. Its answer has no field for a place, a kind or a count. The code checks and

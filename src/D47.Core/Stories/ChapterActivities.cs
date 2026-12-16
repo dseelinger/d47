@@ -77,7 +77,7 @@ public static class ChapterActivities
     /// <summary>Every drawable activity, in table order.</summary>
     public static IReadOnlyList<DrawableActivity> All { get; } = Build();
 
-    /// <summary>The gates the Commander and the ship aboard pass.</summary>
+    /// <summary>The gates the Commander and <paramref name="ship"/> pass.</summary>
     public static ActivityGate Held(RankState ranks, ShipLoadout ship, bool odyssey)
     {
         ArgumentNullException.ThrowIfNull(ranks);
@@ -164,6 +164,58 @@ public static class ChapterActivities
 
     /// <summary>Whether the row's gates are all in <paramref name="held"/>.</summary>
     public static bool Passes(DrawableActivity activity, ActivityGate held) => (activity.Gates & ~held) == ActivityGate.None;
+
+    /// <summary>The gates a ship has to pass itself: the ones <see cref="Held"/> reads from the loadout.</summary>
+    public const ActivityGate ShipGates = ActivityGate.MiningKit | ActivityGate.SurfaceScanner | ActivityGate.BuggyBay | ActivityGate.Cabin | ActivityGate.Cargo | ActivityGate.Danger;
+
+    /// <summary>What a ship has for the ship gates in <paramref name="gates"/>, as a list a sentence can name — "passenger cabins and cargo space"; null when none is a ship gate.</summary>
+    public static string? ShipHas(ActivityGate gates)
+    {
+        var names = new List<string>();
+
+        if (gates.HasFlag(ActivityGate.Cabin))
+        {
+            names.Add("passenger cabins");
+        }
+
+        if (gates.HasFlag(ActivityGate.MiningKit))
+        {
+            names.Add("mining laser and refinery");
+        }
+
+        if (gates.HasFlag(ActivityGate.SurfaceScanner))
+        {
+            names.Add("detailed surface scanner");
+        }
+
+        if (gates.HasFlag(ActivityGate.BuggyBay))
+        {
+            names.Add("SRV bay");
+        }
+
+        if (gates.HasFlag(ActivityGate.Cargo))
+        {
+            names.Add("cargo space");
+        }
+
+        if (gates.HasFlag(ActivityGate.Danger))
+        {
+            names.Add("engineered modules");
+        }
+
+        return names.Count switch
+        {
+            0 => null,
+            1 => names[0],
+            _ => $"{string.Join(", ", names.SkipLast(1))} and {names[^1]}",
+        };
+    }
+
+    /// <summary>The ship gates of the step event row named <paramref name="name"/>, or none.</summary>
+    public static ActivityGate EventGates(string? name) =>
+        StepEventCatalogue.Default.Drawable.FirstOrDefault(row => string.Equals(row.Event, name, StringComparison.Ordinal)) is { } found
+            ? found.Needs.Aggregate(ActivityGate.None, (all, need) => Enum.TryParse<ActivityGate>(need, out var gate) && Enum.IsDefined(gate) ? all | gate : all) & ShipGates
+            : ActivityGate.None;
 
     private static bool Fitted(ShipModule module, string prefix) => module.Item.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
 

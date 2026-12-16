@@ -1420,11 +1420,12 @@ public sealed partial class AdventureGenerator(
         if (read.Activity is { } id && drawable.FirstOrDefault(choice => choice.Id == id) is { } chosen)
         {
             var row = chosen.Row;
+            var fleet = DrawFleet.Of(state(), ask.ThisShipOnly);
             var count = read.Count is > 0 and var said
                 ? said
-                : ChapterDraw.CountOf(row, state()?.Ship ?? ShipLoadout.Unknown, ChapterDraw.Seed(rewrite.Chapter.Key, rewrite.From, rewrite.Step));
+                : ChapterDraw.CountOf(row, fleet, ChapterDraw.Seed(rewrite.Chapter.Key, rewrite.From, rewrite.Step));
 
-            rewrite = rewrite with { Activity = new DrawnActivity(row.Kind, row.Family, count) { Organic = row.Organic, PlaceBefore = row.PlaceBefore } };
+            rewrite = rewrite with { Activity = new DrawnActivity(row.Kind, row.Family, count) { Organic = row.Organic, PlaceBefore = row.PlaceBefore, Ship = fleet.Maker(row).Named } };
         }
 
         var (system, standIn) = !heads ? (null, false) : read.Home ? (home ?? HomeLeg.TargetFrom(facts.Position), home is null) : (read.System, false);

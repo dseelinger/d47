@@ -136,7 +136,9 @@ public static class AdventureContext
             _ => string.Empty,
         };
 
-        return $"Now: {current.Title}{function}{place}: waiting to {step.Trigger.Describe()}.{how}{reason}".Trim();
+        var ship = step.Trigger.ShipSaid() is { } aboard ? $" {aboard}" : string.Empty;
+
+        return $"Now: {current.Title}{function}{place}: waiting to {step.Trigger.Describe()}.{how}{ship}{reason}".Trim();
     }
 
     /// <summary>The "Now:" line of the running story's chapter among <paramref name="standings"/>, or null.</summary>
