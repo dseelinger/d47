@@ -1,4 +1,4 @@
-using System.Net.Http.Headers;
+﻿using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using D47.Core.Listening;
@@ -15,7 +15,7 @@ public sealed class OpenAiCompatibleTranscriber : HostedSpeechTranscriber
 
     public const string OpenAiEndpoint = "https://api.openai.com/v1/audio/transcriptions";
 
-    public const string OpenAiModel = "gpt-4o-mini-transcribe";
+    public const string OpenAiModel = "gpt-transcribe";
 
     /// <summary>Whisper reads only the last 224 tokens of a prompt.</summary>
     internal const int PromptTokens = 224;
@@ -61,7 +61,16 @@ public sealed class OpenAiCompatibleTranscriber : HostedSpeechTranscriber
         file.Headers.ContentType = new MediaTypeHeaderValue("audio/wav");
         form.Add(file, "file", "utterance.wav");
         form.Add(new StringContent(_model), "model");
-        form.Add(new StringContent("en"), "language");
+
+        if (_endpoint.AbsoluteUri == OpenAiEndpoint)
+        {
+            form.Add(new StringContent("en"), "languages[]");
+        }
+        else
+        {
+            form.Add(new StringContent("en"), "language");
+        }
+
         form.Add(new StringContent("json"), "response_format");
 
         if (Prompt(properNouns) is { } prompt)

@@ -81,7 +81,7 @@ public static class SttProviderCatalog
         Name = "OpenAI",
         Label = "OpenAI",
         Summary = "Uses the same key as OpenAI conversation and voice.",
-        Model = "gpt-4o-mini-transcribe",
+        Model = "gpt-transcribe",
 
         // The same secret the language model and the OpenAI voice read.
         KeySecretName = "openai.apiKey",

@@ -160,6 +160,7 @@
     },
     "openai": {
       "models": [
+        { "id": "gpt-transcribe", "dollarsPerMinute": 0.0045 },
         { "id": "gpt-4o-mini-transcribe", "dollarsPerMinute": 0.003 }
       ]
     },

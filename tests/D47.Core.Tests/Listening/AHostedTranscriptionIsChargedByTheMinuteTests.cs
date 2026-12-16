@@ -63,11 +63,11 @@ public class AHostedTranscriptionIsChargedByTheMinuteTests
         Assert.Equal("where am I", heard.Text);
 
         var row = Assert.Single(SpendFile.Entries(_files, Path));
-        var price = ModelCatalog.Embedded.TranscriptionPriceFor(SttProviderCatalog.OpenAiId, "gpt-4o-mini-transcribe")!;
+        var price = ModelCatalog.Embedded.TranscriptionPriceFor(SttProviderCatalog.OpenAiId, "gpt-transcribe")!;
 
         Assert.Equal(SpendKind.Transcription, row.Kind);
         Assert.Equal(SttProviderCatalog.OpenAiId, row.ProviderId);
-        Assert.Equal("gpt-4o-mini-transcribe", row.Model);
+        Assert.Equal("gpt-transcribe", row.Model);
         Assert.Equal(30d, row.AudioSeconds);
         Assert.Equal(price.DollarsPerMinute / 2m, row.Dollars);
         Assert.True(row.Priced);
