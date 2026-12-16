@@ -187,10 +187,11 @@ Three things, in this order:
 **1. Bind a key.** Already done — **Scroll Lock**, out of the box. Clear the row if you would
 rather Directive 47 never opened the microphone at all.
 
-**2. Download a speech model.** Also already done, or under way. Directive 47 ships with **Base
-(English only)** selected and fetches it from `huggingface.co` the first time it starts — about
-142 MB, once. Until it lands, Directive 47 captures your voice and tells you plainly that it
-cannot understand it yet.
+**2. Download a speech model.** Also already done, or under way. Directive 47 ships with **Cohere
+Nano (English only)** selected and fetches it from `huggingface.co` the first time it starts — about
+481 MB, once. On a processor without AVX2 and FMA it ships with **Base (English only)**, about
+142 MB. Until it lands, Directive 47 captures your voice and tells you plainly that it cannot
+understand it yet.
 
 **3. Check the key is yours alone.** If Elite is already using it, say so is exactly what
 Directive 47 does — see below.
@@ -545,14 +546,15 @@ Windows account and never shown back.
 Which speech model turns your speech into words. The row marks which are already on disk and
 what the others would cost to fetch, so you can see which choices are already paid for.
 
-**Base (English only)** is what a fresh install has selected. Tiny is cheaper and is offered, but
-it mis-hears the words Directive 47 acts on.
-
-**Cohere Nano (English only)** is a 481 MB download and uses about 1 GB of memory while it is
+**Cohere Nano (English only)** is what a new install has selected. An install that already has
+another model selected keeps it. Nano is a 481 MB download and uses about 1 GB of memory while it is
 selected. On 120 recorded commands it got fewer words wrong than Base (6.1% against 9.0%) and took
 0.04 seconds a command on the CPU against Base's 0.30. It always runs on the CPU, so it takes
 nothing from the game's GPU. It needs a processor with AVX2 and FMA. On a processor without them it
-is not offered, and Base is used if your settings name it.
+is not offered, a new install has Base selected, and Base is used if your settings name Nano.
+
+**Base (English only)** is a 142 MB download. Tiny is cheaper and is offered, but it mis-hears the
+words Directive 47 acts on.
 
 Nano is given your ship AI's name, the people you can answer, the names from your journal and the
 engineers, so that it spells them correctly. The Whisper models are also given the names of ship
@@ -638,7 +640,8 @@ reads **LOADING MODEL**.
 ### Downloading a model {#download}
 
 A selected model that is not on disk is fetched at startup, or after you agree to the
-confirmation when you choose it. The shipped default is Base (English only).
+confirmation when you choose it. The shipped default is Cohere Nano
+(English only), or Base (English only) on a processor without AVX2 and FMA.
 
 The download is checked against the pinned checksum once it has finished, and is deleted if it
 does not match. The row shows the size written into the app.

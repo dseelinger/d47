@@ -59,6 +59,7 @@ public sealed class SetupWizard : ModalDialog
     private readonly Func<EliteBinds> _binds;
     private readonly SwitchEditing? _switches;
     private readonly Func<string, LocalVoiceDownload?>? _localVoice;
+    private readonly Func<SpeechModel?>? _speechModel;
     private readonly bool _microphone;
 
     /// <summary>Kept across redraws, because a stick capture reports into it while it runs.</summary>
@@ -84,13 +85,15 @@ public sealed class SetupWizard : ModalDialog
         SwitchEditing? switches = null,
         Func<string, LocalVoiceDownload?>? localVoice = null,
         ILogger? logger = null,
-        Func<bool>? hasMicrophone = null)
+        Func<bool>? hasMicrophone = null,
+        Func<SpeechModel?>? speechModelToFetch = null)
     {
         _logger = logger ?? NullLogger.Instance;
         _settings = settings;
         _binds = binds ?? (() => EliteBinds.None);
         _switches = switches;
         _localVoice = localVoice;
+        _speechModel = speechModelToFetch;
         _microphone = hasMicrophone?.Invoke() ?? true;
 
         Title = "Set up Directive 47";
@@ -473,8 +476,14 @@ public sealed class SetupWizard : ModalDialog
 
         var list = new StackPanel { Name = "SetupOptions", Spacing = Gaps.Tile };
 
-        foreach (var option in Options(slot))
+        foreach (var offered in Options(slot))
         {
+            var option = slot == SetupSlot.Listening
+                         && offered.Id == SttProviderCatalog.LocalId
+                         && _speechModel?.Invoke() is { } model
+                ? offered with { Summary = $"{offered.Summary} Downloads about {model.ApproximateMegabytes} MB, once." }
+                : offered;
+
             var selected = string.Equals(Choices.For(slot), option.Id, StringComparison.OrdinalIgnoreCase);
             list.Children.Add(OptionRow(slot, option, selected));
         }

@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using D47.Core.Audio;
 using D47.Core.Diagnostics;
+using D47.Core.Listening;
 using D47.Core.Storage;
 using D47.Core.Updates;
 using Microsoft.Extensions.Logging;
@@ -43,7 +44,7 @@ public sealed class SettingsStore(AppPaths paths, IFileSystem files, ILogger<Set
         if (files.Stat(paths.SettingsFile) is null)
         {
             logger.LogInformation("No settings file at {Path}; using defaults", paths.SettingsFile);
-            return new D47Settings();
+            return Defaults();
         }
 
         string text;
@@ -295,6 +296,20 @@ public sealed class SettingsStore(AppPaths paths, IFileSystem files, ILogger<Set
         removed |= extra.Remove("keepShipName");
 
         return removed ? persona with { Extra = extra.Count > 0 ? extra : null } : persona;
+    }
+
+    /// <summary>
+    /// What runs with no readable settings file. Base stays selected when it is on disk, so a newer default
+    /// downloads nothing unasked.
+    /// </summary>
+    public D47Settings Defaults()
+    {
+        var fresh = new D47Settings();
+        var file = SpeechModels.Find(SpeechModels.BaseId)!.FileName;
+
+        return files.Stat(Path.Combine(paths.Data, "models", file)) is null
+            ? fresh
+            : fresh with { Listening = fresh.Listening with { Model = SpeechModels.BaseId } };
     }
 
     /// <summary>

@@ -53,7 +53,7 @@ public class TheNanoIsOfferedWhereTheProcessorRunsItTests
         var row = Row(ListeningCapability.ModelKey);
 
         Assert.Equal(
-            "Cohere Nano (English only) — fast, no GPU needed — about 481 MB to download",
+            "Cohere Nano (English only) — the usual choice, fast, no GPU needed — about 481 MB to download",
             row.ChoiceLabel!(SpeechModels.CohereNanoId));
         Assert.Equal("481 MB, English only, faster than Base", row.ConsequenceFor(SpeechModels.CohereNanoId));
         Assert.Equal("Download 481 MB and use it", row.ConfirmLabel!(SpeechModels.CohereNanoId));

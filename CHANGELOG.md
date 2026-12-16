@@ -8,7 +8,9 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
-Added: Cohere Nano, a speech model that turns what you say into words on the CPU. On 120 recorded commands it got fewer words wrong than Base and took about a seventh of the time. Choose it in Settings › Providers › Speech recognition › Speech model. It is English only and a 481 MB download, and D47 asks first. Base stays the default. A processor without AVX2 and FMA is not offered it, and a Windows N edition needs the Media Feature Pack. With it selected, video captions are written by it too, from the time it gives each word, so no Whisper model is needed. It answers without the check for words invented from silence, because it returned none for recorded coughs, clicks and silence.
+Added: Cohere Nano, a speech model that turns what you say into words on the CPU. On 120 recorded commands it got fewer words wrong than Base and took about a seventh of the time. Choose it in Settings › Providers › Speech recognition › Speech model. It is English only and a 481 MB download, and D47 asks first. A processor without AVX2 and FMA is not offered it, and a Windows N edition needs the Media Feature Pack. With it selected, video captions are written by it too, from the time it gives each word, so no Whisper model is needed. It answers without the check for words invented from silence, because it returned none for recorded coughs, clicks and silence.
+
+Changed: a new install now selects Cohere Nano and downloads it, about 481 MB, in place of Base at 142 MB. The Listening step of the first-run setup states the size. A processor without AVX2 and FMA still gets Base. An install that already has D47 keeps the model it has and downloads nothing; to switch, choose Cohere Nano in Settings › Providers › Speech recognition › Speech model.
 
 Changed: the hearing provider that runs on this computer is now called "Local model" instead of "Whisper".
 

@@ -1255,6 +1255,7 @@ public sealed class AppHost : IDisposable
         }
         catch (SettingsLoadException ex)
         {
+            loaded = store.Defaults();
             startupError = ex.Message;
             settingsRefused = true;
             logger.LogCritical(ex, "Settings could not be loaded; continuing on defaults");

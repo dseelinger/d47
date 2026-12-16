@@ -77,18 +77,20 @@ public static class SpeechModels
 
     public const string CohereNanoId = "cohere-nano";
 
+    public const string BaseId = "base.en";
+
     /// <summary>In the order the settings row lists them.</summary>
     public static IReadOnlyList<SpeechModel> All { get; } =
     [
         Whisper("tiny.en", "Tiny (English only) — fastest, least accurate", 75, "fastest",
             "921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f"),
-        Whisper("base.en", "Base (English only) — the usual choice", 142, "slower than Tiny",
+        Whisper(BaseId, "Base (English only) — more accurate than Tiny, slower", 142, "slower than Tiny",
             "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002"),
         Whisper("small.en", "Small (English only) — more accurate, slower", 466, "slower than Base",
             "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d"),
         Whisper("medium.en", "Medium (English only) — the most accurate, and wants a GPU", 1463, "slower than Small",
             "cc37e93478338ec7700281a7ac30a10128929eb8f427dda2e865faa8f6da4356"),
-        new(CohereNanoId, "Cohere Nano (English only) — fast, no GPU needed", 481,
+        new(CohereNanoId, "Cohere Nano (English only) — the usual choice, fast, no GPU needed", 481,
             "190d17c4cc5eb57cea55d4b8dae41ec1c033c6f7e8a7bd1efcd526d0cc4e9037")
         {
             Runtime = SpeechRuntime.CrispAsr,
@@ -113,7 +115,7 @@ public static class SpeechModels
     private static readonly Dictionary<string, string> Retired = new(StringComparer.Ordinal)
     {
         ["tiny"] = "tiny.en",
-        ["base"] = "base.en",
+        ["base"] = BaseId,
         ["small"] = "small.en",
         ["medium"] = "medium.en",
     };
@@ -127,11 +129,14 @@ public static class SpeechModels
     /// <summary>The same, for a processor that does or does not run CrispASR.</summary>
     public static string? AdoptedId(string? id, bool runsCrispAsr) =>
         id is not null && Retired.TryGetValue(id, out var replacement) ? replacement
-        : !runsCrispAsr && Find(id) is { Runtime: SpeechRuntime.CrispAsr } ? DefaultId
+        : !runsCrispAsr && Find(id) is { Runtime: SpeechRuntime.CrispAsr } ? DefaultFor(runsCrispAsr)
         : id;
 
-    /// <summary>What a fresh install selects.</summary>
-    public const string DefaultId = "base.en";
+    /// <summary>What a fresh install selects on this processor, and downloads without asking.</summary>
+    public static string DefaultId => DefaultFor(ProcessorRunsCrispAsr);
+
+    /// <summary>The same, for a processor that does or does not run CrispASR.</summary>
+    public static string DefaultFor(bool runsCrispAsr) => runsCrispAsr ? CohereNanoId : BaseId;
 
     /// <summary>
     /// The model the Commander has chosen but has not got, or null when there is nothing outstanding.

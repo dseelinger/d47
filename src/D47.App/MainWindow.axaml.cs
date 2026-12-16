@@ -969,7 +969,9 @@ public partial class MainWindow : Window
             host.SwitchEditing,
             localVoice: host.Speech.LocalVoiceToFetch,
             logger: host.Loggers.CreateLogger<SetupWizard>(),
-            hasMicrophone: () => host.Microphone.Devices().Count > 0).Over(this);
+            hasMicrophone: () => host.Microphone.Devices().Count > 0,
+            speechModelToFetch: () => SpeechModels.AwaitingDownload(
+                SpeechModels.AdoptedId(host.Settings.Current.Listening.Model), host.Models)).Over(this);
     }
 
     /// <summary>Window-scoped gestures, matched against the bound settings.</summary>

@@ -10,20 +10,24 @@ namespace D47.Core.Tests.Listening;
 public class ModelChoiceTests
 {
     [Fact]
-    public void TheSmallestEnglishModelIsSelectedOnAFreshInstall()
+    public void AFreshInstallSelectsTheDefaultForThisProcessor()
     {
-        // A fresh install selects this and fetches it on first launch, so the choice of which model ships is
-        // the choice of what every new Commander downloads without being asked.
-        Assert.Equal("base.en", new D47Settings().Listening.Model);
-        Assert.Equal(SpeechModels.DefaultId, new D47Settings().Listening.Model);
+        Assert.Equal(SpeechModels.DefaultFor(SpeechModels.ProcessorRunsCrispAsr), new D47Settings().Listening.Model);
+        Assert.Equal(new D47Settings().Listening.Model, Row(ListeningCapability.ModelKey).DefaultDisplay);
+    }
 
-        var model = SpeechModels.Find(new D47Settings().Listening.Model);
+    /// <summary>A new install downloads this without being asked, so its size is stated here.</summary>
+    [Theory]
+    [InlineData(true, "cohere-nano", 481)]
+    [InlineData(false, "base.en", 142)]
+    public void TheDefaultIsTheNanoOrBaseWithoutAvx2AndFma(bool runsCrispAsr, string id, int megabytes)
+    {
+        var model = SpeechModels.Find(SpeechModels.DefaultFor(runsCrispAsr));
 
         Assert.NotNull(model);
+        Assert.Equal(id, model.Id);
+        Assert.Equal(megabytes, model.ApproximateMegabytes);
         Assert.True(model.EnglishOnly);
-
-        // Still small enough to fetch on somebody's behalf without asking.
-        Assert.True(model.ApproximateMegabytes <= 150);
     }
 
  /// <summary>Every model d47 offers is English-only.</summary>
@@ -137,7 +141,7 @@ public class ModelChoiceTests
     [Theory]
     [InlineData("none", "None — do not transcribe", null)]
     [InlineData("tiny.en", "Tiny (English only) — fastest, least accurate — about 75 MB to download", "75 MB, English only, fastest")]
-    [InlineData("base.en", "Base (English only) — the usual choice — about 142 MB to download", "142 MB, English only, slower than Tiny")]
+    [InlineData("base.en", "Base (English only) — more accurate than Tiny, slower — about 142 MB to download", "142 MB, English only, slower than Tiny")]
     [InlineData("small.en", "Small (English only) — more accurate, slower — about 466 MB to download", "466 MB, English only, slower than Base")]
     [InlineData(
         "medium.en",

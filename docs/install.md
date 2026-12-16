@@ -249,9 +249,9 @@ download below:
 - **The spoken voice.** The default voice, Edge Neural, sends each spoken line to Microsoft. Choose
   another voice, or *None*, in Settings › Providers › Speech synthesis, to change that.
 
-**A speech model download** happens once. D47 ships with the Base English model selected and
-fetches it from `huggingface.co` on first run, about 142 MB; choosing a different one fetches
-that instead. Once it is on disk, transcription runs on this machine. Set the speech model to
+**A speech model download** happens once. D47 ships with the Cohere Nano model selected and
+fetches it from `huggingface.co` on first run, about 481 MB. On a processor without AVX2 and FMA it
+is the Base English model, about 142 MB. Choosing a different one fetches that instead. Once it is on disk, transcription runs on this machine. Set the speech model to
 `none` if you would rather it fetched nothing.
 
 `secrets.json` is encrypted with Windows DPAPI scoped to your user account. Copying it to
