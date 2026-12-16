@@ -66,9 +66,9 @@ public class CrispAsrEngineTests
         Assert.Empty(session.Transcribe([]));
     }
 
-    /// <summary>Word times for captions. The Whisper backend gives no word text or time, so this checks the calls and the bounds; the Nano's own words are not checked on this PC (#2897).</summary>
+    /// <summary>Word text and times for captions, read through the Whisper backend, which times every word from its token times. The Nano's own words are not checked on this PC (#2897).</summary>
     [Fact]
-    public void ASessionReturnsOnlyWordsThatHaveATimeInTheClip()
+    public void ASessionReturnsItsSpokenWordsWithTheirTimesInTheClip()
     {
         NeedsTheProcessor();
 
@@ -88,7 +88,10 @@ public class CrispAsrEngineTests
         var words = session.TranscribeWords(clip.Samples);
         var length = TimeSpan.FromSeconds((double)clip.Samples.Length / 16000);
 
+        Assert.NotEmpty(words);
+        Assert.Contains("voice", string.Join(' ', words.Select(word => word.Text)), StringComparison.OrdinalIgnoreCase);
         Assert.All(words, word => Assert.True(word.Start >= TimeSpan.Zero && word.End > word.Start && word.End <= length + TimeSpan.FromSeconds(1)));
+        Assert.DoesNotContain(words, word => word.Text.Length == 0);
         Assert.Equal(words.OrderBy(word => word.Start), words);
         Assert.Empty(session.TranscribeWords([]));
     }

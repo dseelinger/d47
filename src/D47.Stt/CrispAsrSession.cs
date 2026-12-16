@@ -114,15 +114,18 @@ internal sealed class CrispAsrSession : IDisposable
         {
             var words = new List<TimedWord>();
 
-            for (var index = 0; index < _functions.ResultWordCount(result); index++)
+            for (var segment = 0; segment < _functions.ResultSegmentCount(result); segment++)
             {
-                var text = Marshal.PtrToStringUTF8(_functions.ResultWordText(result, index))?.Trim();
-                var start = _functions.ResultWordStart(result, index);
-                var end = _functions.ResultWordEnd(result, index);
-
-                if (!string.IsNullOrEmpty(text) && start >= 0 && end > start)
+                for (var index = 0; index < _functions.ResultWordCount(result, segment); index++)
                 {
-                    words.Add(new TimedWord(text, TimeSpan.FromMilliseconds(start * 10), TimeSpan.FromMilliseconds(end * 10)));
+                    var text = Marshal.PtrToStringUTF8(_functions.ResultWordText(result, segment, index))?.Trim();
+                    var start = _functions.ResultWordStart(result, segment, index);
+                    var end = _functions.ResultWordEnd(result, segment, index);
+
+                    if (!string.IsNullOrEmpty(text) && start >= 0 && end > start)
+                    {
+                        words.Add(new TimedWord(text, TimeSpan.FromMilliseconds(start * 10), TimeSpan.FromMilliseconds(end * 10)));
+                    }
                 }
             }
 
@@ -162,8 +165,8 @@ internal sealed class CrispAsrFunctions
         TranscribeLang = Function<TranscribeLangFunction>(library, "crispasr_session_transcribe_lang");
         ResultSegmentCount = Function<ResultSegmentCountFunction>(library, "crispasr_session_result_n_segments");
         ResultSegmentText = Function<ResultSegmentTextFunction>(library, "crispasr_session_result_segment_text");
-        ResultWordCount = Function<ResultSegmentCountFunction>(library, "crispasr_session_result_n_words");
-        ResultWordText = Function<ResultSegmentTextFunction>(library, "crispasr_session_result_word_text");
+        ResultWordCount = Function<ResultItemCountFunction>(library, "crispasr_session_result_n_words");
+        ResultWordText = Function<ResultWordTextFunction>(library, "crispasr_session_result_word_text");
         ResultWordStart = Function<ResultTimeFunction>(library, "crispasr_session_result_word_t0");
         ResultWordEnd = Function<ResultTimeFunction>(library, "crispasr_session_result_word_t1");
         ResultFree = Function<HandleFunction>(library, "crispasr_session_result_free");
@@ -184,9 +187,9 @@ internal sealed class CrispAsrFunctions
 
     public ResultSegmentTextFunction ResultSegmentText { get; }
 
-    public ResultSegmentCountFunction ResultWordCount { get; }
+    public ResultItemCountFunction ResultWordCount { get; }
 
-    public ResultSegmentTextFunction ResultWordText { get; }
+    public ResultWordTextFunction ResultWordText { get; }
 
     public ResultTimeFunction ResultWordStart { get; }
 
@@ -231,9 +234,15 @@ internal sealed class CrispAsrFunctions
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate nint ResultSegmentTextFunction(nint result, int index);
 
-    /// <summary>A time in hundredths of a second from the first sample.</summary>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    public delegate long ResultTimeFunction(nint result, int index);
+    public delegate int ResultItemCountFunction(nint result, int segment);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate nint ResultWordTextFunction(nint result, int segment, int word);
+
+    /// <summary>A time in hundredths of a second from the first sample; negative or zero when the word has none.</summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate long ResultTimeFunction(nint result, int segment, int word);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void HandleFunction(nint handle);
