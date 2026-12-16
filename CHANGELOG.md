@@ -14,6 +14,8 @@ Changed: a new install now selects Cohere Nano and downloads it, about 481 MB, i
 
 Changed: a music folder that has tracks of yours and tracks from the music library now plays one of each in turn. Before, every file had the same chance, so a folder with two hundred of your tracks and the library's two played the library about once in a hundred tracks. A library track that has played is not played again while the folder has another track to play.
 
+Fixed: an outfitting plan or module search now finds the stations that list a Power Plant as a Heat Efficient Power Plant and a Plasma Accelerator as a Rapid Plasma Accelerator. Before, every 5A and 6A Power Plant was reported as not sold within 500 light years, though stations a few light years away sold it.
+
 Fixed: the music library's Docked, Supercruise, Normal space, On foot, On foot station, Docking computer, Galaxy map and two arrival folders download again. Their zips had been published in a form D47 does not fetch, and the folders stayed empty with nothing said. The setting's line now says when a folder's zip holds no track D47 can fetch, and the tracks already on this PC are kept.
 
 Fixed: a misheard system name is now corrected more often. D47 gives the speech model your Home system and your newest bookmarks to listen for, as well as the names from your journal. When it does not know a system you named, it now asks "Did you mean" the first time it finds a close match, even if an earlier try sounded like nothing you have visited.

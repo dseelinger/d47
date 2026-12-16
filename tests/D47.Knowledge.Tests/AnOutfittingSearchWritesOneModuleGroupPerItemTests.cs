@@ -45,6 +45,16 @@ public class AnOutfittingSearchWritesOneModuleGroupPerItemTests
             Values(module.GetProperty("name")));
     }
 
+    [Theory]
+    [InlineData("5A Power Plant", "Power Plant", "Heat Efficient Power Plant")]
+    [InlineData("Plasma Accelerator", "Plasma Accelerator", "Rapid Plasma Accelerator")]
+    public void APowerPlantAndAPlasmaAcceleratorAreSearchedForUnderBothNames(string items, string name, string other)
+    {
+        var module = Filters(new OutfittingSearch { Items = items }).GetProperty("modules");
+
+        Assert.Equal([name, other], Values(module.GetProperty("name")));
+    }
+
     [Fact]
     public void ANameSaidOutLoudUnderTheOtherNameIsSearchedForUnderBoth()
     {

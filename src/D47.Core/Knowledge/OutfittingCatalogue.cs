@@ -83,7 +83,9 @@ public static class OutfittingCatalogue
             ["Mk II Economy Class Passenger Cabin"] = ["MkII Economy Class Passenger Cabin"],
             ["Module Reinforcement Package"] = ["Heavy Duty Module Reinforcement Package"],
             ["Multi-Cannon"] = ["Rapid Phase Multi-Cannon"],
+            ["Plasma Accelerator"] = ["Rapid Plasma Accelerator"],
             ["Power Distributor"] = ["Support Focused Power Distributor", "Balanced Power Distributor"],
+            ["Power Plant"] = ["Heat Efficient Power Plant"],
             ["Rail Gun"] = ["Enduring Feedback Rail Gun"],
             ["Seeker Missile Rack"] = ["Lockdown Seeker Missile Rack", "Exposing Missiles"],
         };
