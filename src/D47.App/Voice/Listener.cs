@@ -46,7 +46,7 @@ public sealed class Listener : IDisposable
     /// <summary>Transcribes with the local model when no hosted provider is selected.</summary>
     private readonly ILocalTranscriber _transcriber;
 
-    /// <summary>Runs beside every transcription, hosted or local.</summary>
+    /// <summary>Runs beside every hosted transcription, and beside a local model that needs it.</summary>
     private readonly INoSpeechProbe _probe;
 
     private readonly IModelStore _models;
@@ -327,16 +327,16 @@ public sealed class Listener : IDisposable
                 }
 
                 // Journal-derived and network-free.
-                var nouns = _properNouns(
-                    hosted is not null || SpeechModels.Find(_transcriber.Model) is not { TakesCommandNames: false });
+                var local = hosted is null ? SpeechModels.Find(_transcriber.Model) : null;
+                var nouns = _properNouns(local is not { TakesCommandNames: false });
 
-                // The unprompted second opinion, beside the prompted pass rather than after it (#196):
-                // tiny.en answers in ~350 ms while the main pass is still working, so the gate costs nothing
-                // in latency.
+                // The unprompted second opinion, beside the prompted pass rather than after it (#196).
                 var outcome = await Hearing.TranscribeAsync(
                         hosted ?? _transcriber,
                         provider,
-                        () => _probe.NoSpeechAsync(utterance, _models.Directory),
+                        () => local is { NeedsNoSpeechProbe: false }
+                            ? Task.FromResult<double?>(null)
+                            : _probe.NoSpeechAsync(utterance, _models.Directory),
                         utterance,
                         nouns)
                     .ConfigureAwait(false);

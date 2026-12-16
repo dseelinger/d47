@@ -126,6 +126,13 @@ public class TheNanoIsOfferedWhereTheProcessorRunsItTests
             "Cora,Ellis Marlow,Shinrarta Dezhra,Jameson Memorial,", ProperNouns.Hotwords(names), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void OnlyTheWhisperModelsWaitForTheNoSpeechProbe()
+    {
+        Assert.False(Nano.NeedsNoSpeechProbe);
+        Assert.All(SpeechModels.All.Where(model => model.Runtime == SpeechRuntime.Whisper), model => Assert.True(model.NeedsNoSpeechProbe));
+    }
+
     /// <summary>The list has no 448-character cut, so every name is in it.</summary>
     [Fact]
     public void ALongListKeepsEveryName()

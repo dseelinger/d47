@@ -520,8 +520,9 @@ local model. What you hear instead:
 | Anything else | "Groq couldn't transcribe that:" and the service's own message |
 
 The check for words invented from silence still runs beside every hosted request, on the Tiny
-model, when `ggml-tiny.en.bin` is in the models folder. It runs beside Cohere Nano in the same way.
-Without that file the check is skipped.
+model, when `ggml-tiny.en.bin` is in the models folder. Without that file the check is skipped. It
+runs beside the Whisper models in the same way. It does not run beside Cohere Nano, which returned no
+words for any of 20 recorded clips of coughs, clicks, game sound and silence.
 
 The **Speech model** and **GPU** rows below apply only to **Local model**.
 
@@ -560,9 +561,8 @@ commands, such as "landing gear".
 **On a Windows N edition, Nano needs the Media Feature Pack.** Add it from Optional features in
 Windows Settings. Without it Nano does not load, and "can you hear me" says so.
 
-**Nano does not write video captions.** With it selected, captions are written with the largest
-Whisper model on your disk, and the GPU row's last setting still applies to that. With no Whisper
-model on disk, captions cannot be written.
+**Nano writes video captions too.** With it selected, captions come from the time it gives each word,
+and no Whisper model is needed.
 
 **Every model here is English-only.** If your settings still name a multilingual one, you get its
 English twin automatically.

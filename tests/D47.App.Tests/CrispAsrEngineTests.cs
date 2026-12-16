@@ -42,6 +42,10 @@ public class CrispAsrEngineTests
         Assert.Null(transcriber.Model);
     }
 
+    /// <summary>The boost measured on recorded commands (#2888, #2898).</summary>
+    [Fact]
+    public void TheHotwordsAreBoostedByFour() => Assert.Equal(4, CrispAsrEngine.HotwordBoost);
+
     /// <summary>The same library calls with a model of another backend, which is on disk for the no-speech check.</summary>
     [Fact]
     public void ASessionTakesHotwordsAndReturnsTheWords()
@@ -66,7 +70,7 @@ public class CrispAsrEngineTests
         Assert.Empty(session.Transcribe([]));
     }
 
-    /// <summary>Word text and times for captions, read through the Whisper backend, which times every word from its token times. The Nano's own words are not checked on this PC (#2897).</summary>
+    /// <summary>Word text and times for captions, read through the Whisper backend, which times every word from its token times.</summary>
     [Fact]
     public void ASessionReturnsItsSpokenWordsWithTheirTimesInTheClip()
     {

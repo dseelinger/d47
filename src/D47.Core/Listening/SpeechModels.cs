@@ -51,6 +51,12 @@ public sealed record SpeechModel(
     /// <summary>Whether the names of the game actions are among the names it is offered.</summary>
     public bool TakesCommandNames => Runtime == SpeechRuntime.Whisper;
 
+    /// <summary>
+    /// Whether <see cref="INoSpeechProbe"/> runs beside it. The Nano returned no words for coughs, clicks and
+    /// silence (#2898), so it does not wait for the probe.
+    /// </summary>
+    public bool NeedsNoSpeechProbe => Runtime == SpeechRuntime.Whisper;
+
     public string DownloadUrl =>
         $"https://{SpeechModels.Host}/{Repository}/resolve/{Revision ?? "main"}/{FileName}";
 
