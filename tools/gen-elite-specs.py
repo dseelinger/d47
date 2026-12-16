@@ -89,10 +89,9 @@ from curated_ships import ARX_EARLY_ACCESS, MANUFACTURERS
 
 FDEV_IDS = "https://raw.githubusercontent.com/EDCD/FDevIDs/master/"
 
-# The branch of EDCD/FDevIDs#116, which names the size 5 and 6 corrosion resistant cargo racks.
-# Its rows are read for ids `FDEV_IDS` lacks. Set to None once the PR merges; the run says when
-# that has happened.
-FDEV_IDS_PENDING = "https://raw.githubusercontent.com/Pixelfck/FDevIDs/chore-addLargeCorrosionCargeRacks/"
+# The base URL of an unmerged FDevIDs branch, or None. Its rows are read for ids `FDEV_IDS`
+# lacks; the run says when `FDEV_IDS` has them all.
+FDEV_IDS_PENDING = None
 
 CORIOLIS_RAW = "https://raw.githubusercontent.com/EDCD/coriolis-data/master/"
 
@@ -681,7 +680,7 @@ def build_modules(
         symbol = identity["symbol"].lower()
 
         # Bulkheads are per-hull and are built separately, from this same source.
-        if symbol in seen or identity.get("ship"):
+        if symbol in seen or is_bulkhead(identity):
             continue
 
         seen[symbol] = ((False, 0), [
@@ -777,15 +776,23 @@ def hull_and_name(hull: str, name: str) -> str:
     return f"{hull} {name}"
 
 
+def is_bulkhead(identity: dict) -> bool:
+    """Whether an `outfitting.csv` row is a hull's armour.
+
+    The `ship` column alone does not say so: it is also filled on a module only one hull can
+    fit, such as the Copperhead's Manifest Scan Neutraliser.
+    """
+    return bool(identity.get("ship")) and "_armour_" in identity["symbol"].lower()
+
+
 def build_bulkheads(
     documents: list[dict], outfitting: dict[int, dict], edsy_armour: dict[str, dict]
 ) -> tuple[list[list[str]], list[str], list[str]]:
     """Per-hull armour, from the ship files rather than from modules/.
 
     Iterated from `outfitting.csv` rather than from coriolis, because that is the side that
-    decides what exists: a bulkhead is exactly an outfitting row with the `ship` column
-    filled in, which is the only place either source says out loud that a module belongs to
-    one hull. Both directions of the join come back, so neither can fail silently — a named
+    decides what exists: a bulkhead is an outfitting row `is_bulkhead` accepts. Both
+    directions of the join come back, so neither can fail silently — a named
     bulkhead with no figures and a figure with no name are different problems, and only one
     of them is survivable. EDSY's figures fill a bulkhead coriolis-data does not measure.
     """
@@ -798,7 +805,7 @@ def build_bulkheads(
     built, unmeasured = [], []
 
     for identifier, identity in sorted(outfitting.items()):
-        if not identity["ship"]:
+        if not is_bulkhead(identity):
             continue
 
         bulkhead = figures.pop(identifier, None) or edsy_armour.get(identity["symbol"].lower())
@@ -1446,9 +1453,7 @@ def build_slots(ships: dict[str, dict]) -> list[list[str]]:
 # Symbol prefixes Frontier has removed from the game before FDevIDs' `outfitting.csv` says so.
 # Matching rows get `removed` in `entitlement` where FDevIDs' own value is empty. The other
 # generators read the mark from the table.
-REMOVED_AHEAD_OF_FDEVIDS = (
-    "hpt_crimescanner_",
-)
+REMOVED_AHEAD_OF_FDEVIDS = ()
 
 
 def edsy_identities(

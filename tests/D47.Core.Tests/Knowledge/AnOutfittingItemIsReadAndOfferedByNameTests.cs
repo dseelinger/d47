@@ -15,10 +15,6 @@ public class AnOutfittingItemIsReadAndOfferedByNameTests
         "FSD Destabiliser Mine Launcher",
         "Intermediate Discovery Scanner",
         "Manifest Scan Neutraliser",
-        "MkII Business Class Passenger Cabin (size5)",
-        "MkII Business Class Passenger Cabin (size6)",
-        "MkII Economy Class Passenger Cabin (size5)",
-        "MkII Economy Class Passenger Cabin (size6)",
         "Scanner Scrambler",
     ];
 

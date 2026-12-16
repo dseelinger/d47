@@ -13,11 +13,13 @@ public class AModuleNewerThanTheTableTests
         var cabin = EliteSpecifications.Module("int_mkii_passengercabin_size5_class1");
 
         Assert.NotNull(cabin);
-        // Qualified from its own symbol by the existing disambiguator, because outfitting.csv files the size
-        // 5 and size 6 cabins under one name and one class.
-        Assert.Equal("MkII Economy Class Passenger Cabin (size5)", cabin.Name);
+        Assert.Equal("MkII Economy Class Passenger Cabin", cabin.Name);
         Assert.Equal(5, cabin.Class);
         Assert.Equal(20, cabin.Mass);
+
+        // The size 6 cabin is class 6: outfitting.csv filed it as class 5 until 2026-12-12.
+        Assert.Equal(6, EliteSpecifications.Module("int_mkii_passengercabin_size6_class1")?.Class);
+        Assert.Equal(6, EliteSpecifications.Module("int_mkii_passengercabin_size6_class2")?.Class);
 
         // And it still knows what kind of thing it is, so a slot can offer it.
         Assert.Equal("ipc", cabin.Type);

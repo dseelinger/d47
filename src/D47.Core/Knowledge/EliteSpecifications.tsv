@@ -13,7 +13,7 @@
 # Ships: 50. Modules: 1234, of which bulkheads 252. Known but unmeasured: 0.
 # Slots: 1318 across 50 hulls. Modules with no type: 11.
 # coriolis-data tree 0db9234b5b9c. EDSY eddb.js as of the same day.
-# Built: 2026-12-10.
+# Built: 2026-12-16.
 [ships]
 symbol	name	manufacturer	pad	speed	boost	armour	shields	hardness	hull_mass	fuel	crew	masslock	cost	hardpoints	internals	requirement	stock
 adder	Adder	Zorgon Peterson	small	220	320	90	60	35	35	0.36	2	7	40833	2,1,1	3,3,2,2,1,1,1		hpt_pulselaser_fixed_small,hpt_pulselaser_fixed_small,adder_armour_grade1,int_powerplant_size3_class1,int_engine_size3_class1,int_hyperdrive_size3_class1,int_lifesupport_size1_class1,int_powerdistributor_size2_class1,int_sensors_size3_class1,int_fueltank_size3_class3,int_cargorack_size2_class1,int_shieldgenerator_size3_class1,int_cargorack_size1_class1,int_supercruiseassist,int_dockingcomputer_advanced
@@ -571,7 +571,7 @@ int_engine_size8_class2	Thrusters	8	D		64	8.1	120	6021722	2520									ct			mini
 int_engine_size8_class3	Thrusters	8	C		160	9	150	18065165	2800									ct			minimum mass=1400;maximum mass=4200;multiplier at minimum=0.9;multiplier at optimal=1;multiplier at maximum=1.1	Normal-space propulsion system.				
 int_engine_size8_class4	Thrusters	8	B		256	9.9	180	54195495	3080									ct			minimum mass=1540;maximum mass=4620;multiplier at minimum=0.93;multiplier at optimal=1;multiplier at maximum=1.13	Normal-space propulsion system.				
 int_engine_size8_class5	Thrusters	8	A		160	10.8	165	162586486	3360									ct			minimum mass=1680;maximum mass=5040;multiplier at minimum=0.96;multiplier at optimal=1;multiplier at maximum=1.16	Normal-space propulsion system.				
-int_expmodulestabiliser_size3_class3	Experimental Weapon Stabiliser	3	F		8	0		2000000										iex				Stabilises the stress typically applied to a ship's structural integrity by experimental weapons	iex			
+int_expmodulestabiliser_size3_class3	Experimental Weapon Stabiliser	3	F		8	0		2000000										iex				Stabilises the stress typically applied to a ship's structural integrity by experimental weapons	iex	ELITE_HORIZONS_V_EXPERIMENTALSTABILISER_SIZE3		
 int_expmodulestabiliser_size5_class3	Experimental Weapon Stabiliser	5	F		20	0		4000000										iex				Stabilises the stress typically applied to a ship's structural integrity by experimental weapons	iex	ELITE_HORIZONS_V_EXPERIMENTALSTABILISER_SIZE5		
 int_fighterbay_size5_class1	Vessel Hangar	5	D		20	0.25	60	575643										ifh	anaconda anacondamkii belugaliner cutter explorer_nx federation_corvette federation_gunship independant_trader krait_mkii lakonminer panthermkii type9 type9_military typex_2		fighter bays=1	A module designed to house ship launched vehicles.	ifh	ELITE_HORIZONS_V_PLANETARY_LANDINGS		
 int_fighterbay_size5_class1_free	Vessel Hangar (free)	5	D		20	0.25	60	0										ifh	anaconda anacondamkii belugaliner cutter explorer_nx federation_corvette federation_gunship independant_trader krait_mkii lakonminer panthermkii type9 type9_military typex_2				ifh	ELITE_V_MKIFIGHTERBAY_FREE		
@@ -852,10 +852,10 @@ int_mkii_passengercabin_size3_class1	MkII Economy Class Passenger Cabin	3	D		5		
 int_mkii_passengercabin_size3_class2	MkII Business Class Passenger Cabin	3	C		5			35610										ipc	mediumtransport01							
 int_mkii_passengercabin_size4_class1	MkII Economy Class Passenger Cabin	4	D		10			25270										ipc	mediumtransport01							
 int_mkii_passengercabin_size4_class2	MkII Business Class Passenger Cabin	4	C		10			75820										ipc	mediumtransport01							
-int_mkii_passengercabin_size5_class1	MkII Economy Class Passenger Cabin (size5)	5	D		20			46610										ipc	mediumtransport01							
-int_mkii_passengercabin_size5_class2	MkII Business Class Passenger Cabin (size5)	5	C		20			123150										ipc	mediumtransport01							
-int_mkii_passengercabin_size6_class1	MkII Economy Class Passenger Cabin (size6)	5	D		40			81880										ipc	mediumtransport01							
-int_mkii_passengercabin_size6_class2	MkII Business Class Passenger Cabin (size6)	5	C		40			245640										ipc	mediumtransport01							
+int_mkii_passengercabin_size5_class1	MkII Economy Class Passenger Cabin	5	D		20			46610										ipc	mediumtransport01							
+int_mkii_passengercabin_size5_class2	MkII Business Class Passenger Cabin	5	C		20			123150										ipc	mediumtransport01							
+int_mkii_passengercabin_size6_class1	MkII Economy Class Passenger Cabin	6	D		40			81880										ipc	mediumtransport01							
+int_mkii_passengercabin_size6_class2	MkII Business Class Passenger Cabin	6	C		40			245640										ipc	mediumtransport01							
 int_mkiiagileboost_engine_size5_class5	Mk II Agile Boost Thrusters	5	A		20	6.29	106	6637629	840									ct	smallcombat01_nx		minimum mass=420;maximum mass=1260;multiplier at minimum=0.96;multiplier at optimal=1;multiplier at maximum=1.16	Normal-space propulsion system.				
 int_mkiilargebuggybay_size2_class3	Mk II Large Planetary Vehicle Hangar	2	F		9	0.5	30	32400										ipvh	anacondamkii explorer_nx lakonminer panthermkii					ELITE_HORIZONS_V_PLANETARY_LANDINGS		
 int_mkiilargebuggybay_size2_class3_free	Mk II Large Planetary Vehicle Hangar (free)	2	F		9	0.5	30	0										ipvh	anacondamkii explorer_nx lakonminer panthermkii					ELITE_V_LARGEBUGGYBAY_FREE		
@@ -1206,11 +1206,11 @@ mandalay_armour_grade2	Mandalay Reinforced Alloy				19			6191367					1.52	-0.2	0
 mandalay_armour_grade3	Mandalay Military Grade Composite				38			13930575					2.5	-0.2	0	-0.4	0	cbh	mandalay					ELITE_V_MANDALAY		
 mandalay_armour_mirrored	Mandalay Mirrored Surface Composite				38			32922590					2.5	-0.75	0.5	-0.5	0	cbh	mandalay					ELITE_V_MANDALAY		
 mandalay_armour_reactive	Mandalay Reactive Surface Composite				38			36482626					2.5	0.25	-0.4	0.2	0	cbh	mandalay					ELITE_V_MANDALAY		
-mediumsmuggler01_armour_grade1	Copperhead Lightweight Alloy				0			0					0.8	-0.2	0	-0.4		cbh	mediumsmuggler01							
-mediumsmuggler01_armour_grade2	Copperhead Reinforced Alloy				26			29299890					1.52	-0.2	0	-0.4		cbh	mediumsmuggler01							
-mediumsmuggler01_armour_grade3	Copperhead Military Grade Composite				53			65924760					2.5	-0.2	0	-0.4		cbh	mediumsmuggler01							
-mediumsmuggler01_armour_mirrored	Copperhead Mirrored Surface Composite				53			155802170					2.5	-0.75	0.5	-0.5		cbh	mediumsmuggler01							
-mediumsmuggler01_armour_reactive	Copperhead Reactive Surface Composite				53			172649610					2.5	0.25	-0.4	0.2		cbh	mediumsmuggler01							
+mediumsmuggler01_armour_grade1	Copperhead Lightweight Alloy				0			0					0.8	-0.2	0	-0.4		cbh	mediumsmuggler01					ELITE_V_MEDIUM_SMUGGLER_01		
+mediumsmuggler01_armour_grade2	Copperhead Reinforced Alloy				26			29299890					1.52	-0.2	0	-0.4		cbh	mediumsmuggler01					ELITE_V_MEDIUM_SMUGGLER_01		
+mediumsmuggler01_armour_grade3	Copperhead Military Grade Composite				53			65924760					2.5	-0.2	0	-0.4		cbh	mediumsmuggler01					ELITE_V_MEDIUM_SMUGGLER_01		
+mediumsmuggler01_armour_mirrored	Copperhead Mirrored Surface Composite				53			155802170					2.5	-0.75	0.5	-0.5		cbh	mediumsmuggler01					ELITE_V_MEDIUM_SMUGGLER_01		
+mediumsmuggler01_armour_reactive	Copperhead Reactive Surface Composite				53			172649610					2.5	0.25	-0.4	0.2		cbh	mediumsmuggler01					ELITE_V_MEDIUM_SMUGGLER_01		
 mediumtransport01_armour_grade1	Lynx Highliner Lightweight Alloy				0			0					0.8	-0.2	0	-0.4		cbh	mediumtransport01					ELITE_V_MEDIUM_TRANSPORT_01		
 mediumtransport01_armour_grade2	Lynx Highliner Reinforced Alloy				26			27715790					1.52	-0.2	0	-0.4		cbh	mediumtransport01					ELITE_V_MEDIUM_TRANSPORT_01		
 mediumtransport01_armour_grade3	Lynx Highliner Military Grade Composite				53			62360520					2.5	-0.2	0	-0.4		cbh	mediumtransport01					ELITE_V_MEDIUM_TRANSPORT_01		
