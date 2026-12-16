@@ -14,13 +14,14 @@ public class AnUnchosenVoiceIsTheProvidersFirstTests
     [InlineData(true)]
     public async Task OpenAiSpeaksInAlloy(bool streamed)
     {
-        var wire = new Wire(listing: null);
-
-        using var provider = new OpenAiTtsProvider(() => "sk-test", NullLogger<OpenAiTtsProvider>.Instance, wire);
+        using var service = new RealtimeService(RealtimeService.Reads("Shields up."));
+        using var provider = new OpenAiTtsProvider(() => "sk-test", NullLogger<OpenAiTtsProvider>.Instance, service);
 
         await SpeakAsync(provider, streamed);
 
-        Assert.Equal("alloy", JsonDocument.Parse(wire.SpeechBody!).RootElement.GetProperty("voice").GetString());
+        Assert.Equal(
+            "alloy",
+            Assert.Single(service.Connections).Session.GetProperty("audio").GetProperty("output").GetProperty("voice").GetString());
     }
 
     [Theory]
@@ -83,7 +84,7 @@ public class AnUnchosenVoiceIsTheProvidersFirstTests
     }
 
     /// <summary>Answers a GET with the voice listing and anything else with a second of silence, recording the speech request.</summary>
-    private sealed class Wire(string? listing) : HttpMessageHandler
+    private sealed class Wire(string listing) : HttpMessageHandler
     {
         public string? SpeechBody { get; private set; }
 
@@ -101,7 +102,7 @@ public class AnUnchosenVoiceIsTheProvidersFirstTests
 
                 return new HttpResponseMessage(HttpStatusCode.OK)
                 {
-                    Content = new StringContent(listing ?? "[]", System.Text.Encoding.UTF8, "application/json"),
+                    Content = new StringContent(listing, System.Text.Encoding.UTF8, "application/json"),
                 };
             }
 

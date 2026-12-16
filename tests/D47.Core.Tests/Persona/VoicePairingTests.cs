@@ -182,7 +182,7 @@ public class NoModelPairingFillsEverySlotTests
     [Fact]
     public async Task AListWithNoMetadataIsDealtAtRandom()
     {
-        // OpenAI's list, which says nothing about gender.
+        // A list with no genders in it, like OpenAI's, and a voice for every core.
         IReadOnlyList<VoiceInfo> bare =
         [
             .. new[] { "alloy", "ash", "ballad", "coral", "echo", "fable", "onyx", "nova", "sage", "shimmer",

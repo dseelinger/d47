@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using D47.Core.Audio;
 using D47.Core.Diagnostics;
 using D47.Core.Storage;
 using D47.Core.Updates;
@@ -72,6 +73,7 @@ public sealed class SettingsStore(AppPaths paths, IFileSystem files, ILogger<Set
         }
 
         settings = settings with { Speech = GuardianVoiceFromBools(settings.Speech), Persona = WithoutShipName(settings.Persona) };
+        settings = WithoutWithdrawnStoryVoices(settings);
 
         // Named, not refused (#368).
         var kept = new List<string>();
@@ -293,6 +295,37 @@ public sealed class SettingsStore(AppPaths paths, IFileSystem files, ILogger<Set
         removed |= extra.Remove("keepShipName");
 
         return removed ? persona with { Extra = extra.Count > 0 ? extra : null } : persona;
+    }
+
+    /// <summary>
+    /// Drops each story character's choice or pairing that names a voice OpenAI has withdrawn. The voice list
+    /// repair covers the cores and the ship, not these.
+    /// </summary>
+    private D47Settings WithoutWithdrawnStoryVoices(D47Settings settings)
+    {
+        if (!settings.StoryVoices.Values.Any(Withdrawn)
+            && !settings.StoryVoicePairings.Values.Any(paired => paired.Values.Any(Withdrawn)))
+        {
+            return settings;
+        }
+
+        logger.LogInformation("Removing story character voices that OpenAI has withdrawn");
+
+        return settings with
+        {
+            StoryVoices = Kept(settings.StoryVoices),
+            StoryVoicePairings = settings.StoryVoicePairings.ToDictionary(
+                pair => pair.Key,
+                pair => (IReadOnlyDictionary<string, StoryVoiceChoice>)Kept(pair.Value),
+                StringComparer.OrdinalIgnoreCase),
+        };
+
+        static Dictionary<string, StoryVoiceChoice> Kept(IReadOnlyDictionary<string, StoryVoiceChoice> voices) =>
+            voices.Where(pair => !Withdrawn(pair.Value)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+
+        static bool Withdrawn(StoryVoiceChoice choice) =>
+            string.Equals(choice.Provider, TtsProviderCatalog.OpenAiId, StringComparison.OrdinalIgnoreCase)
+            && TtsProviderCatalog.WithdrawnOpenAiVoiceIds.Contains(choice.Voice, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The Guardian voice effects that were saved as a bool apiece, by id.</summary>

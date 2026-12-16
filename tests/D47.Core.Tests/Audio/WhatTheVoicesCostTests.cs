@@ -174,8 +174,8 @@ public class WhatTheVoicesCostTests
         // multiplied by ten thousand.
         var said = spend.Describe(On(TtsProviderCatalog.OpenAiId, price: 0.05))!;
 
-        // One minute at the published $0.015, not $0.50.
-        Assert.Contains("0.015", said, StringComparison.Ordinal);
+        // One minute at the default $0.026, not $0.50.
+        Assert.Contains("0.026", said, StringComparison.Ordinal);
         Assert.DoesNotContain("0.50", said, StringComparison.Ordinal);
     }
 

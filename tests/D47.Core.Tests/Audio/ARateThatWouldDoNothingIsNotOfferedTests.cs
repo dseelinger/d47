@@ -34,7 +34,7 @@ public class ARateThatWouldDoNothingIsNotOfferedTests
     public void TheThreeThatWereHereFirstAllHonourARate()
     {
         // Measured, all three: Edge takes a percentage offset, ElevenLabs a multiplier it rejects outside
-        // 0.7–1.2, and OpenAI one honoured monotonically across 0.25–4.0.
+        // 0.7–1.2, and OpenAI one honoured monotonically across 0.25–1.5.
         Assert.True(TtsProviderCatalog.Edge.RateCanBeSet);
         Assert.True(TtsProviderCatalog.ElevenLabs.RateCanBeSet);
         Assert.True(TtsProviderCatalog.OpenAi.RateCanBeSet);

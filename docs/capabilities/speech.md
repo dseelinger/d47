@@ -538,7 +538,7 @@ else.
 
 ElevenLabs accepts `0.7` to `1.2` and rejects anything outside that outright — a rejected request
 arrives as silence, so a wider value is clamped to the nearest one it will take rather than
-being sent and failing. OpenAI accepts `0.25` to `4.0`.
+being sent and failing. OpenAI accepts `0.25` to `1.5`.
 
 **Cartesia has no speaking rate, and this row disappears when a slot is on it.** Cartesia's rate
 does not change the audio, so rather than
@@ -841,9 +841,9 @@ figure below follows it as it does for anyone else.
 OpenAI lands. The minutes are a **fact**: Directive 47 asks OpenAI for raw audio samples, so it
 knows each clip's length exactly — it does not estimate it from the text.
 
-**The rate behind it is a proxy.** OpenAI publishes no per-minute price and its speech endpoint
-returns no usage figures, so the $0.015 a minute this row defaults to is an equivalent, not a
-number OpenAI states. Correct the row if your account tells you otherwise.
+**The rate behind it is measured.** OpenAI publishes no per-minute price. The $0.026 a minute this
+row defaults to was measured from the token counts OpenAI returns and its published token prices, so
+it is not a number OpenAI states. Correct the row if your account tells you otherwise.
 
 **Spoken this session** is a fact. It is the number of characters actually handed to the
 provider since Directive 47 started, counted at the one seam every caller passes — the core,
@@ -852,7 +852,9 @@ counts what went **on the wire**, which for ElevenLabs is a little longer than w
 numerals are spelled out before they are sent, so "88 of 100" leaves as
 "eighty-eight of one hundred".
 
-- Counted on synthesis that **succeeded**. A refused voice or a failed request costs nothing.
+- Counted on synthesis that **succeeded**. A refused voice or a failed request costs nothing. On
+  OpenAI, Directive 47 compares what was read with the line and rejects a misreading; OpenAI bills
+  for that reading, and it is not counted here.
 - A line cut off by the shut-up key still counts the sentences that were already sent, because
   they were already paid for.
 - There is no caching, so the same sentence twice is billed twice. The utterance count is kept

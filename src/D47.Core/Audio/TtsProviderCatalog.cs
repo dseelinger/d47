@@ -130,7 +130,10 @@ public static class TtsProviderCatalog
 
     /// <summary>The voice ids OpenAI offers; its voice list is fixed.</summary>
     public static IReadOnlyList<string> OpenAiVoiceIds { get; } =
-        ["alloy", "ash", "ballad", "coral", "echo", "fable", "onyx", "nova", "sage", "shimmer", "verse", "marin", "cedar"];
+        ["alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse", "marin", "cedar"];
+
+    /// <summary>The voice ids OpenAI has withdrawn, which an older settings file may name.</summary>
+    public static IReadOnlyList<string> WithdrawnOpenAiVoiceIds { get; } = ["fable", "nova", "onyx"];
 
     public const string KokoroId = "kokoro";
 
@@ -214,21 +217,20 @@ public static class TtsProviderCatalog
         // It cannot be told a language, so it is never offered for a slot carrying somebody else's words.
         LanguageCanBePinned = false,
 
-        // Thirteen built-ins and no voices endpoint, so the list needs no key and proves nothing about one.
+        // Ten built-ins and no voices endpoint, so the list needs no key and proves nothing about one.
         VoicesAreStatic = true,
 
-        // Measured 2026-08-26 across the documented range, and honoured.
+        // OpenAI refuses a speed outside this rather than clamping it.
         MinimumRate = 0.25,
-        MaximumRate = 4.0,
+        MaximumRate = 1.5,
 
         Billed = true,
 
         // Not priced by the character, and that is still the finding rather than an omission (Phase 58).
         ListDollarsPerThousandCharacters = null,
 
-        // $0.015 per minute of audio. **This is a proxy and is recorded as one**, which is the half of #63
-        // worth reading before trusting the figure.
-        ListDollarsPerMinute = 0.015m,
+        // Measured 2026-12-15 from the token counts OpenAI returns and its published token prices.
+        ListDollarsPerMinute = 0.026m,
     };
 
     public static TtsProviderInfo Cartesia { get; } = new()

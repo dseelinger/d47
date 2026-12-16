@@ -17,6 +17,7 @@ public class AModelCatalogItCannotUseIsRefusedTests
         Assert.NotEmpty(catalog.OfferedFor("openai"));
         Assert.Equal("eleven_v4_turbo", catalog.SpeechDefaultFor("elevenlabs"));
         Assert.Equal("gpt-4o-mini-tts-2025-12-15", catalog.SpeechDefaultFor("openai"));
+        Assert.Equal("gpt-realtime-2.1-mini", catalog.RealtimeSpeechDefaultFor("openai"));
         Assert.Equal("sonic-3.6", catalog.SpeechDefaultFor("cartesia"));
     }
 
@@ -40,6 +41,7 @@ public class AModelCatalogItCannotUseIsRefusedTests
         Assert.Equal("tts-a", catalog.SpeechModelFor("openai", "tts-a")!.Label);
         Assert.Null(catalog.SpeechModelFor("openai", "tts-a")!.DollarsPerThousandCharacters);
         Assert.Null(catalog.SpeechDefaultFor("kokoro"));
+        Assert.Null(catalog.RealtimeSpeechDefaultFor("openai"));
     }
 
     [Fact]

@@ -141,6 +141,7 @@
     },
     "openai": {
       "default": "gpt-4o-mini-tts-2025-12-15",
+      "realtimeDefault": "gpt-realtime-2.1-mini",
       "models": [
         { "id": "gpt-4o-mini-tts-2025-12-15", "offered": true }
       ]

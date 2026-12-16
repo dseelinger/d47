@@ -134,6 +134,9 @@ public sealed class ModelCatalog
     /// <summary>Never null for ElevenLabs, OpenAI or Cartesia, which every readable catalog covers.</summary>
     public string? SpeechDefaultFor(string providerId) => _speech.GetValueOrDefault(providerId)?.Default;
 
+    /// <summary>The model that speaks over the provider's realtime API, or null where the catalog names none.</summary>
+    public string? RealtimeSpeechDefaultFor(string providerId) => _speech.GetValueOrDefault(providerId)?.RealtimeDefault;
+
     /// <summary>The speech models that appear in the picker, in catalog order.</summary>
     public IReadOnlyList<SpeechModel> OfferedSpeechFor(string providerId) =>
         _speech.GetValueOrDefault(providerId)?.Offered ?? [];
@@ -272,7 +275,10 @@ public sealed class ModelCatalog
                 $"The model catalog's {providerId} speech default, {defaultModel ?? "missing"}, is not an offered model.");
         }
 
-        return new SpeechProvider(defaultModel, offered, models);
+        var realtimeDefault = OptionalString(element, "realtimeDefault");
+
+        return new SpeechProvider(
+            defaultModel, string.IsNullOrWhiteSpace(realtimeDefault) ? null : realtimeDefault, offered, models);
     }
 
     private static SpeechModel ReadSpeechModel(string providerId, JsonElement item)
@@ -417,6 +423,7 @@ public sealed class ModelCatalog
 
     private sealed record SpeechProvider(
         string Default,
+        string? RealtimeDefault,
         IReadOnlyList<SpeechModel> Offered,
         Dictionary<string, SpeechModel> Models);
 }

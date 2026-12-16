@@ -1,4 +1,3 @@
-using System.Text.Json;
 using D47.Core.Audio;
 using D47.Core.Persona;
 using D47.Tts;
@@ -9,94 +8,71 @@ namespace D47.Tts.Tests;
 
 public class ACoreCanBeCastTests
 {
-    private sealed class Capturing : HttpMessageHandler
+    private const string Reads =
+        "You are a text-to-speech engine. You are given one script line at a time and you read it aloud exactly as "
+        + "written, word for word, in its own language, adding nothing and leaving nothing out.";
+
+    private const string Performs =
+        Reads + "\n\nHow the voice should sound, which changes the delivery only and never the words: ";
+
+    private static async Task<string?> InstructionsAsync(Func<string?>? direction)
     {
-        public string? Body { get; private set; }
-
-        protected override async Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request,
-            CancellationToken cancellationToken)
-        {
-            Body = request.Content is null
-                ? null
-                : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-
-            // 24 kHz mono 16-bit silence: enough bytes to be a clip, no bearing on the assertion.
-            return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
-            {
-                Content = new ByteArrayContent(new byte[4_800]),
-            };
-        }
-    }
-
-    private static async Task<JsonElement> SentAsync(Func<string?>? direction)
-    {
-        var handler = new Capturing();
-
+        using var service = new RealtimeService(RealtimeService.Reads("Course laid in."));
         using var provider = new OpenAiTtsProvider(
             () => "sk-not-a-real-key",
             NullLogger<OpenAiTtsProvider>.Instance,
-            handler,
+            service,
             direction);
 
-        await provider.SynthesizeAsync("Course laid in.", new VoiceSelection("onyx"), TestContext.Current.CancellationToken);
+        await provider.SynthesizeAsync("Course laid in.", new VoiceSelection("cedar"), TestContext.Current.CancellationToken);
 
-        Assert.NotNull(handler.Body);
-
-        return JsonDocument.Parse(handler.Body!).RootElement;
+        return Assert.Single(service.Connections).Session.GetProperty("instructions").GetString();
     }
 
     [Fact]
     public async Task TheDirectionReachesTheWire()
     {
-        var sent = await SentAsync(() => "Speak as Warden. A steady, unhurried older man.");
-
         Assert.Equal(
-            "Speak as Warden. A steady, unhurried older man.",
-            sent.GetProperty("instructions").GetString());
+            Performs + "Speak as Warden. A steady, unhurried older man.",
+            await InstructionsAsync(() => "Speak as Warden. A steady, unhurried older man."));
     }
 
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task NothingToPerformSendsNoFieldAtAll(string? nothing)
+    public async Task NothingToPerformLeavesOnlyTheInstructionToRead(string? nothing)
     {
-        var sent = await SentAsync(nothing is null ? null : () => nothing);
-
-        Assert.False(
-            sent.TryGetProperty("instructions", out _),
-            "An empty instruction must be left out of the request rather than sent as a blank one.");
+        Assert.Equal(Reads, await InstructionsAsync(() => nothing));
     }
 
     [Fact]
-    public async Task AProviderBuiltWithoutOneIsUnchanged()
+    public async Task AProviderBuiltWithoutADirectionIsOnlyToldToRead()
     {
-        var sent = await SentAsync(direction: null);
-
-        Assert.False(sent.TryGetProperty("instructions", out _));
-        Assert.Equal("pcm", sent.GetProperty("response_format").GetString());
+        Assert.Equal(Reads, await InstructionsAsync(direction: null));
     }
 
     [Fact]
     public async Task TheDirectionIsAskedEveryTimeRatherThanCapturedOnce()
     {
-        var handler = new Capturing();
         var core = "Speak as Warden.";
 
+        using var service = new RealtimeService(RealtimeService.Reads("Course laid in."));
         using var provider = new OpenAiTtsProvider(
             () => "sk-not-a-real-key",
             NullLogger<OpenAiTtsProvider>.Instance,
-            handler,
+            service,
             () => core);
 
-        await provider.SynthesizeAsync("One.", new VoiceSelection("onyx"), TestContext.Current.CancellationToken);
-        Assert.Contains("Warden", handler.Body!, StringComparison.Ordinal);
+        await provider.SynthesizeAsync("Course laid in.", new VoiceSelection("cedar"), TestContext.Current.CancellationToken);
 
         core = "Speak as Archivist.";
 
-        await provider.SynthesizeAsync("Two.", new VoiceSelection("onyx"), TestContext.Current.CancellationToken);
-        Assert.Contains("Archivist", handler.Body!, StringComparison.Ordinal);
+        await provider.SynthesizeAsync("Course laid in.", new VoiceSelection("cedar"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            [Performs + "Speak as Warden.", Performs + "Speak as Archivist."],
+            service.Connections.Select(connection => connection.Session.GetProperty("instructions").GetString()));
     }
 
     [Fact]
