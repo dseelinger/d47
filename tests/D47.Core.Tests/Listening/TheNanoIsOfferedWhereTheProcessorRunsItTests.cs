@@ -95,23 +95,17 @@ public class TheNanoIsOfferedWhereTheProcessorRunsItTests
             StringComparison.Ordinal);
     }
 
-    // ---- Captions, which Whisper writes --------------------------------------------------------
+    // ---- Captions, written by the selected model ------------------------------------------------
 
     [Fact]
-    public void CaptionsAreWrittenWithTheLargestWhisperModelOnDisk()
+    public void CaptionsAreWrittenWithTheSelectedModelWhenItIsOnDisk()
     {
         Assert.SkipUnless(SpeechModels.ProcessorRunsCrispAsr, "this processor lacks AVX2 or FMA, so base.en is selected");
 
         Assert.Equal(
-            "small.en",
-            SpeechModels.ForCaptions(
-                SpeechModels.CohereNanoId, new FakeModelStore("tiny.en", "small.en", "base.en", "cohere-nano"))?.Id);
-        Assert.Null(SpeechModels.ForCaptions(SpeechModels.CohereNanoId, new FakeModelStore("cohere-nano")));
-    }
-
-    [Fact]
-    public void ASelectedWhisperModelWritesCaptionsItself()
-    {
+            SpeechModels.CohereNanoId,
+            SpeechModels.ForCaptions(SpeechModels.CohereNanoId, new FakeModelStore("small.en", "cohere-nano"))?.Id);
+        Assert.Null(SpeechModels.ForCaptions(SpeechModels.CohereNanoId, new FakeModelStore("small.en")));
         Assert.Equal("base.en", SpeechModels.ForCaptions("base.en", new FakeModelStore("base.en", "medium.en"))?.Id);
         Assert.Null(SpeechModels.ForCaptions("base.en", new FakeModelStore("medium.en")));
         Assert.Null(SpeechModels.ForCaptions(SpeechModels.NoneId, new FakeModelStore("medium.en")));

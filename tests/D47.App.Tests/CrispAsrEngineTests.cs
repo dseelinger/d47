@@ -66,6 +66,33 @@ public class CrispAsrEngineTests
         Assert.Empty(session.Transcribe([]));
     }
 
+    /// <summary>Word times for captions. The Whisper backend gives no word text or time, so this checks the calls and the bounds; the Nano's own words are not checked on this PC (#2897).</summary>
+    [Fact]
+    public void ASessionReturnsOnlyWordsThatHaveATimeInTheClip()
+    {
+        NeedsTheProcessor();
+
+        var path = Path.Combine(Models, "ggml-tiny.en.bin");
+
+        Assert.SkipUnless(File.Exists(path), $"ggml-tiny.en.bin is not in {Models}");
+
+        var functions = new CrispAsrFunctions(CrispAsrLibrary.Load(CrispAsrLibrary.LibraryPath(AppContext.BaseDirectory)));
+
+        using var session = CrispAsrSession.Open(functions, path, "whisper", threads: 4);
+
+        Assert.NotNull(session);
+
+        session.EnableWordTimestamps();
+
+        var clip = Spoken();
+        var words = session.TranscribeWords(clip.Samples);
+        var length = TimeSpan.FromSeconds((double)clip.Samples.Length / 16000);
+
+        Assert.All(words, word => Assert.True(word.Start >= TimeSpan.Zero && word.End > word.Start && word.End <= length + TimeSpan.FromSeconds(1)));
+        Assert.Equal(words.OrderBy(word => word.Start), words);
+        Assert.Empty(session.TranscribeWords([]));
+    }
+
     /// <summary>ggml ends the process when its library is freed and loaded again, so neither of these frees it.</summary>
     [Fact]
     public void TheLibraryLoadsAfterTheSelfTestHasProbedIt()

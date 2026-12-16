@@ -136,19 +136,9 @@ public static class SpeechModels
     public static SpeechModel? Find(string? id) =>
         id is null ? null : All.FirstOrDefault(model => model.Id == id);
 
-    /// <summary>
-    /// The model that writes video captions, which Whisper does: the selected one, or the largest Whisper model
-    /// on disk when a model of another runtime is selected. Null when there is none on disk.
-    /// </summary>
+    /// <summary>The selected model when it is on disk, which writes video captions; null otherwise.</summary>
     public static SpeechModel? ForCaptions(string? selected, IModelStore store) =>
-        Find(AdoptedId(selected)) switch
-        {
-            null => null,
-            { Runtime: SpeechRuntime.Whisper } whisper => store.IsInstalled(whisper) ? whisper : null,
-            _ => All
-                .Where(model => model.Runtime == SpeechRuntime.Whisper && store.IsInstalled(model))
-                .MaxBy(model => model.ApproximateMegabytes),
-        };
+        Find(AdoptedId(selected)) is { } model && store.IsInstalled(model) ? model : null;
 
     /// <summary>The choices the settings row offers on this processor.</summary>
     public static IReadOnlyList<string> Ids => IdsFor(ProcessorRunsCrispAsr);

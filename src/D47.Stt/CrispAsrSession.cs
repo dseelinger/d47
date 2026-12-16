@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using D47.Core.Viewing;
 
 namespace D47.Stt;
 
@@ -37,6 +38,13 @@ internal sealed class CrispAsrSession : IDisposable
         functions.SetWordTimestamps(session, 0);
 
         return opened;
+    }
+
+    /// <summary>Makes <see cref="TranscribeWords"/> return the time of each word.</summary>
+    public void EnableWordTimestamps()
+    {
+        ObjectDisposedException.ThrowIf(_session == 0, this);
+        _functions.SetWordTimestamps(_session, 1);
     }
 
     /// <summary>Replaces the hotwords with a comma-separated list; an empty one clears them.</summary>
@@ -82,6 +90,50 @@ internal sealed class CrispAsrSession : IDisposable
         }
     }
 
+    /// <summary>
+    /// The words with their times, after <see cref="EnableWordTimestamps"/>. It cannot be interrupted. Words with no
+    /// time, which are only punctuation, are left out.
+    /// </summary>
+    public IReadOnlyList<TimedWord> TranscribeWords(float[] samples)
+    {
+        ObjectDisposedException.ThrowIf(_session == 0, this);
+
+        if (samples.Length == 0)
+        {
+            return [];
+        }
+
+        var result = _functions.TranscribeLang(_session, samples, samples.Length, Language);
+
+        if (result == 0)
+        {
+            throw new InvalidOperationException("CrispASR returned no result for the stretch.");
+        }
+
+        try
+        {
+            var words = new List<TimedWord>();
+
+            for (var index = 0; index < _functions.ResultWordCount(result); index++)
+            {
+                var text = Marshal.PtrToStringUTF8(_functions.ResultWordText(result, index))?.Trim();
+                var start = _functions.ResultWordStart(result, index);
+                var end = _functions.ResultWordEnd(result, index);
+
+                if (!string.IsNullOrEmpty(text) && start >= 0 && end > start)
+                {
+                    words.Add(new TimedWord(text, TimeSpan.FromMilliseconds(start * 10), TimeSpan.FromMilliseconds(end * 10)));
+                }
+            }
+
+            return words;
+        }
+        finally
+        {
+            _functions.ResultFree(result);
+        }
+    }
+
     public void Dispose()
     {
         if (_session == 0)
@@ -110,6 +162,10 @@ internal sealed class CrispAsrFunctions
         TranscribeLang = Function<TranscribeLangFunction>(library, "crispasr_session_transcribe_lang");
         ResultSegmentCount = Function<ResultSegmentCountFunction>(library, "crispasr_session_result_n_segments");
         ResultSegmentText = Function<ResultSegmentTextFunction>(library, "crispasr_session_result_segment_text");
+        ResultWordCount = Function<ResultSegmentCountFunction>(library, "crispasr_session_result_n_words");
+        ResultWordText = Function<ResultSegmentTextFunction>(library, "crispasr_session_result_word_text");
+        ResultWordStart = Function<ResultTimeFunction>(library, "crispasr_session_result_word_t0");
+        ResultWordEnd = Function<ResultTimeFunction>(library, "crispasr_session_result_word_t1");
         ResultFree = Function<HandleFunction>(library, "crispasr_session_result_free");
         Close = Function<HandleFunction>(library, "crispasr_session_close");
     }
@@ -127,6 +183,14 @@ internal sealed class CrispAsrFunctions
     public ResultSegmentCountFunction ResultSegmentCount { get; }
 
     public ResultSegmentTextFunction ResultSegmentText { get; }
+
+    public ResultSegmentCountFunction ResultWordCount { get; }
+
+    public ResultSegmentTextFunction ResultWordText { get; }
+
+    public ResultTimeFunction ResultWordStart { get; }
+
+    public ResultTimeFunction ResultWordEnd { get; }
 
     public HandleFunction ResultFree { get; }
 
@@ -166,6 +230,10 @@ internal sealed class CrispAsrFunctions
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate nint ResultSegmentTextFunction(nint result, int index);
+
+    /// <summary>A time in hundredths of a second from the first sample.</summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate long ResultTimeFunction(nint result, int index);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void HandleFunction(nint handle);

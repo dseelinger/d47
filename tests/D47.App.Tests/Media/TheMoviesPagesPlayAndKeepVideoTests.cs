@@ -346,16 +346,16 @@ public sealed class TheMoviesPagesPlayAndKeepVideoTests
     }
 
     [AvaloniaFact]
-    public void WithNoWhisperModelCaptionsCannotBeWritten()
+    public void WithNoSpeechModelCaptionsCannotBeWritten()
     {
-        var fixture = new Fixture(captioner: new WritesOneCue("Writing captions needs a Whisper model on this computer."));
+        var fixture = new Fixture(captioner: new WritesOneCue("Writing captions needs a speech model on this computer."));
         Keep(fixture);
         var (window, panel) = Open(fixture);
 
         Click(panel.GetVisualDescendants().OfType<Button>().First(button => button.Name == WatchPage.RowName && (button.Tag as string) == "archive.moon"));
 
         Assert.False(Named(panel, VideoPlayerPage.WriteCaptionsName).IsEnabled);
-        Assert.Contains("NEEDS A WHISPER MODEL", Drawn(panel).Select(text => text.ToUpperInvariant()));
+        Assert.Contains("NEEDS A SPEECH MODEL", Drawn(panel).Select(text => text.ToUpperInvariant()));
         Assert.False(fixture.Host.Writing);
 
         Finish(window, fixture);
@@ -374,9 +374,9 @@ public sealed class TheMoviesPagesPlayAndKeepVideoTests
     }
 
     [AvaloniaFact]
-    public void TheWriteChoiceOpensOnceAWhisperModelIsReady()
+    public void TheWriteChoiceOpensOnceASpeechModelIsReady()
     {
-        var captioner = new Switchable { Unavailable = "Writing captions needs a Whisper model on this computer." };
+        var captioner = new Switchable { Unavailable = "Writing captions needs a speech model on this computer." };
         var fixture = new Fixture(captioner: captioner);
         Keep(fixture);
         var (window, panel) = Open(fixture);

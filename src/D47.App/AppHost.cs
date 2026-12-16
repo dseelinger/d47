@@ -236,12 +236,17 @@ public sealed class AppHost : IDisposable
             files,
             catalogue: true,
             videos: new D47.Core.Viewing.VideoCatalogue(_videoSources, () => settings.Current.Watch.SearchedSources()),
-            captioner: new WhisperSoundtrackCaptioner(
-                () => SpeechModels.ForCaptions(settings.Current.Listening.Model, models) is { } model && models.PathOf(model) is { } path
+            captioner: new SelectedSoundtrackCaptioner(
+                () => SpeechModels.ForCaptions(settings.Current.Listening.Model, models)?.Runtime,
+                () => SpeechModels.ForCaptions(settings.Current.Listening.Model, models) is { Runtime: SpeechRuntime.Whisper } model && models.PathOf(model) is { } path
                     ? (path, settings.Current.Listening.UseGpu)
                     : null,
+                () => SpeechModels.ForCaptions(settings.Current.Listening.Model, models) is { Runtime: SpeechRuntime.CrispAsr } model
+                    ? models.PathOf(model)
+                    : null,
+                AppContext.BaseDirectory,
                 () => audio.Listening || Volatile.Read(ref hearing) == 1,
-                loggerFactory.CreateLogger<WhisperSoundtrackCaptioner>()),
+                loggerFactory),
             logger: loggerFactory.CreateLogger<D47.App.Panel.WatchHost>());
         Video.TakesTurnsWith(BookPlayer);
         voice.StateEntered += state =>
