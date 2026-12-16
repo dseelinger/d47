@@ -94,7 +94,7 @@ nav_order: 6
 <div class="next">
 <div class="next-title">Where to go next</div>
 <div class="cards">
-<a class="card settings" href="capabilities/listening.html"><span class="ct">Listening →</span><span class="cd">Which Whisper model hears you, your microphone, and how talking is switched on.</span></a>
+<a class="card settings" href="capabilities/listening.html"><span class="ct">Listening →</span><span class="cd">Which speech model hears you, your microphone, and how talking is switched on.</span></a>
 <a class="card settings" href="capabilities/conversation.html"><span class="ct">Language model →</span><span class="cd">Who answers, whether anything leaves this machine, and what it has cost.</span></a>
 <a class="card settings" href="capabilities/speech.html"><span class="ct">Speech →</span><span class="cd">The voice that reads it back, and how fast.</span></a>
 </div>
@@ -173,7 +173,7 @@ Three settings sections, and they fail independently:
 
 | If this is wrong | You see |
 |---|---|
-| **Listening** — the Whisper model, the microphone, the mode | Nothing appears when you speak, though typing works |
+| **Listening** — the speech model, the microphone, the mode | Nothing appears when you speak, though typing works |
 | **Language model** — the provider and key | Only the questions Directive 47 answers on its own |
 | **Speech** — the voice | Answers appear on the page but are never read aloud |
 

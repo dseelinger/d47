@@ -495,7 +495,7 @@ description, or anything another player wrote.
 
 #### Hearing provider {#provider}
 
-Who turns your speech into words. **This computer** runs the Whisper model chosen below and sends
+Who turns your speech into words. **Local model** runs the speech model chosen below on this computer and sends
 nothing. **Groq**, **OpenAI**, **Deepgram** and **ElevenLabs Scribe** are hosted: no model sits in
 your memory, and the audio goes to them instead. Each uses one fixed model — `whisper-large-v3-turbo`
 on Groq, `gpt-transcribe` on OpenAI, `nova-3` on Deepgram, `scribe_v3` on ElevenLabs. Deepgram also says how sure it is of what it
@@ -520,9 +520,10 @@ local model. What you hear instead:
 | Anything else | "Groq couldn't transcribe that:" and the service's own message |
 
 The check for words invented from silence still runs beside every hosted request, on the Tiny
-model, when `ggml-tiny.en.bin` is in the models folder. Without it the check is skipped.
+model, when `ggml-tiny.en.bin` is in the models folder. It runs beside Cohere Nano in the same way.
+Without that file the check is skipped.
 
-The **Speech model** and **GPU** rows below apply only to **This computer**.
+The **Speech model** and **GPU** rows below apply only to **Local model**.
 
 ```csharp
 if (SttProviderCatalog.Selected(listening.Provider).Hosted)
@@ -540,23 +541,40 @@ Windows account and never shown back.
 
 #### Speech model {#model}
 
-Which Whisper model turns your speech into words. The row marks which are already on disk and
+Which speech model turns your speech into words. The row marks which are already on disk and
 what the others would cost to fetch, so you can see which choices are already paid for.
 
 **Base (English only)** is what a fresh install has selected. Tiny is cheaper and is offered, but
 it mis-hears the words Directive 47 acts on.
 
+**Cohere Nano (English only)** is a 481 MB download and uses about 1 GB of memory while it is
+selected. On 120 recorded commands it got fewer words wrong than Base (6.1% against 9.0%) and took
+0.04 seconds a command on the CPU against Base's 0.30. It always runs on the CPU, so it takes
+nothing from the game's GPU. It needs a processor with AVX2 and FMA. On a processor without them it
+is not offered, and Base is used if your settings name it.
+
+Nano is given your ship AI's name, the people you can answer, the names from your journal and the
+engineers, so that it spells them correctly. The Whisper models are also given the names of ship
+commands, such as "landing gear".
+
+**On a Windows N edition, Nano needs the Media Feature Pack.** Add it from Optional features in
+Windows Settings. Without it Nano does not load, and "can you hear me" says so.
+
+**Nano does not write video captions.** With it selected, captions are written with the largest
+Whisper model on your disk, and the GPU row's last setting still applies to that. With no Whisper
+model on disk, captions cannot be written.
+
 **Every model here is English-only.** If your settings still name a multilingual one, you get its
 English twin automatically.
 
-**What a bigger model costs is time per *sentence*, not time per second of audio.** Whisper reads
+**What a bigger Whisper model costs is time per *sentence*, not time per second of audio.** Whisper reads
 your speech in 30-second windows and pays for the whole window whether you filled it or not, so a
 two-second question and a twenty-second one cost the same. Anything over 30 seconds in one breath
 costs another window. That is the whole delay between you letting go of the key and Directive 47
 starting to think, so if it feels slow to answer, this row is the first place to look.
 
-**Medium is the most accurate and effectively needs a GPU.** On the CPU it is slow, and the GPU is
-faster for every model.
+**Medium is the most accurate Whisper model and effectively needs a GPU.** On the CPU it is slow,
+and the GPU is faster for every Whisper model.
 
 **The device never changes the words.** Running on the GPU is a speed and memory choice only.
 
@@ -576,7 +594,8 @@ turn what it heard into words.
 
 #### Running on the GPU {#gpu}
 
-Off by default, and faster when you turn it on.
+Off by default, and faster when you turn it on. The row is for the Whisper models: Cohere Nano
+always runs on the CPU, and the row is absent while it is selected.
 
 It costs video memory, which comes out of whatever else uses the card. It is close to the size of
 the model file:
@@ -586,6 +605,7 @@ the model file:
 | Tiny (English only) | about 100 MB |
 | Base (English only) | about 150 MB |
 | Small (English only) | about 470 MB |
+
 **In VR that trade is a real one.** Your GPU is already the scarce thing there, and taking memory
 and time from the game shows up as dropped frames rather than as anything that looks like a
 speech problem. On the desktop window, with headroom to spare, it is close to free.
@@ -744,7 +764,7 @@ the key-down path awaits nothing.
 
 Voice activity is a detector on the same `Write` path opening the same gate; the wake word does
 not touch the gate at all, because it decides about *words* rather than about audio — the detector
-segments the stream, Whisper turns a segment into text, and `WakeWordGate` decides whether that
+segments the stream, the speech model turns a segment into text, and `WakeWordGate` decides whether that
 text was addressed to D47. Everything said in the room is transcribed before it can be discarded.
 
 **The detector decides on the audio thread and the tick thread acts on it.** Opening the gate

@@ -50,7 +50,7 @@ public sealed class ACommsCaptureReachesTheTurnAsCommsTests : IDisposable
             voice,
             said: _ => { },
             prompted: _ => false,
-            properNouns: () => [],
+            properNouns: _ => [],
             recorder: () => null,
             shipName: () => "Test",
             withheld: _ => false,

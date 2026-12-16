@@ -313,6 +313,11 @@ Vendored inside a package, and not covered by that package's own licence
                            downloaded on request from that repository rather than shipped, and
                            speaks a story character's Japanese lines.
 
+    Cohere Transcribe      Apache-2.0, by Cohere, as a GGUF file from the repository
+    2 Nano                 cstr/cohere-transcribe-2.0-nano-GGUF. It turns speech into words when it
+                           is chosen as the speech model, and is downloaded on request rather than
+                           shipped.
+
 
 Other third-party components
 ----------------------------

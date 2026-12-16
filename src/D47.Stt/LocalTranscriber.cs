@@ -32,7 +32,12 @@ public sealed class LocalTranscriber : ILocalTranscriber
     private bool _disposed;
 
     public LocalTranscriber(ILoggerFactory loggers)
-        : this([new WhisperEngine(loggers.CreateLogger<WhisperEngine>())], loggers.CreateLogger<LocalTranscriber>())
+        : this(
+            [
+                new WhisperEngine(loggers.CreateLogger<WhisperEngine>()),
+                new CrispAsrEngine(AppContext.BaseDirectory, loggers.CreateLogger<CrispAsrEngine>()),
+            ],
+            loggers.CreateLogger<LocalTranscriber>())
     {
     }
 

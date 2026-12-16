@@ -24,11 +24,13 @@ public static class ProperNouns
     /// <summary>The names worth biasing towards, most relevant first.</summary>
     /// <param name="shipAi">The names that address the ship's AI, ahead of every other name.</param>
     /// <param name="speakers">The invented speakers the Commander can answer now, straight after <paramref name="shipAi"/>.</param>
+    /// <param name="commands">Whether the names of the game actions are among them.</param>
     public static IReadOnlyList<string> From(
         CommanderGameState? state,
         NavRoute? route = null,
         IReadOnlyList<string>? shipAi = null,
-        IReadOnlyList<string>? speakers = null)
+        IReadOnlyList<string>? speakers = null,
+        bool commands = true)
     {
         var addressing = (shipAi ?? [])
             .Concat(speakers ?? [])
@@ -93,11 +95,29 @@ public static class ProperNouns
         [
             .. addressing
                 .Concat(journal)
-                .Concat(Commands())
+                .Concat(commands ? Commands() : [])
                 .Concat(Shipped())
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Take(Limit),
         ];
+    }
+
+    /// <summary>
+    /// The names as the hotword list CrispASR reads. It splits the list at commas, reads <c>word^weight</c> as a
+    /// weight and has no escape for either, so both become a space. Empty when there are no names.
+    /// </summary>
+    public static string Hotwords(IReadOnlyList<string> names)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+
+        return string.Join(',', names.Select(Hotword).Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase));
+    }
+
+    private static string Hotword(string name)
+    {
+        var plain = string.Concat(name.Select(letter => letter is ',' or '^' || char.IsControl(letter) ? ' ' : letter));
+
+        return string.Join(' ', plain.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     }
 
     /// <summary>Every name the game actions declare, in catalogue order: "gear", "landing gear".</summary>

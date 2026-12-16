@@ -8,10 +8,10 @@ using Whisper.net.LibraryLoader;
 namespace D47.Stt;
 
 /// <summary>
-/// Writes captions with a Whisper processor of its own, loaded from the Listener's model file on the first stretch.
+/// Writes captions with a Whisper processor of its own, loaded from a model file on the first stretch.
 /// Each cue is one segment of at most two caption lines, split at a word.
 /// </summary>
-/// <param name="modelFile">The Listener's model file and whether it runs on the GPU, or null when none is on disk.</param>
+/// <param name="modelFile">The Whisper model file and whether it runs on the GPU, or null when none is on disk.</param>
 /// <param name="listenerBusy">Whether the Listener is listening or transcribing, which writing gives way to.</param>
 public sealed class WhisperSoundtrackCaptioner(
     Func<(string Path, bool UseGpu)?> modelFile,
@@ -30,7 +30,7 @@ public sealed class WhisperSoundtrackCaptioner(
     public string? Unavailable =>
         modelFile() is not null
             ? null
-            : "Writing captions needs a speech model on this computer. Choose one in Settings › Speech recognition.";
+            : "Writing captions needs a Whisper model on this computer. Choose one in Settings › Speech recognition.";
 
     public async Task<IReadOnlyList<SubtitleCue>> CaptionAsync(Utterance sound, CancellationToken cancellationToken)
     {
@@ -103,7 +103,7 @@ public sealed class WhisperSoundtrackCaptioner(
         return cues;
     }
 
-    /// <summary>The processor for the Listener's model file, loading it when the file or device changed; null with no file.</summary>
+    /// <summary>The processor for the model file, loading it when the file or device changed; null with no file.</summary>
     private WhisperProcessor? Load()
     {
         var model = modelFile();

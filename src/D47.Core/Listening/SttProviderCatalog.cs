@@ -56,10 +56,10 @@ public static class SttProviderCatalog
     {
         Id = LocalId,
         Name = "This computer",
-        Label = "Whisper",
-        Summary = "Whisper, on this computer. What you say stays here.",
+        Label = "Local model",
+        Summary = "A speech model on this computer. What you say stays here.",
         Destination = "nothing sent",
-        Egress = "Speech is turned into words by a Whisper model running on this machine. No audio and "
+        Egress = "Speech is turned into words by a speech model running on this machine. No audio and "
                  + "no transcript leaves it.",
     };
 

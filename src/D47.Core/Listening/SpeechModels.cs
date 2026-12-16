@@ -1,3 +1,5 @@
+using System.Runtime.Intrinsics.X86;
+
 namespace D47.Core.Listening;
 
 /// <summary>The runtime in <c>D47.Stt</c> that loads a model's file.</summary>
@@ -5,6 +7,9 @@ public enum SpeechRuntime
 {
     /// <summary>whisper.cpp, through Whisper.net.</summary>
     Whisper,
+
+    /// <summary>CrispASR's library, on the CPU only.</summary>
+    CrispAsr,
 }
 
 /// <summary>One speech-to-text model the Commander can choose (Phase 6, "STT Model Choice").</summary>
@@ -40,6 +45,12 @@ public sealed record SpeechModel(
     /// <summary>How fast it is beside the others — "slower than Tiny".</summary>
     public required string Speed { get; init; }
 
+    /// <summary>Whether it can run on the GPU.</summary>
+    public bool CanUseGpu => Runtime == SpeechRuntime.Whisper;
+
+    /// <summary>Whether the names of the game actions are among the names it is offered.</summary>
+    public bool TakesCommandNames => Runtime == SpeechRuntime.Whisper;
+
     public string DownloadUrl =>
         $"https://{SpeechModels.Host}/{Repository}/resolve/{Revision ?? "main"}/{FileName}";
 
@@ -58,6 +69,8 @@ public static class SpeechModels
     /// <summary>The value meaning "do not transcribe".</summary>
     public const string NoneId = "none";
 
+    public const string CohereNanoId = "cohere-nano";
+
     /// <summary>In the order the settings row lists them.</summary>
     public static IReadOnlyList<SpeechModel> All { get; } =
     [
@@ -69,7 +82,23 @@ public static class SpeechModels
             "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d"),
         Whisper("medium.en", "Medium (English only) — the most accurate, and wants a GPU", 1463, "slower than Small",
             "cc37e93478338ec7700281a7ac30a10128929eb8f427dda2e865faa8f6da4356"),
+        new(CohereNanoId, "Cohere Nano (English only) — fast, no GPU needed", 481,
+            "190d17c4cc5eb57cea55d4b8dae41ec1c033c6f7e8a7bd1efcd526d0cc4e9037")
+        {
+            Runtime = SpeechRuntime.CrispAsr,
+            FileName = "cohere-transcribe-2-nano-q8_0.gguf",
+            Repository = "cstr/cohere-transcribe-2.0-nano-GGUF",
+            Revision = "e6ea048e799a67d0d41085ccb48d72f34a6aaecb",
+            EnglishOnly = true,
+            Speed = "faster than Base",
+        },
     ];
+
+    /// <summary>
+    /// Whether this processor has AVX2 and FMA. CrispASR's build is compiled for both with no fallback, and an
+    /// unsupported instruction ends the process.
+    /// </summary>
+    public static bool ProcessorRunsCrispAsr => Avx2.IsSupported && Fma.IsSupported;
 
     /// <summary>
     /// The multilingual models, retired on 2026-08-30, and what a Commander who had one selected gets
@@ -84,10 +113,16 @@ public static class SpeechModels
     };
 
     /// <summary>
-    /// What a stored model id becomes now, which is itself for everything this build still offers.
+    /// What a stored model id becomes now, which is itself for everything this build still offers on this
+    /// processor.
     /// </summary>
-    public static string? AdoptedId(string? id) =>
-        id is not null && Retired.TryGetValue(id, out var replacement) ? replacement : id;
+    public static string? AdoptedId(string? id) => AdoptedId(id, ProcessorRunsCrispAsr);
+
+    /// <summary>The same, for a processor that does or does not run CrispASR.</summary>
+    public static string? AdoptedId(string? id, bool runsCrispAsr) =>
+        id is not null && Retired.TryGetValue(id, out var replacement) ? replacement
+        : !runsCrispAsr && Find(id) is { Runtime: SpeechRuntime.CrispAsr } ? DefaultId
+        : id;
 
     /// <summary>What a fresh install selects.</summary>
     public const string DefaultId = "base.en";
@@ -101,7 +136,29 @@ public static class SpeechModels
     public static SpeechModel? Find(string? id) =>
         id is null ? null : All.FirstOrDefault(model => model.Id == id);
 
-    public static IReadOnlyList<string> Ids => [NoneId, .. All.Select(model => model.Id)];
+    /// <summary>
+    /// The model that writes video captions, which Whisper does: the selected one, or the largest Whisper model
+    /// on disk when a model of another runtime is selected. Null when there is none on disk.
+    /// </summary>
+    public static SpeechModel? ForCaptions(string? selected, IModelStore store) =>
+        Find(AdoptedId(selected)) switch
+        {
+            null => null,
+            { Runtime: SpeechRuntime.Whisper } whisper => store.IsInstalled(whisper) ? whisper : null,
+            _ => All
+                .Where(model => model.Runtime == SpeechRuntime.Whisper && store.IsInstalled(model))
+                .MaxBy(model => model.ApproximateMegabytes),
+        };
+
+    /// <summary>The choices the settings row offers on this processor.</summary>
+    public static IReadOnlyList<string> Ids => IdsFor(ProcessorRunsCrispAsr);
+
+    /// <summary>The choices for a processor that does or does not run CrispASR.</summary>
+    public static IReadOnlyList<string> IdsFor(bool runsCrispAsr) =>
+    [
+        NoneId,
+        .. All.Where(model => runsCrispAsr || model.Runtime != SpeechRuntime.CrispAsr).Select(model => model.Id),
+    ];
 
     public static string LabelOf(string id) =>
         id == NoneId ? "None — do not transcribe" : Find(id)?.Label ?? id;

@@ -55,7 +55,7 @@ public sealed class AnUtteranceWithNoModelSaysSoTests : IDisposable
                 _prompted++;
                 return false;
             },
-            properNouns: () => [],
+            properNouns: _ => [],
             recorder: () => null,
             shipName: () => "Test",
             withheld: _ => false,

@@ -78,12 +78,15 @@ public class ModelChoiceTests
     }
 
     [Fact]
-    public void EveryModelHasAGgmlFileNameAndADownloadUrlOnTheDeclaredHost()
+    public void EveryModelHasADownloadUrlOnTheDeclaredHostAndAWhisperOneAGgmlFileName()
     {
         foreach (var model in SpeechModels.All)
         {
-            Assert.StartsWith("ggml-", model.FileName);
-            Assert.EndsWith(".bin", model.FileName);
+            if (model.Runtime == SpeechRuntime.Whisper)
+            {
+                Assert.StartsWith("ggml-", model.FileName);
+                Assert.EndsWith(".bin", model.FileName);
+            }
 
             var url = model.DownloadUrl;
 

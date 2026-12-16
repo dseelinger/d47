@@ -56,7 +56,7 @@ is not stored. **SKIP SETUP** and Esc close it with every setting unchanged. Not
    under [Conversation](choosing-providers.html#conversation).
 3. **Voice.** How D47 speaks. The default is Edge Neural, which needs no account. *None* leaves
    replies as text. The choice applies to every voice slot. See [Voice](choosing-providers.html#voice).
-4. **Listening.** How your speech becomes text. The default is This computer, running Whisper, so
+4. **Listening.** How your speech becomes text. The default is This computer, running a local speech model, so
    audio stays here. See [Listening](choosing-providers.html#listening).
 5. **Keys.** Appears only when a chosen provider needs a key. Each key is asked for once, however
    many choices it covers. Skip a key and that part uses the free choice until you add one in

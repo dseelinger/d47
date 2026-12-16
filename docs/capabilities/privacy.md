@@ -70,11 +70,11 @@ nav_order: 150
 <section>
 <h2><span class="num">!</span> The one that stops people.</h2>
 <p class="say">Speak as normal; there is nothing to set for the microphone.</p>
-<p class="expect">Whisper transcribes your speech on this machine, and the audio never leaves it.</p>
+<p class="expect">The speech model transcribes your speech on this machine, and the audio never leaves it.</p>
 <svg viewBox="0 0 880 152" role="img" aria-label="Your microphone is not a destination.">
  <rect x="20" y="20" width="840" height="112" fill="var(--surface)" stroke="var(--danger)" stroke-width="2.5"/>
  <text x="440" y="62" text-anchor="middle" font-size="19" font-weight="800" fill="var(--danger)">Your microphone is not a destination.</text>
- <text x="440" y="100" text-anchor="middle" font-size="16" fill="var(--text)">Speech is transcribed on this machine by Whisper. The audio never leaves it, whatever the model setting is.</text>
+ <text x="440" y="100" text-anchor="middle" font-size="16" fill="var(--text)">The speech model transcribes your speech on this machine. The audio never leaves it, whatever the model setting is.</text>
 </svg>
 </section>
 </div></div>

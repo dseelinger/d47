@@ -49,7 +49,7 @@ public static class ListeningWiring
         }
 
         // Adopted rather than looked up raw: a settings file naming a retired multilingual model resolves to
-        // its English twin here (#187).
+        // its English twin here (#187), and one naming a model this processor cannot run to the default.
         var selected = SpeechModels.AdoptedId(listening.Model);
 
         if (SpeechModels.Find(selected) is { } model && models.PathOf(model) is { } path)
@@ -59,7 +59,7 @@ public static class ListeningWiring
                 Action = SpeechModelAction.Load,
                 Path = path,
                 Model = model,
-                UseGpu = listening.UseGpu,
+                UseGpu = listening.UseGpu && model.CanUseGpu,
             };
         }
 
@@ -69,7 +69,7 @@ public static class ListeningWiring
             {
                 Action = SpeechModelAction.Fetch,
                 Model = wanted,
-                UseGpu = listening.UseGpu,
+                UseGpu = listening.UseGpu && wanted.CanUseGpu,
             };
         }
 

@@ -1053,7 +1053,7 @@ public sealed class VideoPlayerPage : UserControl, IPageSummary, IPageChrome
             [
                 new ChoiceStatus(none ? "None for this title" : _title.Source == WatchHost.FileSource ? "Beside the video" : "From the source", none ? ChoiceTone.Grey : ChoiceTone.Yellow),
                 new ChoiceStatus(
-                    problem ?? (cannotWrite is null ? "As it plays · Whisper" : "Needs a speech model"),
+                    problem ?? (cannotWrite is null ? "As it plays · Whisper" : "Needs a Whisper model"),
                     problem is not null ? ChoiceTone.Red : writing ? ChoiceTone.Yellow : ChoiceTone.Grey),
                 new ChoiceStatus("No captions", ChoiceTone.Grey),
             ];

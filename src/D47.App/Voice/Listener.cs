@@ -30,7 +30,10 @@ public sealed class Listener : IDisposable
     private readonly VoicePipeline _voice;
     private readonly Action<string> _said;
     private readonly Func<Core.Interface.Heard, bool> _prompted;
-    private readonly Func<IReadOnlyList<string>> _properNouns;
+
+    /// <summary>The names to bias towards, with or without the names of the game actions.</summary>
+    private readonly Func<bool, IReadOnlyList<string>> _properNouns;
+
     private readonly Func<AudioRecorder?> _recorder;
     private readonly Func<string> _shipName;
     private readonly Func<string, bool> _withheld;
@@ -84,7 +87,7 @@ public sealed class Listener : IDisposable
         VoicePipeline voice,
         Action<string> said,
         Func<Core.Interface.Heard, bool> prompted,
-        Func<IReadOnlyList<string>> properNouns,
+        Func<bool, IReadOnlyList<string>> properNouns,
         Func<AudioRecorder?> recorder,
         Func<string> shipName,
         Func<string, bool> withheld,
@@ -324,7 +327,8 @@ public sealed class Listener : IDisposable
                 }
 
                 // Journal-derived and network-free.
-                var nouns = _properNouns();
+                var nouns = _properNouns(
+                    hosted is not null || SpeechModels.Find(_transcriber.Model) is not { TakesCommandNames: false });
 
                 // The unprompted second opinion, beside the prompted pass rather than after it (#196):
                 // tiny.en answers in ~350 ms while the main pass is still working, so the gate costs nothing

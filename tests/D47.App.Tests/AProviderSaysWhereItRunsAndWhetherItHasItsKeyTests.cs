@@ -25,13 +25,13 @@ namespace D47.App.Tests;
 public class AProviderSaysWhereItRunsAndWhetherItHasItsKeyTests
 {
     [AvaloniaFact]
-    public void TheHearingProviderStepperShowsWhisperFirstOfFiveOnThisComputer()
+    public void TheHearingProviderStepperShowsTheLocalModelFirstOfFiveOnThisComputer()
     {
         var (host, _) = OpenOnHearing();
 
         var stepper = StepperFor(host, ListeningCapability.ProviderKey);
 
-        Assert.Equal("Whisper", Text(stepper, "StepperValue"));
+        Assert.Equal("Local model", Text(stepper, "StepperValue"));
         Assert.Equal("1 / 5", Text(stepper, "StepperPosition"));
         Assert.Equal("THIS COMPUTER · FREE", Text(stepper, "StepperStatus"));
 

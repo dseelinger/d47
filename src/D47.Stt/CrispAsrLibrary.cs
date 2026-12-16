@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using System.Runtime.Intrinsics.X86;
+using D47.Core.Listening;
 
 namespace D47.Stt;
 
@@ -34,7 +34,7 @@ public static class CrispAsrLibrary
     /// skips the load.
     /// </summary>
     public static Result Probe(string installRoot) =>
-        Probe(installRoot, Avx2.IsSupported && Fma.IsSupported);
+        Probe(installRoot, SpeechModels.ProcessorRunsCrispAsr);
 
     internal static Result Probe(string installRoot, bool cpuSupportsIt)
     {
@@ -56,42 +56,54 @@ public static class CrispAsrLibrary
 
         try
         {
-            library = NativeLibrary.Load(path);
+            library = Load(path);
         }
         catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException)
         {
             return new Result(Outcome.LoadFailed, $"{path} did not load: {ex.Message}");
         }
 
+        if (!NativeLibrary.TryGetExport(library, "crispasr_session_available_backends", out var export))
+        {
+            return new Result(Outcome.BackendMissing, "crispasr_session_available_backends is not exported.");
+        }
+
+        var available = Marshal.GetDelegateForFunctionPointer<AvailableBackends>(export);
+        var buffer = Marshal.AllocHGlobal(Capacity);
+
         try
         {
-            if (!NativeLibrary.TryGetExport(library, "crispasr_session_available_backends", out var export))
-            {
-                return new Result(Outcome.BackendMissing, "crispasr_session_available_backends is not exported.");
-            }
+            var count = available(buffer, Capacity);
+            var backends = Marshal.PtrToStringAnsi(buffer) ?? string.Empty;
 
-            var available = Marshal.GetDelegateForFunctionPointer<AvailableBackends>(export);
-            var buffer = Marshal.AllocHGlobal(Capacity);
-
-            try
-            {
-                var count = available(buffer, Capacity);
-                var backends = Marshal.PtrToStringAnsi(buffer) ?? string.Empty;
-
-                return backends.Split(',', StringSplitOptions.TrimEntries).Contains(RequiredBackend, StringComparer.Ordinal)
-                    ? new Result(Outcome.Found, $"{count} backends, including {RequiredBackend}")
-                    : new Result(Outcome.BackendMissing, $"{RequiredBackend} is not among its backends: {backends}");
-            }
-            finally
-            {
-                Marshal.FreeHGlobal(buffer);
-            }
+            return backends.Split(',', StringSplitOptions.TrimEntries).Contains(RequiredBackend, StringComparer.Ordinal)
+                ? new Result(Outcome.Found, $"{count} backends, including {RequiredBackend}")
+                : new Result(Outcome.BackendMissing, $"{RequiredBackend} is not among its backends: {backends}");
         }
         finally
         {
-            NativeLibrary.Free(library);
+            Marshal.FreeHGlobal(buffer);
         }
     }
+
+    /// <summary>
+    /// Loads the library by full path. Throws <see cref="DllNotFoundException"/> when it, or a library it imports,
+    /// is missing. It is never freed: ggml ends the process when it is freed and loaded again.
+    /// </summary>
+    internal static nint Load(string libraryPath) => NativeLibrary.Load(libraryPath);
+
+    /// <summary>The sentence for a Commander whose library did not load.</summary>
+    internal static string WhyNotLoaded(string libraryPath, string detail) =>
+        WhyNotLoaded(
+            File.Exists(libraryPath),
+            NativeLibrary.TryLoad("mfplat.dll", out _) && NativeLibrary.TryLoad("mfreadwrite.dll", out _),
+            detail);
+
+    internal static string WhyNotLoaded(bool onDisk, bool hasMediaFoundation, string detail) =>
+        !onDisk ? $"{LibraryFileName} is missing from this install of D47. Install D47 again, or choose a Whisper model in Settings."
+        : !hasMediaFoundation ? "This Windows has no Media Foundation, which the model needs. On a Windows N edition, add "
+                                + "the Media Feature Pack from Optional features in Windows Settings, or choose a Whisper model in Settings."
+        : $"{LibraryFileName} could not be loaded: {detail} Choose a Whisper model in Settings.";
 
     private const int Capacity = 8192;
 

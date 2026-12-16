@@ -1068,12 +1068,14 @@ public static class EgressDisclosure
     /// <summary>The hearing model and the Chatterbox voice model, each fetched once when selected and absent.</summary>
     private static EgressEntry SpeechModelsEntry(D47Settings settings)
     {
+        var selected = Listening.SpeechModels.AdoptedId(settings.Listening.Model);
+
         var hearing = Listening.SttProviderCatalog.Selected(settings.Listening.Provider) is { Hosted: true } hosted
             ? EgressEntry.Silent(
                 SpeechModels,
                 NameOf(SpeechModels),
                 $"{hosted.Name} turns speech into words, so no speech model is downloaded and no request is made.")
-            : settings.Listening.Model == Listening.SpeechModels.NoneId
+            : selected == Listening.SpeechModels.NoneId
             ? EgressEntry.Silent(
                 SpeechModels,
                 NameOf(SpeechModels),
@@ -1082,12 +1084,12 @@ public static class EgressDisclosure
                 SpeechModels,
                 NameOf(SpeechModels),
                 Listening.SpeechModels.Host,
-                $"The {settings.Listening.Model} speech model is selected. If it is not already on disk, D47 "
+                $"The {selected} speech model is selected. If it is not already on disk, D47 "
                 + "downloads it from this host — once, and only the model file. "
                 + "Nothing about you goes with the request — no audio, no transcript, no key, no identifier. "
                 + "Once downloaded, transcription runs entirely on this machine.",
                 Active: true,
-                Summary: $"The {settings.Listening.Model} speech model, fetched once if not already on disk.");
+                Summary: $"The {selected} speech model, fetched once if not already on disk.");
 
         var chatterbox = Audio.VoiceGroups.Selected(settings.Speech).Values.Any(id =>
             string.Equals(id, Audio.TtsProviderCatalog.ChatterboxId, StringComparison.OrdinalIgnoreCase));

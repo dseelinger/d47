@@ -3,6 +3,9 @@ namespace D47.Core.Listening;
 /// <summary>A transcriber that runs a model file on this machine.</summary>
 public interface ILocalTranscriber : ISpeechTranscriber
 {
+    /// <summary>The id of the loaded model, or null.</summary>
+    string? Model { get; }
+
     /// <summary>Whether a load is queued or running.</summary>
     bool IsLoading { get; }
 

@@ -185,7 +185,7 @@ back when Directive 47 starts. The model, the voices and hosted transcription al
 of what you spent would be worse than no total at all. Each model row also records what the call
 was for, such as conversation, story chapters or NPC chatter. Each speech row records the voice slot that spoke, or story cast for a story's cast voices.
 Each transcription row records the hosted provider, its model and the seconds of audio sent, priced per minute from the
-model catalog. Whisper on this computer writes no row.
+model catalog. A local speech model writes no row.
 
 Each row records the instant it happened, in UTC. "Today", "this week" and "this month" are
 worked out against **your** clock at the moment you ask, which is what keeps them right across a

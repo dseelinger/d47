@@ -580,7 +580,7 @@ public static class SettingsLayout
                     "Speech recognition",
                     "Which model turns speech into words, and where it runs.",
                     "listening",
-                    ["stt", "whisper"],
+                    ["stt", "whisper", "cohere", "nano"],
                     false,
                     [
                         G(

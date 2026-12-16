@@ -237,7 +237,7 @@ public sealed class AppHost : IDisposable
             catalogue: true,
             videos: new D47.Core.Viewing.VideoCatalogue(_videoSources, () => settings.Current.Watch.SearchedSources()),
             captioner: new WhisperSoundtrackCaptioner(
-                () => SpeechModels.Find(SpeechModels.AdoptedId(settings.Current.Listening.Model)) is { Runtime: SpeechRuntime.Whisper } model && models.PathOf(model) is { } path
+                () => SpeechModels.ForCaptions(settings.Current.Listening.Model, models) is { } model && models.PathOf(model) is { } path
                     ? (path, settings.Current.Listening.UseGpu)
                     : null,
                 () => audio.Listening || Volatile.Read(ref hearing) == 1,
@@ -301,11 +301,12 @@ public sealed class AppHost : IDisposable
             voice,
             said: text => Said?.Invoke(text),
             prompted: PanelRouting.Prompted,
-            properNouns: () => ProperNouns.From(
+            properNouns: commands => ProperNouns.From(
                 GameState.Active,
                 _route?.Invoke(),
                 NamesToHear(personas),
-                turns.Lines.OfType<ChatterLine>().FirstOrDefault()?.Speakers),
+                turns.Lines.OfType<ChatterLine>().FirstOrDefault()?.Speakers,
+                commands),
             recorder: () => AudioRecorder,
             shipName: () => personas.Current.Name,
             withheld: turns.IsLogEntry,

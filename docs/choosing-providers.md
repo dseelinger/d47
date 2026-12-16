@@ -92,7 +92,7 @@ How your speech becomes text.
 | [ElevenLabs](https://elevenlabs.io/pricing/api) | Pay per use | Required | No |
 
 - **This computer** is the default, free and with no key.
-- **Groq** suits a Commander whose computer is slow at Whisper.
+- **Groq** suits a Commander whose computer is slow at local transcription.
 - **OpenAI** and **ElevenLabs** suit a Commander who already holds that key for conversation or
   voice.
 - **Deepgram** suits a Commander who prefers a separate transcription service.

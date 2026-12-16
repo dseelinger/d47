@@ -708,15 +708,15 @@ public static class ListeningCapability
                 Key = ProviderKey,
                 Exercise =
                     "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
-                    + "open Settings › Providers › Speech recognition, group Speech recognition, and pick the local "
-                    + "Whisper provider: say \"can you hear me\" and D47 answers with nothing leaving this computer. "
+                    + "open Settings › Providers › Speech recognition, group Speech recognition, and pick Local "
+                    + "model: say \"can you hear me\" and D47 answers with nothing leaving this computer. "
                     + "Pick a hosted provider with its API key set and ask again: D47 answers, and the audio goes to "
                     + "that company. With its key removed D47 says it cannot reach it and does not fall back to the "
                     + "local model.",
                 Advanced = true,
                 Label = "Hearing provider",
                 Help =
-                    "Who turns your speech into words. This computer runs a Whisper model locally and "
+                    "Who turns your speech into words. This computer runs a speech model locally and "
                     + "sends nothing. A hosted provider needs no model in memory, but sends the audio of "
                     + "everything D47 transcribes to that company with your API key. If it cannot be "
                     + "reached, D47 says so and does not fall back to a local model.",
@@ -796,14 +796,14 @@ public static class ListeningCapability
                 Key = ModelKey,
                 Exercise =
                     "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
-                    + "open Settings › Providers › Speech recognition, group Speech recognition, with the local "
-                    + "Whisper provider, and pick a Speech model that is not on disk: D47 asks first, stating the "
+                    + "open Settings › Providers › Speech recognition, group Speech recognition, with Local "
+                    + "model as the Hearing provider, and pick a Speech model that is not on disk: D47 asks first, stating the "
                     + "size and where it comes from, and downloads nothing until you agree. After the download, say "
                     + "\"can you hear me\": D47 answers using that model. The row is absent with a hosted provider.",
                 Advanced = true,
                 Label = "Speech model",
                 Help =
-                    "Which Whisper model turns your speech into words. Choosing one that is not yet on "
+                    "Which model turns your speech into words. Choosing one that is not yet on "
                     + "disk asks first, states the size and where it comes from, and downloads nothing "
                     + "until you agree.",
                 Kind = SettingKind.Choice,
@@ -870,10 +870,12 @@ public static class ListeningCapability
                 Key = GpuKey,
                 Exercise =
                     "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
-                    + "open Settings › Providers › Speech recognition, group Speech recognition, with the local "
-                    + "Whisper provider, and turn Run the speech model on the GPU on. Say \"can you hear me\": D47 "
+                    + "open Settings › Providers › Speech recognition, group Speech recognition, with Local "
+                    + "model as the Hearing provider and a model other than Cohere Nano, and turn Run the speech model on "
+                    + "the GPU on. Say \"can you hear me\": D47 "
                     + "answers, and a transcription takes about a fifth of the time. With no capable GPU D47 runs on "
-                    + "the CPU and says so. The row is absent with a hosted provider.",
+                    + "the CPU and says so. The row is absent with a hosted provider and with "
+                    + "Cohere Nano, which always runs on the CPU.",
                 Advanced = true,
                 Label = "Run the speech model on the GPU",
 
@@ -887,7 +889,7 @@ public static class ListeningCapability
                 DefaultDisplay = "off",
                 DocsAnchor = "gpu",
                 AppliesWhen = s => !SttProviderCatalog.Selected(s.Listening.Provider).Hosted
-                                   && s.Listening.Model != SpeechModels.NoneId,
+                                   && SpeechModels.Find(SpeechModels.AdoptedId(s.Listening.Model)) is { CanUseGpu: true },
                 Binding = SettingBinding.Toggle(
                     s => s.Listening.UseGpu,
                     (s, on) => s with { Listening = s.Listening with { UseGpu = on } }),

@@ -8,6 +8,10 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: Cohere Nano, a speech model that turns what you say into words on the CPU. On 120 recorded commands it got fewer words wrong than Base and took about a seventh of the time. Choose it in Settings › Providers › Speech recognition › Speech model. It is English only and a 481 MB download, and D47 asks first. Base stays the default. A processor without AVX2 and FMA is not offered it, and a Windows N edition needs the Media Feature Pack. With it selected, video captions are written with the largest Whisper model on disk.
+
+Changed: the hearing provider that runs on this computer is now called "Local model" instead of "Whisper".
+
 Changed: the OpenAI voice uses OpenAI's new voice service, because OpenAI closes the old one on January 6, 2027. d47 checks each line against its text before playing it, asks once more for a line that was misread, and shows an error instead of speaking a line that was misread twice. A line starts later than before, because it plays only once all of it has arrived. The Fable, Nova and Onyx voices are gone: a core that used one is given another voice, and a story character that used one goes back to its own. The fastest speaking rate on OpenAI is now 1.5, and the voice costs about $0.026 a minute, up from $0.015.
 
 Fixed: a model on your own PC is sent the short tool list only after its server has refused a turn as too large, and only while its context is below what that turn needed. Before, a context read from LM Studio at any size sent the short list. The model row now names the smallest power of two that fits the refused turn, says D47 uses the new context after a restart, and shows only while the short list is sent.
