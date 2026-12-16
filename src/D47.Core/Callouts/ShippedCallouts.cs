@@ -666,7 +666,7 @@ public static class ShippedCallouts
                     break;
 
                 case ArrivalCallout arrival:
-                    arrival.HomeSystem = callouts.HomeSystem;
+                    arrival.HomeSystem = () => settings.Current.Callouts.HomeSystem;
                     break;
 
                 case CarrierCallout carrier:

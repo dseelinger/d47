@@ -999,7 +999,7 @@ public class CalloutTests
     [Fact]
     public void ArrivingHomeIsAnnouncedOnceAndOnlyOnArrival()
     {
-        var callout = new ArrivalCallout { HomeSystem = "Shinrarta Dezhra" };
+        var callout = new ArrivalCallout { HomeSystem = () => "Shinrarta Dezhra" };
 
         var elsewhere = StateFrom(
             """{"timestamp":"3311-01-01T00:00:00Z","event":"FSDJump","StarSystem":"Sol","JumpDist":1}""");
@@ -1017,7 +1017,7 @@ public class CalloutTests
     [Fact]
     public void PrimingRecordsWhereTheCommanderIsWithoutAnnouncingArrival()
     {
-        var callout = new ArrivalCallout { HomeSystem = "Shinrarta Dezhra" };
+        var callout = new ArrivalCallout { HomeSystem = () => "Shinrarta Dezhra" };
         var home = StateFrom(
             """{"timestamp":"3311-01-01T00:00:00Z","event":"Location","StarSystem":"Shinrarta Dezhra"}""");
 

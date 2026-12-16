@@ -7,8 +7,8 @@ public sealed class ArrivalCallout : ICallout
 {
     public string Id => "arrival";
 
-    /// <summary>The Commander's home system, as they typed it.</summary>
-    public string? HomeSystem { get; set; }
+    /// <summary>The flying Commander's home system, as they typed it; read at each arrival.</summary>
+    public Func<string?>? HomeSystem { get; set; }
 
     private string? _lastSystem;
 
@@ -44,7 +44,7 @@ public sealed class ArrivalCallout : ICallout
             yield break;
         }
 
-        if (HomeSystem is { } home && string.Equals(system, home, StringComparison.OrdinalIgnoreCase))
+        if (HomeSystem?.Invoke() is { Length: > 0 } home && string.Equals(system, home, StringComparison.OrdinalIgnoreCase))
         {
             yield return new Announcement("arrival.home", $"Home. Welcome back to {system}.")
             {
