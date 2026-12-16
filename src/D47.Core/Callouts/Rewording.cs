@@ -97,6 +97,19 @@ public sealed class Rewording(RewordChance chance, ILogger? logger)
             said = null;
         }
 
+        if (said is not null && announcement.Key.StartsWith(AmbientCallout.KeyPrefix, StringComparison.Ordinal))
+        {
+            said = await OtherHulls.SayableAsync(
+                said,
+                snapshot,
+                async contradiction =>
+                    (await ask(brief, $"{brief.Instruction} {contradiction.Correction}", budget.Token)
+                        .ConfigureAwait(false)).Line,
+                logger,
+                announcement.Key,
+                $"{brief.Speaker} {brief.Instruction}").ConfigureAwait(false);
+        }
+
         if (said is not null
             && announcement.Key.StartsWith(AmbientCallout.KeyPrefix, StringComparison.Ordinal)
             && Squashed(said) == Squashed(announcement.Text))

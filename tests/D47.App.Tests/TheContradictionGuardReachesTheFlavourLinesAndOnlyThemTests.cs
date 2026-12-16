@@ -58,7 +58,7 @@ public class TheContradictionGuardReachesTheFlavourLinesAndOnlyThemTests
             .Order()
             .ToList();
 
-        Assert.Equal(["CastLine.cs", "ChatterLine.cs", "ContradictedClaims.cs", "GuardianCores.cs", "NarratorLine.cs", "Rewording.cs", "TargetLine.cs"], reaching);
+        Assert.Equal(["CastLine.cs", "ChatterLine.cs", "ContradictedClaims.cs", "GuardianCores.cs", "NarratorLine.cs", "OtherHulls.cs", "Rewording.cs", "TargetLine.cs"], reaching);
 
         string[] permitted = ["OnPersonaChanged", "ComposeNpcChatterAsync", "WriteStoryLineAsync"];
         var stray = AppSource.Files

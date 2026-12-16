@@ -36,6 +36,9 @@ public sealed record ShipFacts
     /// <summary>Whether any limpet controller is fitted, or null where no loadout can answer.</summary>
     public bool? LimpetControllerFitted { get; init; }
 
+    /// <summary>The flown hull's name, or null where no hull is known.</summary>
+    public string? FlownHull { get; init; }
+
     /// <summary>The snapshot for one Commander, or <see cref="Unknown"/> for none.</summary>
     public static ShipFacts Of(CommanderGameState? state)
     {
@@ -57,6 +60,7 @@ public sealed record ShipFacts
             Docked = state.Location.Docked,
             ScoopFitted = ship.Fitted(ShipLoadout.FuelScoop),
             LimpetControllerFitted = LimpetController(ship),
+            FlownHull = ship.Type is { Length: > 0 } symbol ? Knowledge.EliteSpecifications.HullSaid(symbol) : null,
         };
     }
 
@@ -473,7 +477,7 @@ public static class ContradictedClaims
     /// Every catch, in one shape, at warning level: the line, the claim, the words that matched and the
     /// state that settled it.
     /// </summary>
-    private static void Dropped(
+    internal static void Dropped(
         ILogger? logger,
         string what,
         string stage,

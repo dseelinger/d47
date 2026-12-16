@@ -36,6 +36,15 @@ public class AdventureContextTests
     }
 
     [Fact]
+    public void TheBlockSaysTheShipFlownIsTheOneOnTheShipLine()
+    {
+        var block = Block(After(0));
+
+        Assert.Contains("The ship being flown is the one on the game state's Ship line", block);
+        Assert.Contains("a ship the story names is not aboard unless it is that ship", block);
+    }
+
+    [Fact]
     public void TheTurnAndTheEndingAreWithheldUntilTheirBeats()
     {
         foreach (var reached in new[] { 0, 1, 2 })

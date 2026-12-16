@@ -24,6 +24,8 @@ public static class AdventureContext
         + "Only the journal or the Commander completes an objective: you cannot complete, skip or change one. "
         + "When the Commander says they cannot do the objective, or did it and the story has not moved, give them what the "
         + "story's Stuck line says rather than coaching the objective again. "
+        + "The ship being flown is the one on the game state's Ship line; a ship the story names is not aboard "
+        + "unless it is that ship. "
         + "You do not know how it ends. Asked what is actually at a place, answer from your tools and "
         + "say which is which. " + Stories.PlainWords.Rule;
 
