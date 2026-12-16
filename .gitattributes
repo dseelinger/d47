@@ -1,1 +1,3 @@
 *.sh text eol=lf
+
+src/D47.Stt/vendor/crispasr/** -text

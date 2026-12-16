@@ -336,6 +336,15 @@ Other third-party components
                                               the licence text ships beside it as
                                               assets/fonts/OFL-JetBrainsMono.txt.
 
+    CrispASR v0.8.60                         MIT, Copyright (c) 2023-2026 The ggml authors.
+                                              https://github.com/CrispStrobe/CrispASR
+                                              The CPU build (crispasr.dll, ggml.dll, ggml-base.dll,
+                                              ggml-cpu.dll) is checked in under
+                                              src/D47.Stt/vendor/crispasr/win-x64/ and shipped in
+                                              runtimes/crispasr/win-x64/ with its LICENSE and
+                                              THIRD_PARTY_NOTICES.txt, which covers ggml, Opus and
+                                              the other components it includes.
+
     MeCab.DotNet 1.2.0                       GPL-2.0-only OR LGPL-2.1-only, used under
                                               LGPL-2.1. Copyright (c) 2001-2008 Taku Kudo;
                                               (c) 2004-2008 Nippon Telegraph and Telephone

@@ -92,6 +92,16 @@
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- CrispASR's CPU build, checked in under D47.Stt\vendor. Beside the exe, never in the single-file bundle:
+       the self-test and the loader find it by full path. -->
+  <ItemGroup>
+    <None Include="..\D47.Stt\vendor\crispasr\win-x64\*"
+          Link="runtimes\crispasr\win-x64\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="D47.App.Tests" />
   </ItemGroup>

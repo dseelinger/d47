@@ -27,6 +27,12 @@ internal static class SelfTest
     /// <summary>The GPU natives did not make it into the payload (#187).</summary>
     private const int GpuRuntimeMissingExitCode = 8;
 
+    /// <summary>CrispASR's <c>crispasr.dll</c> is not beside the exe.</summary>
+    private const int CrispAsrMissingExitCode = 9;
+
+    /// <summary>CrispASR's library did not load, or does not offer <c>cohere_v2</c>.</summary>
+    private const int CrispAsrLoadFailedExitCode = 10;
+
     public static int Run()
     {
         var paths = AppPaths.ForRunningBuild();
@@ -68,6 +74,7 @@ internal static class SelfTest
                  {
                      Path.Combine(paths.InstallRoot, "runtimes", "win-x64"),
                      Path.Combine(paths.InstallRoot, "runtimes", "vulkan", "win-x64"),
+                     Path.Combine(paths.InstallRoot, CrispAsrLibrary.FolderName),
                  })
         {
             logger.LogInformation(
@@ -88,6 +95,25 @@ internal static class SelfTest
                 + "Transcription would still work, on the CPU, with the GPU setting doing nothing.");
             return GpuRuntimeMissingExitCode;
         }
+
+        var crisp = CrispAsrLibrary.Probe(paths.InstallRoot);
+
+        switch (crisp.Outcome)
+        {
+            case CrispAsrLibrary.Outcome.FileMissing:
+                Report($"SELFTEST FAIL: CrispASR is missing from this payload. {crisp.Detail}");
+                return CrispAsrMissingExitCode;
+
+            case CrispAsrLibrary.Outcome.LoadFailed or CrispAsrLibrary.Outcome.BackendMissing:
+                Report($"SELFTEST FAIL: CrispASR did not pass. {crisp.Detail}");
+                return CrispAsrLoadFailedExitCode;
+        }
+
+        var crispReport = crisp.Outcome == CrispAsrLibrary.Outcome.Found
+            ? $"CrispASR loaded ({crisp.Detail})"
+            : $"CrispASR check skipped ({crisp.Detail})";
+
+        logger.LogInformation("{CrispAsr}", crispReport);
 
         // Cheapest of the three and the only one that touches no user data at all, so it runs first and its
         // answer stands even on a machine with no controllers.
@@ -174,7 +200,7 @@ internal static class SelfTest
         Report(
             $"SELFTEST OK: {model.Id} loaded and transcribed 1s of silence "
             + $"in {heard.Elapsed.TotalMilliseconds:0} ms, echo cancellation loaded, "
-            + "the game controllers listed through Raw Input, and the app composed.");
+            + $"the game controllers listed through Raw Input, and the app composed; {crispReport}.");
         return PassedExitCode;
     }
 

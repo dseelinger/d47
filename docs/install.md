@@ -186,6 +186,7 @@ d47.exe
 runtimes\
   win-x64\             speech-recognition natives — shipped with the build, not downloaded
   vulkan\win-x64\      the Vulkan build of the speech-recognition library
+  crispasr\win-x64\    the CPU build of CrispASR, a speech-recognition library
 data\
   settings.json        plain JSON, hand-editable
   secrets.json         API keys, DPAPI-encrypted for your Windows account only

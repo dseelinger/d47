@@ -53,6 +53,7 @@ public sealed class SourceReachesTheDiskOnlyThroughTheFileSeamGateTests
         "D47.Core.Input.BindingProfiles",
         "D47.Core.Input.BindsWatch",
         "D47.Core.Storage.DiskFileSystem",
+        "D47.Stt.CrispAsrLibrary",
         "D47.Stt.HttpModelStore",
         "D47.Stt.WhisperEngine",
         "D47.Stt.WhisperNoSpeechProbe",
