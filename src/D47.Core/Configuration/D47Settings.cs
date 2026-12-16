@@ -558,7 +558,7 @@ public sealed record ListeningSettings
     public string Provider { get; init; } = Listening.SttProviderCatalog.LocalId;
 
     /// <summary>Which Whisper model transcribes when the provider is local.</summary>
-    public string Model { get; init; } = Listening.WhisperModels.DefaultId;
+    public string Model { get; init; } = Listening.SpeechModels.DefaultId;
 
     /// <summary>Run inference on the GPU.</summary>
     public bool UseGpu { get; init; }

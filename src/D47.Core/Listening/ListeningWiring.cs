@@ -25,7 +25,7 @@ public sealed record SpeechModelPlan
     public string? Path { get; init; }
 
     /// <summary>The model to load or fetch.</summary>
-    public WhisperModel? Model { get; init; }
+    public SpeechModel? Model { get; init; }
 
     /// <summary>Whether the loader should offload to the GPU.</summary>
     public bool UseGpu { get; init; }
@@ -50,9 +50,9 @@ public static class ListeningWiring
 
         // Adopted rather than looked up raw: a settings file naming a retired multilingual model resolves to
         // its English twin here (#187).
-        var selected = WhisperModels.AdoptedId(listening.Model);
+        var selected = SpeechModels.AdoptedId(listening.Model);
 
-        if (WhisperModels.Find(selected) is { } model && models.PathOf(model) is { } path)
+        if (SpeechModels.Find(selected) is { } model && models.PathOf(model) is { } path)
         {
             return new SpeechModelPlan
             {
@@ -63,7 +63,7 @@ public static class ListeningWiring
             };
         }
 
-        if (WhisperModels.AwaitingDownload(selected, models) is { } wanted)
+        if (SpeechModels.AwaitingDownload(selected, models) is { } wanted)
         {
             return new SpeechModelPlan
             {

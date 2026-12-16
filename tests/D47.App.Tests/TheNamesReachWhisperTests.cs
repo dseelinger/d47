@@ -8,15 +8,15 @@ namespace D47.App.Tests;
 /// <summary>The bias list reaches the recogniser.</summary>
 public class TheNamesReachWhisperTests
 {
-    private static string? PromptOf(WhisperTranscriber transcriber) =>
-        (string?)typeof(WhisperTranscriber)
+    private static string? PromptOf(WhisperEngine engine) =>
+        (string?)typeof(WhisperEngine)
             .GetField("_prompt", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .GetValue(transcriber);
+            .GetValue(engine);
 
-    private static void Prime(WhisperTranscriber transcriber, params string[] names) =>
-        typeof(WhisperTranscriber)
+    private static void Prime(WhisperEngine engine, params string[] names) =>
+        typeof(WhisperEngine)
             .GetMethod("Prime", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .Invoke(transcriber, [(IReadOnlyList<string>)names]);
+            .Invoke(engine, [(IReadOnlyList<string>)names]);
 
     /// <summary>
     /// Comma-separated, which is how an initial prompt is meant to carry a vocabulary: Whisper reads it
@@ -28,21 +28,21 @@ public class TheNamesReachWhisperTests
     {
         Assert.Equal(
             "Shinrarta Dezhra, Jameson Memorial, Lei Cheung",
-            WhisperTranscriber.Vocabulary(["Shinrarta Dezhra", "Jameson Memorial", "Lei Cheung"]));
+            WhisperEngine.Vocabulary(["Shinrarta Dezhra", "Jameson Memorial", "Lei Cheung"]));
     }
 
     [Fact]
     public void NoNamesIsNoPrompt()
     {
-        Assert.Null(WhisperTranscriber.Vocabulary([]));
-        Assert.Null(WhisperTranscriber.Vocabulary(["", "   "]));
+        Assert.Null(WhisperEngine.Vocabulary([]));
+        Assert.Null(WhisperEngine.Vocabulary(["", "   "]));
     }
 
     /// <summary>A Commander whose ship has no name should not spend prompt on the fact.</summary>
     [Fact]
     public void BlanksAreDroppedRatherThanJoined()
     {
-        Assert.Equal("Sol, Lei Cheung", WhisperTranscriber.Vocabulary(["Sol", "  ", "Lei Cheung"]));
+        Assert.Equal("Sol, Lei Cheung", WhisperEngine.Vocabulary(["Sol", "  ", "Lei Cheung"]));
     }
 
     /// <summary>
@@ -54,7 +54,7 @@ public class TheNamesReachWhisperTests
     {
         var names = Enumerable.Range(0, 200).Select(index => $"Synthetic System {index}").ToArray();
 
-        var prompt = WhisperTranscriber.Vocabulary(names)!;
+        var prompt = WhisperEngine.Vocabulary(names)!;
 
         Assert.InRange(prompt.Length, 1, OpenAiCompatibleTranscriber.PromptCharacters);
         Assert.StartsWith("Synthetic System 0, Synthetic System 1, ", prompt, StringComparison.Ordinal);
@@ -63,16 +63,16 @@ public class TheNamesReachWhisperTests
     }
 
     /// <summary>
-    /// The ordinary state on a fresh install: no model on disk, and the transcriber asked for a
+    /// The ordinary state on a fresh install: no model on disk, and the engine asked for a
     /// transcription anyway.
     /// </summary>
     [Fact]
     public void PrimingWithNoModelLoadedIsHarmless()
     {
-        using var transcriber = new WhisperTranscriber(NullLogger<WhisperTranscriber>.Instance);
+        using var engine = new WhisperEngine(NullLogger<WhisperEngine>.Instance);
 
-        Prime(transcriber, "Lei Cheung", "Shinrarta Dezhra");
+        Prime(engine, "Lei Cheung", "Shinrarta Dezhra");
 
-        Assert.Null(PromptOf(transcriber));
+        Assert.Null(PromptOf(engine));
     }
 }

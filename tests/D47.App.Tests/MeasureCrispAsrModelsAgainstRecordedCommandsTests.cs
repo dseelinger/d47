@@ -40,7 +40,7 @@ public class MeasureCrispAsrModelsAgainstRecordedCommandsTests
             int.TryParse(Variable("D47_STT_CPU_SAMPLE"), out var sample) ? sample : 50,
             int.TryParse(Variable("D47_STT_THREADS"), out var threads)
                 ? threads
-                : WhisperTranscriber.ThreadsFor(Environment.ProcessorCount),
+                : LocalTranscriber.ThreadsFor(Environment.ProcessorCount),
             output,
             TestContext.Current.CancellationToken,
             Variable("D47_STT_DEVICES")?.Split(',', Split),

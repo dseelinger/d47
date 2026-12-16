@@ -126,11 +126,11 @@ internal static class SttComparison
 
                             foreach (var names in clip.Routable ? new[] { false, true } : [false])
                             {
-                                var prompt = names ? WhisperTranscriber.Vocabulary(NamesFor(clip, pool)) : null;
+                                var prompt = names ? WhisperEngine.Vocabulary(NamesFor(clip, pool)) : null;
 
                                 if (!processors.TryGetValue((language, prompt), out var processor))
                                 {
-                                    processor = WhisperTranscriber.Processor(factory, prompt, language);
+                                    processor = WhisperEngine.Processor(factory, prompt, language);
                                     processors[(language, prompt)] = processor;
                                 }
 

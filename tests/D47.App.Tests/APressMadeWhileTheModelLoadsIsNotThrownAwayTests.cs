@@ -11,18 +11,17 @@ public class APressMadeWhileTheModelLoadsIsNotThrownAwayTests
     [Fact]
     public async Task AnUtteranceCapturedWhileTheModelLoadsWaitsForIt()
     {
-        using var transcriber = New();
         using var held = new ManualResetEventSlim();
         var entered = new TaskCompletionSource();
 
-        transcriber.LoadsWith = _ =>
+        using var transcriber = New(new FakeEngine(_ =>
         {
             entered.TrySetResult();
             held.Wait();
             return false;
-        };
+        }));
 
-        var loading = transcriber.LoadAsync("ggml-medium.en.bin", "medium.en", useGpu: false);
+        var loading = transcriber.LoadAsync(Model(), "ggml-medium.en.bin", useGpu: false);
         await entered.Task;
 
         Assert.True(transcriber.IsLoading);
@@ -47,12 +46,11 @@ public class APressMadeWhileTheModelLoadsIsNotThrownAwayTests
     [Fact]
     public async Task ASecondRequestSupersedesTheFirstAndLoadsAfterIt()
     {
-        using var transcriber = New();
         using var held = new ManualResetEventSlim();
         var entered = new TaskCompletionSource();
         var asked = new List<string>();
 
-        transcriber.LoadsWith = path =>
+        using var transcriber = New(new FakeEngine(path =>
         {
             lock (asked)
             {
@@ -66,12 +64,12 @@ public class APressMadeWhileTheModelLoadsIsNotThrownAwayTests
             }
 
             return true;
-        };
+        }));
 
-        var first = transcriber.LoadAsync("first", "first", useGpu: false);
+        var first = transcriber.LoadAsync(Model(), "first", useGpu: false);
         await entered.Task;
 
-        var second = transcriber.LoadAsync("second", "second", useGpu: false);
+        var second = transcriber.LoadAsync(Model(), "second", useGpu: false);
         held.Set();
 
         // The first load ran to the end and its result was discarded; the second's is the one that counts.
@@ -95,9 +93,9 @@ public class APressMadeWhileTheModelLoadsIsNotThrownAwayTests
     [Fact]
     public async Task AFailedLoadLetsTheUtteranceThroughAsEmpty()
     {
-        using var transcriber = New();
+        using var transcriber = new LocalTranscriber(NullLoggerFactory.Instance);
 
-        Assert.False(await transcriber.LoadAsync(@"C:\nowhere\ggml-none.bin", "none", useGpu: false));
+        Assert.False(await transcriber.LoadAsync(Model(), @"C:\nowhere\ggml-none.bin", useGpu: false));
 
         Assert.False(transcriber.IsLoading);
         Assert.True(transcriber.Ready.IsCompleted);
@@ -110,18 +108,17 @@ public class APressMadeWhileTheModelLoadsIsNotThrownAwayTests
     [Fact]
     public async Task UnloadingReleasesWhateverIsWaitingOnAPendingLoad()
     {
-        using var transcriber = New();
         using var held = new ManualResetEventSlim();
         var entered = new TaskCompletionSource();
 
-        transcriber.LoadsWith = _ =>
+        using var transcriber = New(new FakeEngine(_ =>
         {
             entered.TrySetResult();
             held.Wait();
             return true;
-        };
+        }));
 
-        var loading = transcriber.LoadAsync("ggml-medium.en.bin", "medium.en", useGpu: false);
+        var loading = transcriber.LoadAsync(Model(), "ggml-medium.en.bin", useGpu: false);
         await entered.Task;
 
         // Off the calling thread: Unload waits for the load to let go of the semaphore, but releases Ready
@@ -139,8 +136,121 @@ public class APressMadeWhileTheModelLoadsIsNotThrownAwayTests
         Assert.False(transcriber.IsReady);
     }
 
-    private static WhisperTranscriber New() =>
-        new(NullLogger<WhisperTranscriber>.Instance);
+    /// <summary>The semaphore does not serve waiters in order, so the superseded load could otherwise run last and stay.</summary>
+    [Fact]
+    public async Task ARequestSupersededWhileItWaitsIsNeverLoaded()
+    {
+        using var held = new ManualResetEventSlim();
+        var entered = new TaskCompletionSource();
+        var asked = new System.Collections.Concurrent.ConcurrentQueue<string>();
+
+        using var transcriber = New(new FakeEngine(path =>
+        {
+            asked.Enqueue(path);
+
+            if (path == "first")
+            {
+                entered.TrySetResult();
+                held.Wait();
+            }
+
+            return true;
+        }));
+
+        var first = transcriber.LoadAsync(Model(), "first", useGpu: false);
+        await entered.Task;
+
+        var second = transcriber.LoadAsync(Model("small.en"), "second", useGpu: false);
+
+        // Long enough for the second to be waiting behind the first.
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+
+        var third = transcriber.LoadAsync(Model("base.en"), "third", useGpu: false);
+        held.Set();
+
+        Assert.False(await first);
+        Assert.False(await second);
+        Assert.True(await third);
+
+        Assert.Equal(["first", "third"], asked);
+        Assert.Equal("base.en", transcriber.Model);
+    }
+
+    [Fact]
+    public async Task LoadingAModelOfAnotherRuntimeUnloadsTheFirst()
+    {
+        var whisper = new FakeEngine(_ => true);
+        var other = new FakeEngine(_ => true, OtherRuntime);
+        using var transcriber = New(whisper, other);
+
+        Assert.True(await transcriber.LoadAsync(Model("base.en"), "one", useGpu: false));
+        Assert.True(whisper.Loaded);
+
+        Assert.True(await transcriber.LoadAsync(
+            Model("small.en") with { Runtime = OtherRuntime }, "two", useGpu: false));
+
+        Assert.False(whisper.Loaded);
+        Assert.True(other.Loaded);
+        Assert.Equal("small.en", transcriber.Model);
+
+        var heard = await transcriber.TranscribeAsync(
+            Silence(), properNouns: [], TestContext.Current.CancellationToken);
+
+        Assert.Equal(OtherRuntime.ToString(), heard.Text);
+        Assert.Equal("small.en", heard.Model);
+    }
+
+    /// <summary>Every listening.* change asks for the selected model again.</summary>
+    [Fact]
+    public async Task AskingForTheLoadedModelAgainDoesNotReloadIt()
+    {
+        var loads = 0;
+
+        using var transcriber = New(new FakeEngine(_ =>
+        {
+            loads++;
+            return true;
+        }));
+
+        Assert.True(await transcriber.LoadAsync(Model(), "one", useGpu: false));
+        Assert.True(await transcriber.LoadAsync(Model(), "one", useGpu: false));
+        Assert.Equal(1, loads);
+
+        Assert.True(await transcriber.LoadAsync(Model(), "one", useGpu: true));
+        Assert.Equal(2, loads);
+    }
+
+    /// <summary>A runtime with no value of its own in <see cref="SpeechRuntime"/>.</summary>
+    private const SpeechRuntime OtherRuntime = (SpeechRuntime)int.MaxValue;
+
+    private static LocalTranscriber New(params ILocalEngine[] engines) =>
+        new(engines, NullLogger<LocalTranscriber>.Instance);
+
+    private static SpeechModel Model(string id = "medium.en") => SpeechModels.Find(id)!;
+
+    /// <summary>Loads by calling <paramref name="loads"/> with the path, and transcribes everything as its runtime's name.</summary>
+    private sealed class FakeEngine(Func<string, bool> loads, SpeechRuntime runtime = SpeechRuntime.Whisper) : ILocalEngine
+    {
+        public bool Loaded { get; private set; }
+
+        public SpeechRuntime Runtime => runtime;
+
+        public string? Load(string path, string modelId, bool useGpu)
+        {
+            Loaded = loads(path);
+            return Loaded ? null : "It did not load.";
+        }
+
+        public Task<Transcription> TranscribeAsync(
+            Utterance utterance,
+            IReadOnlyList<string> properNouns,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(new Transcription(runtime.ToString()));
+
+        public void Unload() => Loaded = false;
+
+        public void Dispose() => Unload();
+    }
 
     /// <summary>One second of it, which is what the selftest presses with.</summary>
     private static Utterance Silence() => new(new float[16000], 16000);

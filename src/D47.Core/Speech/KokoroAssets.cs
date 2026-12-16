@@ -8,7 +8,7 @@ namespace D47.Core.Speech;
 /// <param name="Bytes">Its size, so a Commander is told what they are agreeing to.</param>
 /// <param name="Sha256">
 /// The hash it is expected to have, pinned here rather than taken from whatever the host says on the
-/// day — the rule <see cref="Listening.WhisperModels"/> already follows, and for the same reason: the
+/// day — the rule <see cref="Listening.SpeechModels"/> already follows, and for the same reason: the
 /// hash and the bytes came from the same server, so anything able to serve different bytes could serve
 /// the hash for them.
 /// </param>

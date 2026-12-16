@@ -1073,7 +1073,7 @@ public static class EgressDisclosure
                 SpeechModels,
                 NameOf(SpeechModels),
                 $"{hosted.Name} turns speech into words, so no speech model is downloaded and no request is made.")
-            : settings.Listening.Model == Listening.WhisperModels.NoneId
+            : settings.Listening.Model == Listening.SpeechModels.NoneId
             ? EgressEntry.Silent(
                 SpeechModels,
                 NameOf(SpeechModels),
@@ -1081,7 +1081,7 @@ public static class EgressDisclosure
             : new EgressEntry(
                 SpeechModels,
                 NameOf(SpeechModels),
-                Listening.WhisperModels.Host,
+                Listening.SpeechModels.Host,
                 $"The {settings.Listening.Model} speech model is selected. If it is not already on disk, D47 "
                 + "downloads it from this host — once, and only the model file. "
                 + "Nothing about you goes with the request — no audio, no transcript, no key, no identifier. "

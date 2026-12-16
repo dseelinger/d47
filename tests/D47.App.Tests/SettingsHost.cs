@@ -61,7 +61,7 @@ internal sealed class SettingsHost
         D47.Core.Actions.MacroStore? macros = null,
         D47.Core.Checklists.ChecklistService? checklists = null,
         IReadOnlyList<string>? reservedPhrases = null,
-        Func<WhisperModel, IProgress<ModelProgress>, Task<ModelInstallResult>>? downloadModel = null,
+        Func<SpeechModel, IProgress<ModelProgress>, Task<ModelInstallResult>>? downloadModel = null,
         D47.App.Settings.SwitchEditing? switches = null,
         double width = DefaultWidth,
         double height = DefaultHeight,

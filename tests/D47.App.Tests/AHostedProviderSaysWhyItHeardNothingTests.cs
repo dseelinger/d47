@@ -235,12 +235,12 @@ public class AHostedProviderSaysWhyItHeardNothingTests
     [Fact]
     public async Task WithNoTinyModelInTheFolderTheProbeIsSkipped()
     {
-        using var whisper = new WhisperTranscriber(NullLogger<WhisperTranscriber>.Instance);
+        using var probe = new WhisperNoSpeechProbe(NullLogger<WhisperNoSpeechProbe>.Instance);
         var folder = Directory.CreateTempSubdirectory("d47-no-probe").FullName;
 
         try
         {
-            Assert.Null(await whisper.NoSpeechAsync(Speech, folder, TestContext.Current.CancellationToken));
+            Assert.Null(await probe.NoSpeechAsync(Speech, folder, TestContext.Current.CancellationToken));
         }
         finally
         {

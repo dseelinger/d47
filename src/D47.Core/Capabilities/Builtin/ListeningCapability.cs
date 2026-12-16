@@ -807,19 +807,19 @@ public static class ListeningCapability
                     + "disk asks first, states the size and where it comes from, and downloads nothing "
                     + "until you agree.",
                 Kind = SettingKind.Choice,
-                Choices = WhisperModels.Ids,
+                Choices = SpeechModels.Ids,
                 ChoiceLabel = id =>
                 {
-                    var label = WhisperModels.LabelOf(id);
+                    var label = SpeechModels.LabelOf(id);
 
-                    if (id == WhisperModels.NoneId)
+                    if (id == SpeechModels.NoneId)
                     {
                         return label;
                     }
 
                     // Marked rather than hidden.
                     var installed = surface.InstalledModels().Contains(id);
-                    var size = WhisperModels.Find(id)?.ApproximateMegabytes;
+                    var size = SpeechModels.Find(id)?.ApproximateMegabytes;
 
                     return installed
                         ? $"{label} — installed"
@@ -827,7 +827,7 @@ public static class ListeningCapability
                 },
                 Consequence = id =>
                 {
-                    var model = WhisperModels.Find(id);
+                    var model = SpeechModels.Find(id);
 
                     if (model is null)
                     {
@@ -838,19 +838,14 @@ public static class ListeningCapability
                         ? $"{model.ApproximateMegabytes / 1000.0:0.#} GB"
                         : $"{model.ApproximateMegabytes} MB";
 
-                    var index = WhisperModels.All.ToList().FindIndex(m => m.Id == model.Id);
-                    var speed = index == 0
-                        ? "fastest"
-                        : $"slower than {WhisperModels.All[index - 1].Label.Split(' ')[0]}";
-
-                    return model.EnglishOnly ? $"{size}, English only, {speed}" : $"{size}, {speed}";
+                    return model.EnglishOnly ? $"{size}, English only, {model.Speed}" : $"{size}, {model.Speed}";
                 },
-                ConfirmLabel = id => WhisperModels.Find(id) is not { } model
+                ConfirmLabel = id => SpeechModels.Find(id) is not { } model
                     ? "Stop transcribing"
                     : surface.InstalledModels().Contains(model.Id)
                         ? $"Use {model.Id}"
                         : $"Download {model.ApproximateMegabytes} MB and use it",
-                DefaultDisplay = WhisperModels.DefaultId,
+                DefaultDisplay = SpeechModels.DefaultId,
                 DocsAnchor = "model",
                 AppliesWhen = s => !SttProviderCatalog.Selected(s.Listening.Provider).Hosted,
                 Binding = new SettingBinding
@@ -858,14 +853,14 @@ public static class ListeningCapability
                     // Adopted on the way out, so a file still naming a retired multilingual model shows the
                     // English twin it is actually running rather than a choice this build no longer offers
                     // (#187).
-                    Read = s => WhisperModels.AdoptedId(s.Listening.Model) ?? WhisperModels.NoneId,
+                    Read = s => SpeechModels.AdoptedId(s.Listening.Model) ?? SpeechModels.NoneId,
                     Write = (s, v) => s with
                     {
                         Listening = s.Listening with
                         {
-                            Model = WhisperModels.AdoptedId(v) is { } wanted && WhisperModels.Find(wanted) is not null
+                            Model = SpeechModels.AdoptedId(v) is { } wanted && SpeechModels.Find(wanted) is not null
                                 ? wanted
-                                : WhisperModels.NoneId,
+                                : SpeechModels.NoneId,
                         },
                     },
                 },
@@ -892,7 +887,7 @@ public static class ListeningCapability
                 DefaultDisplay = "off",
                 DocsAnchor = "gpu",
                 AppliesWhen = s => !SttProviderCatalog.Selected(s.Listening.Provider).Hosted
-                                   && s.Listening.Model != WhisperModels.NoneId,
+                                   && s.Listening.Model != SpeechModels.NoneId,
                 Binding = SettingBinding.Toggle(
                     s => s.Listening.UseGpu,
                     (s, on) => s with { Listening = s.Listening with { UseGpu = on } }),

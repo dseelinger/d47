@@ -26,8 +26,8 @@ public class ModelSelectionFollowsTheDiskTests
     [Fact]
     public void AModelThatIsNotOnDiskIsStillAwaitingItsDownload()
     {
-        Assert.Equal("small.en", WhisperModels.AwaitingDownload("small.en", new NoModels())?.Id);
-        Assert.Null(WhisperModels.AwaitingDownload(WhisperModels.NoneId, new NoModels()));
+        Assert.Equal("small.en", SpeechModels.AwaitingDownload("small.en", new NoModels())?.Id);
+        Assert.Null(SpeechModels.AwaitingDownload(SpeechModels.NoneId, new NoModels()));
     }
 
     /// <summary>
@@ -191,7 +191,7 @@ public class ModelSelectionFollowsTheDiskTests
         Row(host).GetVisualDescendants().OfType<Stepper>().First();
 
     private static (SettingsHost Host, SettingsService Settings) Open(
-        Func<WhisperModel, IProgress<ModelProgress>, Task<ModelInstallResult>> download)
+        Func<SpeechModel, IProgress<ModelProgress>, Task<ModelInstallResult>> download)
     {
         var (settings, viewState, paths) = TestSurface.Create();
 
@@ -224,7 +224,7 @@ public class ModelSelectionFollowsTheDiskTests
         // clearable, so an index into the choices is not an index into the box.
         var wanted = combo.ItemsSource
             .Select((item, i) => (Text: item, Index: i))
-            .First(pair => pair.Text.StartsWith(WhisperModels.LabelOf(modelId), StringComparison.Ordinal))
+            .First(pair => pair.Text.StartsWith(SpeechModels.LabelOf(modelId), StringComparison.Ordinal))
             .Index;
 
         var next = combo.GetVisualDescendants().OfType<Button>()
@@ -255,15 +255,15 @@ public class ModelSelectionFollowsTheDiskTests
     {
         public string Directory => "nowhere";
 
-        public bool IsInstalled(WhisperModel model) => false;
+        public bool IsInstalled(SpeechModel model) => false;
 
-        public string? PathOf(WhisperModel model) => null;
+        public string? PathOf(SpeechModel model) => null;
 
-        public Task<ModelOffer?> DescribeAsync(WhisperModel model, CancellationToken cancellationToken = default) =>
+        public Task<ModelOffer?> DescribeAsync(SpeechModel model, CancellationToken cancellationToken = default) =>
             Task.FromResult<ModelOffer?>(null);
 
         public Task<ModelInstallResult> InstallAsync(
-            WhisperModel model,
+            SpeechModel model,
             IProgress<ModelProgress>? progress = null,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(new ModelInstallResult(ModelInstall.Failed, "nothing is fetched in a test"));

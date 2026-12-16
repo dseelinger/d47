@@ -526,7 +526,7 @@ public class EgressDisclosureTests
             Books = new BookSettings { Provider = Core.Audio.TtsProviderCatalog.KokoroId },
 
             // So does the speech model, now that a fresh install selects one and fetches it.
-            Listening = new ListeningSettings { Model = Core.Listening.WhisperModels.NoneId },
+            Listening = new ListeningSettings { Model = Core.Listening.SpeechModels.NoneId },
 
  // And so does the hull art, which fetches a picture and a turntable from the release the
             // app updates itself from.

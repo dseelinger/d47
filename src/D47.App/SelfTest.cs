@@ -130,11 +130,11 @@ internal static class SelfTest
             return NoModelExitCode;
         }
 
-        var modelId = Path.GetFileNameWithoutExtension(modelPath)["ggml-".Length..];
+        var model = ModelIn(Path.GetFileName(modelPath));
 
-        using var transcriber = new WhisperTranscriber(loggers.CreateLogger<WhisperTranscriber>());
+        using var transcriber = new LocalTranscriber(loggers);
 
-        if (!transcriber.Load(modelPath, modelId, useGpu: false))
+        if (!transcriber.LoadAsync(model, modelPath, useGpu: false).GetAwaiter().GetResult())
         {
             Report($"SELFTEST FAIL: {transcriber.Unavailable} See data\\logs for what the loader probed.");
             return LoadFailedExitCode;
@@ -172,10 +172,26 @@ internal static class SelfTest
         }
 
         Report(
-            $"SELFTEST OK: {modelId} loaded and transcribed 1s of silence "
+            $"SELFTEST OK: {model.Id} loaded and transcribed 1s of silence "
             + $"in {heard.Elapsed.TotalMilliseconds:0} ms, echo cancellation loaded, "
             + "the game controllers listed through Raw Input, and the app composed.");
         return PassedExitCode;
+    }
+
+    /// <summary>The offered model with this ggml file name, or a Whisper entry for a file d47 does not offer.</summary>
+    private static SpeechModel ModelIn(string fileName)
+    {
+        var id = Path.GetFileNameWithoutExtension(fileName)["ggml-".Length..];
+
+        return SpeechModels.All.FirstOrDefault(model => model.FileName == fileName)
+            ?? new SpeechModel(id, id, ApproximateMegabytes: 0)
+            {
+                Runtime = SpeechRuntime.Whisper,
+                FileName = fileName,
+                Repository = string.Empty,
+                EnglishOnly = false,
+                Speed = string.Empty,
+            };
     }
 
     /// <summary>

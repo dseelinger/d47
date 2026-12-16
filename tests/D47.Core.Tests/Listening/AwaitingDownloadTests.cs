@@ -9,7 +9,7 @@ public class AwaitingDownloadTests
     [Fact]
     public void AChosenModelThatIsNotOnDiskIsOutstanding()
     {
-        var pending = WhisperModels.AwaitingDownload("small.en", new FakeModelStore());
+        var pending = SpeechModels.AwaitingDownload("small.en", new FakeModelStore());
 
         Assert.NotNull(pending);
         Assert.Equal("small.en", pending.Id);
@@ -18,18 +18,18 @@ public class AwaitingDownloadTests
     [Fact]
     public void AModelAlreadyOnDiskIsNot()
     {
-        Assert.Null(WhisperModels.AwaitingDownload("small.en", new FakeModelStore("small.en")));
+        Assert.Null(SpeechModels.AwaitingDownload("small.en", new FakeModelStore("small.en")));
     }
 
     /// <summary>Choosing no model is a decision, not a question to re-ask at every launch.</summary>
     [Theory]
-    [InlineData(WhisperModels.NoneId)]
+    [InlineData(SpeechModels.NoneId)]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("not-a-model")]
     public void NothingIsOutstandingWhenNothingWasChosen(string? selected)
     {
-        Assert.Null(WhisperModels.AwaitingDownload(selected, new FakeModelStore()));
+        Assert.Null(SpeechModels.AwaitingDownload(selected, new FakeModelStore()));
     }
 
     /// <summary>
@@ -40,13 +40,13 @@ public class AwaitingDownloadTests
     public void AFreshInstallHasTheDefaultModelOutstandingRatherThanInstalled()
     {
         var shipped = new D47.Core.Configuration.D47Settings().Listening.Model;
-        var pending = WhisperModels.AwaitingDownload(shipped, new FakeModelStore());
+        var pending = SpeechModels.AwaitingDownload(shipped, new FakeModelStore());
 
         Assert.NotNull(pending);
         Assert.Equal(shipped, pending.Id);
 
         // And once it is on disk nothing is outstanding, so the fetch cannot repeat at every launch.
-        Assert.Null(WhisperModels.AwaitingDownload(shipped, new FakeModelStore(shipped)));
+        Assert.Null(SpeechModels.AwaitingDownload(shipped, new FakeModelStore(shipped)));
     }
 
 }

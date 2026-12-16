@@ -40,8 +40,11 @@ public sealed class Listener : IDisposable
     private readonly WasapiMicrophone _microphone;
     private readonly DefaultDeviceFollowPolicy _inputFollow;
 
-    /// <summary>Loads the local model, and runs the no-speech probe for every provider.</summary>
-    private readonly WhisperTranscriber _transcriber;
+    /// <summary>Transcribes with the local model when no hosted provider is selected.</summary>
+    private readonly ILocalTranscriber _transcriber;
+
+    /// <summary>Runs beside every transcription, hosted or local.</summary>
+    private readonly INoSpeechProbe _probe;
 
     private readonly IModelStore _models;
     private readonly BindsWatch _binds;
@@ -89,7 +92,8 @@ public sealed class Listener : IDisposable
         ListenGate gate,
         EchoCanceller echo,
         WasapiMicrophone microphone,
-        WhisperTranscriber transcriber,
+        ILocalTranscriber transcriber,
+        INoSpeechProbe probe,
         IModelStore models,
         BindsWatch binds,
         PushToTalkKey pushToTalk,
@@ -115,6 +119,7 @@ public sealed class Listener : IDisposable
         _microphone = microphone;
         _inputFollow = new DefaultDeviceFollowPolicy(microphone);
         _transcriber = transcriber;
+        _probe = probe;
         _models = models;
         _binds = binds;
         _pushToTalk = pushToTalk;
@@ -184,7 +189,7 @@ public sealed class Listener : IDisposable
 
     /// <summary>Downloads a model and loads it.</summary>
     public async Task<ModelInstallResult> InstallModelAsync(
-        WhisperModel model,
+        SpeechModel model,
         IProgress<ModelProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
@@ -323,14 +328,11 @@ public sealed class Listener : IDisposable
 
                 // The unprompted second opinion, beside the prompted pass rather than after it (#196):
                 // tiny.en answers in ~350 ms while the main pass is still working, so the gate costs nothing
-                // in latency. With a hosted provider no main model is loaded, so tiny.en is looked for in
-                // the models folder.
+                // in latency.
                 var outcome = await Hearing.TranscribeAsync(
                         hosted ?? _transcriber,
                         provider,
-                        () => hosted is null
-                            ? _transcriber.NoSpeechAsync(utterance)
-                            : _transcriber.NoSpeechAsync(utterance, _models.Directory),
+                        () => _probe.NoSpeechAsync(utterance, _models.Directory),
                         utterance,
                         nouns)
                     .ConfigureAwait(false);
@@ -449,7 +451,7 @@ public sealed class Listener : IDisposable
     /// Loads the speech model off the calling thread, timing the step and setting the indicator while it
     /// runs (#147).
     /// </summary>
-    private async Task LoadModelAsync(string path, string modelId, bool useGpu)
+    private async Task LoadModelAsync(SpeechModel model, string path, bool useGpu)
     {
         // Set before the load is asked for, so the clear that follows the load cannot arrive first.
         _gate.ModelLoading = true;
@@ -458,7 +460,7 @@ public sealed class Listener : IDisposable
 
         try
         {
-            await _transcriber.LoadAsync(path, modelId, useGpu).ConfigureAwait(false);
+            await _transcriber.LoadAsync(model, path, useGpu).ConfigureAwait(false);
         }
         finally
         {
@@ -471,7 +473,7 @@ public sealed class Listener : IDisposable
     }
 
     /// <summary>Downloads a selected model that is not on disk, then loads it.</summary>
-    private async Task FetchModelAsync(WhisperModel model)
+    private async Task FetchModelAsync(SpeechModel model)
     {
         if (Interlocked.CompareExchange(ref _fetching, model.Id, null) is not null)
         {
@@ -584,7 +586,7 @@ public sealed class Listener : IDisposable
             case SpeechModelAction.Load:
                 // Off the calling thread: this runs on the startup path and again on the UI thread for every
                 // listening.* change, and a medium model takes over a second to load (#147).
-                _ = LoadModelAsync(model.Path!, model.Model!.Id, model.UseGpu);
+                _ = LoadModelAsync(model.Model!, model.Path!, model.UseGpu);
                 break;
 
             case SpeechModelAction.Fetch:
@@ -769,6 +771,7 @@ public sealed class Listener : IDisposable
         CancelButton.ForceUp();
         _microphone.Dispose();
         _transcriber.Dispose();
+        _probe.Dispose();
 
         lock (_hosted)
         {

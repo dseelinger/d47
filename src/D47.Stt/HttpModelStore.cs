@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D47.Stt;
 
-/// <summary>Fetching ggml speech models over HTTPS, on demand.</summary>
+/// <summary>Fetching speech models over HTTPS, on demand.</summary>
 public sealed class HttpModelStore : IModelStore, IDisposable
 {
     private readonly HttpClient _http;
@@ -43,26 +43,26 @@ public sealed class HttpModelStore : IModelStore, IDisposable
 
     public string Directory { get; }
 
-    public bool IsInstalled(WhisperModel model) => File.Exists(Path.Combine(Directory, model.FileName));
+    public bool IsInstalled(SpeechModel model) => File.Exists(Path.Combine(Directory, model.FileName));
 
-    public string? PathOf(WhisperModel model)
+    public string? PathOf(SpeechModel model)
     {
         var path = Path.Combine(Directory, model.FileName);
         return File.Exists(path) ? path : null;
     }
 
     public IReadOnlyList<string> Installed() =>
-        [.. WhisperModels.All.Where(IsInstalled).Select(model => model.Id)];
+        [.. SpeechModels.All.Where(IsInstalled).Select(model => model.Id)];
 
     /// <summary>Asks the host what the file is.</summary>
     public async Task<ModelOffer?> DescribeAsync(
-        WhisperModel model,
+        SpeechModel model,
         CancellationToken cancellationToken = default)
     {
         try
         {
             using var response = await _http
-                .GetAsync(WhisperModels.MetadataUrl(), cancellationToken)
+                .GetAsync(model.MetadataUrl, cancellationToken)
                 .ConfigureAwait(false);
 
             response.EnsureSuccessStatusCode();
@@ -85,7 +85,7 @@ public sealed class HttpModelStore : IModelStore, IDisposable
             {
                 if (file.TryGetProperty("rfilename", out var name) &&
                     name.ValueKind == JsonValueKind.String &&
-                    name.GetString() == model.RepositoryPath)
+                    name.GetString() == model.FileName)
                 {
                     // Large files are stored via LFS and the block carries their SHA-256.
                     var lfs = file.TryGetProperty("lfs", out var value) && value.ValueKind == JsonValueKind.Object
@@ -117,7 +117,7 @@ public sealed class HttpModelStore : IModelStore, IDisposable
                             _logger.LogWarning(
                                 "{Host} offers {Model} with hash {Offered}, which is not the {Pinned} d47 "
                                 + "expects. The file has changed since it was pinned, or it is not the file.",
-                                WhisperModels.Host,
+                                SpeechModels.Host,
                                 model.Id,
                                 offered,
                                 pinned);
@@ -134,13 +134,13 @@ public sealed class HttpModelStore : IModelStore, IDisposable
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
         {
-            _logger.LogWarning(ex, "Could not ask {Host} about {Model}", WhisperModels.Host, model.Id);
+            _logger.LogWarning(ex, "Could not ask {Host} about {Model}", SpeechModels.Host, model.Id);
             return null;
         }
     }
 
     public async Task<ModelInstallResult> InstallAsync(
-        WhisperModel model,
+        SpeechModel model,
         IProgress<ModelProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
@@ -155,7 +155,7 @@ public sealed class HttpModelStore : IModelStore, IDisposable
         {
             return new ModelInstallResult(
                 ModelInstall.Failed,
-                $"Could not reach {WhisperModels.Host} to ask about {model.Id}.");
+                $"Could not reach {SpeechModels.Host} to ask about {model.Id}.");
         }
 
         System.IO.Directory.CreateDirectory(Directory);
@@ -171,7 +171,7 @@ public sealed class HttpModelStore : IModelStore, IDisposable
                 "Downloading {Model} ({Megabytes:0.#} MB) from {Host}",
                 model.Id,
                 offer.Megabytes,
-                WhisperModels.Host);
+                SpeechModels.Host);
 
             var actualHash = await FetchAsync(model, offer, pending, progress, cancellationToken)
                 .ConfigureAwait(false);
@@ -212,7 +212,7 @@ public sealed class HttpModelStore : IModelStore, IDisposable
 
     /// <summary>Pulls the file down and answers its SHA-256.</summary>
     private async Task<string> FetchAsync(
-        WhisperModel model,
+        SpeechModel model,
         ModelOffer offer,
         string pending,
         IProgress<ModelProgress>? progress,
@@ -227,7 +227,7 @@ public sealed class HttpModelStore : IModelStore, IDisposable
         {
             _logger.LogInformation(
                 "{Host} did not offer range requests for {Model}; downloading it in one stream",
-                WhisperModels.Host,
+                SpeechModels.Host,
                 model.Id);
         }
 
@@ -304,7 +304,7 @@ public sealed class HttpModelStore : IModelStore, IDisposable
                             // The probe said ranges were honoured and this one was not, so the file on disk
                             // can no longer be reasoned about.
                             throw new IOException(
-                                $"{WhisperModels.Host} stopped honouring range requests part way through {model.Id}.");
+                                $"{SpeechModels.Host} stopped honouring range requests part way through {model.Id}.");
                         }
 
                         await using var source = await response.Content

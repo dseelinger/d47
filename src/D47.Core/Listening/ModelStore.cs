@@ -6,9 +6,9 @@ namespace D47.Core.Listening;
 /// </summary>
 /// <param name="Bytes">The actual size, as reported by the host rather than estimated here.</param>
 /// <param name="Sha256">The content hash the host publishes for the file.</param>
-public sealed record ModelOffer(WhisperModel Model, long Bytes, string? Sha256)
+public sealed record ModelOffer(SpeechModel Model, long Bytes, string? Sha256)
 {
-    public string Url => WhisperModels.DownloadUrl(Model);
+    public string Url => Model.DownloadUrl;
 
     public double Megabytes => Bytes / 1024.0 / 1024.0;
 }
@@ -48,14 +48,14 @@ public interface IModelStore
     string Directory { get; }
 
     /// <summary>Whether a model is already on disk.</summary>
-    bool IsInstalled(WhisperModel model);
+    bool IsInstalled(SpeechModel model);
 
     /// <summary>The path to an installed model, or null.</summary>
-    string? PathOf(WhisperModel model);
+    string? PathOf(SpeechModel model);
 
     /// <summary>Downloads a model.</summary>
     Task<ModelInstallResult> InstallAsync(
-        WhisperModel model,
+        SpeechModel model,
         IProgress<ModelProgress>? progress = null,
         CancellationToken cancellationToken = default);
 }

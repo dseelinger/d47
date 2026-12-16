@@ -4,7 +4,7 @@ using Xunit;
 namespace D47.Core.Tests.Listening;
 
 /// <summary>
-/// The Whisper model hashes are pinned in the repository rather than taken from whatever the host says
+/// The speech model hashes are pinned in the repository rather than taken from whatever the host says
 /// on the day.
 /// </summary>
 public class EveryShippedModelIsPinnedTests
@@ -16,7 +16,7 @@ public class EveryShippedModelIsPinnedTests
     [Fact]
     public void EveryModelCarriesAPinnedHash()
     {
-        var unpinned = WhisperModels.All
+        var unpinned = SpeechModels.All
             .Where(model => string.IsNullOrWhiteSpace(model.Sha256))
             .Select(model => model.Id)
             .ToArray();
@@ -28,7 +28,7 @@ public class EveryShippedModelIsPinnedTests
     [Fact]
     public void EachPinnedHashIsAWellFormedSha256()
     {
-        foreach (var model in WhisperModels.All)
+        foreach (var model in SpeechModels.All)
         {
             var hash = model.Sha256!;
 
@@ -47,7 +47,7 @@ public class EveryShippedModelIsPinnedTests
     [Fact]
     public void NoTwoModelsArePinnedToTheSameFile()
     {
-        var shared = WhisperModels.All
+        var shared = SpeechModels.All
             .GroupBy(model => model.Sha256, StringComparer.OrdinalIgnoreCase)
             .Where(group => group.Count() > 1)
             .Select(group => string.Join(" and ", group.Select(model => model.Id)))
@@ -60,6 +60,8 @@ public class EveryShippedModelIsPinnedTests
     [Fact]
     public void TheMetadataUrlAsksForTheBlobs()
     {
-        Assert.Contains("blobs=true", WhisperModels.MetadataUrl(), StringComparison.Ordinal);
+        Assert.All(
+            SpeechModels.All,
+            model => Assert.Contains("blobs=true", model.MetadataUrl, StringComparison.Ordinal));
     }
 }

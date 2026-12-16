@@ -21,7 +21,7 @@ public class ListeningLifecycleTests
     [Fact]
     public void TheTranscriberCanBeUnloadedRepeatedly()
     {
-        using var transcriber = new WhisperTranscriber(NullLogger<WhisperTranscriber>.Instance);
+        using var transcriber = new LocalTranscriber(NullLoggerFactory.Instance);
 
         transcriber.Unload();
         transcriber.Unload();
@@ -35,7 +35,7 @@ public class ListeningLifecycleTests
     [Fact]
     public void DisposingTheTranscriberTwiceIsNotAnError()
     {
-        var transcriber = new WhisperTranscriber(NullLogger<WhisperTranscriber>.Instance);
+        var transcriber = new LocalTranscriber(NullLoggerFactory.Instance);
 
         transcriber.Dispose();
         transcriber.Dispose();

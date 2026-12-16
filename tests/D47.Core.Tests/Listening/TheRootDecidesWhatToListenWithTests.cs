@@ -38,7 +38,7 @@ public class TheRootDecidesWhatToListenWithTests
     /// released.
     /// </summary>
     [Theory]
-    [InlineData(WhisperModels.NoneId)]
+    [InlineData(SpeechModels.NoneId)]
     [InlineData("")]
     [InlineData("not-a-model")]
     public void NothingSelectedReleasesWhateverIsLoaded(string selected)

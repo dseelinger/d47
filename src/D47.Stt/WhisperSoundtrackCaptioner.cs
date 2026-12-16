@@ -92,7 +92,7 @@ public sealed class WhisperSoundtrackCaptioner(
 
         await foreach (var segment in processor.ProcessAsync(sound.Samples, token).ConfigureAwait(false))
         {
-            var text = WhisperTranscriber.Clean(segment.Text);
+            var text = WhisperEngine.Clean(segment.Text);
 
             if (text.Length > 0 && segment.End > segment.Start)
             {
@@ -128,7 +128,7 @@ public sealed class WhisperSoundtrackCaptioner(
             _factory = WhisperFactory.FromPath(model.Value.Path, new WhisperFactoryOptions { UseGpu = model.Value.UseGpu });
             _processor = _factory.CreateBuilder()
                 .WithLanguage("en")
-                .WithThreads(WhisperTranscriber.ThreadsFor(Environment.ProcessorCount))
+                .WithThreads(LocalTranscriber.ThreadsFor(Environment.ProcessorCount))
                 .WithTokenTimestamps()
                 .SplitOnWord()
                 .WithMaxSegmentLength(Caption.CharactersPerLine * 2)

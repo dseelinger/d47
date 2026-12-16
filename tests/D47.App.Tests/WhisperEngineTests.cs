@@ -1,19 +1,21 @@
+using D47.Core.Listening;
 using D47.Stt;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Whisper.net.LibraryLoader;
 using Xunit;
 
 namespace D47.App.Tests;
 
-/// <summary>The transcriber's failure path.</summary>
-public class WhisperTranscriberTests
+/// <summary>The Whisper engine's failure path.</summary>
+public class WhisperEngineTests
 {
     [Trait("Category", "Integration")]
     [Fact]
-    public void AGarbageModelFileFailsAsAStateAndReplaysTheNativeStory()
+    public async Task AGarbageModelFileFailsAsAStateAndReplaysTheNativeStory()
     {
         var log = new CapturingLogger();
-        using var transcriber = new WhisperTranscriber(log);
+        using var transcriber = New(log);
 
         var garbage = Path.Combine(
             TempFolders.Create("d47-stt-tests"), "ggml-garbage.bin");
@@ -21,7 +23,7 @@ public class WhisperTranscriberTests
 
         try
         {
-            Assert.False(transcriber.Load(garbage, "garbage", useGpu: false));
+            Assert.False(await transcriber.LoadAsync(SpeechModels.Find("tiny.en")!, garbage, useGpu: false));
             Assert.False(transcriber.IsReady);
             Assert.NotNull(transcriber.Unavailable);
 
@@ -38,11 +40,12 @@ public class WhisperTranscriberTests
     }
 
     [Fact]
-    public void AMissingModelFileFailsWithoutTouchingTheNativeSide()
+    public async Task AMissingModelFileFailsWithoutTouchingTheNativeSide()
     {
-        using var transcriber = new WhisperTranscriber(new CapturingLogger());
+        using var transcriber = New(new CapturingLogger());
 
-        Assert.False(transcriber.Load(@"C:\nowhere\ggml-none.bin", "none", useGpu: false));
+        Assert.False(await transcriber.LoadAsync(
+            SpeechModels.Find("tiny.en")!, @"C:\nowhere\ggml-none.bin", useGpu: false));
         Assert.Contains("not on disk", transcriber.Unavailable);
     }
 
@@ -57,7 +60,7 @@ public class WhisperTranscriberTests
     [InlineData(24, 16)]
     [InlineData(64, 16)]
     public void TheThreadCountLeavesFourCoresAndNeverGoesBelowWhisperSOwnDefault(int processors, int expected) =>
-        Assert.Equal(expected, WhisperTranscriber.ThreadsFor(processors));
+        Assert.Equal(expected, LocalTranscriber.ThreadsFor(processors));
 
  /// <summary>"On the GPU" is a claim about what loaded, not about what was asked.</summary>
     [Theory]
@@ -70,9 +73,12 @@ public class WhisperTranscriberTests
     [InlineData(true, null, false)]
     public void TheGpuClaimNeedsBothTheRequestAndAGpuLibrary(
         bool requested, RuntimeLibrary? loaded, bool expected) =>
-        Assert.Equal(expected, WhisperTranscriber.RunsOnGpu(requested, loaded));
+        Assert.Equal(expected, WhisperEngine.RunsOnGpu(requested, loaded));
 
-    private sealed class CapturingLogger : ILogger<WhisperTranscriber>
+    private static LocalTranscriber New(ILogger<WhisperEngine> log) =>
+        new([new WhisperEngine(log)], NullLogger<LocalTranscriber>.Instance);
+
+    private sealed class CapturingLogger : ILogger<WhisperEngine>
     {
         private readonly List<string> _errors = [];
 

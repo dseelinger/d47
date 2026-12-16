@@ -239,7 +239,7 @@ internal sealed partial class SettingControls
             return;
         }
 
-        var model = WhisperModels.Find(chosen);
+        var model = SpeechModels.Find(chosen);
 
         // None, or no downloader behind this view: an ordinary setting with nothing to fetch.
         if (model is null || services.DownloadModel is null)

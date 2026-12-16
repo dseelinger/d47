@@ -50,7 +50,7 @@ internal sealed record SettingServices(
     (D47.Core.Diagnostics.Recording.RecordingLog Log, Func<DateTimeOffset> Now)? Recording,
     D47.Core.Input.BindingProfiles? BindingProfiles,
     IReadOnlyList<string> Reserved,
-    Func<WhisperModel, IProgress<ModelProgress>, Task<ModelInstallResult>>? DownloadModel,
+    Func<SpeechModel, IProgress<ModelProgress>, Task<ModelInstallResult>>? DownloadModel,
     SystemNameLookup? SystemNames = null,
     CustomVoicesEditing? CustomVoices = null,
     Action<CoverageItem>? ClearCoverage = null,

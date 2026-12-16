@@ -237,7 +237,7 @@ public sealed class AppHost : IDisposable
             catalogue: true,
             videos: new D47.Core.Viewing.VideoCatalogue(_videoSources, () => settings.Current.Watch.SearchedSources()),
             captioner: new WhisperSoundtrackCaptioner(
-                () => WhisperModels.Find(WhisperModels.AdoptedId(settings.Current.Listening.Model)) is { } model && models.PathOf(model) is { } path
+                () => SpeechModels.Find(SpeechModels.AdoptedId(settings.Current.Listening.Model)) is { Runtime: SpeechRuntime.Whisper } model && models.PathOf(model) is { } path
                     ? (path, settings.Current.Listening.UseGpu)
                     : null,
                 () => audio.Listening || Volatile.Read(ref hearing) == 1,
@@ -314,6 +314,7 @@ public sealed class AppHost : IDisposable
             echo,
             microphone,
             transcriber,
+            new WhisperNoSpeechProbe(loggerFactory.CreateLogger<WhisperNoSpeechProbe>()),
             models,
             binds,
             pushToTalk,
@@ -2334,8 +2335,7 @@ public sealed class AppHost : IDisposable
 
         // Listening.
         var models = new HttpModelStore(paths, loggerFactory.CreateLogger<HttpModelStore>());
-        var transcriber = StartupTimer.Time(
-            "transcriber", () => new WhisperTranscriber(loggerFactory.CreateLogger<WhisperTranscriber>()));
+        var transcriber = StartupTimer.Time("transcriber", () => new LocalTranscriber(loggerFactory));
         var gate = new ListenGate(WasapiMicrophone.SampleRate, loggerFactory.CreateLogger<ListenGate>());
 
         // Between the microphone and the gate, consuming the arbiter's render reference tap rather than a
@@ -5208,7 +5208,7 @@ public sealed class AppHost : IDisposable
 
         public required D47.Knowledge.SpanshTradePlanService TradePlanner { get; init; }
 
-        public required WhisperTranscriber Transcriber { get; init; }
+        public required LocalTranscriber Transcriber { get; init; }
 
         public required D47.Core.Engineers.EngineerPlanService Unlocks { get; init; }
 

@@ -15,9 +15,9 @@ public class ModelChoiceTests
         // A fresh install selects this and fetches it on first launch, so the choice of which model ships is
         // the choice of what every new Commander downloads without being asked.
         Assert.Equal("base.en", new D47Settings().Listening.Model);
-        Assert.Equal(WhisperModels.DefaultId, new D47Settings().Listening.Model);
+        Assert.Equal(SpeechModels.DefaultId, new D47Settings().Listening.Model);
 
-        var model = WhisperModels.Find(new D47Settings().Listening.Model);
+        var model = SpeechModels.Find(new D47Settings().Listening.Model);
 
         Assert.NotNull(model);
         Assert.True(model.EnglishOnly);
@@ -30,7 +30,7 @@ public class ModelChoiceTests
     [Fact]
     public void NoMultilingualModelIsOffered()
     {
-        Assert.All(WhisperModels.All, model => Assert.True(model.EnglishOnly, $"{model.Id} is not English-only"));
+        Assert.All(SpeechModels.All, model => Assert.True(model.EnglishOnly, $"{model.Id} is not English-only"));
     }
 
     /// <summary>
@@ -45,8 +45,8 @@ public class ModelChoiceTests
     [InlineData("medium", "medium.en")]
     public void ARetiredMultilingualModelAdoptsItsEnglishTwin(string retired, string expected)
     {
-        Assert.Equal(expected, WhisperModels.AdoptedId(retired));
-        Assert.NotNull(WhisperModels.Find(WhisperModels.AdoptedId(retired)));
+        Assert.Equal(expected, SpeechModels.AdoptedId(retired));
+        Assert.NotNull(SpeechModels.Find(SpeechModels.AdoptedId(retired)));
 
         // And the row shows what is running rather than a choice this build does not offer.
         var settings = new D47Settings { Listening = new ListeningSettings { Model = retired } };
@@ -57,9 +57,9 @@ public class ModelChoiceTests
     /// <summary>Anything still offered, and anything unknown, is left exactly as it is.</summary>
     [Theory]
     [InlineData("small.en")]
-    [InlineData(WhisperModels.NoneId)]
+    [InlineData(SpeechModels.NoneId)]
     [InlineData("not-a-model")]
-    public void AdoptionTouchesNothingElse(string id) => Assert.Equal(id, WhisperModels.AdoptedId(id));
+    public void AdoptionTouchesNothingElse(string id) => Assert.Equal(id, SpeechModels.AdoptedId(id));
 
     [Fact]
     public void TheGpuIsOffByDefault()
@@ -72,36 +72,81 @@ public class ModelChoiceTests
     [Fact]
     public void NoneIsAFirstClassChoiceInTheCatalogue()
     {
-        Assert.Contains(WhisperModels.NoneId, WhisperModels.Ids);
-        Assert.Null(WhisperModels.Find(WhisperModels.NoneId));
-        Assert.Contains("None", WhisperModels.LabelOf(WhisperModels.NoneId));
+        Assert.Contains(SpeechModels.NoneId, SpeechModels.Ids);
+        Assert.Null(SpeechModels.Find(SpeechModels.NoneId));
+        Assert.Contains("None", SpeechModels.LabelOf(SpeechModels.NoneId));
     }
 
     [Fact]
     public void EveryModelHasAGgmlFileNameAndADownloadUrlOnTheDeclaredHost()
     {
-        foreach (var model in WhisperModels.All)
+        foreach (var model in SpeechModels.All)
         {
             Assert.StartsWith("ggml-", model.FileName);
             Assert.EndsWith(".bin", model.FileName);
 
-            var url = WhisperModels.DownloadUrl(model);
+            var url = model.DownloadUrl;
 
             // The host is named in exactly one place, because the egress disclosure quotes it and a second
             // literal is a way for the disclosure to be wrong.
-            Assert.StartsWith($"https://{WhisperModels.Host}/", url);
+            Assert.StartsWith($"https://{SpeechModels.Host}/", url);
             Assert.EndsWith(model.FileName, url);
         }
     }
 
+    /// <summary>whisper.cpp names its English-only weights with a .en suffix, and a multilingual file run in English is not one.</summary>
     [Fact]
-    public void EnglishOnlyModelsAreIdentifiedBySuffix()
-    {
-        Assert.True(WhisperModels.Find("base.en")!.EnglishOnly);
+    public void AWhisperModelIsEnglishOnlyExactlyWhenItsFileIs() =>
+        Assert.All(
+            SpeechModels.All.Where(model => model.Runtime == SpeechRuntime.Whisper),
+            model => Assert.Equal(model.FileName.EndsWith(".en.bin", StringComparison.Ordinal), model.EnglishOnly));
 
-        // Nothing in the catalogue answers false any more, so the property is asserted against a model d47
-        // does not offer rather than against a row (#187 retired all four).
-        Assert.False(new WhisperModel("base", "Base (multilingual)", 142).EnglishOnly);
+    /// <summary>The head of the main branch, for a model with no revision of its own.</summary>
+    [Fact]
+    public void AModelWithNoRevisionIsFetchedFromTheMainBranch()
+    {
+        var model = SpeechModels.Find("base.en")!;
+
+        Assert.Null(model.Revision);
+        Assert.Equal(
+            "https://huggingface.co/api/models/ggerganov/whisper.cpp?blobs=true", model.MetadataUrl);
+        Assert.Equal(
+            "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin", model.DownloadUrl);
+    }
+
+    [Fact]
+    public void AModelWithARevisionIsDescribedAndFetchedAtThatRevision()
+    {
+        var model = SpeechModels.Find("base.en")! with
+        {
+            Repository = "someone/some-model",
+            Revision = "0123abcd",
+            FileName = "some-model.gguf",
+        };
+
+        Assert.Equal(
+            "https://huggingface.co/api/models/someone/some-model/revision/0123abcd?blobs=true", model.MetadataUrl);
+        Assert.Equal(
+            "https://huggingface.co/someone/some-model/resolve/0123abcd/some-model.gguf", model.DownloadUrl);
+    }
+
+    /// <summary>What the Speech model row shows for each choice, with nothing installed.</summary>
+    [Theory]
+    [InlineData("none", "None — do not transcribe", null)]
+    [InlineData("tiny.en", "Tiny (English only) — fastest, least accurate — about 75 MB to download", "75 MB, English only, fastest")]
+    [InlineData("base.en", "Base (English only) — the usual choice — about 142 MB to download", "142 MB, English only, slower than Tiny")]
+    [InlineData("small.en", "Small (English only) — more accurate, slower — about 466 MB to download", "466 MB, English only, slower than Base")]
+    [InlineData(
+        "medium.en",
+        "Medium (English only) — the most accurate, and wants a GPU — about 1463 MB to download",
+        "1.5 GB, English only, slower than Small")]
+    public void TheSpeechModelRowSaysWhatEachChoiceCosts(string id, string label, string? consequence)
+    {
+        var row = Row(ListeningCapability.ModelKey);
+
+        Assert.Contains(id, row.Choices!);
+        Assert.Equal(label, row.ChoiceLabel!(id));
+        Assert.Equal(consequence, row.ConsequenceFor(id));
     }
 
     // ---- Egress ---------------------------------------------------------------------------
@@ -113,7 +158,7 @@ public class ModelChoiceTests
         // selects the smallest model, so the row is live until that is answered.
         var chosenNone = new D47Settings
         {
-            Listening = new ListeningSettings { Model = WhisperModels.NoneId },
+            Listening = new ListeningSettings { Model = SpeechModels.NoneId },
         };
 
         var entry = EgressDisclosure.Entry(
@@ -136,7 +181,7 @@ public class ModelChoiceTests
 
         // Active because the setting can cause a transfer, not because one is happening.
         Assert.True(entry.Active);
-        Assert.Equal(WhisperModels.Host, entry.Destination);
+        Assert.Equal(SpeechModels.Host, entry.Destination);
         Assert.Contains("downloads it from this host", entry.What);
         Assert.Contains("entirely on this machine", entry.What);
 
@@ -154,7 +199,7 @@ public class ModelChoiceTests
             Llm = new LlmSettings { Provider = Core.Conversation.LlmProviderCatalog.NoneId },
             Updates = new UpdateSettings { CheckOnStartup = false },
             Models = new ModelSettings { RefreshCatalog = false },
-            Listening = new ListeningSettings { Model = WhisperModels.NoneId },
+            Listening = new ListeningSettings { Model = SpeechModels.NoneId },
 
             // Every provider off means the voice one too: Edge Neural is free, not local.
             Speech = new SpeechSettings { Provider = Core.Audio.TtsProviderCatalog.NoneId },
@@ -216,7 +261,7 @@ public class ModelChoiceTests
 
         // A hand-edited settings file can contain anything, and a model id d47 cannot resolve would otherwise
         // sit there looking selected while nothing loads.
-        Assert.Equal(WhisperModels.NoneId, written.Listening.Model);
+        Assert.Equal(SpeechModels.NoneId, written.Listening.Model);
     }
 
     [Fact]
@@ -228,7 +273,7 @@ public class ModelChoiceTests
         // setting exists.
         Assert.False(row.Applies(new D47Settings
         {
-            Listening = new ListeningSettings { Model = WhisperModels.NoneId },
+            Listening = new ListeningSettings { Model = SpeechModels.NoneId },
         }));
         Assert.True(row.Applies(new D47Settings
         {
