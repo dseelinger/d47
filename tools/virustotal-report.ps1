@@ -32,20 +32,43 @@ function Write-Report([string]$Line) {
     if ($env:GITHUB_STEP_SUMMARY) { Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $Line -Encoding utf8 }
 }
 
-function Invoke-Vt([string]$Method, [string]$Uri, $Form) {
+function Wait-VtTurn {
     $wait = $minGap - ([DateTime]::UtcNow - $script:lastRequest)
     if ($wait -gt [TimeSpan]::Zero) { Start-Sleep -Milliseconds ([int]$wait.TotalMilliseconds) }
     $script:lastRequest = [DateTime]::UtcNow
-    $params = @{ Method = $Method; Uri = $Uri; Headers = @{ 'x-apikey' = $env:VIRUSTOTAL_API_KEY } }
-    if ($Form) { $params.Form = $Form }
+}
+
+function Invoke-Vt([string]$Uri) {
+    Wait-VtTurn
     try {
-        Invoke-RestMethod @params
+        Invoke-RestMethod -Method GET -Uri $Uri -Headers @{ 'x-apikey' = $env:VIRUSTOTAL_API_KEY }
     }
     catch {
         $message = $_.Exception.Message
         try { $message = ($_.ErrorDetails.Message | ConvertFrom-Json).error.message } catch { }
-        throw "VirusTotal $Method $($Uri -replace '\?.*$', '') failed: $message"
+        throw "VirusTotal GET $($Uri -replace '\?.*$', '') failed: $message"
     }
+}
+
+# curl writes the multipart form VirusTotal documents; Invoke-RestMethod -Form quotes the boundary and
+# not the field name. The upload URL is a temporary credential, so no message includes it.
+function Send-VtFile([string]$Uri, [string]$File) {
+    Wait-VtTurn
+    $PSNativeCommandUseErrorActionPreference = $false
+    $output = "x-apikey: $env:VIRUSTOTAL_API_KEY" |
+        & curl.exe --silent --show-error --header '@-' --form "file=@`"$File`"" --write-out '\n%{http_code}' $Uri 2>&1
+    $exit = $LASTEXITCODE
+    $problem = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }) -join ' '
+    $lines = @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+    if ($exit -ne 0) { throw "VirusTotal upload failed: curl exit $exit. $problem" }
+    $status = $lines[-1]
+    $body = ($lines | Select-Object -SkipLast 1) -join "`n"
+    if ($status -notmatch '^2\d\d$') {
+        $reply = ($body -replace '\s+', ' ').Trim()
+        if ($reply.Length -gt 300) { $reply = $reply.Substring(0, 300) }
+        throw "VirusTotal upload failed: HTTP $status. $reply"
+    }
+    $body | ConvertFrom-Json
 }
 
 if (-not $env:VIRUSTOTAL_API_KEY) {
@@ -67,8 +90,8 @@ foreach ($item in $Path) {
         $file = Get-Item -LiteralPath $item
         $sha = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLower()
         $uri = "$api/files"
-        if ($file.Length -gt $smallLimit) { $uri = (Invoke-Vt 'GET' "$api/files/upload_url" $null).data }
-        $upload = Invoke-Vt 'POST' $uri @{ file = $file }
+        if ($file.Length -gt $smallLimit) { $uri = (Invoke-Vt "$api/files/upload_url").data }
+        $upload = Send-VtFile $uri $file.FullName
         $submitted += [pscustomobject]@{ Name = $file.Name; Sha = $sha; Analysis = $upload.data.id }
     }
     catch {
@@ -81,7 +104,7 @@ foreach ($entry in $submitted) {
     try {
         $analysis = $null
         while ($true) {
-            $analysis = (Invoke-Vt 'GET' "$api/analyses/$($entry.Analysis)" $null).data.attributes
+            $analysis = (Invoke-Vt "$api/analyses/$($entry.Analysis)").data.attributes
             if ($analysis.status -eq 'completed' -or [DateTime]::UtcNow -ge $deadline) { break }
         }
         Write-Report "VirusTotal: $($entry.Name)"
