@@ -229,9 +229,9 @@ public class AModelRowSaysWhatItCostsTests
     }
 
     [Fact]
-    public void TheNanoTierIsOnTheOpenAiList()
+    public void TheNanoTierIsPricedButNotOffered()
     {
-        Assert.Contains("gpt-5.4-nano", OpenAi.Models);
+        Assert.DoesNotContain("gpt-5.4-nano", OpenAi.Models);
         Assert.NotNull(PriceTable.Default.For(LlmProviderCatalog.OpenAiId, "gpt-5.4-nano"));
     }
 

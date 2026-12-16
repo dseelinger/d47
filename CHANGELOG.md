@@ -10,6 +10,8 @@
 
 Fixed: the "Home. Welcome back" remark is now said for the flying Commander's own Home system and no other. After a start it could name the installation-wide system, not the Commander's, until a callout setting changed.
 
+Changed: Build Talk on OpenAI now uses GPT-6.3 Astra, which is in the model list. GPT-5.6 Sol is priced at $5 in and $30 out per million, and GPT-5.4 nano has left the list because OpenAI is retiring it on April 1, 2027.
+
 Changed: "am I wanted" and "what do I owe" no longer end with a notoriety line. Elite 4.5.0.0 stopped writing notoriety to the journal, so the figure was missing for a Commander who had logged in since the update and out of date for one who had not.
 
 Changed: the Materials pages put a system link, a copy glyph and a show-on-galaxy-map glyph beside every system they name. How to farm it is now one line per step, and a step that names a farming site ends with the glyphs for that site's system. Nearest to you rows have them for the row's system, and each Farming site card has a map glyph after its copy glyph. With no galaxy map there is no map glyph, and with no clipboard no copy glyph.
