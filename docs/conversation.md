@@ -273,6 +273,9 @@ Every other model gets the tools for the mode you are in: Claude Sonnet 5, the O
 and any model behind a custom Anthropic endpoint. With key presses off, that list has no
 key-pressing tools.
 
+A model whose context does not fit that list, which its server shows by refusing a turn as too
+large, gets a short list of tools instead until its context is raised.
+
 Either way, a tool that does nothing in the current mode is refused with the reason when it is
 called. If Anthropic refuses tool search for a model, the request is sent again with the mode's
 list, and later turns on that model use the mode's list for the rest of the session.

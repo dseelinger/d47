@@ -105,6 +105,80 @@ public class ASmallContextGetsTheShortToolListTests
     }
 
     [Fact]
+    public async Task AContextReadWithNoRefusalSendsTheFullList()
+    {
+        var install = new MemoryInstall();
+        var registry = TestSurface.For(install).Registry;
+        var provider = new OverflowingProvider(refuseRequests: []) { Read = 8192 };
+
+        await RunAsync(Build(registry, provider), Question);
+
+        Assert.Equal(ToolSurface.ForMode(registry, ControlContext.None, actionsEnabled: false).Tools, Assert.Single(provider.Requests).Prompt.Tools);
+    }
+
+    [Fact]
+    public async Task AContextReadThatFitsWhatTheRefusalNeededPutsTheFullListBack()
+    {
+        var install = new MemoryInstall();
+        var registry = TestSurface.For(install).Registry;
+        var provider = new OverflowingProvider(refuseRequests: [0], needed: 30103);
+        var loop = Build(registry, provider);
+
+        await RunAsync(loop, Question);
+        await RunAsync(loop, Question);
+        provider.Read = 32768;
+        await RunAsync(loop, Question);
+
+        Assert.Equal(4, provider.Requests.Count);
+        Assert.Equal(ToolSurface.Compact(registry, ControlContext.None, actionsEnabled: false).Tools, provider.Requests[2].Prompt.Tools);
+        Assert.Equal(ToolSurface.ForMode(registry, ControlContext.None, actionsEnabled: false).Tools, provider.Requests[3].Prompt.Tools);
+    }
+
+    [Fact]
+    public async Task AContextReadBelowWhatTheRefusalNeededKeepsTheShortList()
+    {
+        var install = new MemoryInstall();
+        var registry = TestSurface.For(install).Registry;
+        var provider = new OverflowingProvider(refuseRequests: [0], needed: 30103);
+        var loop = Build(registry, provider);
+
+        await RunAsync(loop, Question);
+        provider.Read = 16384;
+        await RunAsync(loop, Question);
+
+        Assert.Equal(ToolSurface.Compact(registry, ControlContext.None, actionsEnabled: false).Tools, provider.Requests[2].Prompt.Tools);
+    }
+
+    [Theory]
+    [InlineData(8192)]
+    [InlineData(16384)]
+    public void TheNoteNamesThePowerOfTwoThatFitsWhatTheRefusalNeeded(int context)
+    {
+        Assert.Equal(
+            $"This model's context is {context:N0} tokens, so D47 offers it 19 of 268 tools. "
+            + "Set its context length to 32,768 or more in your server for all of them. D47 uses the new context after a restart.",
+            ConversationCapability.ContextNote(context, 19, 268, neededTokens: 30103));
+    }
+
+    [Fact]
+    public void ARefusalThatNamedNoNeedKeepsTwiceTheContext()
+    {
+        Assert.Equal(
+            "This model's context is 8,192 tokens, so D47 offers it 19 of 268 tools. "
+            + "Set its context length to 16,384 or more in your server for all of them.",
+            ConversationCapability.ContextNote(8192, 19, 268));
+    }
+
+    [Fact]
+    public void TheShortListIsOfferedOnlyAfterARefusalBelowWhatItNeeded()
+    {
+        Assert.False(Caps(contextTokens: 8192).OffersShortToolList);
+        Assert.True(Caps(contextTokens: 8192, contextRefused: true).OffersShortToolList);
+        Assert.True(Caps(contextTokens: 16384, contextRefused: true, contextNeededTokens: 30103).OffersShortToolList);
+        Assert.False(Caps(contextTokens: 30103, contextRefused: true, contextNeededTokens: 30103).OffersShortToolList);
+    }
+
+    [Fact]
     public void TheModelRowSaysHowManyToolsTheSmallContextGets()
     {
         var install = new MemoryInstall();
@@ -118,6 +192,17 @@ public class ASmallContextGetsTheShortToolListTests
         Assert.Null(ModelRow(install, () => null).Note!(local));
         Assert.Null(ModelRow(install, () => "unused").Note!(new D47Settings()));
     }
+
+    private static LlmProviderCapabilities Caps(int? contextTokens = null, bool contextRefused = false, int? contextNeededTokens = null) => new()
+    {
+        SupportsPromptCaching = false,
+        SupportsThinkingEffort = false,
+        SupportsOperatorSystemMessages = false,
+        MinimumCacheablePrefixTokens = 0,
+        ContextTokens = contextTokens,
+        ContextRefused = contextRefused,
+        ContextNeededTokens = contextNeededTokens,
+    };
 
     private static SettingRow ModelRow(MemoryInstall install, Func<string?> note)
     {
@@ -136,9 +221,14 @@ public class ASmallContextGetsTheShortToolListTests
     }
 
     /// <summary>Refuses the requests it is told to as larger than an 8,192-token context, learning that size as a Chat Completions endpoint does.</summary>
-    private sealed class OverflowingProvider(int[] refuseRequests) : ILlmProvider
+    private sealed class OverflowingProvider(int[] refuseRequests, int? needed = null) : ILlmProvider
     {
         private int? _context;
+
+        /// <summary>A context read from the server after the refusal, which replaces the refused one.</summary>
+        public int? Read { get; set; }
+
+        public bool Refused { get; private set; }
 
         public List<LlmRequest> Requests { get; } = [];
 
@@ -154,7 +244,9 @@ public class ASmallContextGetsTheShortToolListTests
             MinimumCacheablePrefixTokens = 0,
             SupportsToolCalls = true,
             SupportsImages = true,
-            ContextTokens = _context,
+            ContextTokens = Read ?? _context,
+            ContextRefused = Refused,
+            ContextNeededTokens = needed,
         };
 
         public async IAsyncEnumerable<LlmStreamEvent> StreamAsync(
@@ -168,6 +260,7 @@ public class ASmallContextGetsTheShortToolListTests
             if (refuseRequests.Contains(index))
             {
                 _context = 8192;
+                Refused = true;
                 yield return new LlmStreamEvent.Failed("The model's context is 8,192 tokens.", Transient: false)
                 {
                     ContextExceeded = true,

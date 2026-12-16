@@ -74,11 +74,28 @@ public static class ConversationCapability
     public static string PictureNote(string model) => $"{model} does not read pictures, so D47 never takes one.";
 
     /// <summary>The model row's line for a model whose context is known to be too small for every tool (#423).</summary>
-    public static string ContextNote(int contextTokens, int offered, int total) =>
-        string.Create(
+    public static string ContextNote(int contextTokens, int offered, int total, int? neededTokens = null)
+    {
+        var toSet = neededTokens is { } needed ? PowerOfTwoAtLeast(needed) : (long)contextTokens * 2;
+
+        var note = string.Create(
             System.Globalization.CultureInfo.InvariantCulture,
-            $"This model's context is {contextTokens:N0} tokens, so D47 offers it {offered} of {total} tools. "
-            + $"Set its context length to {contextTokens * 2:N0} or more in your server for all of them.");
+            $"This model's context is {contextTokens:N0} tokens, so D47 offers it {offered} of {total} tools. Set its context length to {toSet:N0} or more in your server for all of them.");
+
+        return neededTokens is null ? note : note + " D47 uses the new context after a restart.";
+    }
+
+    private static long PowerOfTwoAtLeast(int tokens)
+    {
+        var power = 1L;
+
+        while (power < tokens)
+        {
+            power *= 2;
+        }
+
+        return power;
+    }
 
     /// <summary>
     /// <param name="verifyKey"> Tries a provider's stored key against the real service, by provider id

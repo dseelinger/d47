@@ -42,6 +42,8 @@ public sealed class ChatCompletionsLlmProvider : ILlmProvider, IModelLoader, IDi
         // tools to Responses and deprecated the Chat Completions parameter that used to carry them.
         SupportsWebSearch = false,
         ContextTokens = EndpointDemotions.ContextOf(_endpoint.BaseUrl, model),
+        ContextRefused = EndpointDemotions.HasOverflowed(_endpoint.BaseUrl, model, out _),
+        ContextNeededTokens = EndpointDemotions.HasOverflowed(_endpoint.BaseUrl, model, out var needed) ? needed : null,
 
         // Offered until the endpoint refuses a picture, and per model, because a local server swaps weights.
         SupportsImages = EndpointDemotions.Allows(_endpoint.BaseUrl, Demotable.Images, model),
@@ -158,7 +160,7 @@ public sealed class ChatCompletionsLlmProvider : ILlmProvider, IModelLoader, IDi
         using (response)
         {
             var (detail, context, promptTokens) = await ReadDetailAsync(response, cancellationToken).ConfigureAwait(false);
-            RecordContext(model, context);
+            RecordContext(model, context, promptTokens);
 
             var (message, transient) = _endpoint.Describe(response.StatusCode, detail);
 
@@ -207,7 +209,7 @@ public sealed class ChatCompletionsLlmProvider : ILlmProvider, IModelLoader, IDi
             if (chunk.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.Object)
             {
                 var context = EndpointError.ContextSize(error);
-                RecordContext(model, context);
+                RecordContext(model, context, EndpointError.PromptTokens(error));
 
                 yield return new LlmStreamEvent.Failed(
                     EndpointError.Describe(error, _endpoint.Host) ?? "The endpoint reported an error mid-stream.",
@@ -578,11 +580,11 @@ public sealed class ChatCompletionsLlmProvider : ILlmProvider, IModelLoader, IDi
                || said.Contains("vision", StringComparison.Ordinal);
     }
 
-    private void RecordContext(string model, int? context)
+    private void RecordContext(string model, int? context, int? promptTokens)
     {
         if (context is { } tokens)
         {
-            EndpointDemotions.RecordContext(_endpoint.BaseUrl, model, tokens);
+            EndpointDemotions.RecordOverflow(_endpoint.BaseUrl, model, tokens, promptTokens);
         }
     }
 

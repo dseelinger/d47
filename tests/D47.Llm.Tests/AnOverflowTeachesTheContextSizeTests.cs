@@ -76,6 +76,40 @@ public class AnOverflowTeachesTheContextSizeTests
 
     [Trait("Category", "Integration")]
     [Fact]
+    public async Task AnOverflowRecordsWhatTheRefusedRequestNeeded()
+    {
+        using var endpoint = RecordedEndpoint.Failing(
+            400,
+            """{"error":{"code":400,"message":"request (30103 tokens) exceeds the available context size (16384 tokens), try increasing it","type":"exceed_context_size_error","n_prompt_tokens":30103,"n_ctx":16384}}""");
+        using var provider = new ChatCompletionsLlmProvider(apiKey: null, endpoint.BaseUrl);
+
+        await OpenAiRecordings.DrainAsync(provider, OpenAiRecordings.Ask("test-model"), Token);
+
+        var capabilities = provider.CapabilitiesFor("test-model");
+        Assert.True(capabilities.ContextRefused);
+        Assert.Equal(30103, capabilities.ContextNeededTokens);
+        Assert.True(capabilities.OffersShortToolList);
+
+        EndpointDemotions.RecordContext(OpenAiEndpoint.Normalise(endpoint.BaseUrl), "test-model", 32768);
+
+        Assert.False(provider.CapabilitiesFor("test-model").OffersShortToolList);
+    }
+
+    [Fact]
+    public void AContextReadFromTheServerIsNotARefusal()
+    {
+        using var provider = new ChatCompletionsLlmProvider(apiKey: null, "http://127.0.0.1:1/v1");
+        EndpointDemotions.RecordContext(OpenAiEndpoint.Normalise("http://127.0.0.1:1/v1"), "read-model", 8192);
+
+        var capabilities = provider.CapabilitiesFor("read-model");
+
+        Assert.Equal(8192, capabilities.ContextTokens);
+        Assert.False(capabilities.ContextRefused);
+        Assert.False(capabilities.OffersShortToolList);
+    }
+
+    [Trait("Category", "Integration")]
+    [Fact]
     public async Task ALaterOverflowReplacesTheRecordedSize()
     {
         using var endpoint = RecordedEndpoint.Streaming(AContextOverflowSaysHowToFixItTests.LmStudioOverflow);

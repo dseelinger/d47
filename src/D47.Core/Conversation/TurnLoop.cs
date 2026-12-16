@@ -2054,8 +2054,9 @@ public sealed class TurnLoop(
                          && providerCapabilities.SupportsToolCalls
                          && providerCapabilities.SupportsToolSearch;
 
-        // A model whose context is known to be small is sent the short list on every turn (#423).
-        var compact = providerCapabilities.ContextTokens is not null;
+        // A model whose endpoint refused a request for size, and whose context is still below what it needed, is
+        // sent the short list on every turn (#423).
+        var compact = providerCapabilities.OffersShortToolList;
 
         // A tool whose result is a picture is left out where the model cannot read one.
         IReadOnlyList<ToolAdvertisement> Readable(IReadOnlyList<ToolAdvertisement> tools) =>
@@ -2233,14 +2234,13 @@ public sealed class TurnLoop(
                     continue;
                 }
 
-                // The provider learned the model's context from refusing this request, so the round is asked once
-                // more with the short list.
+                // The endpoint refused this request for size, so the round is asked once more with the short list.
                 if (outcome.Failure is not null
                     && !compact
                     && !searchable
                     && providerCapabilities.SupportsToolCalls
                     && speaker is not { OffersTools: false }
-                    && activeProvider.CapabilitiesFor(chosenModel).ContextTokens is { } learned)
+                    && activeProvider.CapabilitiesFor(chosenModel) is { OffersShortToolList: true, ContextTokens: { } learned })
                 {
                     compact = true;
                     var full = advertised.Count;

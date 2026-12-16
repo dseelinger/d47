@@ -264,6 +264,13 @@ own settings.
 
 On LM Studio, d47 reloads the model at 16,384 itself before a story when it is loaded with less.
 
+### Turns with a model on your own PC
+
+A turn carries every tool, so it needs more context than a story. When the server refuses a turn as
+too large for the model's context, D47 asks again with a short list of tools and sends the short list
+until the model's context is large enough for every tool. The model row in Settings then names the
+context to set, and D47 uses the new context after a restart.
+
 ### Stopping a turn
 
 "Stop" and "cancel" are different things, and the difference is on your bill.

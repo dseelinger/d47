@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: a model on your own PC is sent the short tool list only after its server has refused a turn as too large, and only while its context is below what that turn needed. Before, a context read from LM Studio at any size sent the short list. The model row now names the smallest power of two that fits the refused turn, says D47 uses the new context after a restart, and shows only while the short list is sent.
+
 Fixed: the "Home. Welcome back" remark is now said for the flying Commander's own Home system and no other. After a start it could name the installation-wide system, not the Commander's, until a callout setting changed.
 
 Changed: Build Talk on OpenAI now uses GPT-6.3 Astra, which is in the model list. GPT-5.6 Sol is priced at $5 in and $30 out per million, and GPT-5.4 nano has left the list because OpenAI is retiring it on April 1, 2027.

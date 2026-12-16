@@ -6400,7 +6400,7 @@ public sealed class AppHost : IDisposable
         get
         {
             if (Turns.Provider is not { } provider
-                || provider.CapabilitiesFor(Turns.Model ?? provider.DefaultModel).ContextTokens is not { } context)
+                || provider.CapabilitiesFor(Turns.Model ?? provider.DefaultModel) is not { OffersShortToolList: true, ContextTokens: { } context } capabilities)
             {
                 return null;
             }
@@ -6411,7 +6411,8 @@ public sealed class AppHost : IDisposable
             return ConversationCapability.ContextNote(
                 context,
                 ToolSurface.Compact(Capabilities, mode, actions).Tools.Count,
-                ToolSurface.ForMode(Capabilities, mode, actions).Tools.Count);
+                ToolSurface.ForMode(Capabilities, mode, actions).Tools.Count,
+                capabilities.ContextNeededTokens);
         }
     }
 

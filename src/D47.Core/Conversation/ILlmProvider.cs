@@ -37,6 +37,19 @@ public sealed record LlmProviderCapabilities
     /// <summary>The model's whole context in tokens, prompt and reply together, or null when unknown.</summary>
     public int? ContextTokens { get; init; }
 
+    /// <summary>Whether the endpoint has refused a request for this model as larger than its context.</summary>
+    public bool ContextRefused { get; init; }
+
+    /// <summary>The tokens the refused request needed, or null when the refusal did not say.</summary>
+    public int? ContextNeededTokens { get; init; }
+
+    /// <summary>
+    /// Whether the short tool list is sent: the endpoint has refused a request for size and the context has not
+    /// been recorded as large enough since. An unknown need keeps the short list.
+    /// </summary>
+    public bool OffersShortToolList =>
+        ContextRefused && ContextTokens is { } context && (ContextNeededTokens is not { } needed || context < needed);
+
     /// <summary>Whether the model reads a picture on a tool result.</summary>
     public bool SupportsImages { get; init; }
 }

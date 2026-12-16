@@ -38,7 +38,7 @@ public class TheFloorReachesTheBackgroundCallsAndOnlyThemTests
         "|| provider.CapabilitiesFor(Turns.Model ?? provider.DefaultModel).SupportsWebSearch;",
 
         // The model row's line about a small context, for the model the turns are sent to (#423).
-        "|| provider.CapabilitiesFor(Turns.Model ?? provider.DefaultModel).ContextTokens is not { } context)",
+        "|| provider.CapabilitiesFor(Turns.Model ?? provider.DefaultModel) is not { OffersShortToolList: true, ContextTokens: { } context } capabilities)",
 
         // Whether the model the turns are sent to reads a picture of the screen, and the row's line when not.
         "|| provider.CapabilitiesFor(Turns.Model ?? provider.DefaultModel).SupportsImages;",

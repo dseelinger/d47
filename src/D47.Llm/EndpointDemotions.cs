@@ -29,6 +29,9 @@ internal static class EndpointDemotions
 
     private static readonly ConcurrentDictionary<Key, int> Contexts = new(KeyComparer.Instance);
 
+    /// <summary>Models whose endpoint has refused a request for size; the value is the tokens it needed, 0 when it did not say.</summary>
+    private static readonly ConcurrentDictionary<Key, int> Overflows = new(KeyComparer.Instance);
+
     /// <summary>
     /// Whether <paramref name="what"/> may still be sent to <paramref name="endpoint"/> for <paramref
     /// name="model"/>.
@@ -51,9 +54,30 @@ internal static class EndpointDemotions
     public static IReadOnlyCollection<Demotable> RefusedBy(string endpoint, string model = "") =>
         Refused.TryGetValue(new Key(endpoint, model), out var refused) ? [.. refused.Keys] : [];
 
-    /// <summary>Records the context size an overflow refusal named.</summary>
+    /// <summary>Records a context size read from the server, which is not a refusal.</summary>
     public static void RecordContext(string endpoint, string model, int tokens) =>
         Contexts[new Key(endpoint, model)] = tokens;
+
+    /// <summary>Records the context size a refusal for size named, and the tokens the refused request needed when it said.</summary>
+    public static void RecordOverflow(string endpoint, string model, int context, int? promptTokens)
+    {
+        var key = new Key(endpoint, model);
+        Contexts[key] = context;
+        Overflows[key] = promptTokens ?? 0;
+    }
+
+    /// <summary>Whether the endpoint has refused a request for this model for size; <paramref name="needed"/> is the tokens it needed, or null when unknown.</summary>
+    public static bool HasOverflowed(string endpoint, string model, out int? needed)
+    {
+        if (Overflows.TryGetValue(new Key(endpoint, model), out var tokens))
+        {
+            needed = tokens > 0 ? tokens : null;
+            return true;
+        }
+
+        needed = null;
+        return false;
+    }
 
     /// <summary>The context size recorded for this endpoint and model, or null when none has been.</summary>
     public static int? ContextOf(string endpoint, string model) =>
