@@ -13,6 +13,12 @@ public sealed record GuiColourMatrix(
     /// <summary>The matrix that changes nothing — the game's own default.</summary>
     public static readonly GuiColourMatrix Identity = new(1, 0, 0, 0, 1, 0, 0, 0, 1);
 
+    /// <summary>The matrix from Elite's three rows, each the colour one input channel becomes: <paramref name="red"/> is MatrixRed.</summary>
+    public static GuiColourMatrix FromRows(IReadOnlyList<double> red, IReadOnlyList<double> green, IReadOnlyList<double> blue) => new(
+        red[0], green[0], blue[0],
+        red[1], green[1], blue[1],
+        red[2], green[2], blue[2]);
+
     public (byte R, byte G, byte B) Transform(byte r, byte g, byte b)
     {
         var (rd, gd, bd) = (r / 255.0, g / 255.0, b / 255.0);
@@ -69,11 +75,7 @@ public static class ElitePalette
                 return null;
             }
 
-            // Each row is the colour one input channel becomes: MatrixRed supplies RedFromRed, GreenFromRed, BlueFromRed.
-            return new GuiColourMatrix(
-                red[0], green[0], blue[0],
-                red[1], green[1], blue[1],
-                red[2], green[2], blue[2]);
+            return GuiColourMatrix.FromRows(red, green, blue);
         }
         catch (Exception ex) when (ex is System.Xml.XmlException or IOException or UnauthorizedAccessException)
         {

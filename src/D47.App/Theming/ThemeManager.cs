@@ -14,8 +14,11 @@ using Microsoft.Extensions.Logging;
 namespace D47.App.Theming;
 
 /// <summary>Publishes the selected palette as application resources and keeps it there.</summary>
-public sealed class ThemeManager(Application application, ILogger<ThemeManager> logger)
+/// <param name="edhm">The Commander's EDHM theme; without one, EDHM colours is the Elite palette.</param>
+public sealed class ThemeManager(Application application, ILogger<ThemeManager> logger, EdhmThemeWatch? edhm = null)
 {
+    private SettingsService? _settings;
+
     public const string BgKey = "D47.Bg";
     public const string BarKey = "D47.Bar";
     public const string SlabKey = "D47.Slab";
@@ -104,11 +107,26 @@ public sealed class ThemeManager(Application application, ILogger<ThemeManager> 
     /// </summary>
     public static string BloomStopKey(BloomTier tier, int stop) => $"D47.Bloom.{tier}.{stop}";
 
-    /// <summary>The palette a theme id resolves to, with the Commander's HUD matrix applied where the theme takes one.</summary>
+    /// <summary>The palette a theme id resolves to, with the Commander's HUD matrix or EDHM theme applied where the theme takes one.</summary>
     public Palette Resolve(string? themeId, GuiColourMatrix? matrixOverride = null)
     {
         var theme = ThemeCatalog.Selected(themeId);
         var palette = Palettes.For(theme.Id);
+
+        if (theme.Id == ThemeCatalog.Edhm)
+        {
+            if (edhm?.Current is not { } current)
+            {
+                logger.LogInformation(
+                    "No EDHM theme read from {Path}; using the Elite palette unchanged",
+                    edhm?.Path ?? EdhmTheme.DefaultPath());
+
+                return palette;
+            }
+
+            logger.LogInformation("Recoloured the Elite palette from the Commander's EDHM theme");
+            return palette.RecolouredBy(current);
+        }
 
         if (theme.Id != ThemeCatalog.ElitePaletteId)
         {
@@ -131,20 +149,57 @@ public sealed class ThemeManager(Application application, ILogger<ThemeManager> 
         return palette.RecolouredBy(matrix);
     }
 
-    /// <summary>Applies the theme named in settings, and re-applies it whenever the setting changes.</summary>
+    /// <summary>
+    /// Applies the theme named in settings, and re-applies it whenever the setting changes. Under EDHM colours the
+    /// EDHM theme is read first: here, before the first window, and on the pool when the setting changes to it.
+    /// </summary>
     public void FollowSettings(SettingsService settings)
     {
+        _settings = settings;
+
+        if (IsEdhm(settings.Current.Ui.Theme))
+        {
+            edhm!.Read();
+        }
+
         Apply(settings.Current.Ui.Theme);
 
         // Posted, because a settings change does not arrive on the UI thread.
         settings.Changed += change =>
         {
-            if (change.Key.Equals(InterfaceCapability.ThemeKey, StringComparison.OrdinalIgnoreCase))
+            if (!change.Key.Equals(InterfaceCapability.ThemeKey, StringComparison.OrdinalIgnoreCase))
             {
-                Dispatcher.UIThread.Post(() => Apply(change.Settings.Ui.Theme));
+                return;
             }
+
+            if (IsEdhm(change.Settings.Ui.Theme))
+            {
+                _ = Task.Run(() =>
+                {
+                    edhm!.Read();
+                    Dispatcher.UIThread.Post(() => Apply(settings.Current.Ui.Theme));
+                });
+
+                return;
+            }
+
+            Dispatcher.UIThread.Post(() => Apply(change.Settings.Ui.Theme));
         };
     }
+
+    /// <summary>
+    /// Called on the tick: while EDHM colours is the theme, starts a re-read of a moved EDHM theme on the pool and
+    /// re-applies the theme on the UI thread when one is read. Never blocks.
+    /// </summary>
+    public void Poll(DateTimeOffset now)
+    {
+        if (_settings is { } settings && IsEdhm(settings.Current.Ui.Theme))
+        {
+            edhm!.Poll(now, () => Dispatcher.UIThread.Post(() => Apply(settings.Current.Ui.Theme)));
+        }
+    }
+
+    private bool IsEdhm(string? themeId) => edhm is not null && ThemeCatalog.Selected(themeId).Id == ThemeCatalog.Edhm;
 
     /// <param name="matrixOverride">
     /// Used instead of reading the Commander's own HUD matrix from disk — the Control Kit's Accent

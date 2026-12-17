@@ -46,7 +46,8 @@ public static class AppLook
     /// <param name="matrix">
     /// The HUD matrix for <see cref="ThemeCatalog.ElitePaletteId"/>; null reads this machine's own.
     /// </param>
-    public static IDisposable Put(string themeId = ThemeCatalog.Elite, GuiColourMatrix? matrix = null)
+    /// <param name="edhm">The EDHM theme for <see cref="ThemeCatalog.Edhm"/>; null draws the Elite palette.</param>
+    public static IDisposable Put(string themeId = ThemeCatalog.Elite, GuiColourMatrix? matrix = null, EdhmThemeFile? edhm = null)
     {
         var application = Application.Current!;
         var resources = application.Resources;
@@ -56,7 +57,7 @@ public static class AppLook
         var kit = ControlKit();
 
         application.RequestedThemeVariant = ThemeVariant.Dark;
-        new ThemeManager(application, NullLogger<ThemeManager>.Instance).Apply(themeId, matrix);
+        new ThemeManager(application, NullLogger<ThemeManager>.Instance, Watch(edhm)).Apply(themeId, matrix);
 
         return new Undo(() =>
         {
@@ -74,6 +75,23 @@ public static class AppLook
 
             application.RequestedThemeVariant = variant;
         });
+    }
+
+    private static EdhmThemeWatch? Watch(EdhmThemeFile? edhm)
+    {
+        if (edhm is null)
+        {
+            return null;
+        }
+
+        const string path = "C:/d47-test/EDHM_UI/ODYSS/EDHM/EDHM-Ini/ThemeSettings.json";
+        var files = new MemoryFileSystem();
+        files.WriteText(path, edhm.Json());
+
+        var watch = new EdhmThemeWatch(files, path, NullLogger<EdhmThemeWatch>.Instance);
+        watch.Read();
+
+        return watch;
     }
 
     private static readonly GuiColourMatrix Blue = new(0x1A / 255.0, 0, 0, 0, 1, 0, 0, 0, 255.0 / 0x1A);
@@ -116,9 +134,10 @@ public static class AppLook
         string themeId = ThemeCatalog.Elite,
         double width = CaptureWidth,
         double height = CaptureHeight,
-        GuiColourMatrix? matrix = null)
+        GuiColourMatrix? matrix = null,
+        EdhmThemeFile? edhm = null)
     {
-        using var look = Put(themeId, matrix);
+        using var look = Put(themeId, matrix, edhm);
 
         var window = new Window { Content = content, Width = width, Height = height };
         window.Show();

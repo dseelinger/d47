@@ -159,18 +159,14 @@ public sealed class ControlKitWindow : Window
 
     private Control ThemeTools()
     {
-        var picker = new Segment
-        {
-            ItemsSource = [.. ThemeCatalog.All.Select(t => t.Name)],
-            SelectedIndex = 0,
-            HorizontalAlignment = HorizontalAlignment.Left,
-        };
+        var (picker, choice) = Choice.Build([.. ThemeCatalog.All.Select(t => t.Name)], selectedIndex: 0);
+        picker.HorizontalAlignment = HorizontalAlignment.Left;
 
-        picker.SelectionChanged += (_, _) =>
+        choice.SelectionChanged += (_, _) =>
         {
-            if (picker.SelectedIndex >= 0)
+            if (choice.SelectedIndex >= 0)
             {
-                _themeManager.Apply(ThemeCatalog.All[picker.SelectedIndex].Id);
+                _themeManager.Apply(ThemeCatalog.All[choice.SelectedIndex].Id);
             }
         };
 

@@ -107,7 +107,7 @@ nav_order: 151
  <polygon points="412,59 396,51 396,67" fill="var(--accent-muted)"/>
  <rect x="424" y="24" width="436" height="70" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>
  <text x="642" y="52" text-anchor="middle" font-size="16" fill="var(--text)">“'chatty' is not a valid Theme. Expected one of:</text>
- <text x="642" y="78" text-anchor="middle" font-size="16" fill="var(--text)">elite, dark, light, elite-palette.”</text>
+ <text x="642" y="78" text-anchor="middle" font-size="16" fill="var(--text)">elite, dark, light, elite-palette, edhm.”</text>
  <text x="440" y="146" text-anchor="middle" font-size="17" font-weight="700" fill="var(--text)">Never silently ignored, and never guessed at.</text>
  <text x="440" y="178" text-anchor="middle" font-size="16" fill="var(--text-muted)">TRUE, on and True are one answer rather than three. Clearing a row puts back its default —</text>
  <text x="440" y="204" text-anchor="middle" font-size="16" fill="var(--text-muted)">which is the greyed-out value the box has been showing you all along.</text>
@@ -168,7 +168,7 @@ Say a value it does not offer and it tells you the ones it does, rather than sil
 you:
 
 ```text
-'chatty' is not a valid Theme. Expected one of: elite, dark, light, elite-palette.
+'chatty' is not a valid Theme. Expected one of: elite, dark, light, elite-palette, edhm.
 ```
 
 Clearing a setting is always allowed and puts it back to its default — which is the greyed-out

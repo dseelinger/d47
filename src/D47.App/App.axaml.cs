@@ -21,7 +21,15 @@ public partial class App(AppHost? host) : Application
         // would paint once in the wrong colours.
         if (host is not null)
         {
-            new ThemeManager(this, host.Loggers.CreateLogger<ThemeManager>()).FollowSettings(host.Settings);
+            var edhm = new D47.Core.Interface.EdhmThemeWatch(
+                host.Files,
+                D47.Core.Interface.EdhmTheme.DefaultPath(),
+                host.Loggers.CreateLogger<D47.Core.Interface.EdhmThemeWatch>());
+            var themes = new ThemeManager(this, host.Loggers.CreateLogger<ThemeManager>(), edhm);
+            themes.FollowSettings(host.Settings);
+
+            // A file EDHM owns, re-read only when it moves.
+            host.Tick.Add("edhm theme", context => themes.Poll(context.Now));
         }
 
         MainWindow? window = null;

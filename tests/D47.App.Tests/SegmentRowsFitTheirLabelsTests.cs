@@ -40,24 +40,19 @@ public sealed class SegmentRowsFitTheirLabelsTests
         }
     }
 
+    /// <summary>Five themes are past <see cref="Choice.SegmentLimit"/>, so the Theme row is a stepper of their names.</summary>
     [AvaloniaFact]
-    public void TheThemeRowsButtonsEachLieInsideItsSegmentAndNameATheme()
+    public void TheThemeRowIsAStepperNamingEachTheme()
     {
         var host = Open();
 
-        host.View.SelectArea(AreaIndex("Screens"));
+        host.ShowPlaceOf(D47.Core.Capabilities.Builtin.InterfaceCapability.ThemeKey);
         Jobs();
 
-        var segment = host.View.GetVisualDescendants().OfType<Segment>()
-            .Single(s => s.ItemsSource.SequenceEqual(ThemeCatalog.All.Select(t => t.Name)));
+        Assert.True(ThemeCatalog.All.Count > Choice.SegmentLimit);
 
-        AssertFitsInside(segment);
-
-        var buttons = segment.GetVisualDescendants().OfType<RadioButton>().ToList();
-        Assert.Equal(ThemeCatalog.All.Count, buttons.Count);
-        Assert.Equal(
-            ThemeCatalog.All.Select(t => t.Name),
-            buttons.Select(button => (string?)button.Content));
+        var stepper = Assert.IsType<Stepper>(host.ControlFor(D47.Core.Capabilities.Builtin.InterfaceCapability.ThemeKey));
+        Assert.Equal(ThemeCatalog.All.Select(t => t.Name), stepper.ItemsSource);
 
         host.Close();
     }

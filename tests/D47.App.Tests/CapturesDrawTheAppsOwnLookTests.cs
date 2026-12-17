@@ -32,12 +32,20 @@ public class CapturesDrawTheAppsOwnLookTests
     /// <summary>Red and blue swapped, so "My HUD colours" draws something Elite does not.</summary>
     private static readonly GuiColourMatrix Swapped = new(0, 0, 1, 0, 1, 0, 1, 0, 0);
 
+    /// <summary>A green EDHM theme, so "EDHM colours" draws something neither Elite nor <see cref="Swapped"/> does.</summary>
+    private static readonly EdhmThemeFile Green = new EdhmThemeFile()
+        .Colour(EdhmElement.PanelIcons, 0x40FF40)
+        .Colour(EdhmElement.SecondaryPanelIcons, 0xFFFFFF);
+
     [AvaloniaFact]
     public void EachThemeDrawsADifferentCapture()
     {
         var captures = ThemeCatalog.Ids
             .Select(id => Encoded(AppLook.Render(
-                Transcript(), id, matrix: id == ThemeCatalog.ElitePaletteId ? Swapped : null)))
+                Transcript(),
+                id,
+                matrix: id == ThemeCatalog.ElitePaletteId ? Swapped : null,
+                edhm: id == ThemeCatalog.Edhm ? Green : null)))
             .ToList();
 
         for (var one = 0; one < captures.Count; one++)

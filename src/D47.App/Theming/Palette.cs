@@ -99,12 +99,74 @@ public sealed record Palette
         Yellow = Transform(matrix, Yellow),
     };
 
+    /// <summary>The contrast a coloured token needs on its ground under the EDHM theme.</summary>
+    public const double EdhmContrast = 4.5;
+
+    /// <summary>
+    /// Takes the coloured tokens from the Commander's EDHM theme, leaving the neutrals as they are. A colour EDHM
+    /// hides by darkening is replaced: <see cref="A"/> is mixed toward <see cref="White"/> until it reads on
+    /// <see cref="Bg"/>, <see cref="Knock"/> becomes this palette's or <see cref="White"/>, and the others become
+    /// this palette's own.
+    /// </summary>
+    public Palette RecolouredBy(EdhmTheme theme)
+    {
+        var a = Readable(From(theme, EdhmElement.PanelIcons, A));
+        var knock = From(theme, EdhmElement.HighlightedText, Knock);
+
+        if (Ratio(knock, a) < EdhmContrast)
+        {
+            knock = Ratio(Knock, a) >= Ratio(White, a) ? Knock : White;
+        }
+
+        return this with
+        {
+            A = a,
+            Knock = knock,
+            Brown = Mix(a, knock, 0.60),
+            Cyan = OnGround(From(theme, EdhmElement.SecondaryPanelIcons, Cyan), Cyan),
+            Blue = OnGround(From(theme, EdhmElement.TargetAlignment, Blue), Blue),
+            Red = OnGround(From(theme, EdhmElement.HostileTargets, Red), Red),
+            Warn = OnGround(From(theme, EdhmElement.SpeedingWarning, Warn), Warn),
+            Yellow = OnGround(From(theme, EdhmElement.Stars, Yellow), Yellow),
+        };
+
+        Color OnGround(Color colour, Color own) => Ratio(colour, Bg) >= EdhmContrast ? colour : own;
+
+        Color Readable(Color colour)
+        {
+            if (Ratio(colour, Bg) >= EdhmContrast)
+            {
+                return colour;
+            }
+
+            for (var step = 1; step < 100; step++)
+            {
+                var mixed = Mix(colour, White, step / 100.0);
+
+                if (Ratio(mixed, Bg) >= EdhmContrast)
+                {
+                    return mixed;
+                }
+            }
+
+            return White;
+        }
+    }
+
     /// <summary>Mixes <paramref name="to"/> into <paramref name="from"/> by <paramref name="t"/>, in OKLab.</summary>
     public static Color Mix(Color from, Color to, double t)
     {
         var (r, g, b) = OklabMixing.Mix((from.R, from.G, from.B), (to.R, to.G, to.B), t);
         return Color.FromRgb(r, g, b);
     }
+
+    private static Color From(EdhmTheme theme, EdhmElement element, Color own)
+    {
+        var (r, g, b) = theme.Colour(element, (own.R, own.G, own.B));
+        return Color.FromRgb(r, g, b);
+    }
+
+    private static double Ratio(Color one, Color other) => ColourContrast.Ratio((one.R, one.G, one.B), (other.R, other.G, other.B));
 
     private static Color Transform(GuiColourMatrix matrix, Color colour)
     {

@@ -134,12 +134,15 @@ public static class InterfaceCapability
                 Key = ThemeKey,
                 Exercise =
                     "Open Settings › Screens › Window, group Look and keys, and find Theme. Choose each of Elite, "
-                    + "Dark, Light and My HUD colours in turn: the whole window recolours at once. Elite is amber on "
-                    + "near-black (the default), Dark is neutral dark, Light is neutral light. My HUD colours is Elite "
-                    + "recoloured by the Commander's own HUD colour matrix, so it differs from Elite only when the game "
-                    + "has one set. Choose Elite to put it back.",
+                    + "Dark, Light, My HUD colours and EDHM colours in turn: the whole window recolours at once. Elite "
+                    + "is amber on near-black (the default), Dark is neutral dark, Light is neutral light. My HUD colours "
+                    + "is Elite recoloured by the Commander's own HUD colour matrix, so it differs from Elite only when "
+                    + "the game has one set. EDHM colours is Elite recoloured from the Commander's current EDHM theme, so "
+                    + "it differs from Elite only when EDHM is installed; while it is chosen, applying another theme in "
+                    + "EDHM recolours the window too. Choose Elite to put it back.",
                 Label = "Theme",
-                Help = "Colour scheme. \"My HUD colours\" follows your own HUD colour matrix if the game has one.",
+                Help = "Colour scheme. \"My HUD colours\" follows your own HUD colour matrix if the game has one. "
+                       + "\"EDHM colours\" follows your current EDHM theme if you use EDHM.",
                 Kind = SettingKind.Choice,
                 Choices = ThemeCatalog.Ids,
                 ChoiceLabel = id => ThemeCatalog.Selected(id).Name,

@@ -38,7 +38,7 @@ public readonly record struct OklabColour(double L, double A, double B)
         return (LinearToSrgb(rl), LinearToSrgb(gl), LinearToSrgb(bl));
     }
 
-    private static double SrgbToLinear(byte channel)
+    internal static double SrgbToLinear(byte channel)
     {
         var c = channel / 255.0;
         return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);

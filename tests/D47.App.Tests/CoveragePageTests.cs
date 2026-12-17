@@ -474,9 +474,9 @@ public class CoveragePageTests
 
         foreach (var theme in D47.Core.Interface.ThemeCatalog.All)
         {
-            if (theme.Id == D47.Core.Interface.ThemeCatalog.ElitePaletteId)
+            if (theme.Id is D47.Core.Interface.ThemeCatalog.ElitePaletteId or D47.Core.Interface.ThemeCatalog.Edhm)
             {
-                // Depends on the Commander's own HUD matrix file; the plain Elite palette is captured anyway.
+                // Depends on the Commander's own HUD matrix or EDHM file; the plain Elite palette is captured anyway.
                 continue;
             }
 

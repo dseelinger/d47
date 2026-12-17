@@ -185,6 +185,7 @@ the phrase list is where Directive 47 meets your words, and the label is where i
 | Dark | `dark` | Neutral dark. No colour opinion. |
 | Light | `light` | Neutral light, for a desktop that is not in a dark room. |
 | My HUD colours | `elite-palette` | Elite, recoloured to match your own HUD. |
+| EDHM colours | `edhm` | Elite, recoloured to match your current EDHM theme. |
 
 ##### What the accent is for
 
@@ -214,6 +215,28 @@ It reads this file and never writes it:
 If you have not set a HUD colour, or the file was written by a HUD mod in a shape Directive 47
 does not recognise, the theme falls back to plain `elite` — which is what it would have looked
 like anyway. Your game configuration is yours; Directive 47 is a guest in it.
+
+##### Matching your EDHM theme
+
+**EDHM colours** takes Directive 47's coloured tokens from the theme you have applied in
+[EDHM](https://github.com/BlueMystical/EDHM_UI) for Odyssey. The panel icons give the accent,
+highlighted text gives the text on it, and the secondary panel icons, target alignment, hostile
+targets, speeding warning and stars give the other colours. The greys and the ground stay as they
+are. Where an EDHM element is set to show original Elite, the Elite colour is used, through the
+theme's own matrix where EDHM says so.
+
+It reads this file and never writes it:
+
+```text
+%USERPROFILE%\EDHM_UI\ODYSS\EDHM\EDHM-Ini\ThemeSettings.json
+```
+
+While the theme is chosen, applying another theme in EDHM recolours the panel within a moment, with
+no restart. An EDHM theme that hides an element by making it black would leave that colour unreadable
+on the panel, so a colour that does not stand out from the ground is lifted or replaced by the Elite one.
+
+Without the file — EDHM not installed, or its data folder moved — the theme is plain `elite`. If the
+file cannot be read while Directive 47 runs, the colours already in use stay, and it tries again.
 
 #### Zoom {#zoom}
 
