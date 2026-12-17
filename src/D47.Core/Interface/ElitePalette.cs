@@ -69,10 +69,11 @@ public static class ElitePalette
                 return null;
             }
 
+            // Each row is the colour one input channel becomes: MatrixRed supplies RedFromRed, GreenFromRed, BlueFromRed.
             return new GuiColourMatrix(
-                red[0], red[1], red[2],
-                green[0], green[1], green[2],
-                blue[0], blue[1], blue[2]);
+                red[0], green[0], blue[0],
+                red[1], green[1], blue[1],
+                red[2], green[2], blue[2]);
         }
         catch (Exception ex) when (ex is System.Xml.XmlException or IOException or UnauthorizedAccessException)
         {

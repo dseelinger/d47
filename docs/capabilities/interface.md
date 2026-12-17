@@ -865,8 +865,8 @@ D47.Line      A at 55% onto Bg
 D47.Line2     A at 28% onto Bg
 ```
 
-The HUD override file holds a 3x3 matrix — each output channel is the dot product of one row
-with the source colour, which is how a Commander's HUD ends up teal without the game shipping a
+The HUD override file holds a 3x3 matrix — each row is the colour one input channel becomes
+(`MatrixRed` is what red turns into), which is how a Commander's HUD ends up teal without the game shipping a
 teal palette:
 
 ```xml

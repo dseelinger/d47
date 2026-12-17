@@ -34,7 +34,7 @@ public sealed record WebSnapshot
     /// <summary>The panel theme's id.</summary>
     public required string Theme { get; init; }
 
-    /// <summary>Elite's HUD colour matrix, row by row, when the theme is the Commander's own HUD colours.</summary>
+    /// <summary>Elite's HUD colour matrix, one row per output channel, when the theme is the Commander's own HUD colours.</summary>
     public IReadOnlyList<double>? HudMatrix { get; init; }
 
     public WebProgress? Progress { get; init; }
