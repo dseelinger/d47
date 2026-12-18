@@ -157,6 +157,9 @@ internal sealed class RenderedByHand : IWavePlayer
 
     public float Volume { get; set; } = 1f;
 
+    /// <summary>The float samples of the last <see cref="Render"/>.</summary>
+    public float[] LastRendered { get; private set; } = [];
+
     public PlaybackState PlaybackState { get; private set; }
 
     public WaveFormat OutputWaveFormat => _source!.WaveFormat;
@@ -181,7 +184,10 @@ internal sealed class RenderedByHand : IWavePlayer
 
         try
         {
-            _source!.Read(new byte[bytes], 0, bytes);
+            var buffer = new byte[bytes];
+            var read = _source!.Read(buffer, 0, bytes);
+            LastRendered = new float[read / 4];
+            Buffer.BlockCopy(buffer, 0, LastRendered, 0, read / 4 * 4);
         }
         finally
         {

@@ -21,6 +21,9 @@ public sealed record PlaybackRequest(long Id, AudioClip? Clip, bool Loop, float 
     /// <summary>Set in place of <see cref="Clip"/> for a streamed track.</summary>
     public MusicTrack? Track { get; init; }
 
+    /// <summary>-1 is left, 0 the centre, 1 right; clamped. Applied to a source with one channel only.</summary>
+    public float Pan { get; init; }
+
     /// <summary>Set in place of <see cref="Clip"/> for a clip still arriving.</summary>
     public ArrivingClip? Arriving { get; init; }
 

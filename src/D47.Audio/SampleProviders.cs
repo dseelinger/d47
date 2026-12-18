@@ -237,3 +237,46 @@ internal sealed class RenderTap(ISampleProvider source) : ISampleProvider, IRend
         return read;
     }
 }
+
+/// <summary>
+/// Spreads a source of one channel over two with constant power: left gain is √2·cos θ and right gain √2·sin θ, where
+/// θ = (pan + 1)·π/4. At a pan of 0 both gains are 1. Samples are not clamped.
+/// </summary>
+internal sealed class PanSampleProvider : ISampleProvider
+{
+    private readonly ISampleProvider _source;
+    private readonly float _left;
+    private readonly float _right;
+    private float[] _scratch = [];
+
+    public PanSampleProvider(ISampleProvider source, float pan)
+    {
+        _source = source;
+        var theta = (Math.Clamp(float.IsNaN(pan) ? 0f : pan, -1f, 1f) + 1d) * Math.PI / 4d;
+        _left = (float)(Math.Sqrt(2d) * Math.Cos(theta));
+        _right = (float)(Math.Sqrt(2d) * Math.Sin(theta));
+        WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(source.WaveFormat.SampleRate, 2);
+    }
+
+    public WaveFormat WaveFormat { get; }
+
+    public int Read(float[] buffer, int offset, int count)
+    {
+        var frames = count / 2;
+
+        if (_scratch.Length < frames)
+        {
+            _scratch = new float[frames];
+        }
+
+        var read = _source.Read(_scratch, 0, frames);
+
+        for (var i = 0; i < read; i++)
+        {
+            buffer[offset + (i * 2)] = _scratch[i] * _left;
+            buffer[offset + (i * 2) + 1] = _scratch[i] * _right;
+        }
+
+        return read * 2;
+    }
+}

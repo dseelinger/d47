@@ -189,7 +189,7 @@ public sealed class WasapiAudioSink : IAudioSink, IDefaultDeviceReopener, IDispo
 
             if (source.WaveFormat.Channels != MixFormat.Channels)
             {
-                source = new MonoToStereoSampleProvider(source);
+                source = new PanSampleProvider(source, request.Pan);
             }
 
             var volume = new VolumeSampleProvider(source) { Volume = request.Gain };
