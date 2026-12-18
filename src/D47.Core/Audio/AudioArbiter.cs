@@ -55,6 +55,9 @@ public sealed record AudioRequest
 
     /// <summary>The picture name of the speaker, or null for the ship's AI.</summary>
     public string? Picture { get; init; }
+
+    /// <summary>Where the speaker sits, -1 left to 1 right, before the Commander's voice spread is applied.</summary>
+    public float Place { get; init; }
 }
 
 /// <summary>What the arbiter is doing right now.</summary>
@@ -1585,10 +1588,11 @@ public sealed class AudioArbiter(IAudioSink sink, ILogger<AudioArbiter> logger) 
                 _current = new Playing(next.Id, next.Request);
 
                 var gain = GainFor(next.Request.Channel);
+                var pan = VoicePlace.Pan(next.Request.Place, _mix.VoiceSpread);
 
-                sink.Play(next.Request.Arriving is { } arriving
+                sink.Play((next.Request.Arriving is { } arriving
                     ? PlaybackRequest.Streaming(next.Id, arriving, gain)
-                    : new PlaybackRequest(next.Id, next.Request.Clip, next.Request.Loop, gain));
+                    : new PlaybackRequest(next.Id, next.Request.Clip, next.Request.Loop, gain)) with { Pan = pan });
             }
         }
 

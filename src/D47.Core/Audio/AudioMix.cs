@@ -68,6 +68,9 @@ public sealed record AudioMix
     /// <summary>Nor does an alert.</summary>
     public ChannelMix Alert { get; init; } = ChannelMix.Full;
 
+    /// <summary>How far a speaker's place moves its voice off centre, 0 to 1; clamped when used.</summary>
+    public double VoiceSpread { get; init; } = 0.5;
+
     /// <summary>What d47 sounded like before there was a mixer.</summary>
     public static readonly AudioMix Default = new();
 
