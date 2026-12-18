@@ -248,15 +248,19 @@ internal sealed class GoalsSection : UserControl
         return card;
     }
 
-    /// <summary>A count goal's single unsegmented track; null where the figure is unknown.</summary>
-    private static Control? CountTrack(D47.Core.Goals.GoalStanding standing)
+    /// <summary>A count goal's 0 to 1 fraction; null where the figure is unknown or the goal is not a count.</summary>
+    private static double? CountFraction(D47.Core.Goals.GoalStanding standing)
     {
         var fill = standing.IsDone ? 1 : standing.Fraction;
 
-        return fill is { } known && standing.Arc.Top is null
+        return fill is { } known && standing.Arc.Top is null ? known : null;
+    }
+
+    /// <summary>A count goal's single unsegmented track; null where the figure is unknown.</summary>
+    private static Control? CountTrack(D47.Core.Goals.GoalStanding standing) =>
+        CountFraction(standing) is { } known
             ? D47.App.Controls.Gauge.Track(known, ThemeManager.AKey)
             : null;
-    }
 
     private static Control Spaced(Control control)
     {
@@ -269,14 +273,18 @@ internal sealed class GoalsSection : UserControl
     {
         var name = ChecklistPage.Named(standing.Arc.Name, standing.IsDone ? ChecklistPage.Met : null, sentence: false);
 
-        if (standing.Track is not { } track)
+        var whole = standing.Track is { } track
+            ? GoalTrackBar.Whole(track)
+            : CountFraction(standing) is { } count ? GoalTrackBar.Whole(count) : null;
+
+        if (whole is null)
         {
             return name;
         }
 
         var percent = ListRow.NameInk(new TextBlock
         {
-            Text = GoalTrackBar.Whole(track),
+            Text = whole,
             FontFamily = new FontFamily(Fonts.MonoFamily),
             FontSize = ListRow.NameSize,
             VerticalAlignment = VerticalAlignment.Center,

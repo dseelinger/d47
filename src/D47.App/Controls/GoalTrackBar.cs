@@ -44,8 +44,12 @@ public static class GoalTrackBar
     {
         ArgumentNullException.ThrowIfNull(track);
 
-        return ((int)Math.Floor(track.Whole * 100)).ToString(CultureInfo.InvariantCulture) + "%";
+        return Whole(track.Whole);
     }
+
+    /// <summary>A 0 to 1 fraction as a percent, rounded down so only a finished goal reads 100%.</summary>
+    public static string Whole(double fraction) =>
+        ((int)Math.Floor(fraction * 100)).ToString(CultureInfo.InvariantCulture) + "%";
 
     /// <summary>The caption under the track, such as "ELITE IV · 56%", or null once the goal is done.</summary>
     public static string? Caption(GoalTrack track)

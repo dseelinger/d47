@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: on Commander › Progress, Every engineer unlocked and The ship collection now show their percent at the right of the name, as the other goals do. A count that is not known yet shows no percent.
+
 Added: voices other than your core and the Narrator now sit left or right of the centre. The tower is to the right, the carrier captain to the left, and crew and other radio voices take a side by name, the same side every session. Voice spread in Settings › Hearing and sound › Sounds and levels (shown with Show every setting on) sets how far from the centre they sit; it starts at 0.5, and 0 puts every voice back in the centre.
 
 Added: with Settings › Your core › Exploring › Unscanned targets on (it is off by default), D47 says before a jump when the targeted system is on record at Spansh without a full scan: "Next jump: on record, nothing scanned.", "on record, no full scan." or "on record, 3 of 28 bodies scanned." Most records outside inhabited space carry no body count, so D47 often cannot say how many bodies are left. Unrecorded targets and Unscanned targets each silence only their own line.
