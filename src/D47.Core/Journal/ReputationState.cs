@@ -6,12 +6,12 @@ namespace D47.Core.Journal;
 public sealed record FactionReading(double MyReputation, DateTimeOffset SeenAt);
 
 /// <summary>
-/// The Commander's reputation, folded from <c>Reputation</c> for the four superpowers and from the
+/// The Commander's reputation, folded from <c>Reputation</c> for the three superpowers and from the
 /// <c>Factions</c> of <c>Location</c>, <c>FSDJump</c> and <c>CarrierJump</c> for every other faction.
 /// </summary>
 public sealed record ReputationState
 {
-    private static readonly string[] Superpowers = ["Empire", "Federation", "Alliance", "Independent"];
+    private static readonly string[] Superpowers = ["Empire", "Federation", "Alliance"];
 
     public static readonly ReputationState Empty = new();
 

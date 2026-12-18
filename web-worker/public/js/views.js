@@ -261,7 +261,7 @@ const BANDS = [
   ['FRIENDLY', 35],
   ['ALLIED', 90],
 ];
-const POWER_ORDER = ['Empire', 'Federation', 'Alliance', 'Independent'];
+const POWER_ORDER = ['Empire', 'Federation', 'Alliance'];
 
 export function reputationBand(value) {
   return BANDS.reduce((word, [name, floor]) => (value >= floor ? name : word), 'HOSTILE');
@@ -269,12 +269,12 @@ export function reputationBand(value) {
 
 export function reputationView(progress) {
   return array(progress?.reputation)
-    .filter((r) => text(r?.superpower) && finite(r.reputation) !== null)
+    .filter((r) => POWER_ORDER.includes(text(r?.superpower)) && finite(r.reputation) !== null)
     .sort((a, b) => POWER_ORDER.indexOf(a.superpower) - POWER_ORDER.indexOf(b.superpower))
     .map((r) => {
       const rounded = Math.round(r.reputation);
       return {
-        power: r.superpower === 'Independent' ? 'Independents' : r.superpower,
+        power: r.superpower,
         word: reputationBand(r.reputation),
         num: `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${Math.abs(rounded)}`,
         pct: clamp((r.reputation + 100) / 2, 0, 100),

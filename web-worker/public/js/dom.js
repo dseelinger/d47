@@ -182,7 +182,7 @@ function progressPage(doc) {
     v.careers.length ? div('web__section', sectionHead('Ranks'), div('d47-data-grid', v.careers.map(meterCard))) : null,
     v.navies.length ? div('web__section', sectionHead('Navy ranks'), div('d47-data-grid', v.navies.map(meterCard))) : null,
     v.reputation.length
-      ? div('web__section', sectionHead('Reputation', '−100 to 100'), div('d47-data-grid four', v.reputation.map(meterCard)))
+      ? div('web__section', sectionHead('Reputation', '−100 to 100'), div('d47-data-grid', v.reputation.map(meterCard)))
       : null,
   ];
 }

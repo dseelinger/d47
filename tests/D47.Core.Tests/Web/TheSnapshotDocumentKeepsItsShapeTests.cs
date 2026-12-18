@@ -342,10 +342,6 @@ public sealed class TheSnapshotDocumentKeepsItsShapeTests
               {
                 "superpower": "Alliance",
                 "reputation": 30
-              },
-              {
-                "superpower": "Independent",
-                "reputation": 0
               }
             ]
           },

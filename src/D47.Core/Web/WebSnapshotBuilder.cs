@@ -26,7 +26,7 @@ public sealed record WebSnapshotStores
 /// </summary>
 public static class WebSnapshotBuilder
 {
-    private static readonly string[] Superpowers = ["Empire", "Federation", "Alliance", "Independent"];
+    private static readonly string[] Superpowers = ["Empire", "Federation", "Alliance"];
 
     private static readonly string[] Navies = ["Empire", "Federation"];
 

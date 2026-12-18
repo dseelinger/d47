@@ -68,7 +68,7 @@ public sealed record WebProgress
     /// <summary>Empire and Federation.</summary>
     public IReadOnlyList<WebRank>? Navy { get; init; }
 
-    /// <summary>Empire, Federation, Alliance and Independent, where read.</summary>
+    /// <summary>Empire, Federation and Alliance, where read.</summary>
     public IReadOnlyList<WebReputation>? Reputation { get; init; }
 }
 

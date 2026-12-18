@@ -63,7 +63,39 @@ public class AskedForStandingItIsReadOutTests
         Assert.Contains("Empire: Cordial, 28 of 100. Imperial Navy Rank 1 of 14, Outsider, 93% into it.", answer, StringComparison.Ordinal);
         Assert.Contains("Federation: Cordial, 25 of 100. Federal Navy Rank", answer, StringComparison.Ordinal);
         Assert.Contains("Alliance: Cordial, 11 of 100.", answer, StringComparison.Ordinal);
-        Assert.Contains("Independent: Neutral, 0 of 100.", answer, StringComparison.Ordinal);
+        Assert.DoesNotContain("Independent", answer, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Independent")]
+    [InlineData("Independents")]
+    [InlineData("the Independents")]
+    public async Task IndependentsAsAWholeHaveNoFigureAndTheAnswerSaysSo(string asked)
+    {
+        var answer = await AskAsync(Standing(), asked);
+
+        Assert.Equal(
+            "Elite reports no figure for independents as a whole. Each independent faction has its own. Ask for one by name.",
+            answer);
+    }
+
+    [Fact]
+    public async Task AFactionWithIndependentsInItsNameIsAnsweredByItsOwnName()
+    {
+        var gameState = Standing();
+        Apply(gameState, """{"timestamp":"2026-09-21T18:00:00Z","event":"FSDJump","StarSystem":"Alioth","SystemAddress":2,"Factions":[{"Name":"Alioth Independents","MyReputation":10.0}]}""");
+
+        var answer = await AskAsync(gameState, "Alioth Independents");
+
+        Assert.Equal("Alioth Independents: Cordial, 10 of 100, last read on 2026-09-21.", answer);
+    }
+
+    [Fact]
+    public void TheIndependentFieldOfAReputationEventIsNotKept()
+    {
+        var gameState = Standing();
+
+        Assert.Null(gameState.Active!.Reputation.Reading("Independent"));
     }
 
     [Theory]

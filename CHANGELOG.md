@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: Reputation on Commander › Progress no longer shows an Independents row that always read Neutral, 0. Elite writes no figure for independents as a whole, so "what's my reputation with the independents" now says that and that each independent faction is asked for by name, as in "my reputation with Alioth Independents". The web app's Progress page shows the Empire, Federation and Alliance.
+
 Fixed: on Commander › Progress, Every engineer unlocked and The ship collection now show their percent at the right of the name, as the other goals do. A count that is not known yet shows no percent.
 
 Fixed: a page's settings no longer open in the top half of the page with a scroll bar of their own. On Stories, Assets › Ships, Assets › Carrier, Media › Music, Media › Movies and the movie player the rows open at full height and scroll with the page, and pressing SETTINGS on a page scrolled down brings it to the top. On Podcasts, the Movies catalogue and Transcript › Log File and In Ship the rows show in full above the list when they fit.

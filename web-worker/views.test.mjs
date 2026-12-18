@@ -89,12 +89,13 @@ test('ranks are named from the ladders, and a navy rank from its own', () => {
 });
 
 test('reputation is read in the bands the game uses, on a 0 to 100 gauge', () => {
-  const [empire, federation, alliance, independents] = v.progressView(fixture()).reputation;
+  const reputation = v.progressView(fixture()).reputation;
+  const [empire, federation, alliance] = reputation;
   assert.deepEqual(empire, { power: 'Empire', word: 'ALLIED', num: '+92', pct: 96 });
   assert.equal(federation.word, 'FRIENDLY');
   assert.equal(alliance.word, 'NEUTRAL');
   assert.equal(alliance.num, '−6');
-  assert.equal(independents.power, 'Independents');
+  assert.deepEqual(reputation.map((r) => r.power), ['Empire', 'Federation', 'Alliance']);
   assert.equal(v.reputationBand(-100), 'HOSTILE');
   assert.equal(v.reputationBand(3.9), 'NEUTRAL');
   assert.equal(v.reputationBand(4), 'CORDIAL');

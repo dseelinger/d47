@@ -32,7 +32,6 @@ public sealed class StandingPage : UserControl
         ("Empire", "Empire"),
         ("Federation", "Federation"),
         ("Alliance", "Alliance"),
-        ("Independent", "Independents"),
     ];
 
     private readonly Func<CommanderGameState?> _state;

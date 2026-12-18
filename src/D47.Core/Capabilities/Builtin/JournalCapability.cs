@@ -574,19 +574,19 @@ public static class JournalCapability
                 {
                     Name = "get_standing",
                     Exercise =
-                        "Say \"my reputation\". The reply gives your standing with the Empire, Federation, Alliance "
-                        + "and Independents as a band and a number out of 100, and your navy ranks. Say \"my "
+                        "Say \"my reputation\". The reply gives your standing with the Empire, Federation and "
+                        + "Alliance as a band and a number out of 100, and your navy ranks. Say \"my "
                         + "reputation with the Empire\" for one.",
                     Description =
-                        "Report the Commander's reputation with the Empire, Federation, Alliance and "
-                        + "Independents as a band and a number out of 100, and their Imperial and Federal navy "
+                        "Report the Commander's reputation with the Empire, Federation and Alliance "
+                        + "as a band and a number out of 100, and their Imperial and Federal navy "
                         + "ranks. Set faction to one superpower, or to a minor faction by name for its band, "
                         + "number and the date it was last read.",
                     Parameters =
                     [
                         ToolParameter.Text(
                             "faction",
-                            "A superpower or a minor faction, whole or part of its name. Omit for the four "
+                            "A superpower or a minor faction, whole or part of its name. Omit for the three "
                             + "superpowers and both navy ranks."),
                     ],
                     Commands = Asking(Standing),
@@ -988,7 +988,7 @@ public static class JournalCapability
     /// <summary>The superpowers, in the order they are reported, and the navy each one has.</summary>
     private static readonly (string Name, string? Navy)[] Superpowers =
     [
-        ("Empire", "Imperial Navy"), ("Federation", "Federal Navy"), ("Alliance", null), ("Independent", null),
+        ("Empire", "Imperial Navy"), ("Federation", "Federal Navy"), ("Alliance", null),
     ];
 
     /// <summary>"Reputation with the Empire", "imperial rank" and the like, each naming its superpower.</summary>
@@ -2829,6 +2829,11 @@ public static class JournalCapability
             return DescribeSuperpowers(active, [superpower]);
         }
 
+        if (IsIndependents(asked))
+        {
+            return NoIndependentsFigure;
+        }
+
         var matches = active.Reputation.Factions
             .Where(faction => faction.Key.Contains(asked, StringComparison.OrdinalIgnoreCase))
             .OrderBy(faction => faction.Key, StringComparer.OrdinalIgnoreCase)
@@ -2846,6 +2851,17 @@ public static class JournalCapability
         };
     }
 
+    private const string NoIndependentsFigure =
+        "Elite reports no figure for independents as a whole. Each independent faction has its own. Ask for one by name.";
+
+    private static bool IsIndependents(string asked)
+    {
+        var name = asked.StartsWith("the ", StringComparison.OrdinalIgnoreCase) ? asked[4..].Trim() : asked;
+
+        return name.Equals("Independent", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("Independents", StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>The superpower a spoken name means, or null for a minor faction.</summary>
     private static (string Name, string? Navy)? Superpower(string asked)
     {
@@ -2856,7 +2872,6 @@ public static class JournalCapability
             "EMPIRE" or "IMPERIAL" or "IMPERIAL NAVY" => "Empire",
             "FEDERATION" or "FEDERAL" or "FEDERAL NAVY" => "Federation",
             "ALLIANCE" => "Alliance",
-            "INDEPENDENT" or "INDEPENDENTS" => "Independent",
             _ => null,
         };
 

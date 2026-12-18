@@ -23,7 +23,7 @@ namespace D47.App.Tests;
 public class TheStandingScreenFillsFromAZeroMarkTests
 {
     private const string Reputation =
-        """{"event":"Reputation","Empire":100.0,"Federation":62.4,"Alliance":18.0,"Independent":-40.2}""";
+        """{"event":"Reputation","Empire":100.0,"Federation":62.4,"Alliance":-40.2}""";
 
     private const string Rank =
         """{"event":"Rank","Combat":5,"Trade":6,"Explore":7,"Soldier":0,"Exobiologist":0,"Empire":12,"Federation":14,"CQC":0}""";
@@ -98,7 +98,7 @@ public class TheStandingScreenFillsFromAZeroMarkTests
 
         Assert.True(Shows(panel, "ALLIED"));
         Assert.True(Shows(panel, "FRIENDLY"));
-        Assert.True(Shows(panel, "CORDIAL"));
+        Assert.True(Shows(panel, "UNFRIENDLY"));
         Assert.True(Shows(panel, "100"));
         Assert.True(Shows(panel, "62"));
         Assert.True(Shows(panel, "−40"));
@@ -124,7 +124,7 @@ public class TheStandingScreenFillsFromAZeroMarkTests
     {
         var (window, panel, _) = Open(Rank);
 
-        Assert.Equal(4, panel.GetVisualDescendants().OfType<TextBlock>().Count(block => block.Text == "—"));
+        Assert.Equal(3, panel.GetVisualDescendants().OfType<TextBlock>().Count(block => block.Text == "—"));
         Assert.False(Shows(panel, "0"));
 
         window.Close();
@@ -167,7 +167,7 @@ public class TheStandingScreenFillsFromAZeroMarkTests
 
         Assert.False(panel.TickCommander() && Shows(panel, "−90"));
 
-        state.Apply(Event("""{"event":"Reputation","Empire":100.0,"Federation":62.4,"Alliance":18.0,"Independent":-95.0}"""));
+        state.Apply(Event("""{"event":"Reputation","Empire":100.0,"Federation":62.4,"Alliance":-95.0}"""));
 
         Assert.True(panel.TickCommander());
         Dispatcher.UIThread.RunJobs();

@@ -385,6 +385,8 @@ Reputation, as of 2026-09-23 10:00 UTC:
 ```
 
 The superpower figures come from the `Reputation` event Elite writes when you enter the game.
+Elite reports no figure for independents as a whole, so asking for them says so and that each
+independent faction is asked for by name.
 
 **A minor faction, by name** — *"what's my reputation with Mother Gaia"*. The reading comes from
 the last time you arrived in a system where that faction is present, so the answer always says
@@ -758,7 +760,7 @@ the arrival reminder.
 `get_standing` takes an optional superpower or minor faction, whole or part of its name:
 
 ```json
-{"type":"object","properties":{"faction":{"type":"string","description":"A superpower or a minor faction, whole or part of its name. Omit for the four superpowers and both navy ranks."}},"required":[],"additionalProperties":false}
+{"type":"object","properties":{"faction":{"type":"string","description":"A superpower or a minor faction, whole or part of its name. Omit for the three superpowers and both navy ranks."}},"required":[],"additionalProperties":false}
 ```
 
 A faction's full name is also a phrase the router matches without the model, one set per faction
