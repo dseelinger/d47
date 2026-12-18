@@ -56,6 +56,26 @@ public sealed class SpanshStarSystemService : IStarSystemService, IDisposable
         return document?.RootElement.Object("system") is { } system ? ReadProfile(system, systemAddress) : null;
     }
 
+    public async Task<SystemSurvey?> SurveyAsync(long systemAddress, CancellationToken cancellationToken)
+    {
+        using var document = await SpanshGalaxyService.SendAsync(
+            _logger,
+            token => _http.GetAsync($"api/system/{systemAddress}", token),
+            "the system summary lookup",
+            cancellationToken,
+            missingWhen: HttpStatusCode.NotFound,
+            budget: SearchBudget).ConfigureAwait(false);
+
+        return document?.RootElement.Object("record") is { } record ? ReadSurvey(record) : null;
+    }
+
+    internal static SystemSurvey ReadSurvey(JsonElement record) =>
+        new(
+            record.String("name") ?? "an unnamed system",
+            record.Int("body_count"),
+            record.Items("bodies").Count(body => body.String("type") is "Star" or "Planet"),
+            record.Long("population") ?? 0);
+
     public async Task<IReadOnlyList<SystemNameMatch>> MatchNamesAsync(
         string typed,
         CancellationToken cancellationToken)

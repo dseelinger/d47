@@ -8,6 +8,12 @@ public interface IStarSystemService
     /// <summary>One system in full, or null when the service has no record of it.</summary>
     Task<StarSystemProfile?> ProfileAsync(long systemAddress, CancellationToken cancellationToken);
 
+    /// <summary>How much of a system is on record, or null when the service has no record of it.</summary>
+    async Task<SystemSurvey?> SurveyAsync(long systemAddress, CancellationToken cancellationToken) =>
+        await ProfileAsync(systemAddress, cancellationToken).ConfigureAwait(false) is { } profile
+            ? new SystemSurvey(profile.Name, profile.BodyCount, profile.Bodies.Count, profile.Population ?? 0)
+            : null;
+
     /// <summary>Systems named like what was typed, the exact match first, at most five.</summary>
     Task<IReadOnlyList<SystemNameMatch>> MatchNamesAsync(string typed, CancellationToken cancellationToken);
 
@@ -59,6 +65,9 @@ public sealed record StationNameMatch(string Name, long MarketId, long SystemAdd
 
 /// <summary>A body whose name matched what was typed, with the position of its system.</summary>
 public sealed record BodyNameMatch(string Name, long BodyAddress, long SystemAddress, StarPosition Position);
+
+/// <summary>How much of a system is on record: the discovery scan's body count, the bodies known and the population.</summary>
+public sealed record SystemSurvey(string Name, int? BodyCount, int KnownBodies, long Population);
 
 /// <summary>One system as last reported: its politics, factions, Powerplay, stations and bodies.</summary>
 public sealed record StarSystemProfile
