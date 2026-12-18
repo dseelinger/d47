@@ -4,6 +4,8 @@
 `GET /api/stories/<id>` is a story's faults, the files it needs and its lines.
 `POST /api/stories/<id>/open` opens its `story.md` in the program Windows uses for it.
 `POST /api/stories/<id>/check` checks it again without a save.
+`POST /api/stories/<id>/art/cover`, `.../art/cast/<cast id>` and `.../art/lines/<picture id>` take a picture as the body.
+`GET` of the same address answers the JPEG made from it.
 
 Every request must name a loopback `Host`, which blocks DNS rebinding, and an `Origin`, when sent, must match it. The body
 of a change must be JSON or `application/octet-stream`, neither of which another site's page can send without a preflight,
@@ -16,9 +18,11 @@ import os
 import re
 import socket
 import sys
+import threading
 import urllib.parse
 
 import checks
+import pictures
 import stories
 
 ADDRESS = "127.0.0.1"
@@ -26,6 +30,7 @@ LOOPBACK_NAMES = {"localhost", "127.0.0.1", "[::1]"}
 JSON = "application/json"
 BYTES = "application/octet-stream"
 MOST_JSON = 64 * 1024
+MOST_PICTURE = 32 * 1024 * 1024
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 PAGES = {
@@ -35,6 +40,7 @@ PAGES = {
 }
 
 _STORY = re.compile(r"/api/stories/([^/]+)(?:/(open|check))?")
+_ART = re.compile(r"/api/stories/([^/]+)/art/(cover|(?:cast|lines)/[^/\\:.]+)")
 
 
 def host_name(host):
@@ -59,6 +65,7 @@ class Api:
         self.genres = genres
         self.checks = checker or checks.Checks(tool.read)
         self.open_file = open_file or os.startfile
+        self.uploading = threading.Lock()
 
     def handle(self, method, target, headers, body=b""):
         host = headers.get("Host")
@@ -86,12 +93,20 @@ class Api:
                 "genres": self.genres,
                 "stories": [self.summary(story) for story in self.stories.ids()],
             })
+        art = _ART.fullmatch(path)
+        if art:
+            return self.picture(art)
         folder, action = self.story(path)
         if folder is None or action is not None:
             return refused(404, "There is nothing at this address.")
+        with self.uploading:
+            pictures.restore(folder)
         return answer(self.page(folder))
 
     def change(self, path, kind, body):
+        art = _ART.fullmatch(path)
+        if art:
+            return self.upload(art, kind, body)
         folder, action = self.story(path)
         if path != "/api/stories" and (folder is None or action is None):
             return refused(404, "There is nothing at this address.")
@@ -113,6 +128,45 @@ class Api:
         except OSError as e:
             return refused(409, f"Windows did not open {stories.DOCUMENT}: {e.strerror or e}")
         return answer({})
+
+    def picture(self, art):
+        """The JPEG made from a story's picture."""
+        folder = self.stories.folder(art[1])
+        if folder is None:
+            return refused(404, "There is nothing at this address.")
+        kind, _, name = art[2].partition("/")
+        with self.uploading:
+            pictures.restore(folder)
+        try:
+            with open(pictures.built(folder, kind, name), "rb") as f:
+                return 200, "image/jpeg", f.read()
+        except OSError:
+            return refused(404, "The story has no such picture.")
+
+    def upload(self, art, kind, body):
+        folder = self.stories.folder(art[1])
+        if folder is None:
+            return refused(404, "There is nothing at this address.")
+        if kind != BYTES:
+            return refused(415, f"Send {BYTES}.")
+        kind, _, name = art[2].partition("/")
+        report = self.checks.state(folder)["report"]
+        if not report:
+            return refused(409, "The story has not been checked yet. Try again in a moment.")
+        assets = report["assets"]
+        places = {pictures.COVER: [pictures.COVER] if assets["cover"] else [],
+                  pictures.CAST: [member["id"] for member in assets["portraits"]],
+                  pictures.LINES: [picture["id"] for picture in assets["pictures"]]}
+        if (name or pictures.COVER) not in places[kind]:
+            return refused(404, "The story has no place for that picture.")
+        try:
+            with self.uploading:
+                pictures.store(folder, kind, name or pictures.COVER, body)
+        except pictures.Refused as e:
+            return refused(400, str(e))
+        except OSError as e:
+            return refused(409, f"The picture could not be saved: {e.strerror or e}")
+        return answer(self.page(folder))
 
     def story(self, path):
         """The folder of the story the path names, or None, and what is asked of it."""
@@ -180,9 +234,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def reply(self, method):
         length = self.headers.get("Content-Length") or "0"
+        sent = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         if not (length.isascii() and length.isdecimal()):
             status, kind, data = refused(400, "The length of the body is not a number.")
-        elif int(length) > MOST_JSON:
+        elif int(length) > (MOST_PICTURE if sent == BYTES else MOST_JSON):
             status, kind, data = refused(413, "The body is too long.")
         else:
             body = self.rfile.read(int(length))

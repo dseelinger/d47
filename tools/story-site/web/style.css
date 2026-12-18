@@ -91,3 +91,22 @@ label {
 .missing {
   color: var(--missing);
 }
+
+.rows > li.place {
+  align-items: start;
+}
+
+.picture img {
+  display: block;
+  max-width: 10rem;
+  max-height: 10rem;
+  margin-bottom: 0.25rem;
+}
+
+.place.over {
+  outline: 2px dashed var(--there);
+}
+
+.choose {
+  display: block;
+}

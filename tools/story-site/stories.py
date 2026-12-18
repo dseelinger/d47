@@ -113,11 +113,15 @@ class Stories:
         folder = os.path.join(self.root, story)
         cast = _pictures(os.path.join(folder, "art", "cast"))
         lines = _pictures(os.path.join(folder, "art", "lines"))
+        cover = _pictures(os.path.join(folder, "art")).get("cover")
         recordings = assets["recordings"]
         return {
-            "cover": "cover" in _pictures(os.path.join(folder, "art")),
-            "portraits": [dict(member, there=member["id"].lower() in cast) for member in assets["portraits"]],
-            "pictures": [dict(picture, there=picture["id"].lower() in lines) for picture in assets["pictures"]],
+            "cover": cover is not None,
+            "coverStamp": cover,
+            "portraits": [dict(member, there=member["id"].lower() in cast, stamp=cast.get(member["id"].lower()))
+                          for member in assets["portraits"]],
+            "pictures": [dict(picture, there=picture["id"].lower() in lines, stamp=lines.get(picture["id"].lower()))
+                         for picture in assets["pictures"]],
             "voices": [dict(voice, there=self._voice(folder, voice)) for voice in assets["voices"]],
             "recordings": len(recordings),
             "recorded": sum(_recorded(os.path.join(folder, "takes", line)) for line in recordings),
@@ -151,8 +155,17 @@ def _names(folder):
 
 
 def _pictures(folder):
-    """The names, without extension, of the pictures directly in `folder`."""
-    return {stem for stem, extension in map(os.path.splitext, _names(folder)) if extension in PICTURES}
+    """The names, without extension, of the pictures directly in `folder`, each with when it was saved."""
+    found = {}
+    try:
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                stem, extension = os.path.splitext(entry.name.lower())
+                if extension in PICTURES and entry.is_file():
+                    found[stem] = entry.stat().st_mtime_ns
+    except (FileNotFoundError, NotADirectoryError):
+        pass
+    return found
 
 
 def _recorded(folder):

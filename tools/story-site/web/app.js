@@ -21,10 +21,11 @@ function notice(text) {
 
 /** The answer to a request. Throws an `Error` whose message is for the author. */
 async function ask(path, data) {
+  const file = data instanceof Blob;
   const options = data && {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
+    headers: { "Content-Type": file ? "application/octet-stream" : "application/json" },
+    body: file ? data : JSON.stringify(data),
   };
   let response;
   try {
@@ -138,6 +139,46 @@ function speakerName(story, speaker) {
   return story.cast.find(member => member.id === speaker)?.name || speaker;
 }
 
+/** The lines that say a picture, each once, with who says it. */
+function usedBy(story, picture) {
+  const seen = new Set();
+  return story.chapters.flatMap(chapter => chapter.lines)
+    .filter(line => line.picture === picture.id && !seen.has(line.id) && seen.add(line.id))
+    .map(line => el("div", "quiet", `${speakerName(story, line.speaker)}: ${line.text}`));
+}
+
+/** A row with the picture, or "Missing", and a file to choose or drop on it to add one. */
+function place(story, kind, what, route, there, stamp, ...more) {
+  const url = `/api/stories/${encodeURIComponent(story.id)}/art/${route}`;
+  const send = file => file && act(() => ask(url, file));
+  const choose = el("input");
+  choose.type = "file";
+  choose.accept = "image/png,image/jpeg,image/webp";
+  choose.addEventListener("change", () => send(choose.files[0]));
+  const picture = el("div", "picture");
+  if (there) {
+    const shown = el("img");
+    shown.src = `${url}?${stamp}`;
+    shown.alt = `${kind} ${what}`.trim();
+    picture.append(shown);
+  } else {
+    picture.append(el("span", "missing", "Missing"));
+  }
+  const row = el("li", "place", el("span", "quiet", kind), el("span", "", what, ...more),
+    el("span", "", picture, el("label", "choose", there ? "Replace: " : "Add: ", choose)));
+  row.addEventListener("dragover", event => {
+    event.preventDefault();
+    row.classList.add("over");
+  });
+  row.addEventListener("dragleave", () => row.classList.remove("over"));
+  row.addEventListener("drop", event => {
+    event.preventDefault();
+    row.classList.remove("over");
+    send(event.dataTransfer.files[0]);
+  });
+  return row;
+}
+
 function needs(story) {
   const needed = story.needs;
   const row = (kind, what, there, state = there ? "There" : "Missing") =>
@@ -145,9 +186,11 @@ function needs(story) {
   return [
     el("h2", "", "What the story needs"),
     el("ul", "rows",
-      row("Cover", "", needed.cover),
-      ...needed.portraits.map(member => row("Portrait", member.name || member.id, member.there)),
-      ...needed.pictures.map(picture => row("Line picture", picture.image, picture.there)),
+      place(story, "Cover", "", "cover", needed.cover, needed.coverStamp),
+      ...needed.portraits.map(member => place(story, "Portrait", member.name || member.id,
+        `cast/${encodeURIComponent(member.id)}`, member.there, member.stamp)),
+      ...needed.pictures.map(picture => place(story, "Line picture", picture.image,
+        `lines/${encodeURIComponent(picture.id)}`, picture.there, picture.stamp, ...usedBy(story, picture))),
       ...needed.voices.map(voice => row("Voice", speakerName(story, voice.speaker), voice.there)),
       row("Recordings", `${needed.recorded} of ${count(needed.recordings, "line")} recorded`,
         needed.recorded === needed.recordings)),

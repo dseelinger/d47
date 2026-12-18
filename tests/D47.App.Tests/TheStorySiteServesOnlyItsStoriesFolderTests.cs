@@ -18,7 +18,7 @@ public sealed class TheStorySiteServesOnlyItsStoriesFolderTests
             UseShellExecute = false,
         };
 
-        foreach (var argument in new[] { "-I", "-B", "-m", "unittest", "discover", "-s", Path.Combine(site, "tests"), "-t", site })
+        foreach (var argument in new[] { "-B", "-m", "unittest", "discover", "-s", Path.Combine(site, "tests"), "-t", site })
         {
             start.ArgumentList.Add(argument);
         }
