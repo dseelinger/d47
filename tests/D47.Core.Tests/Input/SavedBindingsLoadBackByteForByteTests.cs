@@ -202,8 +202,10 @@ public sealed class SavedBindingsLoadBackByteForByteTests : IDisposable
     [Fact]
     public async Task TheLoadToolAnswersWithTheControlsStepWhileEliteRuns()
     {
+        var store = Store();
+        store.Save("sim pit");
         _running = true;
-        var tool = BindingProfilesCapability.Create(Store()).Tools.Single(t => t.Name == BindingProfilesCapability.LoadTool);
+        var tool = BindingProfilesCapability.Create(store).Tools.Single(t => t.Name == BindingProfilesCapability.LoadTool);
 
         var result = await tool.Handler(BindingProfilesCapability.ArgumentsFor("sim pit"), CancellationToken.None);
 
