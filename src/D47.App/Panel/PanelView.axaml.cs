@@ -4990,13 +4990,7 @@ public partial class PanelView : UserControl, IPanelTabHost, IFullScreenHost
 
         if (show && ConversationSettingsStrip.Content is null)
         {
-            var strip = _conversationSettingsStrip?.Invoke();
-            ConversationSettingsStrip.Content = strip;
-
-            if (strip is not null)
-            {
-                ContentPane.CapStripHeight(strip);
-            }
+            ConversationSettingsStrip.Content = _conversationSettingsStrip?.Invoke();
         }
 
         ConversationSettingsStrip.IsVisible = show && ConversationSettingsStrip.Content is not null;
@@ -5011,13 +5005,7 @@ public partial class PanelView : UserControl, IPanelTabHost, IFullScreenHost
 
         if (show && LogSettingsStrip.Content is null)
         {
-            var strip = _logSettingsStrip?.Invoke();
-            LogSettingsStrip.Content = strip;
-
-            if (strip is not null)
-            {
-                ContentPane.CapStripHeight(strip);
-            }
+            LogSettingsStrip.Content = _logSettingsStrip?.Invoke();
         }
 
         LogSettingsStrip.IsVisible = show && LogSettingsStrip.Content is not null;

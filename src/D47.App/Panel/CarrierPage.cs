@@ -92,15 +92,10 @@ public sealed class CarrierPage : UserControl, IPageChrome
         var root = new DockPanel { Margin = new Thickness(14) };
         var say = LoadoutPages.SayLine("where is my carrier");
 
-        if (settingsStrip is not null)
-        {
-            root.DockStripAtTop(settingsStrip);
-        }
-
         DockPanel.SetDock(say, Dock.Bottom);
 
         root.Children.Add(say);
-        root.Children.Add(LoadoutPages.Scrolling(_body));
+        root.Children.Add(LoadoutPages.Scrolling(_body.WithStripAbove(settingsStrip)));
 
         Content = root;
 

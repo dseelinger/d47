@@ -130,16 +130,11 @@ public sealed class MusicPage : UserControl, IPageSummary, IPageChrome
 
         var root = new DockPanel { Margin = new Thickness(14) };
 
-        if (settingsStrip is not null)
-        {
-            root.DockStripAtTop(settingsStrip);
-        }
-
         _body = big ? BigBody() : WindowBody();
         _body.Name = BodyName;
         root.Children.Add(new ScrollViewer
         {
-            Content = _body,
+            Content = _body.WithStripAbove(settingsStrip),
             VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
         });

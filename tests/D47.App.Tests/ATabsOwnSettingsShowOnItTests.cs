@@ -122,26 +122,71 @@ public class ATabsOwnSettingsShowOnItTests
         window.Close();
     }
 
-    /// <summary>The cap tracks the host page's height, not a fixed pixel value (#340).</summary>
+    /// <summary>An open strip taller than half the page is drawn at its full height, inside the page's scroll.</summary>
+    [Trait("Category", "Integration")]
     [AvaloniaFact]
-    public void AnOpenStripIsNeverTallerThanHalfThePage()
+    public void AnOpenStripTallerThanHalfThePageIsDrawnWholeInsideTheScroll()
     {
-        var host = new DockPanel();
-        var strip = new Border { Height = 1000 };
+        var surface = new Panel.AdventureSurface(
+            new D47.Core.Adventures.AdventureBook(
+                new D47.Core.Adventures.AdventureStore(
+                    Path.Combine(TempFolders.Create("d47-tab-settings-strip-tests"), "adventures.json"),
+                    new D47.Core.Storage.DiskFileSystem(),
+                    NullLogger<D47.Core.Adventures.AdventureStore>.Instance),
+                NullLogger<D47.Core.Adventures.AdventureBook>.Instance),
+            new D47.Core.Adventures.AdventureGenerator(
+                () => null, () => null, () => null, () => null, () => null, () => null,
+                () => null, () => null, null, null, NullLogger.Instance),
+            () => null,
+            () => null,
+            () => DateTimeOffset.UtcNow,
+            _ => { },
+            () => false,
+            () => null,
+            () => { });
 
-        var window = new Window { Content = host, Width = 300, Height = 400 };
+        var panel = new PanelView { DataContext = new PanelViewModel() };
+        var marker = new Border { Name = "StripMarker", Height = 1000 };
+
+        panel.EnableAdventures(surface, settingsStrip: () => marker);
+
+        var window = new Window { Content = panel, Width = 900, Height = 700 };
         window.Show();
 
-        host.Children.Add(strip);
-        host.CapStripHeight(strip);
+        panel.Tab = PanelTab.Stories;
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(200, strip.MaxHeight);
+        Assert.Equal(1000, marker.Bounds.Height);
+        Assert.Contains(marker.GetVisualAncestors(), c => c is ScrollViewer);
 
-        window.Height = 600;
+        window.Close();
+    }
+
+    /// <summary>A strip inside a page's scroll has no scroll bar of its own, and opening it brings the page to the top.</summary>
+    [Trait("Category", "Integration")]
+    [AvaloniaFact]
+    public void AStripInAPagesScrollOpensAtTheTopWithNoScrollOfItsOwn()
+    {
+        var (settings, viewState, _) = TestSurface.Create();
+        var strip = new SettingsView();
+        strip.Attach(settings, viewState, tabPlaceId: "adventures");
+
+        var page = new ScrollViewer { Content = new Border { Child = new Border { Height = 3000 } }.WithStripAbove(strip) };
+        var window = new Window { Content = page, Width = 600, Height = 400 };
+        window.Show();
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(300, strip.MaxHeight);
+        var own = (ScrollViewer)strip.GetVisualDescendants().First(c => c.Name == "Scroller");
+
+        Assert.Equal(ScrollBarVisibility.Disabled, own.VerticalScrollBarVisibility);
+
+        page.Offset = new Avalonia.Vector(0, 500);
+        Dispatcher.UIThread.RunJobs();
+
+        ((Button)strip.BarTool!).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(0, page.Offset.Y);
 
         window.Close();
     }
@@ -187,10 +232,10 @@ public class ATabsOwnSettingsShowOnItTests
         window.Close();
     }
 
-    /// <summary>The strip's rows sit at the top of the page, under its head (#954).</summary>
+    /// <summary>The strip's rows sit at the top of the page's scroll, under its head (#954).</summary>
     [Trait("Category", "Integration")]
     [AvaloniaFact]
-    public void TheFleetShipsPageDrawsTheGivenStripAtTheTop()
+    public void TheFleetShipsPageDrawsTheGivenStripAtTheTopOfItsScroll()
     {
         var root = TempFolders.Create("d47-tab-settings-strip-tests");
 
@@ -209,13 +254,8 @@ public class ATabsOwnSettingsShowOnItTests
         panel.Nav.Show(PanelTabNames.AssetsRoot);
         Dispatcher.UIThread.RunJobs();
 
-        var host = (Control)marker.GetVisualParent()!;
-
-        Assert.Equal(Dock.Top, DockPanel.GetDock(marker));
-        Assert.True(
-            marker.Bounds.Bottom < host.Bounds.Height / 2,
-            $"expected the strip in the top half of its {host.GetType().Name}, "
-            + $"got host height {host.Bounds.Height} and strip bottom {marker.Bounds.Bottom}");
+        Assert.Contains(marker.GetVisualAncestors(), c => c is ScrollViewer);
+        Assert.Equal(0, marker.Bounds.Top);
 
         window.Close();
     }

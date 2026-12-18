@@ -1744,15 +1744,10 @@ public sealed class IndexPage : LoadoutPage, IPageChrome
         var root = new DockPanel { Margin = new Thickness(14) };
         var say = LoadoutPages.SayLine(mode.SayAtIndex);
 
-        _scroller = LoadoutPages.Scrolling(_list);
+        _scroller = LoadoutPages.Scrolling(_list.WithStripAbove(settingsStrip));
 
         DockPanel.SetDock(head, Dock.Top);
         root.Children.Add(head);
-
-        if (settingsStrip is not null)
-        {
-            root.DockStripAtTop(settingsStrip);
-        }
 
         DockPanel.SetDock(say, Dock.Bottom);
         root.Children.Add(say);

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using D47.App.Settings;
 
 namespace D47.App.Panel;
 
@@ -22,18 +23,29 @@ public static class PageChrome
     /// <summary>The tile that opens a settings strip, for the page to hand to the title line; null without a strip.</summary>
     public static Control? ToolOf(Control? strip) => (strip as IPageChrome)?.BarTool;
 
-    /// <summary>Docks an open settings strip under the page's top rows and caps it at half the page.</summary>
+    /// <summary>Docks a settings strip above the page's list; it takes the height its rows need and scrolls only past the page.</summary>
     public static void DockStripAtTop(this DockPanel root, Control strip)
     {
         DockPanel.SetDock(strip, Dock.Top);
         root.Children.Add(strip);
-        root.CapStripHeight(strip);
     }
 
-    /// <summary>Caps an open settings strip at half the height of the page it sits on (#340).</summary>
-    public static void CapStripHeight(this Control host, Control strip)
+    /// <summary>
+    /// Puts the settings strip above <paramref name="content"/> for the page's own scroller to hold, so the strip's
+    /// rows scroll with the page. Without a strip, the content as it is.
+    /// </summary>
+    public static Control WithStripAbove(this Control content, Control? strip)
     {
-        strip.MaxHeight = host.Bounds.Height / 2;
-        host.SizeChanged += (_, e) => strip.MaxHeight = e.NewSize.Height / 2;
+        if (strip is null)
+        {
+            return content;
+        }
+
+        if (strip is SettingsView view)
+        {
+            view.ScrollWithPage();
+        }
+
+        return new StackPanel { Children = { strip, content } };
     }
 }

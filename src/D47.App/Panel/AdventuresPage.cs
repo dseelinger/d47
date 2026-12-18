@@ -90,14 +90,9 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
 
         root.Children.Add(_problems);
 
-        if (settingsStrip is not null)
-        {
-            root.DockStripAtTop(settingsStrip);
-        }
-
         root.Children.Add(new ScrollViewer
         {
-            Content = _list,
+            Content = _list.WithStripAbove(settingsStrip),
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         });

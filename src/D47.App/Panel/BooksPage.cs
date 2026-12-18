@@ -84,14 +84,9 @@ public sealed class BooksPage : UserControl, IPageSummary, IPageChrome
 
         var root = new DockPanel { Margin = new Thickness(14) };
 
-        if (settingsStrip is not null)
-        {
-            root.DockStripAtTop(settingsStrip);
-        }
-
         root.Children.Add(new ScrollViewer
         {
-            Content = _body,
+            Content = _body.WithStripAbove(settingsStrip),
             VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
         });

@@ -490,6 +490,11 @@ public partial class SettingsView : UserControl, D47.App.Panel.IFilterablePage, 
             content.IsVisible = open;
             Show(open);
             SaveViewState(state => state.With(placeId, open));
+
+            if (open && _scrollsWithPage && this.GetVisualAncestors().OfType<ScrollViewer>().FirstOrDefault() is { } page)
+            {
+                page.Offset = new Vector(page.Offset.X, 0);
+            }
         };
 
         var strip = new StackPanel { Name = TabStripName, Spacing = 8 };
@@ -498,6 +503,15 @@ public partial class SettingsView : UserControl, D47.App.Panel.IFilterablePage, 
         Cards.Children.Add(strip);
 
         Refresh();
+    }
+
+    private bool _scrollsWithPage;
+
+    /// <summary>Lays the rows out at their full height inside the page's own scroller, which scrolls them.</summary>
+    public void ScrollWithPage()
+    {
+        _scrollsWithPage = true;
+        Scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
     }
 
     /// <summary>Marks the strip a tab place draws, for a test to find it by name (#218).</summary>

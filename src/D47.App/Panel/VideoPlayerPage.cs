@@ -157,6 +157,9 @@ public sealed class VideoPlayerPage : UserControl, IPageSummary, IPageChrome
     private string? _waitingFor;
     private string? _ticked;
     private ScrollViewer? _scroll;
+
+    /// <summary>The settings strip drawn above the picture inside the scroll; its height is not the picture's room.</summary>
+    private Control? _strip;
     private IFullScreenHost? _fullHost;
     private Grid? _full;
     private Control? _band;
@@ -425,6 +428,7 @@ public sealed class VideoPlayerPage : UserControl, IPageSummary, IPageChrome
             Children = { Capped(_stopped, followsChild: true), Capped(_noSubtitles, followsChild: true), top, Capped(settings) },
         };
 
+        _strip = settingsStrip;
         var page = Scrolled(body, settingsStrip, out var scroll);
         _scroll = scroll;
 
@@ -459,7 +463,7 @@ public sealed class VideoPlayerPage : UserControl, IPageSummary, IPageChrome
 
         var natural = (picture.Bounds.Width - 2) * 9 / 16 + 2;
         var below = timeline.Bounds.Height + tiles.Bounds.Height + 12 + 12 + PagePadding;
-        var fits = _scroll.Bounds.Height - at.Y - below;
+        var fits = _scroll.Bounds.Height - (at.Y - (_strip?.Bounds.Height ?? 0)) - below;
         var height = Math.Max(LeastFrameHeight, Math.Min(natural, fits));
 
         if (double.IsNaN(picture.Height) || Math.Abs(picture.Height - height) > 0.5)
@@ -533,14 +537,9 @@ public sealed class VideoPlayerPage : UserControl, IPageSummary, IPageChrome
     {
         var page = new DockPanel();
 
-        if (settingsStrip is not null)
-        {
-            page.DockStripAtTop(settingsStrip);
-        }
-
         scroll = new ScrollViewer
         {
-            Content = new Border { Padding = new Thickness(PagePadding), Child = body },
+            Content = new Border { Padding = new Thickness(PagePadding), Child = body }.WithStripAbove(settingsStrip),
             VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
         };
