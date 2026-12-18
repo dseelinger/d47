@@ -1787,7 +1787,6 @@ public sealed class AppHost : IDisposable
 
         var storyDownloads = new StoryDownloader(
             paths.Stories,
-            () => settings.Current.Ui.StoryDownloads,
             loggerFactory.CreateLogger<StoryDownloader>());
 
         // Replaced before the Stories page redraws, because the page subscribes after this does.

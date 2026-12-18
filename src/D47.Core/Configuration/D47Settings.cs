@@ -1340,9 +1340,6 @@ public sealed record UiSettings
     /// <summary>Whether d47 fetches the avatar clips of the core aboard.</summary>
     public bool AvatarClips { get; init; } = true;
 
-    /// <summary>Whether d47 downloads stock stories and their cast pictures from a GitHub release.</summary>
-    public bool StoryDownloads { get; init; } = true;
-
     /// <summary>Whether d47 fetches stock stories' average ratings and sends the Commander's own stars.</summary>
     public bool StoryRatings { get; init; } = true;
 

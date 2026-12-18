@@ -22,26 +22,20 @@ public sealed partial class StoryDownloader
     public const string Source = "https://github.com/dseelinger/d47/releases/download/stories-1/";
 
     private readonly string _folder;
-    private readonly Func<bool> _allowed;
     private readonly ILogger _logger;
     private readonly HttpClient _http;
     private readonly ConcurrentDictionary<string, Task<bool>> _inFlight = new(StringComparer.OrdinalIgnoreCase);
     private int _listAsked;
 
     /// <param name="folder"><c>AppPaths.Stories</c>.</param>
-    /// <param name="allowed">Read at each fetch, so turning the setting off stops the next one.</param>
-    public StoryDownloader(string folder, Func<bool> allowed, ILogger logger, HttpMessageHandler? handler = null)
+    public StoryDownloader(string folder, ILogger logger, HttpMessageHandler? handler = null)
     {
         _folder = folder;
-        _allowed = allowed;
         _logger = logger;
         _http = handler is null ? new HttpClient() : new HttpClient(handler);
         _http.Timeout = TimeSpan.FromSeconds(90);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("d47-stories");
     }
-
-    /// <summary>Whether the Download stock stories setting is on.</summary>
-    public bool Enabled => _allowed();
 
     /// <summary>Raised on a background thread after a file has landed, once the story files it belongs to are all in place.</summary>
     public event Action? Landed;
@@ -49,10 +43,10 @@ public sealed partial class StoryDownloader
     /// <summary>Whether the hidden layer of <paramref name="id"/> is on disk.</summary>
     public bool IsOnDisk(string id) => SafeName(id) && File.Exists(Path.Combine(_folder, id + StoryCatalog.SealedExtension));
 
-    /// <summary>Asks for the story list, the first time it is called in a session while downloads are on.</summary>
+    /// <summary>Asks for the story list, the first time it is called in a session.</summary>
     public Task AskForList()
     {
-        if (!_allowed() || Interlocked.Exchange(ref _listAsked, 1) == 1)
+        if (Interlocked.Exchange(ref _listAsked, 1) == 1)
         {
             return Task.CompletedTask;
         }
@@ -65,7 +59,7 @@ public sealed partial class StoryDownloader
     /// into place last, so it is on disk only when every file is. True when the story is complete on disk.
     /// </summary>
     public Task<bool> FetchStory(string id) =>
-        _allowed() && SafeName(id) ? _inFlight.GetOrAdd(id, key => Task.Run(() => FetchStoryAsync(key))) : Task.FromResult(false);
+        SafeName(id) ? _inFlight.GetOrAdd(id, key => Task.Run(() => FetchStoryAsync(key))) : Task.FromResult(false);
 
     /// <summary>
     /// Fetches each story in <paramref name="ids"/> whose hidden layer is not on disk, and each cast picture missing
@@ -75,7 +69,7 @@ public sealed partial class StoryDownloader
     {
         var stories = ids.Where(SafeName).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-        return stories.Count == 0 || !_allowed()
+        return stories.Count == 0
             ? Task.CompletedTask
             : Task.Run(async () =>
             {

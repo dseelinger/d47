@@ -620,7 +620,7 @@ Before D47 has seen a `LoadGame`, stories run.
 A story chapter's page never shows its premise, turn or ending, because the chapter was written
 from the hidden layer.
 
-### Download stock stories {#download-stock-stories}
+### How stock stories are downloaded
 
 Stock stories are files on the `stories-1` release of the repository. The first time the Stories page
 opens in a session, D47 fetches `index.json` into `data\stories`, shows the stories already on disk at
@@ -637,9 +637,6 @@ SHA-256 of its hidden file, and each time the list lands, a story on disk whose 
 hash is fetched again. The new file replaces the old one only once it and its cast pictures are in place,
 so a failed fetch leaves the old one; pictures already on disk are not fetched again. A card without
 `sealedSha256` is never fetched again. A running story reads the new file from its next line.
-
-**Download stock stories**, on by default, is in the Stories settings. Off, nothing is fetched and
-the Stories page lists only stories already on disk.
 
 ### Story ratings {#story-ratings}
 

@@ -530,7 +530,7 @@ public class EgressDisclosureTests
 
  // And so does the hull art, which fetches a picture and a turntable from the release the
             // app updates itself from.
-            Ui = new UiSettings { HullArt = false, CodexPictures = false, AvatarClips = false, StoryDownloads = false, StoryRatings = false },
+            Ui = new UiSettings { HullArt = false, CodexPictures = false, AvatarClips = false, StoryRatings = false },
             Usage = new UsageSettings { Counts = false },
 
         };
@@ -546,7 +546,7 @@ public class EgressDisclosureTests
             EgressDisclosure.Donation, EgressDisclosure.RareIndex, EgressDisclosure.Books, EgressDisclosure.GalaxySearch, EgressDisclosure.ShipyardStock,
             EgressDisclosure.ColonisationPlanner, EgressDisclosure.NotablePlaces, EgressDisclosure.CommunityBiology,
             EgressDisclosure.BgsTick, EgressDisclosure.GalNet, EgressDisclosure.ServerStatus,
-            EgressDisclosure.SignalIndex,
+            EgressDisclosure.SignalIndex, EgressDisclosure.StockStories,
 
             // Sent only when the Commander asks, so the request is its only switch, as the donation's press is.
             EgressDisclosure.RegionFirstReport, EgressDisclosure.PodcastSearch,

@@ -10,6 +10,8 @@
 
 Fixed: Reputation on Commander › Progress no longer shows an Independents row that always read Neutral, 0. Elite writes no figure for independents as a whole, so "what's my reputation with the independents" now says that and that each independent faction is asked for by name, as in "my reputation with Alioth Independents". The web app's Progress page shows the Empire, Federation and Alliance.
 
+Changed: D47 always downloads stock stories. The Download stock stories setting in the Stories settings is gone, and an install that had it off downloads stories after this update. What is fetched and when does not change.
+
 Fixed: on Commander › Progress, Every engineer unlocked and The ship collection now show their percent at the right of the name, as the other goals do. A count that is not known yet shows no percent.
 
 Fixed: a page's settings no longer open in the top half of the page with a scroll bar of their own. On Stories, Assets › Ships, Assets › Carrier, Media › Music, Media › Movies and the movie player the rows open at full height and scroll with the page, and pressing SETTINGS on a page scrolled down brings it to the top. On Podcasts, the Movies catalogue and Transcript › Log File and In Ship the rows show in full above the list when they fit.

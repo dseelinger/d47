@@ -290,8 +290,6 @@ release. D47 asks for the list of stock stories and the cast pictures it shows t
 Stories page opens in a session, and for a story's hidden layer and every cast picture when you pick
 it, and keeps them in `data\stories`.
 Nothing about you goes with it: no key, no Commander name, no position and nothing from your journal.
-**Download stock stories** in the Stories settings turns it off, and the Stories page then lists
-only stories already on disk.
 
 **Chatterbox voices** — `github.com`, which redirects to GitHub's asset storage, from the
 `chatterbox-voices-1` release. Twelve Chatterbox voices come with D47. Any other is asked for the

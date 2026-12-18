@@ -385,27 +385,6 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
     }
 
     [AvaloniaFact]
-    public void WithDownloadsOffOpeningAStorysPageFetchesNothing()
-    {
-        using var look = AppLook.Put(ThemeCatalog.Elite, null);
-        using var release = new StoryRelease();
-        StoryReleaseFixture.ServeAll(release);
-
-        var downloads = release.Downloader(allowed: false);
-        var empty = new StoryCatalog([StoryFixture.Story, StoryFixture.Other], () => []);
-        var surface = Open(running: false, catalogs: () => empty, downloads: downloads);
-
-        surface.Panel.Nav.GoTo(new NavCrumb(StoriesView.ReadPrefix + StoryReleaseFixture.Id, StoryFixture.Story.Title));
-        Dispatcher.UIThread.RunJobs();
-        Thread.Sleep(200);
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.Empty(release.Asked);
-
-        surface.Window.Close();
-    }
-
-    [AvaloniaFact]
     public void WithNoStoriesThePageSaysSo()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);

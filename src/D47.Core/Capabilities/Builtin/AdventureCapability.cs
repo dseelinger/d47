@@ -58,8 +58,6 @@ public static class AdventureCapability
 
     public const string ChooseTool = "choose_story_option";
 
-    public const string StoryDownloadsKey = "adventures.storyDownloads";
-
     public const string StoryRatingsKey = "adventures.storyRatings";
 
     public const string CastReactionsKey = "adventures.castReactions";
@@ -359,29 +357,6 @@ public static class AdventureCapability
 
         Settings =
         [
-            new SettingRow
-            {
-                Key = StoryDownloadsKey,
-                Exercise =
-                    "Open the Stories tab, settings strip, and find Download stock stories (on by default). With it "
-                    + "on, open the Stories page: the list of stock stories and their cast pictures appear after a "
-                    + "fetch from GitHub, and opening a story's page fetches its hidden layer and every cast picture "
-                    + "into data\\stories. Needs a network connection to GitHub. Turn it off: nothing is fetched and "
-                    + "the Stories page lists only stories already on disk. Privacy and egress shows the Stock stories "
-                    + "entry as active when on and silent when off.",
-                Label = "Download stock stories",
-                Help =
-                    "Stock stories are published as files on a GitHub release, the one the app updates itself from. "
-                    + "D47 fetches the list and the cast pictures it shows when the Stories page first opens in a session, "
-                    + "and a story's hidden layer and every cast picture when you open its page, and keeps them in data\\stories.\n\n"
-                    + "Off, nothing is fetched and the Stories page lists only stories already on disk.",
-                Kind = SettingKind.Toggle,
-                DocsAnchor = "download-stock-stories",
-                EgressId = EgressDisclosure.StockStories,
-                Binding = SettingBinding.Toggle(
-                    s => s.Ui.StoryDownloads,
-                    (s, on) => s with { Ui = s.Ui with { StoryDownloads = on } }),
-            },
             new SettingRow
             {
                 Key = StoryRatingsKey,

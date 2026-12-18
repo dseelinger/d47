@@ -46,15 +46,4 @@ public sealed class TheStoryListFetchesTheCastPicturesItNamesTests
 
         Assert.DoesNotContain("the-test-story.ren.jpg", release.Asked);
     }
-
-    [Fact]
-    public async Task WithDownloadsOffNothingIsAskedFor()
-    {
-        using var release = new StoryRelease();
-        release.ServeIndex(Card);
-
-        await release.Downloader(allowed: false).AskForList();
-
-        Assert.Empty(release.Asked);
-    }
 }

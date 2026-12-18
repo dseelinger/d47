@@ -233,7 +233,7 @@ public sealed class StoriesView : UserControl, IPageSummary
             _list.Children.Add(CurrentCard(current));
         }
 
-        var offered = _director.Catalog.Cards.Where(card => _downloads is not { Enabled: false } || _director.Catalog.Secret(card.Id) is not null).ToList();
+        var offered = _director.Catalog.Cards.ToList();
 
         if (current is null && offered.Count == 0)
         {
@@ -918,7 +918,7 @@ public sealed class StoriesView : UserControl, IPageSummary
     /// <summary>Fetches the hidden layer of a story whose page is open, then redraws the page if it is still the one shown.</summary>
     private void FetchOnView(StoryCard card, ContentControl body, StatusLine status)
     {
-        if (_downloads is not { Enabled: true } downloads || _director.Catalog.Secret(card.Id) is not null)
+        if (_downloads is not { } downloads || _director.Catalog.Secret(card.Id) is not null)
         {
             return;
         }

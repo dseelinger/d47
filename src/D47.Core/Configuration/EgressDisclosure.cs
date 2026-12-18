@@ -589,22 +589,16 @@ public static class EgressDisclosure
                 "Avatar animations are off, so nothing is fetched and the avatar draws its own mark.",
                 summary: "Avatar animations are off, so nothing is fetched."),
 
-        StockStories => settings.Ui.StoryDownloads
-            ? new EgressEntry(
-                StockStories,
-                NameOf(StockStories),
-                GitHubReleasesEndpoint,
-                "A request for the list of stock stories when the Stories page first opens in a session, and for the "
-                + "cast pictures shown on the list, kept on disk. A story's own files, its hidden layer and every cast "
-                + "picture, are requested when you open its page. Nothing else goes with it: "
-                + "no key, no Commander name, no position and nothing from your journal.",
-                Active: true,
-                Summary: "A request for the list of stock stories and its cast pictures, and for a story's files when you open its page.")
-            : EgressEntry.Silent(
-                StockStories,
-                NameOf(StockStories),
-                "Stock story downloads are off, so nothing is fetched and the Stories page lists only stories already on disk.",
-                summary: "Stock story downloads are off, so nothing is fetched."),
+        StockStories => new EgressEntry(
+            StockStories,
+            NameOf(StockStories),
+            GitHubReleasesEndpoint,
+            "A request for the list of stock stories when the Stories page first opens in a session, and for the "
+            + "cast pictures shown on the list, kept on disk. A story's own files, its hidden layer and every cast "
+            + "picture, are requested when you open its page. Nothing else goes with it: "
+            + "no key, no Commander name, no position and nothing from your journal.",
+            Active: true,
+            Summary: "A request for the list of stock stories and its cast pictures, and for a story's files when you open its page."),
 
         StoryRatings => settings.Ui.StoryRatings
             ? new EgressEntry(

@@ -52,8 +52,8 @@ internal sealed class StoryRelease : HttpMessageHandler
         return Encoding.ASCII.GetBytes(Convert.ToBase64String(packed.ToArray()));
     }
 
-    public StoryDownloader Downloader(bool allowed = true) =>
-        new(Folder, () => allowed, NullLogger.Instance, this);
+    public StoryDownloader Downloader() =>
+        new(Folder, NullLogger.Instance, this);
 
     public void Clean()
     {
