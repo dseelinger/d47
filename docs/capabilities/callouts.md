@@ -1598,6 +1598,25 @@ signals about twice as often as K systems. Undiscovered means nobody has sold da
 does not prove that no organics were logged there. It is said once per system, whether or not
 **Undiscovered systems** is on, and reads only the journal.
 
+#### Unrecorded targets {#unrecorded-target}
+
+When a system is targeted for a jump, by hand or by a plotted route moving to its next hop, D47 asks
+Spansh about it once per session. When Spansh has no record of it, D47 plays a short chime and says,
+before the jump:
+
+```text
+Next jump: no record on Spansh.
+After this jump: no record on Spansh.
+```
+
+The second line is said while a hyperspace jump is under way, when the target is the hop after the
+one being flown. Spansh holds what Commanders running an uploader have sent, so no record on
+Spansh does not mean nobody has been there. Nothing is asked while you are in a populated system, or
+about a system you have already visited, by Elite's visited-systems list or this session's journal.
+Nothing is said when Spansh has a record, when the lookup fails, or when the target has changed, the
+jump has started or you have arrived by the time Spansh answers. Replace the chime with files in
+`data\audio\alerts\no-record\`.
+
 #### Picking up where you left off {#continuity}
 
 One line at the start of a session — a greeting on your own clock, and a readiness:

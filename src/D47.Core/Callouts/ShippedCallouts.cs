@@ -101,6 +101,9 @@ public static class ShippedCallouts
         /// <summary>The galaxy record, or null while there is none.</summary>
         public Func<IStarSystemService?> StarSystems { get; init; } = () => null;
 
+        /// <summary>Whether the shown Commander's visited-systems file lists a system; reads the file, so never on the tick.</summary>
+        public Func<long, bool> Visited { get; init; } = _ => false;
+
         /// <summary>The service for earlier biology finds, or null while that setting is off.</summary>
         public Func<ICommunityBiology?> CommunityBiology { get; init; } = () => null;
 
@@ -238,6 +241,7 @@ public static class ShippedCallouts
             .Add(new UnfinishedSamplesCallout())
             .Add(new DiscoveryCallout())
             .Add(new OrganicsStarCallout())
+            .Add(new UnrecordedTargetCallout(loggers.CreateLogger<UnrecordedTargetCallout>()))
             .Add(new FootfallCallout())
             .Add(new FootfallApproachCallout())
             .Add(new ApproachHazardCallout(loggers.CreateLogger<ApproachHazardCallout>()))
@@ -491,6 +495,11 @@ public static class ShippedCallouts
                     hazards.StarSystems = services.StarSystems;
                     break;
 
+                case UnrecordedTargetCallout unrecorded:
+                    unrecorded.StarSystems = services.StarSystems;
+                    unrecorded.Visited = services.Visited;
+                    break;
+
                 case PadTooSmallCallout pads:
                     pads.StarSystems = services.StarSystems;
                     break;
@@ -607,6 +616,7 @@ public static class ShippedCallouts
         engine.SetEnabled("footfall-approach", callouts.FootfallApproach, now);
         engine.SetEnabled("discovery", callouts.Discovery, now);
         engine.SetEnabled("organicsStars", callouts.OrganicsStars, now);
+        engine.SetEnabled("unrecorded-target", callouts.UnrecordedTarget, now);
         engine.SetEnabled("mapping", callouts.Mapping, now);
         engine.SetEnabled("notable-bodies", callouts.NotableBodies, now);
         engine.SetEnabled("body-value", callouts.BodyValue, now);

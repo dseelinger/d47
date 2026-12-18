@@ -132,7 +132,6 @@ D47.Core.Knowledge.ICommunityBiology.SystemRecordAsync(string, System.Threading.
 D47.Core.Knowledge.IStarSystemService.AcquiredNearAsync(string, string, double, System.DateTimeOffset, System.Threading.CancellationToken)
 D47.Core.Knowledge.IStarSystemService.ControlledSystemsAsync(string, System.DateTimeOffset, System.Threading.CancellationToken)
 D47.Core.Knowledge.IStarSystemService.RivalSystemsNearAsync(string, string, double, System.DateTimeOffset, System.Threading.CancellationToken)
-D47.Core.Knowledge.IStarSystemService.SurveyAsync(long, System.Threading.CancellationToken)
 D47.Core.Knowledge.MaterialTraderTable.All
 D47.Core.Knowledge.OrbitNode.AxialTilt
 D47.Core.Knowledge.Orrery.Place(D47.Core.Knowledge.OrbitNode, System.DateTimeOffset, int)
@@ -143,7 +142,6 @@ D47.Core.Knowledge.RareIndex.Built
 D47.Core.Knowledge.RareIndex.FarPricesAt
 D47.Core.Knowledge.StarDensityVolume.DumpDate
 D47.Core.Knowledge.StarDensityVolume.Level(int, int, int)
-D47.Core.Knowledge.SystemSurvey
 D47.Core.Knowledge.Vector3d.Length
 D47.Core.Listening.ListenGate.Capturing
 D47.Core.Listening.ListenGate.ModelLoading
@@ -165,7 +163,5 @@ D47.Core.Viewing.WatchStore.Remove(string, string)
 D47.Core.Vr.VrLifecycle.Changed
 D47.Core.Watches.WatchStore.Changed
 D47.Knowledge.CanonnBiologyService.SystemRecordAsync(string, System.Threading.CancellationToken)
-D47.Knowledge.SpanshStarSystemService.ReadSurvey(System.Text.Json.JsonElement)
-D47.Knowledge.SpanshStarSystemService.SurveyAsync(long, System.Threading.CancellationToken)
 D47.Vr.SteamVrRuntime.Beam
 D47.Vr.SteamVrRuntime.Cursor

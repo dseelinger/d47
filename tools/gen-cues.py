@@ -253,6 +253,10 @@ def main():
     # on a ringing octave, louder and longer, at 0.90 s.
     _write("alerts/regionfirst.wav", _sequence([("C5", 0.12), ("E5", 0.12), ("G5", 0.14), ("C6", 0.30)], 0.90, peak=0.55))
 
+    # A jump target with no record on Spansh. Two rising notes (E5, A5), shorter and quieter than
+    # the region-first fanfare, at 0.40 s.
+    _write("alerts/norecord.wav", _sequence([("E5", 0.10), ("A5", 0.20)], 0.40, peak=0.40))
+
     # Beds loop for as long as the state lasts, so they are quiet, low, and seamless.
     # 440 carrier cycles and 3 AM cycles over 3.00 s.
     _write("beds/thinking-hum.wav", _bed(440 / 3, 3.00, cycles_am=3), fade_tail=False)

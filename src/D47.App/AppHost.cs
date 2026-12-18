@@ -3664,6 +3664,7 @@ public sealed class AppHost : IDisposable
             Galaxy = galaxy,
             Trade = services.TradePlanner,
             StarSystems = () => services.StarSystems,
+            Visited = address => services.VisitedStars.Find(gameState.Active?.Identity.FrontierId, address).State == D47.Core.Journal.VisitState.Visited,
             CommunityBiology = () => services.CommunityBiology,
             EarlierFinds = services.EarlierFinds,
             SurveyedBiology = services.SurveyedBiology,

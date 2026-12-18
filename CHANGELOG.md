@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: when a system is targeted for a jump and Spansh has no record of it, D47 plays a short chime and says "Next jump: no record on Spansh." before the jump, or "After this jump:" while a hyperspace jump is under way. Each target is asked about once per session, and nothing is asked from a populated system or about a system you have visited. No record on Spansh does not mean nobody has been there. Turn it off with Settings › Your core › Exploring › Unrecorded targets, and replace the chime with files in `data\audio\alerts\no-record\`.
+
 Changed: binding profiles save and load while Elite is running. Elite reads its bindings again when you open Options, Controls, so after a load d47 says to open Controls in Elite and press Cancel. With Elite closed, the reply is unchanged.
 
 Added: an EDHM colours theme. If you colour your cockpit with EDHM, choose EDHM colours in Settings › Screens › Window › Theme and D47 takes its accent and its other colours from the EDHM theme you have applied, and follows when you apply another one, with no restart. D47 reads EDHM's ThemeSettings.json and never writes to EDHM's folder. A colour EDHM hides by making it black is lifted or replaced so it still reads. Without EDHM the theme looks like Elite. With five themes, the Theme row is now a stepper.

@@ -328,6 +328,7 @@ public static class SettingsLayout
                                 E("callouts.loreCooldownDays", under: true),
                                 E("callouts.discovery"),
                                 E("callouts.organicsStars"),
+                                E("callouts.unrecordedTarget"),
                                 E("callouts.footfall"),
                                 E("callouts.footfallApproach"),
                                 E("callouts.mapping"),

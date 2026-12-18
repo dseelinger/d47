@@ -1,0 +1,250 @@
+using D47.Core.Audio;
+using D47.Core.Callouts;
+using D47.Core.Journal;
+using D47.Core.Knowledge;
+using D47.Core.Tests.Journal;
+using Microsoft.Extensions.Logging;
+using Xunit;
+
+namespace D47.Core.Tests.Callouts;
+
+/// <summary>A targeted system Spansh has no record of is said before the jump, once per session (#2917).</summary>
+public class ATargetWithNoRecordIsSaidBeforeTheJumpTests
+{
+    private const long Here = 1_000_100;
+    private const long Target = 2_000_200;
+    private const long Other = 3_000_300;
+
+    private const string Location = """
+        {"timestamp":"3311-04-02T08:00:00Z","event":"Location","StarSystem":"Outback","SystemAddress":1000100,"Population":0}
+        """;
+
+    private const string PopulatedLocation = """
+        {"timestamp":"3311-04-02T08:00:00Z","event":"Location","StarSystem":"Outback","SystemAddress":1000100,"Population":25000}
+        """;
+
+    private const string TargetEvent = """
+        {"timestamp":"3311-04-02T09:00:00Z","event":"FSDTarget","Name":"Faraway","SystemAddress":2000200,"StarClass":"M","RemainingJumpsInRoute":2}
+        """;
+
+    private const string OtherTarget = """
+        {"timestamp":"3311-04-02T09:01:00Z","event":"FSDTarget","Name":"Elsewhere","SystemAddress":3000300,"StarClass":"K","RemainingJumpsInRoute":1}
+        """;
+
+    private const string JumpToTarget = """
+        {"timestamp":"3311-04-02T09:02:00Z","event":"StartJump","JumpType":"Hyperspace","StarSystem":"Faraway","SystemAddress":2000200,"StarClass":"M"}
+        """;
+
+    private const string JumpToOther = """
+        {"timestamp":"3311-04-02T09:02:00Z","event":"StartJump","JumpType":"Hyperspace","StarSystem":"Elsewhere","SystemAddress":3000300,"StarClass":"K"}
+        """;
+
+    private sealed class FakeSystems : IStarSystemService
+    {
+        public HashSet<long> Recorded { get; } = [];
+
+        public List<long> Asked { get; } = [];
+
+        public Exception? Throws { get; init; }
+
+        public Task<SystemSurvey?> SurveyAsync(long systemAddress, CancellationToken cancellationToken)
+        {
+            Asked.Add(systemAddress);
+            if (Throws is { } ex)
+            {
+                throw ex;
+            }
+
+            return Task.FromResult(Recorded.Contains(systemAddress) ? new SystemSurvey("Faraway", 12, 12, 0) : null);
+        }
+
+        public Task<StarSystemProfile?> ProfileAsync(long systemAddress, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<SystemNameMatch>> MatchNamesAsync(string typed, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<SystemNameMatch>> PrefixNamesAsync(string typed, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<PowerplayNeighbourhood> PowerplayNearAsync(string system, double lightYears, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
+
+    private sealed class ListLogger : ILogger<UnrecordedTargetCallout>
+    {
+        public List<LogLevel> Levels { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Levels.Add(logLevel);
+    }
+
+    private static CommanderGameState Commander(string location = Location) => JournalScript.State(
+    [
+        """{"timestamp":"2026-08-16T09:00:00Z","event":"Commander","FID":"F1","Name":"Fixture"}""",
+        location,
+    ]);
+
+    private static UnrecordedTargetCallout Callout(IStarSystemService? systems, ILogger<UnrecordedTargetCallout>? logger = null, params long[] visited) =>
+        new(logger ?? new ListLogger())
+        {
+            StarSystems = () => systems,
+            Visited = address => visited.Contains(address),
+            Dispatch = work => work().GetAwaiter().GetResult(),
+        };
+
+    private static List<Announcement> Tick(UnrecordedTargetCallout callout, CommanderGameState state, bool priming, params string[] events) =>
+        [.. callout.Examine(new CalloutContext(
+            DateTimeOffset.UnixEpoch, priming, state, GameStatus.Unknown, NavRoute.None, [.. events.Select(JournalScript.Parse)]))];
+
+    private static List<Announcement> Tick(UnrecordedTargetCallout callout, CommanderGameState state, params string[] events) =>
+        Tick(callout, state, false, events);
+
+    [Fact]
+    public void ATargetWithNoRecordIsSaidWithTheCue()
+    {
+        var callout = Callout(new FakeSystems());
+
+        var said = Assert.Single(Tick(callout, Commander(), TargetEvent));
+
+        Assert.Equal("Next jump: no record on Spansh.", said.Text);
+        Assert.Equal($"unrecorded-target.{Target}", said.Key);
+        Assert.Equal(AlertCue.NoRecord, said.Cue);
+        Assert.Equal(CalloutUrgency.Routine, said.Urgency);
+    }
+
+    [Fact]
+    public void ATargetOnRecordIsSilent()
+    {
+        var systems = new FakeSystems();
+        systems.Recorded.Add(Target);
+
+        Assert.Empty(Tick(Callout(systems), Commander(), TargetEvent));
+        Assert.Equal([Target], systems.Asked);
+    }
+
+    [Fact]
+    public void TheSameTargetTwiceIsAskedOnce()
+    {
+        var systems = new FakeSystems();
+        var callout = Callout(systems);
+        var state = Commander();
+
+        Assert.Single(Tick(callout, state, TargetEvent));
+        Assert.Empty(Tick(callout, state, TargetEvent));
+        Assert.Equal([Target], systems.Asked);
+    }
+
+    [Fact]
+    public void ATargetFromAPopulatedSystemIsNotAsked()
+    {
+        var systems = new FakeSystems();
+
+        Assert.Empty(Tick(Callout(systems), Commander(PopulatedLocation), TargetEvent));
+        Assert.Empty(systems.Asked);
+    }
+
+    [Fact]
+    public void ATargetInTheVisitedStarsFileIsNotAskedAboutOnSpansh()
+    {
+        var systems = new FakeSystems();
+
+        Assert.Empty(Tick(Callout(systems, visited: Target), Commander(), TargetEvent));
+        Assert.Empty(systems.Asked);
+    }
+
+    [Fact]
+    public void ATargetJumpedToThisSessionIsNotAsked()
+    {
+        var systems = new FakeSystems();
+        var callout = Callout(systems);
+        const string arrived = """{"timestamp":"3311-04-02T07:00:00Z","event":"FSDJump","StarSystem":"Faraway","SystemAddress":2000200}""";
+
+        Tick(callout, Commander(), true, arrived);
+
+        Assert.Empty(Tick(callout, Commander(), TargetEvent));
+        Assert.Empty(systems.Asked);
+    }
+
+    [Fact]
+    public async Task AnAnswerAfterTheTargetChangedIsDropped()
+    {
+        var systems = new FakeSystems();
+        systems.Recorded.Add(Other);
+        var callout = Callout(systems);
+        var queued = new List<Func<Task>>();
+        callout.Dispatch = queued.Add;
+        var state = Commander();
+
+        Assert.Empty(Tick(callout, state, TargetEvent));
+        Assert.Empty(Tick(callout, state, OtherTarget));
+
+        foreach (var work in queued)
+        {
+            await work();
+        }
+
+        Assert.Empty(Tick(callout, state));
+        Assert.Empty(Tick(callout, state, TargetEvent));
+        Assert.Equal([Target, Other], systems.Asked);
+    }
+
+    [Fact]
+    public async Task AnAnswerAfterTheJumpBeganIsDropped()
+    {
+        var callout = Callout(new FakeSystems());
+        var queued = new List<Func<Task>>();
+        callout.Dispatch = queued.Add;
+        var state = Commander();
+
+        Assert.Empty(Tick(callout, state, TargetEvent));
+        Assert.Empty(Tick(callout, state, JumpToTarget));
+        await queued[0]();
+
+        Assert.Empty(Tick(callout, state));
+    }
+
+    [Fact]
+    public void ATargetWrittenInTheTunnelIsTheHopAfterThisJump()
+    {
+        var callout = Callout(new FakeSystems());
+
+        var said = Assert.Single(Tick(callout, Commander(), JumpToOther, TargetEvent));
+
+        Assert.Equal("After this jump: no record on Spansh.", said.Text);
+    }
+
+    [Fact]
+    public void ATargetSeenWhilePrimingIsNotAsked()
+    {
+        var systems = new FakeSystems();
+        var callout = Callout(systems);
+
+        Assert.Empty(Tick(callout, Commander(), true, TargetEvent));
+        Assert.Empty(Tick(callout, Commander()));
+        Assert.Empty(systems.Asked);
+    }
+
+    [Fact]
+    public void ALookupThatThrowsSaysNothingAndLogsAWarning()
+    {
+        var logger = new ListLogger();
+        var callout = Callout(new FakeSystems { Throws = new HttpRequestException("down") }, logger);
+        var state = Commander();
+
+        Assert.Empty(Tick(callout, state, TargetEvent));
+        Assert.Empty(Tick(callout, state));
+        Assert.Contains(LogLevel.Warning, logger.Levels);
+    }
+
+    [Fact]
+    public void WithoutAStarSystemServiceNothingIsAsked()
+    {
+        Assert.Empty(Tick(Callout(null), Commander(), TargetEvent));
+    }
+}

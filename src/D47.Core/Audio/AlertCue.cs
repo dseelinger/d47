@@ -35,6 +35,9 @@ public enum AlertCue
 
     /// <summary>A possible first for the region or the galaxy.</summary>
     RegionFirst,
+
+    /// <summary>A system targeted for a jump that the galaxy record has no record of.</summary>
+    NoRecord,
 }
 
 /// <summary>What each cue is called when it is written down rather than heard (#201).</summary>
@@ -51,6 +54,7 @@ public static class AlertCues
         AlertCue.RivalTerritory => "[territory alert]",
         AlertCue.TimerElapsed => "[timer chime]",
         AlertCue.RegionFirst => "[region first fanfare]",
+        AlertCue.NoRecord => "[no record chime]",
         _ => "[alert]",
     };
 }

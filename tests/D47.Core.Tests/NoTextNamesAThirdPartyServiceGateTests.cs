@@ -124,6 +124,10 @@ public sealed partial class NoTextNamesAThirdPartyServiceGateTests
                 case VariableDeclaratorSyntax { Identifier.Text: "KeptSearch" } when relative == "D47.App/Controls/ColumnFilter.cs":
                     return true;
 
+                // The line for a jump target with no record names the service that has none (#2917).
+                case VariableDeclaratorSyntax { Identifier.Text: "NoRecordSaid" } when relative == "D47.Core/Callouts/UnrecordedTargetCallout.cs":
+                    return true;
+
                 // The words the local voices are taught to say, which are matched, not shown.
                 case VariableDeclaratorSyntax { Identifier.Text: "Shipped" } when relative == "D47.Core/Speech/PronunciationOverrides.cs":
                     return true;
