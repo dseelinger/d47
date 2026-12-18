@@ -41,11 +41,9 @@ public static class BindingProfilesCapability
             {
                 Name = SaveTool,
                 Exercise =
-                    "With Elite closed, say \"save these bindings as test\". The reply confirms the profile "
-                    + "\"test\"; with Elite running it is refused.",
+                    "Say \"save these bindings as test\". The reply confirms the profile \"test\".",
                 Description =
-                    "Save Elite's current control bindings under a name, replacing a profile of that name. "
-                    + "Refused while Elite is running.",
+                    "Save Elite's current control bindings under a name, replacing a profile of that name.",
                 Parameters =
                 [
                     ToolParameter.Text(
@@ -60,13 +58,13 @@ public static class BindingProfilesCapability
             {
                 Name = LoadTool,
                 Exercise =
-                    "With Elite closed and a profile \"test\" saved, say \"load the test bindings\". The reply "
-                    + "confirms, and the set it replaced is kept as the before-last-load profile. With Elite "
-                    + "running it is refused.",
+                    "With a profile \"test\" saved, say \"load the test bindings\". The reply confirms, and "
+                    + "the set it replaced is kept as the before-last-load profile. With Elite running, the "
+                    + "reply says to open Options, Controls in Elite and press Cancel.",
                 Description =
                     "Copy a saved binding profile back into Elite's bindings folder, keeping the set it "
                     + "replaces as \"" + BindingProfiles.BeforeLastLoad + "\". Elite reads them when it "
-                    + "next starts. Refused while Elite is running.",
+                    + "next starts, or when the Commander opens Options, Controls and presses Cancel.",
                 Parameters =
                 [
                     ToolParameter.Text("name", "Which saved profile.", required: true),

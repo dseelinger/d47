@@ -90,12 +90,6 @@ public sealed class SavedBindingProfilesAreListedWithADeleteTests
         Assert.True(save.IsEnabled);
         save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Jobs();
-        Assert.Contains(D47.Core.Input.BindingProfiles.EliteIsRunning, Texts(row));
-        Assert.Empty(store.Names);
-
-        running = false;
-        save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Jobs();
         Assert.Equal(["desk"], store.Names);
         Assert.Contains("Saved your bindings as \"desk\".", Texts(row));
         Assert.Single(Buttons(row, "Load"));
@@ -103,10 +97,10 @@ public sealed class SavedBindingProfilesAreListedWithADeleteTests
         running = true;
         Buttons(row, "Load")[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Jobs();
-        Assert.Contains(D47.Core.Input.BindingProfiles.EliteIsRunning, Texts(row));
+        Assert.Contains(Texts(row), text => text.Contains("press Cancel to use them.", StringComparison.Ordinal));
 
         running = false;
-        Buttons(row, "Load")[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Buttons(row, "Load")[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Jobs();
         Assert.Contains(Texts(row), text => text.StartsWith("Loaded the \"desk\" bindings.", StringComparison.Ordinal));
 

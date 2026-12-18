@@ -12,17 +12,13 @@ public sealed record BindingProfileOutcome(bool Done, string Reply);
 /// </summary>
 /// <param name="bindingsDirectory">Elite's Bindings folder.</param>
 /// <param name="profilesDirectory">Where the named copies live, one folder per profile.</param>
-/// <param name="eliteRunning">Whether Elite is running; it reads the files only at start, so nothing is copied while it runs.</param>
+/// <param name="eliteRunning">Whether Elite is running; a load then says how Elite picks the files up.</param>
 public sealed partial class BindingProfiles(
     string bindingsDirectory,
     string profilesDirectory,
     Func<bool> eliteRunning,
     ILogger logger)
 {
-    /// <summary>Said when Elite is running.</summary>
-    public const string EliteIsRunning =
-        "Elite is running. It reads its bindings only when it starts, so close Elite first and ask again.";
-
     /// <summary>The profile a load saves the replaced set under.</summary>
     public const string BeforeLastLoad = "before last load";
 
@@ -176,7 +172,9 @@ public sealed partial class BindingProfiles(
 
             logger.LogInformation("Loaded {Count} binding files from the profile {Name}", files.Length, found);
 
-            var reply = $"Loaded the \"{found}\" bindings. Elite will use them when it next starts.";
+            var reply = eliteRunning()
+                ? $"Loaded the \"{found}\" bindings. Open Options, Controls in Elite and press Cancel to use them."
+                : $"Loaded the \"{found}\" bindings. Elite will use them when it next starts.";
 
             return new(true, kept ? $"{reply} The set they replaced is saved as \"{BeforeLastLoad}\"." : reply);
         }
@@ -228,7 +226,7 @@ public sealed partial class BindingProfiles(
             return new(false, "A profile name is letters, digits, spaces, hyphens and underscores, up to forty characters.");
         }
 
-        return eliteRunning() ? new(false, EliteIsRunning) : null;
+        return null;
     }
 
     private string? Find(string name) =>

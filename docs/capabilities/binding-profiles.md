@@ -13,18 +13,18 @@ nav_order: 156
 <p class="intro">Save Elite's bindings under a name, and put them back when the hardware on the desk changes.</p>
 <section>
 <h2><span class="num">1</span> Save the bindings you have.</h2>
-<p class="say">Close Elite, then say "save these bindings as sim pit".</p>
+<p class="say">Say "save these bindings as sim pit".</p>
 <p class="expect">D47 says 'Saved your bindings as "sim pit".' and the name appears on the Saved binding profiles row in Settings › Acting on the game › Macros and switches.</p>
 </section>
 <section>
 <h2><span class="num">2</span> Load them back.</h2>
-<p class="say">With Elite closed, say "load the sim pit bindings".</p>
-<p class="expect">D47 says 'Loaded the "sim pit" bindings. Elite will use them when it next starts.'</p>
+<p class="say">Say "load the sim pit bindings".</p>
+<p class="expect">With Elite closed, D47 says 'Loaded the "sim pit" bindings. Elite will use them when it next starts.'</p>
 </section>
 <section>
-<h2><span class="num">!</span> The one that stops people.</h2>
-<p class="say">Ask while Elite is running.</p>
-<p class="expect">D47 refuses with "Elite is running." and says to close Elite first, because Elite reads its bindings only when it starts.</p>
+<h2><span class="num">3</span> With Elite running, tell it to look.</h2>
+<p class="say">After the load, open Options, Controls in Elite and press Cancel.</p>
+<p class="expect">D47 says 'Loaded the "sim pit" bindings. Open Options, Controls in Elite and press Cancel to use them.' Elite then flies with the loaded bindings.</p>
 </section>
 </div></div>
 </details>
@@ -42,8 +42,8 @@ nav_order: 156
 <p class="body">Before a load writes anything, the set it replaces is saved as "before last load", so loading the wrong profile is undone by loading that one.</p>
 </section>
 <section>
-<h2><span class="num">3</span> Elite has to be closed.</h2>
-<p class="body">Elite reads its bindings only when it starts. Asked while it runs, D47 changes nothing and says "Elite is running. It reads its bindings only when it starts, so close Elite first and ask again."</p>
+<h2><span class="num">3</span> A running Elite reads them when Controls opens.</h2>
+<p class="body">Elite does not watch the files. It reads them at start and when Options, Controls is opened, so a load while it runs takes effect once the Commander opens Controls and presses Cancel.</p>
 </section>
 </div></div>
 </details>
@@ -62,7 +62,8 @@ Custom
 Custom
 ```
 
-Elite reads these files only when it starts, and resets them when a device it expects is missing.
+Elite reads these files when it starts and when Options, Controls is opened, and resets them when a
+device it expects is missing.
 A binding profile is a named copy of the set.
 
 ### Ask for it
@@ -90,21 +91,23 @@ profile with no `StartPreset` file is refused.
 Before it writes, the set being replaced is saved as **before last load**. Loading that profile
 puts the previous bindings back.
 
-### Never while Elite is running
+### While Elite is running
 
-Elite reads its bindings at start and writes them while it runs, so both save and load are refused
-while Elite is running, with the reason:
+Save and load work while Elite runs. Elite does not watch the files; it reads them at start and when
+Options, Controls is opened. A load while it runs replies:
 
 ```text
-Elite is running. It reads its bindings only when it starts, so close Elite first and ask again.
+Loaded the "sim pit" bindings. Open Options, Controls in Elite and press Cancel to use them.
 ```
+
+Until the Commander does that, Elite keeps the bindings it loaded earlier.
 
 ### Saving, loading and deleting
 
 **Settings › Acting on the game › Macros and switches**, row **Saved binding profiles**, saves, loads
 and deletes profiles as well as voice. Type a name in the box and press **Save**; each saved profile
-has a **Load** button and a **Delete** button. **Save** and **Load** show the reply on the row,
-including the refusal while Elite is running. Deleting removes the copy under `data\`; Elite's own
+has a **Load** button and a **Delete** button. **Save** and **Load** show the reply on the row.
+Deleting removes the copy under `data\`; Elite's own
 files are not touched. There is no voice command for deleting.
 
 <details markdown="1">
@@ -120,8 +123,7 @@ Report the names of the Commander's saved binding profiles.
 
 #### `save_binding_profile`
 
-Save Elite's current control bindings under a name, replacing a profile of that name. Refused
-while Elite is running.
+Save Elite's current control bindings under a name, replacing a profile of that name.
 
 ```json
 {"type":"object","properties":{"name":{"type":"string","description":"What to call the profile: letters, digits, spaces, hyphens and underscores."}},"required":["name"],"additionalProperties":false}
@@ -130,7 +132,8 @@ while Elite is running.
 #### `load_binding_profile`
 
 Copy a saved binding profile back into Elite's bindings folder, keeping the set it replaces as
-"before last load". Refused while Elite is running.
+"before last load". Elite reads them when it
+next starts, or when the Commander opens Options, Controls and presses Cancel.
 
 ```json
 {"type":"object","properties":{"name":{"type":"string","description":"Which saved profile."}},"required":["name"],"additionalProperties":false}

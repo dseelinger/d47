@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: binding profiles save and load while Elite is running. Elite reads its bindings again when you open Options, Controls, so after a load d47 says to open Controls in Elite and press Cancel. With Elite closed, the reply is unchanged.
+
 Added: an EDHM colours theme. If you colour your cockpit with EDHM, choose EDHM colours in Settings › Screens › Window › Theme and D47 takes its accent and its other colours from the EDHM theme you have applied, and follows when you apply another one, with no restart. D47 reads EDHM's ThemeSettings.json and never writes to EDHM's folder. A colour EDHM hides by making it black is lifted or replaced so it still reads. Without EDHM the theme looks like Elite. With five themes, the Theme row is now a stepper.
 
 Fixed: My HUD colours read the matrix in Elite's override file transposed. Each row of the file is the colour one input channel becomes, so a HUD that is not plain red, green and blue now recolours d47 as it recolours the cockpit.

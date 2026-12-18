@@ -106,33 +106,43 @@ public sealed class SavedBindingsLoadBackByteForByteTests : IDisposable
     }
 
     [Fact]
-    public void ALoadWhileEliteRunsIsRefusedWithTheReasonAndTouchesNothing()
+    public void ALoadWhileEliteRunsCopiesTheFilesAndSaysToOpenControlsAndCancel()
     {
         var store = Store();
         store.Save("sim pit");
+        var saved = File.ReadAllBytes(Path.Combine(Bindings, "Custom.4.2.binds"));
         File.WriteAllBytes(Path.Combine(Bindings, "Custom.4.2.binds"), Bytes(9));
-        var before = Snapshot();
         _running = true;
 
         var loaded = store.Load("sim pit");
 
-        Assert.False(loaded.Done);
-        Assert.Equal(BindingProfiles.EliteIsRunning, loaded.Reply);
-        Assert.Equal(before.Keys.Order(), Snapshot().Keys.Order());
-        Assert.Equal(Bytes(9), File.ReadAllBytes(Path.Combine(Bindings, "Custom.4.2.binds")));
-        Assert.Equal(["sim pit"], store.Names);
+        Assert.True(loaded.Done);
+        Assert.StartsWith("Loaded the \"sim pit\" bindings. Open Options, Controls in Elite and press Cancel to use them.", loaded.Reply, StringComparison.Ordinal);
+        Assert.Equal(saved, File.ReadAllBytes(Path.Combine(Bindings, "Custom.4.2.binds")));
     }
 
     [Fact]
-    public void ASaveWhileEliteRunsIsRefusedWithTheReason()
+    public void ALoadWithEliteClosedSaysItWillUseThemWhenItNextStarts()
+    {
+        var store = Store();
+        store.Save("sim pit");
+
+        var loaded = store.Load("sim pit");
+
+        Assert.True(loaded.Done);
+        Assert.StartsWith("Loaded the \"sim pit\" bindings. Elite will use them when it next starts.", loaded.Reply, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASaveWhileEliteRunsSavesTheProfile()
     {
         _running = true;
+        var store = Store();
 
-        var saved = Store().Save("sim pit");
+        var saved = store.Save("sim pit");
 
-        Assert.False(saved.Done);
-        Assert.Equal(BindingProfiles.EliteIsRunning, saved.Reply);
-        Assert.False(Directory.Exists(Profiles));
+        Assert.True(saved.Done);
+        Assert.Equal(["sim pit"], store.Names);
     }
 
     [Fact]
@@ -190,15 +200,15 @@ public sealed class SavedBindingsLoadBackByteForByteTests : IDisposable
     }
 
     [Fact]
-    public async Task TheLoadToolAnswersWithTheRefusalWhileEliteRuns()
+    public async Task TheLoadToolAnswersWithTheControlsStepWhileEliteRuns()
     {
         _running = true;
         var tool = BindingProfilesCapability.Create(Store()).Tools.Single(t => t.Name == BindingProfilesCapability.LoadTool);
 
         var result = await tool.Handler(BindingProfilesCapability.ArgumentsFor("sim pit"), CancellationToken.None);
 
-        Assert.True(result.IsError);
-        Assert.Equal(BindingProfiles.EliteIsRunning, result.Content);
+        Assert.False(result.IsError);
+        Assert.StartsWith("Loaded the \"sim pit\" bindings. Open Options, Controls in Elite and press Cancel to use them.", result.Content, StringComparison.Ordinal);
     }
 
     [Theory]
