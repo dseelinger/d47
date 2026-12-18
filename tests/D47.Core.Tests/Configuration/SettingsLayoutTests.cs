@@ -192,15 +192,15 @@ public class SettingsLayoutTests
             rows.Select(r => r.Key));
     }
 
-    /// <summary>The output device, then every channel's Level and Mute, and Duck for the three that duck; only the device is shown. The music rows are on Media › Music.</summary>
+    /// <summary>The output device, then every channel's Level and Mute, Duck for the ones that duck and Voice spread; only the device is shown. The music rows are on Media › Music.</summary>
     [Fact]
     public void SoundsHoldsTheOutputDeviceAndTheAdvancedMixerEntriesTests()
     {
         var surface = Surface();
 
-        Assert.Equal(32, EntryCount("sounds"));
+        Assert.Equal(33, EntryCount("sounds"));
         Assert.Equal(1, ShownCount(surface.Settings, "sounds"));
-        Assert.Equal(32, surface.Settings.RowsForPlace("sounds").Count);
+        Assert.Equal(33, surface.Settings.RowsForPlace("sounds").Count);
     }
 
     /// <summary>Media › Music's Page settings hold the five music rows in the design's order, and the transport rows are gone (#2683).</summary>

@@ -124,6 +124,9 @@ public sealed class SpeechPipeline : IAsyncDisposable
     /// </summary>
     private readonly SpeechLevels? _levels;
 
+    /// <summary>Where the speaker sits, set on every request queued.</summary>
+    private readonly float _place;
+
     /// <summary><param name="Text"> The written form: no delivery direction in it, ever.</summary>
     /// <param name="Text">The written form: no delivery direction in it, ever.</param>
     /// <param name="Directed">
@@ -160,7 +163,8 @@ public sealed class SpeechPipeline : IAsyncDisposable
         string? picture = null,
         string? utteranceCaption = null,
         bool queue = true,
-        SpeechLevels? levels = null)
+        SpeechLevels? levels = null,
+        float place = 0f)
     {
         _arbiter = arbiter;
         _queue = queue;
@@ -181,6 +185,7 @@ public sealed class SpeechPipeline : IAsyncDisposable
         _voiceRow = voiceRow;
         _picture = picture;
         _levels = levels;
+        _place = place;
         _utteranceCaption = utteranceCaption is { Length: > 0 } ? utteranceCaption : null;
 
         // Shut up has to reach synthesis, not just the queue.
@@ -602,6 +607,7 @@ public sealed class SpeechPipeline : IAsyncDisposable
                         Group = _group,
                         Caption = caption,
                         Picture = _picture,
+                        Place = _place,
                     });
                 }
 

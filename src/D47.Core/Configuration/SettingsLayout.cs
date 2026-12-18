@@ -539,6 +539,10 @@ public static class SettingsLayout
                         {
                             Layout = SettingsGroupLayout.Mixer,
                         },
+                        G(
+                            "Voice placement",
+                            "Where the voices other than your core sit, left to right.",
+                            [E(Capabilities.Builtin.AudioCapability.SpreadKey)]),
                         G("Your own audio", "Sound files you've dropped in for D47 to use.", [
                             E(Capabilities.Builtin.AudioCapability.OwnMusicKey),
                             E(Capabilities.Builtin.AudioCapability.OwnCuesKey),

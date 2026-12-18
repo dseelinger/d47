@@ -247,7 +247,7 @@ public sealed class VoicePipeline(
                         // rather than when the turn ends.
                         if (speech is null && !_held && Pinned is { } pinned)
                         {
-                            speech = CastTurnSpeech(pinned, group, translation);
+                            speech = CastTurnSpeech(pinned, group, translation, inCabin);
                             _spoke = speech is not null;
                         }
                         else if (speech is null && !_held && Speaker(VoiceGroups.Of(SpeakingAs)) is { } provider)
@@ -273,7 +273,8 @@ public sealed class VoicePipeline(
                                 voiceRow: SpeechCapability.VoiceRowFor(role),
                                 picture: Picture,
                                 utteranceCaption: translation,
-                                levels: Levels);
+                                levels: Levels,
+                                place: PlaceOf(role, CaptionSpeaker, Voice.VoiceId, inCabin));
                             speech.SynthesisFailed += OnSynthesisFailed;
                             speech.VoiceRejected += OnVoiceRejected;
                         }
@@ -368,7 +369,7 @@ public sealed class VoicePipeline(
     /// A turn's speech in a story cast member's voice, with the member's own treatment and kept with the story run's lines, as
     /// <see cref="AnnounceAsync(Announcement, VoiceSelection?)"/> speaks the member's lines; null when nothing can speak it.
     /// </summary>
-    private SpeechPipeline? CastTurnSpeech(D47.Core.Stories.PinnedVoice pinned, string group, string? translation)
+    private SpeechPipeline? CastTurnSpeech(D47.Core.Stories.PinnedVoice pinned, string group, string? translation, bool inCabin)
     {
         var crew = pinned is { IsCrewVoice: true, Fallback: null };
 
@@ -397,7 +398,8 @@ public sealed class VoicePipeline(
             voiceRow: SpeechCapability.VoiceRowFor(SpeakingAs),
             picture: Picture,
             utteranceCaption: translation,
-            levels: Levels);
+            levels: Levels,
+            place: PlaceOf(SpeakingAs, CaptionSpeaker, crew ? Voice.VoiceId : pinned.VoiceId, inCabin));
 
         // A member in the crew voice speaks through the slot, so its failures count against the slot; a pinned voice's do not.
         if (crew)
@@ -562,7 +564,8 @@ public sealed class VoicePipeline(
             voiceRow: SpeechCapability.VoiceRowFor(role),
             picture: picture,
             utteranceCaption: utteranceCaption,
-            levels: Levels);
+            levels: Levels,
+            place: PlaceOf(role, speaker, (voice ?? Voice).VoiceId, inCabin: false));
 
         if (!pinned)
         {
@@ -574,6 +577,19 @@ public sealed class VoicePipeline(
         await speech.CompleteAsync().ConfigureAwait(false);
 
         return speech.Kept;
+    }
+
+    /// <summary>Where a speaker sits; a name that is only the role's own is no name.</summary>
+    private static float PlaceOf(VoiceRole role, string? name, string? voiceId, bool inCabin)
+    {
+        if (name is not null
+            && (string.Equals(name, role.ToString(), StringComparison.OrdinalIgnoreCase)
+                || string.Equals(name, VoiceRoles.Called(role), StringComparison.OrdinalIgnoreCase)))
+        {
+            name = null;
+        }
+
+        return VoicePlace.Of(role, name, voiceId, inCabin);
     }
 
     /// <summary>The group a persona's introduction or gap reaction is spoken in.</summary>

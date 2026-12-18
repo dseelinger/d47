@@ -122,6 +122,7 @@ public static class AudioCapability
             .. Enum.GetValues<AudioChannel>().SelectMany(channel => channel == AudioChannel.Music
                 ? [LibraryRow(library, watchLibrary), .. RowsFor(channel)]
                 : RowsFor(channel)),
+            SpreadRow,
             .. drops is null ? Array.Empty<SettingRow>() : [DropsRow(drops)],
             .. ownAudio is null ? Array.Empty<SettingRow>() : OwnAudioRows(ownAudio, openFolder),
             TokenRow,
@@ -523,6 +524,33 @@ public static class AudioCapability
             Press = openFolder,
         };
     }
+
+    /// <summary>The key of the Voice spread row.</summary>
+    public const string SpreadKey = "audio.spread";
+
+    private static readonly SettingRow SpreadRow = new()
+    {
+        Key = SpreadKey,
+        Exercise = "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), open "
+                   + "Settings › Hearing and sound › Sounds and levels, group Voice placement, and find Voice spread. "
+                   + "Set it to 1 and have a tower controller speak on a carrier: it is heard in the right ear only, and "
+                   + "a carrier captain in the left. At 0 every voice is back in the centre. Set it back to 0.5.",
+        Advanced = true,
+        Label = "Voice spread",
+        Help = "How far from the centre the voices other than your core sit. 0 puts every voice in the centre. "
+               + "At 1 the furthest voice is still heard in both ears.",
+        Kind = SettingKind.Number,
+        Step = 0.05,
+        Minimum = 0,
+        Maximum = 1,
+        Group = "Voice placement",
+        DocsAnchor = "where-each-voice-sits",
+        Binding = new SettingBinding
+        {
+            Read = s => Number(s.Audio.VoiceSpread),
+            Write = (s, v) => s with { Audio = s.Audio with { VoiceSpread = Fraction(v, s.Audio.VoiceSpread) } },
+        },
+    };
 
     private static IEnumerable<SettingRow> RowsFor(AudioChannel channel)
     {

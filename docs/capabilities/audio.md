@@ -239,12 +239,35 @@ Ambient music and overheard chatter arrive at half level, and music ducks to `0.
   "cue":    { "level": 1,   "muted": false, "duckUnderSpeech": 1 },
   "overheard": { "level": 0.5, "muted": false, "duckUnderSpeech": 1 },
   "speech": { "level": 1,   "muted": false, "duckUnderSpeech": 1 },
-  "alert":  { "level": 1,   "muted": false, "duckUnderSpeech": 1 }
+  "alert":  { "level": 1,   "muted": false, "duckUnderSpeech": 1 },
+  "voiceSpread": 0.5
 }
 ```
 
 That block is the `audio` section of `data/settings.json`. Every level and mute has a row; a duck
 value has a row only for the thinking bed, the waiting bed, music and sound cues.
+
+### Where each voice sits
+
+Your core and the Narrator speak from the centre. Every other voice has a place of its own, left or right of the
+centre, and keeps it for as long as it speaks:
+
+| Voice | Where it sits |
+|---|---|
+| Your core, the Narrator | In the centre |
+| Crew, and anyone speaking from inside the ship | A little to the left or the right, by name |
+| The carrier's tower | To the right |
+| The carrier's captain | To the left |
+| Anyone else on the radio | To the left or the right, by name |
+
+"By name" means a speaker keeps the same side every session, and the same name is on the same side whatever its
+capitals. A speaker with no name takes a side from its voice, and a voice with neither is in the centre. Two names can
+land on the same side.
+
+**Voice spread** on Settings › Hearing and sound › Sounds and levels, group Voice placement, sets how far the places are
+from the centre. It starts at 0.5. At 0 every voice is in the centre, and at 1 the furthest voice is still heard in
+both ears. A radio voice's static sits with the voice. The headset hears the same places as the desktop. Music is not
+placed.
 
 ### It takes effect while you are listening to it
 
@@ -560,5 +583,6 @@ variable `D47_MUSIC_PUBLISH_TOKEN`.
 
 `manage_music` pauses, resumes and skips the music and sets no level or mute. The Level, Mute and
 Duck rows are protected: the model's `set_setting` tool refuses them, so D47 cannot turn its own
-voice or the danger callouts down. They are changed from the Settings tab. No row declares a
+voice or the danger callouts down. They are changed from the Settings tab. Voice spread is not
+protected, so the model's `set_setting` can change it. No row declares a
 keyword-router phrase, so no fixed spoken command sets one.
