@@ -570,6 +570,14 @@ stories can be shelved. To end a shelved story, make it active and **Abandon** i
 that page also has **Story on**, which pauses the story. Stories are kept in `data/story.json`. When a story is picked
 again, the earlier run stays there.
 
+A story that is withdrawn ends by itself. Runs of the old form, in which a model wrote the chapters, ended the first time
+D47 started after that change, and from then on a run ends when the list of stock stories, fetched when the Stories page
+first opens in a session, no longer has its story. A failed fetch, or no list, ends nothing. A story played from your own
+folder on the Story bench is not ended. The run's page says "This story was withdrawn, so it has ended.", and when it was
+your current story the ship posts the same sentence as a message under the story's title. Its chapters, messages,
+recordings and log stay and the Story bench still opens it, the Guardian cores it withheld are available again, and your
+earlier Backstory comes back, as it does when you abandon a story.
+
 Stories need Elite Dangerous: Odyssey, because most of them use it: on-foot missions, settlements, exobiology and suits.
 D47 reads the `Odyssey` flag on each `LoadGame`. When the last one says `"Odyssey":false`, the Stories page says why
 stories are off, **Begin story**, **Continue story** and **Switch** are disabled, and a running story starts no chapter. The

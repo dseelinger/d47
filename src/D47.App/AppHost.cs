@@ -1792,7 +1792,7 @@ public sealed class AppHost : IDisposable
         // Replaced before the Stories page redraws, because the page subscribes after this does.
         storyDownloads.Landed += () => storyCatalog = LoadStories();
 
-        _ = storyDownloads.FetchMissing(storyStore.AllCurrentOrShelved().Select(story => story.Id));
+        _ = storyDownloads.FetchMissing(storyStore.AllCurrentOrShelved().Where(story => story.IsWritten).Select(story => story.Id));
 
         var storyRatings = new StoryRatingClient(
             storyStore,
@@ -3978,7 +3978,8 @@ public sealed class AppHost : IDisposable
 
         // A story's cast speaks through the local voices; a pick waits, and a running story pauses, until they are ready.
         storyDirector.VoicesHere = speech.CastVoicesHere;
-        storyDirector.VoicesNotReady += host.PostVoicesNotReady;
+        storyDirector.VoicesNotReady += host.PostStoryMessage;
+        storyDirector.Withdrew += host.PostStoryMessage;
         storyDirector.Says += host.Announcer.SayAside;
         storyDirector.WritingAgain += host.Announcer.SayAside;
 
@@ -3996,6 +3997,28 @@ public sealed class AppHost : IDisposable
             foundations.Log<D47.Core.Stories.StoryRunRecord>());
         messageStore.Record = runRecords;
         storyDirector.Records = runRecords;
+
+        // A story that is no longer published ends: every run of the old format now, and any run whose story a list fetched this session lacks.
+        try
+        {
+            storyDirector.EndUnwritten(DateTimeOffset.Now);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            host._logger.LogError(ex, "Could not end the runs of withdrawn stories");
+        }
+
+        stores.StoryDownloads.ListFetched += listed =>
+        {
+            try
+            {
+                storyDirector.EndUnlisted(listed, DateTimeOffset.Now);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                host._logger.LogError(ex, "Could not end the runs of withdrawn stories");
+            }
+        };
 
         // Runs from before the record existed are filled once, off the tick, when the Commander is known.
         var backfillStarted = 0;
@@ -6354,8 +6377,8 @@ public sealed class AppHost : IDisposable
             }
         });
 
-    /// <summary>Posts the ship's message naming what a story's cast needs before it can speak, on the pool.</summary>
-    private void PostVoicesNotReady(string title, string message)
+    /// <summary>Posts the ship's message about a story, such as what its cast needs before it can speak, on the pool.</summary>
+    private void PostStoryMessage(string title, string message)
     {
         var from = Personas.Current.Id;
         var sent = DateTimeOffset.Now;
@@ -6368,7 +6391,7 @@ public sealed class AppHost : IDisposable
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "The message naming the voices a story needs could not be posted");
+                _logger.LogError(ex, "The ship's message about a story could not be posted");
             }
         });
     }

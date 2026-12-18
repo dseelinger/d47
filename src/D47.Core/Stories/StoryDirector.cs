@@ -218,6 +218,9 @@ public sealed partial class StoryDirector(
     /// </summary>
     public event Action<string, string>? VoicesNotReady;
 
+    /// <summary>Raised with a story's title and <see cref="WithdrawnSentence"/> when the story that was current is ended as withdrawn.</summary>
+    public event Action<string, string>? Withdrew;
+
     /// <summary>Raised when a story starts, resumes or is switched on. A handler runs on the caller's thread and must not block.</summary>
     public event Action? Began;
 
@@ -867,6 +870,49 @@ public sealed partial class StoryDirector(
 
         Stop(frontierId, current, StoryState.Ended, now, restoreBackstory: !current.IsWritten);
         return null;
+    }
+
+    /// <summary>What a run ended as withdrawn says on its page and in its message.</summary>
+    public const string WithdrawnSentence = "This story was withdrawn, so it has ended.";
+
+    /// <summary>
+    /// Ends every Commander's run that is running, paused, shelved or switched off and is not of a written story. Writes
+    /// files, so it never runs on the tick. Returns how many it ended.
+    /// </summary>
+    public int EndUnwritten(DateTimeOffset now) => EndWithdrawn(story => !story.IsWritten, now);
+
+    /// <summary>
+    /// Ends every Commander's playable run whose story is not in <paramref name="listed"/>, the ids on a list fetched
+    /// this session, unless the catalog's card for it is <see cref="StoryCard.Unpublished"/>. Writes files, so it never
+    /// runs on the tick. Returns how many it ended.
+    /// </summary>
+    public int EndUnlisted(IReadOnlyCollection<string> listed, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(listed);
+
+        return EndWithdrawn(
+            story => !listed.Contains(story.Id, StringComparer.OrdinalIgnoreCase) && catalog().Find(story.Id) is not { Unpublished: true },
+            now);
+    }
+
+    private int EndWithdrawn(Func<Story, bool> withdrawn, DateTimeOffset now)
+    {
+        var ended = 0;
+
+        foreach (var (frontierId, run) in stories.All().Where(pair => pair.Story.IsCurrentOrShelved && withdrawn(pair.Story)).ToList())
+        {
+            var held = run is { IsCurrent: true, IsOff: false, IsWritten: false };
+
+            Stop(frontierId, run with { Withdrawn = true }, StoryState.Ended, now, restoreBackstory: held);
+            ended++;
+
+            if (run.IsCurrent)
+            {
+                Withdrew?.Invoke(run.Title, WithdrawnSentence);
+            }
+        }
+
+        return ended;
     }
 
     /// <summary>The refusal for deleting the active run.</summary>

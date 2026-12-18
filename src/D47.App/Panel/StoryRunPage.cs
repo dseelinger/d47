@@ -25,6 +25,7 @@ public sealed class StoryRunPage : UserControl, IPageSummary
     public const string ChapterLabel = "Chapter";
     public const string BeatLabel = "Objective";
     public const string NoLinesLabel = "No lines kept";
+    public const string WithdrawnLabel = "Withdrawn";
     public const string NoLinesText = "Lines from before this version were not kept, so there is nothing to play. Each chapter's text was kept, and is below.";
     public const string GoneText = "That story run is no longer on file.";
     public const string BeforeChapters = "Before the first chapter";
@@ -244,6 +245,11 @@ public sealed class StoryRunPage : UserControl, IPageSummary
         _top.Children.Clear();
         _top.Children.Add(_status);
         _top.Children.Add(Strip(run, lines));
+
+        if (run.Withdrawn)
+        {
+            _top.Children.Add(new Notice(NoticeLevel.Warning) { Label = WithdrawnLabel, Text = StoryDirector.WithdrawnSentence });
+        }
 
         if (_prompts is not null && StoryRunDeletion.Offers(run))
         {

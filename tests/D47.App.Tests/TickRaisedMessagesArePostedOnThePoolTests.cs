@@ -12,7 +12,7 @@ public sealed class TickRaisedMessagesArePostedOnThePoolTests
 {
     [Theory]
     [InlineData("OnCoresWoke")]
-    [InlineData("PostVoicesNotReady")]
+    [InlineData("PostStoryMessage")]
     public void APostFromATickHandlerRunsInsideTaskRun(string method)
     {
         var declaration = AppSource.Method(method);

@@ -59,6 +59,9 @@ public sealed record Story
     [JsonIgnore]
     public bool IsWritten => Format == StoryCard.WrittenFormat;
 
+    /// <summary>Whether the run was ended because its story was withdrawn.</summary>
+    public bool Withdrawn { get; init; }
+
     /// <summary>How many chapters a written story had when its current chapter began; 0 for any other story.</summary>
     public int ChapterCount { get; init; }
 

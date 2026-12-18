@@ -39,6 +39,10 @@ public sealed record StoryCard
     /// <summary>Whether the card is of a written story, which has no length, level, Backstory or beacon.</summary>
     public bool IsWritten => Format == WrittenFormat;
 
+    /// <summary>Whether the card is of a story read from the maintainer's folder that is not on the published list.</summary>
+    [JsonIgnore]
+    public bool Unpublished { get; init; }
+
     public required string Id { get; init; }
 
     public int Number { get; init; }

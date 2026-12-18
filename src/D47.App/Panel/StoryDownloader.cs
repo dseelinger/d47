@@ -39,6 +39,9 @@ public sealed partial class StoryDownloader
     /// <summary>Raised on a background thread after a file has landed, once the story files it belongs to are all in place.</summary>
     public event Action? Landed;
 
+    /// <summary>Raised on a background thread with the ids of the written stories on a list fetched in this session, once it is on disk.</summary>
+    public event Action<IReadOnlyList<string>>? ListFetched;
+
     /// <summary>Whether the file of <paramref name="id"/> is on disk.</summary>
     public bool IsOnDisk(string id) => SafeName(id) && File.Exists(Path.Combine(_folder, id + StoryCatalog.SealedExtension));
 
@@ -84,6 +87,7 @@ public sealed partial class StoryDownloader
 
         List<string> listed;
         List<(string Id, string Hash)> hashes;
+        List<string> published;
 
         try
         {
@@ -97,6 +101,7 @@ public sealed partial class StoryDownloader
 
                 listed = CastPictureNames(document.RootElement);
                 hashes = SealedHashes(document.RootElement);
+                published = WrittenIds(document.RootElement);
             }
 
             File.Move(partial, Path.Combine(_folder, StoryCatalog.IndexFile), overwrite: true);
@@ -107,6 +112,8 @@ public sealed partial class StoryDownloader
             Discard(partial);
             return;
         }
+
+        RaiseListFetched(published);
 
         var safe = listed.Where(SafeName).Distinct(StringComparer.Ordinal).ToList();
 
@@ -135,6 +142,17 @@ public sealed partial class StoryDownloader
 
         Raise();
     }
+
+    /// <summary>The id of each card of <see cref="StoryCard.WrittenFormat"/>.</summary>
+    private static List<string> WrittenIds(JsonElement list) =>
+    [
+        .. list.EnumerateArray()
+            .Where(card => card.ValueKind == JsonValueKind.Object
+                && card.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
+                && card.TryGetProperty("format", out var format) && format.ValueKind == JsonValueKind.Number
+                && format.TryGetInt32(out var number) && number == StoryCard.WrittenFormat)
+            .Select(card => card.GetProperty("id").GetString()!),
+    ];
 
     /// <summary>Each card's id and <c>sealedSha256</c>; a card without both strings contributes none.</summary>
     private static List<(string Id, string Hash)> SealedHashes(JsonElement list) =>
@@ -291,6 +309,18 @@ public sealed partial class StoryDownloader
             _logger.LogInformation("Stock story file {File} could not be fetched ({Error}).", file, ex.GetType().Name);
             Discard(partial);
             return null;
+        }
+    }
+
+    private void RaiseListFetched(IReadOnlyList<string> published)
+    {
+        try
+        {
+            ListFetched?.Invoke(published);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Ending the runs of withdrawn stories failed");
         }
     }
 
