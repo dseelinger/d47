@@ -23,7 +23,34 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
         return new StoryDocument(story, [.. check.Faults.OrderBy(fault => fault.Line)], []);
     }
 
-    [GeneratedRegex("^[a-z0-9]+(?:-[a-z0-9]+)*$")]
+    /// <summary>Whether the text is lower-case letters and numbers joined by hyphens, as a story id and a cast id are.</summary>
+    internal static bool IsId(string text) => IdShape().IsMatch(text);
+
+    /// <summary>
+    /// What <c>check --json</c> prints: the faults and warnings, the files the story needs, and every line in the order it is
+    /// said. A character whose id is not filled in yet is left out.
+    /// </summary>
+    public string ToReportJson()
+    {
+        var story = Story with { Cast = [.. Story.Cast.Where(member => IsId(member.Id))] };
+
+        return WrittenStory.JsonText(new
+        {
+            Faults,
+            Warnings,
+            story.Title,
+            Cast = story.Cast.Select(member => new { member.Id, member.Name }),
+            Assets = story.Assets(),
+            Chapters = story.Chapters.Select(chapter => new
+            {
+                chapter.Beat,
+                chapter.Title,
+                Lines = chapter.Lines().Select(line => new { line.Id, line.Speaker, line.Text, line.Picture, line.Image }),
+            }),
+        });
+    }
+
+    [GeneratedRegex(@"^[a-z0-9]+(?:-[a-z0-9]+)*\z")]
     private static partial Regex IdShape();
 
     [GeneratedRegex(@"^Objective (\d+)")]
@@ -57,7 +84,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
 
             var id = Needed(root, "id", "The story");
 
-            if (id is { IsUnfilled: false } && !IdShape().IsMatch(id.Value))
+            if (id is { IsUnfilled: false } && !IsId(id.Value))
             {
                 Fault(id.Line, $"The id \"{id.Value}\" is not lower-case letters and numbers joined by hyphens.");
             }
@@ -138,7 +165,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
 
             if (!placeholder)
             {
-                if (!IdShape().IsMatch(node.Name))
+                if (!IsId(node.Name))
                 {
                     Fault(node.Line, $"The cast id \"{node.Name}\" is not lower-case letters and numbers joined by hyphens.");
                 }

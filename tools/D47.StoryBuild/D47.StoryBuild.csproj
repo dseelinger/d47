@@ -11,4 +11,8 @@
     <ProjectReference Include="..\..\src\D47.Knowledge\D47.Knowledge.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="story-template.md" LogicalName="story-template.md" />
+  </ItemGroup>
+
 </Project>

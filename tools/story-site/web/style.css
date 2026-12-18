@@ -1,0 +1,93 @@
+:root {
+  color-scheme: light dark;
+  --quiet: light-dark(#5c5c5c, #a3a3a3);
+  --rule: light-dark(#d9d9d9, #3a3a3a);
+  --there: light-dark(#1b6e3c, #6fcf97);
+  --missing: light-dark(#a32a1c, #ff9b8a);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 60rem;
+  padding: 1.5rem;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.75rem;
+}
+
+h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+h3 {
+  margin: 1.5rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+#notice {
+  position: sticky;
+  top: 0;
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--missing);
+  background: Canvas;
+}
+
+.quiet {
+  color: var(--quiet);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li {
+  display: grid;
+  grid-template-columns: 9rem 1fr auto;
+  gap: 1rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+
+#stories > li {
+  grid-template-columns: 1fr auto;
+}
+
+.there {
+  color: var(--there);
+}
+
+.missing {
+  color: var(--missing);
+}

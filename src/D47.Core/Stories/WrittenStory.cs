@@ -17,7 +17,7 @@ public sealed record WrittenStory
     /// <summary>The speaker id of the story's core, whichever core <see cref="Core"/> names.</summary>
     public const string CoreSpeaker = "core";
 
-    private static readonly JsonSerializerOptions Json = new(StoreJson.OmittingNulls)
+    internal static readonly JsonSerializerOptions Json = new(StoreJson.OmittingNulls)
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
@@ -44,17 +44,16 @@ public sealed record WrittenStory
     public IReadOnlyList<WrittenChapter> Chapters { get; init; } = [];
 
     /// <summary>Every line in the order it is said.</summary>
-    public IEnumerable<WrittenLine> Lines() =>
-        Chapters.SelectMany(chapter => chapter.OpeningLines.Concat(chapter.Objectives.SelectMany(objective => objective.Lines)));
+    public IEnumerable<WrittenLine> Lines() => Chapters.SelectMany(chapter => chapter.Lines());
 
     /// <summary>Reads what <see cref="ToStoryJson"/> wrote.</summary>
     public static WrittenStory? Read(string storyJson) => JsonSerializer.Deserialize<WrittenStory>(storyJson, Json);
 
     /// <summary><c>story.json</c>: the whole story as the app plays it.</summary>
-    public string ToStoryJson() => Text(this);
+    public string ToStoryJson() => JsonText(this);
 
     /// <summary><c>card.json</c>: the part of the story a Commander picks it by, read as a <see cref="StoryCard"/>.</summary>
-    public string ToCardJson() => Text(new
+    public string ToCardJson() => JsonText(new
     {
         Format,
         Id,
@@ -67,16 +66,19 @@ public sealed record WrittenStory
     });
 
     /// <summary><c>lines.json</c>: each different line to record, in the order it is first said.</summary>
-    public string ToLinesJson() => Text(Lines().DistinctBy(line => line.Id).Select(line => new { line.Id, line.Speaker, line.Words }));
+    public string ToLinesJson() => JsonText(Lines().DistinctBy(line => line.Id).Select(line => new { line.Id, line.Speaker, line.Words }));
 
     /// <summary><c>assets.json</c>: every file the author supplies. The narrator's and the core's portraits are d47's own.</summary>
-    public string ToAssetsJson()
+    public string ToAssetsJson() => JsonText(Assets());
+
+    /// <summary>What <see cref="ToAssetsJson"/> writes.</summary>
+    internal object Assets()
     {
         var lines = Lines().DistinctBy(line => line.Id).ToList();
         var speakers = lines.Select(line => line.Speaker).ToHashSet(StringComparer.Ordinal);
         IEnumerable<string> order = [Narrator, CoreSpeaker, .. Cast.Select(member => member.Id)];
 
-        return Text(new
+        return new
         {
             Cover = true,
             Portraits = Cast.Select(member => new { member.Id, member.Name }),
@@ -86,10 +88,10 @@ public sealed record WrittenStory
                 .Select(shown => new { Id = shown.Key, shown.First().Image, Lines = shown.Select(line => line.Id).Distinct() }),
             Voices = order.Where(speakers.Contains).Select(speaker => new { Speaker = speaker, Core = speaker == CoreSpeaker ? Core : null }),
             Recordings = lines.Select(line => line.Id),
-        });
+        };
     }
 
-    private static string Text<T>(T value) => JsonSerializer.Serialize(value, Json).ReplaceLineEndings("\n") + "\n";
+    internal static string JsonText<T>(T value) => JsonSerializer.Serialize(value, Json).ReplaceLineEndings("\n") + "\n";
 }
 
 /// <summary>One of the author's characters.</summary>
@@ -126,6 +128,9 @@ public sealed record WrittenChapter
     public IReadOnlyList<WrittenLine> OpeningLines { get; init; } = [];
 
     public IReadOnlyList<WrittenObjective> Objectives { get; init; } = [];
+
+    /// <summary>Every line of the chapter in the order it is said.</summary>
+    internal IEnumerable<WrittenLine> Lines() => OpeningLines.Concat(Objectives.SelectMany(objective => objective.Lines));
 }
 
 /// <summary>One objective: its steps in order, and what is said once the last is done.</summary>

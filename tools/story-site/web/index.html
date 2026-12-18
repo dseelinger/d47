@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stories</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<p id="notice" role="alert" hidden></p>
+
+<main id="list" hidden>
+  <h1>Stories</h1>
+  <p id="folder" class="quiet"></p>
+  <ul id="stories" class="rows"></ul>
+  <h2>New story</h2>
+  <form id="new">
+    <label>Title <input name="title" required autocomplete="off"></label>
+    <label>Id <input name="id" required autocomplete="off" spellcheck="false" pattern="[a-z0-9]+(-[a-z0-9]+)*"
+      title="Lower-case letters and numbers joined by hyphens"></label>
+    <label>Genre <select name="genre" required></select></label>
+    <button>New story</button>
+  </form>
+</main>
+
+<main id="story" hidden>
+  <p><a href="#">All stories</a></p>
+  <h1 id="title"></h1>
+  <p id="summary"></p>
+  <p>
+    <button id="open" type="button">Open story.md</button>
+    <button id="check" type="button">Check again</button>
+  </p>
+  <div id="report"></div>
+</main>
+</body>
+</html>

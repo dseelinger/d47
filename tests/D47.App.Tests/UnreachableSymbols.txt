@@ -158,6 +158,10 @@ D47.Core.Reminders.JournalReminderStore.Changed
 D47.Core.Ships.PowerPriorities.Retracted
 D47.Core.Ships.ShipBuildStore.Path
 D47.Core.Speech.LocalVoiceStandIn.Installed
+D47.Core.Stories.FoundBody
+D47.Core.Stories.FoundPlaces
+D47.Core.Stories.FoundStation
+D47.Core.Stories.FoundSystem
 D47.Core.Stories.OutlineLevel
 D47.Core.Stories.OutlineLine
 D47.Core.Stories.OutlineNode
@@ -169,6 +173,7 @@ D47.Core.Stories.StoryFault
 D47.Core.Stories.StoryObjectiveFields
 D47.Core.Stories.StoryOutline
 D47.Core.Stories.StoryPlaces
+D47.Core.Stories.StoryTemplate
 D47.Core.Stories.WrittenChapter
 D47.Core.Stories.WrittenLine
 D47.Core.Stories.WrittenMember

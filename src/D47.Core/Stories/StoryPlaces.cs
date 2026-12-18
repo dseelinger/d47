@@ -3,12 +3,15 @@ using D47.Core.Knowledge;
 
 namespace D47.Core.Stories;
 
-/// <summary>Finds the systems, stations and bodies a story's document names, asking for each of them once.</summary>
-public sealed class StoryPlaces(IStarSystemService systems, IGalaxyService galaxy)
+/// <summary>
+/// Finds the systems, stations and bodies a story's document names, asking for each of them once. A place in
+/// <paramref name="known"/> is not asked for, and each place found is added to it.
+/// </summary>
+public sealed class StoryPlaces(IStarSystemService systems, IGalaxyService galaxy, FoundPlaces known)
 {
-    private readonly Dictionary<string, IReadOnlyList<SystemNameMatch>> _systems = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, IReadOnlyList<FoundSystem>> _systems = new(StringComparer.OrdinalIgnoreCase);
 
-    private readonly Dictionary<(string System, string Station), IReadOnlyList<StationSummary>> _stations = [];
+    private readonly Dictionary<(string System, string Station), IReadOnlyList<FoundStation>> _stations = [];
 
     private readonly Dictionary<long, IReadOnlyList<BodySummary>> _bodies = [];
 
@@ -112,7 +115,7 @@ public sealed class StoryPlaces(IStarSystemService systems, IGalaxyService galax
 
     /// <summary>The station in <paramref name="system"/>, or the only one of its name anywhere when that is null.</summary>
     private async Task<(AdventureTrigger Trigger, string? Problem)> FindStationAsync(
-        AdventureTrigger trigger, SystemNameMatch? system, CancellationToken cancellationToken)
+        AdventureTrigger trigger, FoundSystem? system, CancellationToken cancellationToken)
     {
         var matches = await StationsAsync(trigger.Station!, system, cancellationToken).ConfigureAwait(false);
 
@@ -129,25 +132,21 @@ public sealed class StoryPlaces(IStarSystemService systems, IGalaxyService galax
 
         return (trigger with
         {
-            System = station.SystemName,
+            System = station.System,
             SystemAddress = station.SystemAddress ?? trigger.SystemAddress,
             Station = station.Name,
             MarketId = station.MarketId,
-            LargestPad = trigger.Kind == TriggerKind.Dock && station.KnownPads.Count > 0 ? station.KnownPads[^1] : null,
+            LargestPad = trigger.Kind == TriggerKind.Dock ? station.LargestPad : null,
         }, null);
     }
 
     private async Task<(AdventureTrigger Trigger, string? Problem)> FindBodyAsync(
-        AdventureTrigger trigger, SystemNameMatch system, CancellationToken cancellationToken)
+        AdventureTrigger trigger, FoundSystem system, CancellationToken cancellationToken)
     {
-        var bodies = await BodiesAsync(system, cancellationToken).ConfigureAwait(false);
         var wanted = trigger.Body!;
-
-        // A person writes "3 c" as often as the body's full name.
-        var matches = bodies
-            .Where(body => Same(body.Name, wanted) || Same(body.Name, $"{system.Name} {wanted}"))
-            .DistinctBy(body => body.BodyId)
-            .ToList();
+        var matches = known.Body(system.SystemAddress, wanted) is { } kept
+            ? [kept]
+            : Matching(await BodiesAsync(system, cancellationToken).ConfigureAwait(false), system, wanted);
 
         if (matches.Count != 1)
         {
@@ -157,24 +156,46 @@ public sealed class StoryPlaces(IStarSystemService systems, IGalaxyService galax
         }
 
         var body = matches[0];
-        var found = trigger with { Body = body.Name, BodyId = body.BodyId };
+        known.Add(body);
 
-        return (found, trigger.Kind == TriggerKind.Land && !body.IsLandable ? $"{body.Name} cannot be landed on." : null);
+        return (trigger with { Body = body.Name, BodyId = body.BodyId }, trigger.Kind == TriggerKind.Land && !body.IsLandable ? $"{body.Name} cannot be landed on." : null);
     }
 
-    private async Task<IReadOnlyList<SystemNameMatch>> SystemsAsync(string name, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<FoundSystem>> SystemsAsync(string name, CancellationToken cancellationToken)
     {
+        if (known.System(name) is { } kept)
+        {
+            return [kept];
+        }
+
         if (!_systems.TryGetValue(name, out var matches))
         {
             var named = await systems.MatchNamesAsync(name, cancellationToken).ConfigureAwait(false);
-            _systems[name] = matches = [.. named.Where(match => Same(match.Name, name)).DistinctBy(match => match.SystemAddress)];
+
+            _systems[name] = matches =
+            [
+                .. named
+                    .Where(match => Same(match.Name, name))
+                    .DistinctBy(match => match.SystemAddress)
+                    .Select(match => new FoundSystem(name, match.Name, match.SystemAddress)),
+            ];
+
+            if (matches.Count == 1)
+            {
+                known.Add(matches[0]);
+            }
         }
 
         return matches;
     }
 
-    private async Task<IReadOnlyList<StationSummary>> StationsAsync(string name, SystemNameMatch? system, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<FoundStation>> StationsAsync(string name, FoundSystem? system, CancellationToken cancellationToken)
     {
+        if (known.Station(system?.Name, name) is { } kept)
+        {
+            return [kept];
+        }
+
         var key = (system?.Name ?? string.Empty, name.ToLowerInvariant());
 
         if (!_stations.TryGetValue(key, out var matches))
@@ -186,14 +207,36 @@ public sealed class StoryPlaces(IStarSystemService systems, IGalaxyService galax
             [
                 .. found.Stations
                     .Where(station => station is { IsFixed: true, MarketId: not null } && Same(station.Name, name) && (system is null || Same(station.SystemName, system.Name)))
-                    .DistinctBy(station => station.MarketId),
+                    .DistinctBy(station => station.MarketId)
+                    .Select(station => new FoundStation(
+                        name,
+                        system?.Name,
+                        station.Name,
+                        station.SystemName,
+                        station.SystemAddress,
+                        station.MarketId!.Value,
+                        station.KnownPads.Count > 0 ? station.KnownPads[^1] : null)),
             ];
+
+            if (matches.Count == 1)
+            {
+                known.Add(matches[0]);
+            }
         }
 
         return matches;
     }
 
-    private async Task<IReadOnlyList<BodySummary>> BodiesAsync(SystemNameMatch system, CancellationToken cancellationToken)
+    /// <summary>The bodies <paramref name="wanted"/> names; a person writes "3 c" as often as the body's full name.</summary>
+    private static List<FoundBody> Matching(IReadOnlyList<BodySummary> bodies, FoundSystem system, string wanted) =>
+    [
+        .. bodies
+            .Where(body => Same(body.Name, wanted) || Same(body.Name, $"{system.Name} {wanted}"))
+            .DistinctBy(body => body.BodyId)
+            .Select(body => new FoundBody(wanted, system.SystemAddress, body.Name, body.BodyId!.Value, body.IsLandable)),
+    ];
+
+    private async Task<IReadOnlyList<BodySummary>> BodiesAsync(FoundSystem system, CancellationToken cancellationToken)
     {
         if (!_bodies.TryGetValue(system.SystemAddress, out var bodies))
         {

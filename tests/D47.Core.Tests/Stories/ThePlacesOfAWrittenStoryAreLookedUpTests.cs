@@ -14,13 +14,15 @@ public class ThePlacesOfAWrittenStoryAreLookedUpTests
 
     private readonly Galaxy _galaxy = new();
 
+    private FoundPlaces _known = new();
+
     private async Task<(StoryDocument Document, AdventureTrigger Trigger)> Find(string objective, string? document = null)
     {
         var read = StoryDocument.Parse(document ?? WrittenStories.With(Claim, $"{objective}\nwhy: O3 why"));
 
         Assert.Empty(read.Faults);
 
-        var found = await new StoryPlaces(_systems, _galaxy).FindAsync(read, TestContext.Current.CancellationToken);
+        var found = await new StoryPlaces(_systems, _galaxy, _known).FindAsync(read, TestContext.Current.CancellationToken);
 
         return (found, found.Story.Chapters[1].Objectives[0].Steps[0].Trigger);
     }
@@ -90,6 +92,59 @@ public class ThePlacesOfAWrittenStoryAreLookedUpTests
         Assert.Equal(1, _systems.Asked);
     }
 
+    [Theory]
+    [InlineData("do: arrive\nsystem: alpha sample")]
+    [InlineData("do: dock\nsystem: Alpha Sample\nstation: First Port")]
+    [InlineData("do: sell\ncount: 10\nstation: First Port")]
+    [InlineData("do: land\nsystem: Alpha Sample\nbody: 2 a")]
+    [InlineData("do: scan\nsystem: Alpha Sample\nbody: Alpha Sample 1")]
+    public async Task APlaceFoundAtAnEarlierCheckIsNotLookedUpAgain(string objective)
+    {
+        var (_, first) = await Find(objective);
+
+        _known = FoundPlaces.Read(_known.ToJson());
+        _systems.Down = _galaxy.Down = true;
+
+        var (document, second) = await Find(objective);
+
+        Assert.Empty(document.Faults);
+        Assert.Equal(first, second);
+    }
+
+    [Fact]
+    public async Task APlaceThatWasNotFoundIsLookedUpAgain()
+    {
+        const string Objective = "do: dock\nsystem: Alpha Sample\nstation: Late Port";
+
+        Assert.Single((await Find(Objective)).Document.Faults);
+
+        _galaxy.Opened = "Late Port";
+
+        Assert.Empty((await Find(Objective)).Document.Faults);
+        Assert.Equal(1, _systems.Asked);
+    }
+
+    [Fact]
+    public async Task ABodyThatCannotBeLandedOnIsStillAFaultWhenItIsNotLookedUpAgain()
+    {
+        const string Objective = "do: land\nsystem: Alpha Sample\nbody: 1";
+        var (first, _) = await Find(Objective);
+
+        _galaxy.Down = true;
+
+        var (second, _) = await Find(Objective);
+
+        Assert.Equal(Assert.Single(first.Faults), Assert.Single(second.Faults));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not json")]
+    [InlineData("null")]
+    [InlineData("""{"systems": [null, {"name": "Alpha Sample"}]}""")]
+    public void ADamagedListOfPlacesHasNoneInIt(string json) =>
+        Assert.Equal(new FoundPlaces().ToJson(), FoundPlaces.Read(json).ToJson());
+
     [Fact]
     public async Task ASearchThatCannotBeMadeIsOneFault()
     {
@@ -151,11 +206,19 @@ public class ThePlacesOfAWrittenStoryAreLookedUpTests
             Station("Moving Port", "Alpha Sample", 1, 15) with { Type = "Drake-Class Carrier" },
         ];
 
-        public override Task<StationSearchResult> FindStationsAsync(StationQuery query, CancellationToken cancellationToken) =>
-            Task.FromResult(new StationSearchResult(query.ReferenceSystem, Stations.Length, Stations));
+        public bool Down { get; set; }
 
-        public override Task<BodySearchResult> FindBodiesAsync(BodyQuery query, CancellationToken cancellationToken) =>
-            Task.FromResult(new BodySearchResult(query.ReferenceSystem, 2,
+        /// <summary>A station in Alpha Sample that the search did not have at first.</summary>
+        public string? Opened { get; set; }
+
+        public override Task<StationSearchResult> FindStationsAsync(StationQuery query, CancellationToken cancellationToken) => Down
+            ? throw new GalaxyUnavailableException("The search did not answer.")
+            : Task.FromResult(new StationSearchResult(
+                query.ReferenceSystem, Stations.Length, Opened is null ? Stations : [.. Stations, Station(Opened, "Alpha Sample", 1, 16)]));
+
+        public override Task<BodySearchResult> FindBodiesAsync(BodyQuery query, CancellationToken cancellationToken) => Down
+            ? throw new GalaxyUnavailableException("The search did not answer.")
+            : Task.FromResult(new BodySearchResult(query.ReferenceSystem, 2,
             [
                 new BodySummary { Name = "Alpha Sample 1", SystemName = "Alpha Sample", SystemAddress = 1, BodyId = 5 },
                 new BodySummary { Name = "Alpha Sample 2 a", SystemName = "Alpha Sample", SystemAddress = 1, BodyId = 7, IsLandable = true },

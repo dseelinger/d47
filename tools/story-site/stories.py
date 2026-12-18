@@ -1,0 +1,178 @@
+"""The stories folder: where it is, which stories are in it, and which of a story's files are there.
+
+    _voices/narrator/                    the Narrator's voice, shared by every story
+    _voices/<core id>/                   each core's voice, shared by every story
+    <story id>/
+      story.md                           the author's; the site writes it once, at New story
+      art/cover.*                        pictures as uploaded
+      art/cast/<cast id>.*
+      art/lines/<picture id>.*
+      voices/<cast id>/                  candidates/, voice.wav and voice.json, as in _voices
+      takes/<line id>/<n>.flac, .json    recordings
+      build/                             can be deleted and made again
+        card.json story.json lines.json assets.json places.json
+        cover.jpg
+        cast/<cast id>.jpg
+        media/<line id>.mp3
+        media/<picture id>.jpg
+"""
+
+import contextlib
+import json
+import msvcrt
+import os
+import re
+
+DEFAULT = r"C:\dev\d47\stories"
+DOCUMENT = "story.md"
+LOCK = "serving.lock"
+PICTURES = (".png", ".jpg", ".jpeg", ".webp")
+
+NARRATOR = "narrator"
+CORE = "core"
+
+# The byte of the lock file that is locked, past the text that says who holds it.
+_LOCK_AT = 1024
+
+_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+
+
+class Refused(Exception):
+    """The site cannot start on this folder. The message is for the author."""
+
+
+def is_id(text):
+    return isinstance(text, str) and _ID.fullmatch(text) is not None
+
+
+def stories_folder(environment):
+    """The real path of the stories folder. Raises `Refused` when it is inside a checkout of d47."""
+    folder = os.path.realpath(environment.get("D47_STORIES") or DEFAULT)
+    above = folder
+    while True:
+        if os.path.exists(os.path.join(above, "d47.slnx")):
+            raise Refused(f"{folder} is inside the d47 repository at {above}. Stories are kept outside it.")
+        parent = os.path.dirname(above)
+        if parent == above:
+            return folder
+        above = parent
+
+
+@contextlib.contextmanager
+def serving(root):
+    """Holds the stories folder for the `with` block. Raises `Refused` while another server holds it."""
+    fd = os.open(os.path.join(root, LOCK), os.O_RDWR | os.O_CREAT | os.O_BINARY)
+    try:
+        try:
+            _lock(fd, msvcrt.LK_NBLCK)
+        except OSError:
+            os.lseek(fd, 0, os.SEEK_SET)
+            who = os.read(fd, 100).decode("ascii", "replace").strip() or "another process"
+            raise Refused(f"{root} is already being served by {who}.") from None
+        try:
+            os.ftruncate(fd, 0)
+            os.lseek(fd, 0, os.SEEK_SET)
+            os.write(fd, f"process {os.getpid()}".encode("ascii"))
+            yield
+        finally:
+            _lock(fd, msvcrt.LK_UNLCK)
+    finally:
+        os.close(fd)
+
+
+def _lock(fd, mode):
+    os.lseek(fd, _LOCK_AT, os.SEEK_SET)
+    msvcrt.locking(fd, mode, 1)
+
+
+class Stories:
+    """The stories in the folder `root`."""
+
+    def __init__(self, root):
+        self.root = os.path.realpath(root)
+
+    def ids(self):
+        with os.scandir(self.root) as entries:
+            return sorted(entry.name for entry in entries if self.folder(entry.name) is not None)
+
+    def folder(self, story):
+        """The folder of the story `story`, or None when that is not the id of a story in `root`."""
+        if not is_id(story):
+            return None
+        folder = os.path.join(self.root, story)
+        if os.path.realpath(folder) != folder or not os.path.isfile(os.path.join(folder, DOCUMENT)):
+            return None
+        return folder
+
+    def new_folder(self, story):
+        """The folder a new story `story` goes in, which may exist, or None when `story` is not an id."""
+        return os.path.join(self.root, story) if is_id(story) else None
+
+    def needs(self, story, assets):
+        """Every file the story needs and whether it is there. `assets` is what `assets.json` holds."""
+        folder = os.path.join(self.root, story)
+        cast = _pictures(os.path.join(folder, "art", "cast"))
+        lines = _pictures(os.path.join(folder, "art", "lines"))
+        recordings = assets["recordings"]
+        return {
+            "cover": "cover" in _pictures(os.path.join(folder, "art")),
+            "portraits": [dict(member, there=member["id"].lower() in cast) for member in assets["portraits"]],
+            "pictures": [dict(picture, there=picture["id"].lower() in lines) for picture in assets["pictures"]],
+            "voices": [dict(voice, there=self._voice(folder, voice)) for voice in assets["voices"]],
+            "recordings": len(recordings),
+            "recorded": sum(_recorded(os.path.join(folder, "takes", line)) for line in recordings),
+        }
+
+    def _voice(self, folder, voice):
+        speaker, core = voice["speaker"], voice.get("core")
+        if speaker == NARRATOR:
+            home = os.path.join(self.root, "_voices", NARRATOR)
+        elif speaker == CORE:
+            if not is_id(core):
+                return False
+            home = os.path.join(self.root, "_voices", core)
+        else:
+            home = os.path.join(folder, "voices", speaker)
+        return all(os.path.isfile(os.path.join(home, name)) for name in ("voice.wav", "voice.json"))
+
+
+def missing(needs):
+    """How many files the story still needs."""
+    named = [needs["cover"]] + [item["there"] for kind in ("portraits", "pictures", "voices") for item in needs[kind]]
+    return named.count(False) + needs["recordings"] - needs["recorded"]
+
+
+def _names(folder):
+    try:
+        with os.scandir(folder) as entries:
+            return {entry.name.lower() for entry in entries if entry.is_file()}
+    except (FileNotFoundError, NotADirectoryError):
+        return set()
+
+
+def _pictures(folder):
+    """The names, without extension, of the pictures directly in `folder`."""
+    return {stem for stem, extension in map(os.path.splitext, _names(folder)) if extension in PICTURES}
+
+
+def _recorded(folder):
+    """Whether the folder has a whole take: the sound and its record."""
+    names = _names(folder)
+    return any(extension == ".flac" and stem.isdecimal() and stem + ".json" in names
+               for stem, extension in map(os.path.splitext, names))
+
+
+def genres(template):
+    """The genres the template has prompts for, in its order."""
+    with open(template, encoding="utf-8") as f:
+        section = f.read().split("\n## Genre\n", 1)[1].split("\n## ", 1)[0]
+    return re.findall(r"^### (.+)$", section, re.MULTILINE)
+
+
+def document_stamp(folder):
+    """Changes whenever `story.md` is saved; None when it cannot be read."""
+    try:
+        stat = os.stat(os.path.join(folder, DOCUMENT))
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size
