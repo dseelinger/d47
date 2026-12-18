@@ -35,6 +35,12 @@ public sealed record StoryCard
     /// <summary>The Commander levels a card's <see cref="Level"/> is one of; a guide to choosing, not a limit.</summary>
     public static readonly IReadOnlyList<string> Levels = ["new", "midrange", "endgame"];
 
+    /// <summary>The <see cref="Format"/> of a story built from the author's document.</summary>
+    public const int WrittenFormat = 2;
+
+    /// <summary>The card's format: <see cref="WrittenFormat"/>, or 0 for a card with a hidden entry.</summary>
+    public int Format { get; init; }
+
     public required string Id { get; init; }
 
     public int Number { get; init; }
@@ -44,8 +50,14 @@ public sealed record StoryCard
     /// <summary>One of <see cref="Genres"/>.</summary>
     public required string Genre { get; init; }
 
-    /// <summary>One of <see cref="Levels"/>: the Commander the story was written for.</summary>
-    public required string Level { get; init; }
+    /// <summary>One sentence that sells a written story; null on any other card.</summary>
+    public string? Tagline { get; init; }
+
+    /// <summary>A written story's cast, in the document's order; empty on any other card.</summary>
+    public IReadOnlyList<StoryCardMember> Cast { get; init; } = [];
+
+    /// <summary>One of <see cref="Levels"/>: the Commander the story was written for; empty on a written story.</summary>
+    public string Level { get; init; } = string.Empty;
 
     public string? Tone { get; init; }
 
@@ -64,8 +76,8 @@ public sealed record StoryCard
     /// <summary>How the story is paced: by its <see cref="Length"/>, or as a year for a missing or unknown key.</summary>
     public StoryPacing Pacing => StoryPacing.Find(Length) ?? StoryPacing.OneYear;
 
-    /// <summary>The id of the Guardian core the story is written for; it comes aboard at the beacon scan.</summary>
-    public required string Core { get; init; }
+    /// <summary>The id of the Guardian core the story is written for; null on a written story with no core.</summary>
+    public string? Core { get; init; }
 
     /// <summary>The level as the list row names it.</summary>
     public string LevelName => Level switch
@@ -91,8 +103,8 @@ public sealed record StoryCard
     /// <summary>Why a player would pick this story, like the back cover of a novel.</summary>
     public required string Blurb { get; init; }
 
-    /// <summary>The Commander's backstory in the first person; picking the story makes it their Backstory.</summary>
-    public required string InYourWords { get; init; }
+    /// <summary>The Commander's backstory in the first person; picking the story makes it their Backstory. Empty on a written story.</summary>
+    public string InYourWords { get; init; } = string.Empty;
 
     /// <summary>Why this Commander goes to a Guardian beacon.</summary>
     public string? Beacon { get; init; }
@@ -226,6 +238,9 @@ public sealed record StoryCard
         }
     }
 }
+
+/// <summary>A cast member as a written story's card names them.</summary>
+public sealed record StoryCardMember(string Id, string Name, string Role);
 
 /// <summary>One spoken line of a hidden story: what is said, and the id of the speaker who says it.</summary>
 public sealed record StoryLine(string Text, string Speaker)
@@ -914,6 +929,11 @@ public sealed class StoryCatalog
         if (string.IsNullOrWhiteSpace(card.Blurb))
         {
             yield return $"{card.Id}: the blurb is empty.";
+        }
+
+        if (string.IsNullOrWhiteSpace(card.InYourWords))
+        {
+            yield return $"{card.Id}: inYourWords is empty.";
         }
 
         if (StoryPacing.Find(card.Length) is null)

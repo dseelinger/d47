@@ -519,7 +519,7 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
             : null,
     };
 
-    private static AdventureTrigger FromTrigger(TriggerRecord record, TriggerKind kind) => new()
+    internal static AdventureTrigger FromTrigger(TriggerRecord record, TriggerKind kind) => new()
     {
         Kind = kind,
         SystemAddress = record.SystemAddress,
@@ -552,7 +552,7 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         Task = record.Task?.Trim(),
     };
 
-    private static TriggerRecord ToTrigger(AdventureTrigger trigger) => new()
+    internal static TriggerRecord ToTrigger(AdventureTrigger trigger) => new()
     {
         Kind = trigger.Kind.ToString().ToLowerInvariant(),
         SystemAddress = trigger.SystemAddress,
@@ -843,7 +843,7 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         public string? Introduces { get; set; }
     }
 
-    private sealed class TriggerRecord
+    internal sealed class TriggerRecord
     {
         public string? Kind { get; set; }
 
@@ -904,7 +904,7 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         public string? Task { get; set; }
     }
 
-    private sealed class WhereRecord
+    internal sealed class WhereRecord
     {
         public string? Field { get; set; }
 

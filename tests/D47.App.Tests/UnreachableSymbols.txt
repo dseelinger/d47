@@ -95,6 +95,7 @@ D47.Core.Adventures.AdventureGenerator.Sites.Listed()
 D47.Core.Adventures.AdventureResolver.DistanceAsync(string, string, System.Threading.CancellationToken)
 D47.Core.Adventures.AdventureResolver.Outage
 D47.Core.Adventures.AdventureStore.Path
+D47.Core.Adventures.AdventureTriggerConverter
 D47.Core.Adventures.AdventureWalkResult.Failed
 D47.Core.Adventures.Resolution.Succeeded
 D47.Core.Audio.PlaybackRequest.Name
@@ -142,6 +143,7 @@ D47.Core.Knowledge.RareIndex.Built
 D47.Core.Knowledge.RareIndex.FarPricesAt
 D47.Core.Knowledge.StarDensityVolume.DumpDate
 D47.Core.Knowledge.StarDensityVolume.Level(int, int, int)
+D47.Core.Knowledge.StationQuery.Named(string)
 D47.Core.Knowledge.Vector3d.Length
 D47.Core.Listening.ListenGate.Capturing
 D47.Core.Listening.ListenGate.ModelLoading
@@ -156,8 +158,23 @@ D47.Core.Reminders.JournalReminderStore.Changed
 D47.Core.Ships.PowerPriorities.Retracted
 D47.Core.Ships.ShipBuildStore.Path
 D47.Core.Speech.LocalVoiceStandIn.Installed
+D47.Core.Stories.OutlineLevel
+D47.Core.Stories.OutlineLine
+D47.Core.Stories.OutlineNode
+D47.Core.Stories.OutlineText
 D47.Core.Stories.StoryCatalog.Faults()
 D47.Core.Stories.StoryChapterArchive.Changed
+D47.Core.Stories.StoryDocument
+D47.Core.Stories.StoryFault
+D47.Core.Stories.StoryObjectiveFields
+D47.Core.Stories.StoryOutline
+D47.Core.Stories.StoryPlaces
+D47.Core.Stories.WrittenChapter
+D47.Core.Stories.WrittenLine
+D47.Core.Stories.WrittenMember
+D47.Core.Stories.WrittenObjective
+D47.Core.Stories.WrittenStep
+D47.Core.Stories.WrittenStory
 D47.Core.Utilities.AlarmStore.Changed
 D47.Core.Viewing.WatchStore.Remove(string, string)
 D47.Core.Vr.VrLifecycle.Changed

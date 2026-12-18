@@ -916,6 +916,15 @@ public sealed record StationQuery
         FixedOnly = true,
     };
 
+    /// <summary>Fixed, finished stations named like <paramref name="station"/> anywhere, the closest names first.</summary>
+    public static StationQuery Named(string station) => new()
+    {
+        StationName = station.Trim(),
+        Unbounded = true,
+        Size = 20,
+        FixedOnly = true,
+    };
+
     /// <summary>Every fixed, finished station in and within a light year of <paramref name="system"/>, with no service filter.</summary>
     public static StationQuery InSystem(string system) => new()
     {
