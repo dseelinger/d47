@@ -775,6 +775,9 @@ public sealed record CalloutSettings
     /// <summary>A system targeted for a jump that Spansh has no record of, said before the jump.</summary>
     public bool UnrecordedTarget { get; init; } = true;
 
+    /// <summary>A targeted system on record without a full scan, said before the jump.</summary>
+    public bool UnscannedTarget { get; init; }
+
     /// <summary>The first footfall on a body (#203).</summary>
     public bool Footfall { get; init; } = true;
 

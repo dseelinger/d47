@@ -6,18 +6,20 @@ using Microsoft.Extensions.Logging;
 
 namespace D47.Core.Callouts;
 
-/// <summary>A system targeted for a jump that the galaxy record has no record of, said before the jump.</summary>
+/// <summary>A system targeted for a jump that the galaxy record lacks, or holds without a full scan, said before the jump.</summary>
 public sealed class UnrecordedTargetCallout(ILogger<UnrecordedTargetCallout> logger) : ICallout
 {
     private const string NoRecordSaid = "no record on Spansh.";
 
-    private enum Answer
+    private enum Outcome
     {
         NoRecord,
         Recorded,
         Visited,
         Failed,
     }
+
+    private readonly record struct Answer(Outcome Outcome, SystemSurvey? Survey = null);
 
     // Tick thread only.
     private readonly HashSet<long> _asked = [];
@@ -36,6 +38,12 @@ public sealed class UnrecordedTargetCallout(ILogger<UnrecordedTargetCallout> log
 
     /// <summary>Whether the Commander's visited-systems file lists a system; called only inside dispatched work.</summary>
     public Func<long, bool> Visited { get; set; } = _ => false;
+
+    /// <summary>Whether the no-record line may be said.</summary>
+    public Func<bool> SaysNoRecord { get; set; } = () => true;
+
+    /// <summary>Whether the partly-scanned lines may be said.</summary>
+    public Func<bool> SaysUnscanned { get; set; } = () => true;
 
     /// <summary>Starts the lookup off the tick thread; must return without waiting for it.</summary>
     public Action<Func<Task>> Dispatch { get; set; } = work => _ = Task.Run(work);
@@ -91,18 +99,45 @@ public sealed class UnrecordedTargetCallout(ILogger<UnrecordedTargetCallout> log
 
             _pending.RemoveAt(i--);
 
-            if (answer != Answer.NoRecord || _target != address || state.Location.SystemAddress == address)
+            if (_target != address || state.Location.SystemAddress == address)
             {
                 continue;
             }
 
             var opening = _jumpingTo is null ? "Next jump" : "After this jump";
 
-            yield return new Announcement($"unrecorded-target.{address}", $"{opening}: {NoRecordSaid}")
+            if (answer.Outcome == Outcome.NoRecord)
             {
-                Cue = AlertCue.NoRecord,
-            };
+                if (SaysNoRecord())
+                {
+                    yield return new Announcement($"unrecorded-target.{address}", $"{opening}: {NoRecordSaid}")
+                    {
+                        Cue = AlertCue.NoRecord,
+                    };
+                }
+            }
+            else if (answer.Outcome == Outcome.Recorded && SaysUnscanned() && Unscanned(answer.Survey) is { } unscanned)
+            {
+                yield return new Announcement($"unscanned-target.{address}", $"{opening}: {unscanned}");
+            }
         }
+    }
+
+    private static string? Unscanned(SystemSurvey? survey)
+    {
+        if (survey is null || survey.Population > 0 || survey.BodyCount is { } count && survey.KnownBodies >= count)
+        {
+            return null;
+        }
+
+        if (survey.KnownBodies == 0)
+        {
+            return "on record, nothing scanned.";
+        }
+
+        return survey.BodyCount is { } total
+            ? $"on record, {survey.KnownBodies} of {total} bodies scanned."
+            : "on record, no full scan.";
     }
 
     private void Ask(CommanderGameState? state, long address)
@@ -112,6 +147,7 @@ public sealed class UnrecordedTargetCallout(ILogger<UnrecordedTargetCallout> log
             || state.Location.SystemAddress == address
             || _jumpingTo == address
             || _visited.Contains(address)
+            || !(SaysNoRecord() || SaysUnscanned())
             || StarSystems() is not { } service
             || !_asked.Add(address))
         {
@@ -126,16 +162,19 @@ public sealed class UnrecordedTargetCallout(ILogger<UnrecordedTargetCallout> log
     {
         try
         {
-            _answers[address] = Visited(address)
-                ? Answer.Visited
-                : await service.SurveyAsync(address, CancellationToken.None).ConfigureAwait(false) is null
-                    ? Answer.NoRecord
-                    : Answer.Recorded;
+            if (Visited(address))
+            {
+                _answers[address] = new Answer(Outcome.Visited);
+                return;
+            }
+
+            var survey = await service.SurveyAsync(address, CancellationToken.None).ConfigureAwait(false);
+            _answers[address] = survey is null ? new Answer(Outcome.NoRecord) : new Answer(Outcome.Recorded, survey);
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Could not ask the galaxy record about targeted system {SystemAddress}", address);
-            _answers[address] = Answer.Failed;
+            _answers[address] = new Answer(Outcome.Failed);
         }
     }
 }

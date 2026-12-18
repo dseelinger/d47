@@ -329,6 +329,7 @@ public static class SettingsLayout
                                 E("callouts.discovery"),
                                 E("callouts.organicsStars"),
                                 E("callouts.unrecordedTarget"),
+                                E("callouts.unscannedTarget"),
                                 E("callouts.footfall"),
                                 E("callouts.footfallApproach"),
                                 E("callouts.mapping"),

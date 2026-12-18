@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: with Settings › Your core › Exploring › Unscanned targets on (it is off by default), D47 says before a jump when the targeted system is on record at Spansh without a full scan: "Next jump: on record, nothing scanned.", "on record, no full scan." or "on record, 3 of 28 bodies scanned." Most records outside inhabited space carry no body count, so D47 often cannot say how many bodies are left. Unrecorded targets and Unscanned targets each silence only their own line.
+
 Added: when a system is targeted for a jump and Spansh has no record of it, D47 plays a short chime and says "Next jump: no record on Spansh." before the jump, or "After this jump:" while a hyperspace jump is under way. Each target is asked about once per session, and nothing is asked from a populated system or about a system you have visited. No record on Spansh does not mean nobody has been there. Turn it off with Settings › Your core › Exploring › Unrecorded targets, and replace the chime with files in `data\audio\alerts\no-record\`.
 
 Changed: binding profiles save and load while Elite is running. Elite reads its bindings again when you open Options, Controls, so after a load d47 says to open Controls in Elite and press Cancel. With Elite closed, the reply is unchanged.

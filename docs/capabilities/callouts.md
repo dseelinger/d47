@@ -1617,6 +1617,23 @@ Nothing is said when Spansh has a record, when the lookup fails, or when the tar
 jump has started or you have arrived by the time Spansh answers. Replace the chime with files in
 `data\audio\alerts\no-record\`.
 
+#### Unscanned targets {#unscanned-target}
+
+Off by default. With **Unscanned targets** on, a targeted system that Spansh holds without a full scan
+is said before the jump, under the same rules as **Unrecorded targets**: once per system per session,
+no chime, nothing from a populated system or about a system you have visited, and "After this jump:"
+in place of "Next jump:" while a hyperspace jump is under way:
+
+```text
+Next jump: on record, nothing scanned.
+Next jump: on record, no full scan.
+Next jump: on record, 3 of 28 bodies scanned.
+```
+
+Nothing is said when the known bodies reach the body count, or when the system is populated. Most
+Spansh records outside inhabited space carry no body count, so D47 can say a full scan is not on
+record but often cannot say how many bodies are left. Each row silences only its own line.
+
 #### Picking up where you left off {#continuity}
 
 One line at the start of a session — a greeting on your own clock, and a readiness:

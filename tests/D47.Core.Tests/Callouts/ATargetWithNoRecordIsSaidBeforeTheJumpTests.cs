@@ -43,6 +43,8 @@ public class ATargetWithNoRecordIsSaidBeforeTheJumpTests
     {
         public HashSet<long> Recorded { get; } = [];
 
+        public Dictionary<long, SystemSurvey> Surveys { get; } = [];
+
         public List<long> Asked { get; } = [];
 
         public Exception? Throws { get; init; }
@@ -53,6 +55,11 @@ public class ATargetWithNoRecordIsSaidBeforeTheJumpTests
             if (Throws is { } ex)
             {
                 throw ex;
+            }
+
+            if (Surveys.TryGetValue(systemAddress, out var survey))
+            {
+                return Task.FromResult<SystemSurvey?>(survey);
             }
 
             return Task.FromResult(Recorded.Contains(systemAddress) ? new SystemSurvey("Faraway", 12, 12, 0) : null);
@@ -82,6 +89,14 @@ public class ATargetWithNoRecordIsSaidBeforeTheJumpTests
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
             Levels.Add(logLevel);
+    }
+
+    private static UnrecordedTargetCallout Callout(IStarSystemService systems, bool noRecord, bool unscanned)
+    {
+        var callout = Callout(systems);
+        callout.SaysNoRecord = () => noRecord;
+        callout.SaysUnscanned = () => unscanned;
+        return callout;
     }
 
     private static CommanderGameState Commander(string location = Location) => JournalScript.State(
@@ -246,5 +261,96 @@ public class ATargetWithNoRecordIsSaidBeforeTheJumpTests
     public void WithoutAStarSystemServiceNothingIsAsked()
     {
         Assert.Empty(Tick(Callout(null), Commander(), TargetEvent));
+    }
+
+    private static FakeSystems Holding(SystemSurvey survey)
+    {
+        var systems = new FakeSystems();
+        systems.Surveys[Target] = survey;
+        return systems;
+    }
+
+    [Theory]
+    [InlineData(0, null, "Next jump: on record, nothing scanned.")]
+    [InlineData(0, 28, "Next jump: on record, nothing scanned.")]
+    [InlineData(5, null, "Next jump: on record, no full scan.")]
+    [InlineData(3, 28, "Next jump: on record, 3 of 28 bodies scanned.")]
+    public void ARecordWithoutAFullScanIsSaidWithNoCue(int known, int? count, string line)
+    {
+        var callout = Callout(Holding(new SystemSurvey("Faraway", count, known, 0)), noRecord: true, unscanned: true);
+
+        var said = Assert.Single(Tick(callout, Commander(), TargetEvent));
+
+        Assert.Equal(line, said.Text);
+        Assert.Equal($"unscanned-target.{Target}", said.Key);
+        Assert.Null(said.Cue);
+        Assert.Equal(CalloutUrgency.Routine, said.Urgency);
+    }
+
+    [Fact]
+    public void ARecordWhoseKnownBodiesReachTheCountIsSilent()
+    {
+        var callout = Callout(Holding(new SystemSurvey("Faraway", 28, 28, 0)), noRecord: true, unscanned: true);
+
+        Assert.Empty(Tick(callout, Commander(), TargetEvent));
+    }
+
+    [Fact]
+    public void APopulatedRecordIsSilent()
+    {
+        var callout = Callout(Holding(new SystemSurvey("Faraway", null, 2, 5000)), noRecord: true, unscanned: true);
+
+        Assert.Empty(Tick(callout, Commander(), TargetEvent));
+    }
+
+    [Fact]
+    public void ARecordWithoutAFullScanIsSaidWhileAJumpIsUnderWay()
+    {
+        var callout = Callout(Holding(new SystemSurvey("Faraway", 28, 3, 0)), noRecord: true, unscanned: true);
+
+        var said = Assert.Single(Tick(callout, Commander(), JumpToOther, TargetEvent));
+
+        Assert.Equal("After this jump: on record, 3 of 28 bodies scanned.", said.Text);
+    }
+
+    [Fact]
+    public void ARecordWithoutAFullScanIsSaidOnceWhenBothRowsAreOn()
+    {
+        var systems = Holding(new SystemSurvey("Faraway", null, 2, 0));
+        var callout = Callout(systems, noRecord: true, unscanned: true);
+        var state = Commander();
+
+        Assert.Single(Tick(callout, state, TargetEvent));
+        Assert.Empty(Tick(callout, state, TargetEvent));
+        Assert.Equal([Target], systems.Asked);
+    }
+
+    [Fact]
+    public void WithTheUnscannedRowOffARecordWithoutAFullScanIsSilentAndNoRecordIsStillSaid()
+    {
+        var partial = Holding(new SystemSurvey("Faraway", 28, 3, 0));
+
+        Assert.Empty(Tick(Callout(partial, noRecord: true, unscanned: false), Commander(), TargetEvent));
+
+        var said = Assert.Single(Tick(Callout(new FakeSystems(), noRecord: true, unscanned: false), Commander(), TargetEvent));
+        Assert.Equal("Next jump: no record on Spansh.", said.Text);
+    }
+
+    [Fact]
+    public void WithTheNoRecordRowOffNoRecordIsSilentAndAPartialRecordIsStillSaid()
+    {
+        Assert.Empty(Tick(Callout(new FakeSystems(), noRecord: false, unscanned: true), Commander(), TargetEvent));
+
+        var said = Assert.Single(Tick(Callout(Holding(new SystemSurvey("Faraway", 28, 3, 0)), noRecord: false, unscanned: true), Commander(), TargetEvent));
+        Assert.Equal("Next jump: on record, 3 of 28 bodies scanned.", said.Text);
+    }
+
+    [Fact]
+    public void WithBothRowsOffNothingIsAsked()
+    {
+        var systems = new FakeSystems();
+
+        Assert.Empty(Tick(Callout(systems, noRecord: false, unscanned: false), Commander(), TargetEvent));
+        Assert.Empty(systems.Asked);
     }
 }

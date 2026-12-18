@@ -616,7 +616,7 @@ public static class ShippedCallouts
         engine.SetEnabled("footfall-approach", callouts.FootfallApproach, now);
         engine.SetEnabled("discovery", callouts.Discovery, now);
         engine.SetEnabled("organicsStars", callouts.OrganicsStars, now);
-        engine.SetEnabled("unrecorded-target", callouts.UnrecordedTarget, now);
+        engine.SetEnabled("unrecorded-target", callouts.UnrecordedTarget || callouts.UnscannedTarget, now);
         engine.SetEnabled("mapping", callouts.Mapping, now);
         engine.SetEnabled("notable-bodies", callouts.NotableBodies, now);
         engine.SetEnabled("body-value", callouts.BodyValue, now);
@@ -673,6 +673,11 @@ public static class ShippedCallouts
 
                 case LongJumpCallout longJump:
                     longJump.Threshold = TimeSpan.FromSeconds(callouts.LongJumpSeconds);
+                    break;
+
+                case UnrecordedTargetCallout unrecorded:
+                    unrecorded.SaysNoRecord = () => settings.Current.Callouts.UnrecordedTarget;
+                    unrecorded.SaysUnscanned = () => settings.Current.Callouts.UnscannedTarget;
                     break;
 
                 case ArrivalCallout arrival:

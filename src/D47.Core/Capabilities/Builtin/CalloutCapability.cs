@@ -53,6 +53,7 @@ public static class CalloutCapability
     public const string DiscoveryKey = "callouts.discovery";
     public const string OrganicsStarsKey = "callouts.organicsStars";
     public const string UnrecordedTargetKey = "callouts.unrecordedTarget";
+    public const string UnscannedTargetKey = "callouts.unscannedTarget";
     public const string FootfallKey = "callouts.footfall";
     public const string FootfallApproachKey = "callouts.footfallApproach";
     public const string MappingKey = "callouts.mapping";
@@ -765,6 +766,23 @@ public static class CalloutCapability
                 "unrecorded targets",
                 s => s.Callouts.UnrecordedTarget,
                 (s, v) => s with { Callouts = s.Callouts with { UnrecordedTarget = v } }),
+
+            Toggle(
+                UnscannedTargetKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Your core › Exploring, group Exploration callouts, and find Unscanned targets "
+                + "(off by default). Turn it on. From an unpopulated system, target a system you have never visited "
+                + "that Spansh holds without a full scan: D47 says \"Next jump: on record, no full scan.\" or a "
+                + "line naming how many bodies are scanned. Say \"stop calling out unscanned targets\": the row "
+                + "shows off and that is no longer said. Say \"start calling out unscanned targets\" and the row "
+                + "shows on. The row is absent while Speak without being asked is off.",
+                "Unscanned targets",
+                "When a targeted system is on record at Spansh without a full scan, says so before the jump.",
+                "unscanned-target",
+                "unscanned targets",
+                s => s.Callouts.UnscannedTarget,
+                (s, v) => s with { Callouts = s.Callouts with { UnscannedTarget = v } },
+                defaultOn: false),
 
             Toggle(
                 FootfallKey,
