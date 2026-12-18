@@ -333,7 +333,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         }
         else
         {
-            var again = new Button { Content = "Write it again", HorizontalAlignment = HorizontalAlignment.Left };
+            var again = new Button { Content = StoriesView.AgainLabel(story), HorizontalAlignment = HorizontalAlignment.Left };
             again.Click += (_, _) => _ = Task.Run(() => director.WriteNextAsync(commander, _surface.Now(), CancellationToken.None));
             body.Children.Add(Buttons(again));
         }
@@ -1503,6 +1503,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
 
     private static string By(Adventure adventure) => adventure.Source == AdventureSource.Commander
         ? "yours"
+        : adventure.Scripted ? "a stock story"
         : adventure.WrittenBy is { } id && D47.Core.Persona.PersonaCatalog.Knows(id)
             ? $"written by {D47.Core.Persona.PersonaCatalog.Resolve(id).Name}"
             : "written by d47";

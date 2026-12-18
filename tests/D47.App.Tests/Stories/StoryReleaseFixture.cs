@@ -1,3 +1,4 @@
+using D47.Core.Adventures;
 using D47.Core.Stories;
 
 namespace D47.App.Tests.Stories;
@@ -26,22 +27,36 @@ internal static class StoryReleaseFixture
         ],
     };
 
-    /// <summary>The picture files <see cref="Secret"/> names.</summary>
-    public static readonly string[] Pictures =
-    [
-        "the-test-story.ren.jpg",
-        "the-test-story.cray.for-man.jpg",
-        "the-test-story.cray.for-woman.jpg",
-    ];
+    /// <summary>The card the release lists.</summary>
+    public static readonly StoryCard Card = StoryFixture.Story with { Format = StoryCard.WrittenFormat };
+
+    /// <summary>The story in the release's <c>.sealed</c> file.</summary>
+    public static readonly WrittenStory Written = new()
+    {
+        Id = Id,
+        Title = StoryFixture.Story.Title,
+        Genre = StoryFixture.Story.Genre,
+        Blurb = StoryFixture.Story.Blurb,
+        Chapters =
+        [
+            new WrittenChapter
+            {
+                Title = "C1",
+                Objectives =
+                [
+                    new WrittenObjective
+                    {
+                        Title = "O1",
+                        Steps = [new WrittenStep { Trigger = new AdventureTrigger { Kind = TriggerKind.Bounty, Count = 1 }, Reason = "O1 why" }],
+                    },
+                ],
+            },
+        ],
+    };
 
     public static void ServeAll(StoryRelease release)
     {
-        release.ServeIndex(StoryFixture.Story);
-        release.ServeSealed(Secret);
-
-        foreach (var picture in Pictures)
-        {
-            release.Serve(picture, [1, 2, 3]);
-        }
+        release.ServeIndex(Card);
+        release.ServeSealed(Written);
     }
 }

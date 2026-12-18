@@ -1,6 +1,3 @@
-using D47.Core.Storage;
-using System.IO.Compression;
-using System.Text.Json;
 using D47.Core.Configuration;
 using D47.Core.Messages;
 using D47.Core.Stories;
@@ -58,23 +55,6 @@ public sealed class AMessageCarriesItsSpeakersPictureTests
 
         Assert.Equal($"{Id}.cray.{suffix}", picture);
         Assert.EndsWith(Path.Combine("pictures", $"{Id}.cray.{suffix}.png"), _pictures.Chosen(picture!), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void PrimarySurvivesSealing()
-    {
-        var secret = Versioned with { Cast = [DockHand with { Primary = true }, Cray] };
-        using var packed = new MemoryStream();
-
-        using (var deflate = new DeflateStream(packed, CompressionLevel.Optimal, leaveOpen: true))
-        {
-            JsonSerializer.Serialize(deflate, new[] { secret }, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
-        }
-
-        var cast = StoryCatalog.Unseal(Convert.ToBase64String(packed.ToArray())).Single().Cast;
-
-        Assert.True(cast.Single(speaker => speaker.Id == "dock-hand").Primary);
-        Assert.False(cast.Single(speaker => speaker.Id == "cray").Primary);
     }
 
     [Fact]

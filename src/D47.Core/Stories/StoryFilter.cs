@@ -40,6 +40,7 @@ public sealed record StoryFilter(
     /// <summary>
     /// Whether the card has the level, if one is set, a length that satisfies the comparison and, if <see cref="MinStars"/>
     /// is set, a rated <see cref="StoryRating.Stars"/> at least that high; an unknown <see cref="Length"/> compares as Any.
+    /// Only the stars narrow the written stories.
     /// </summary>
     public bool Matches(StoryCard card, StoryRatings ratings)
     {
@@ -48,6 +49,12 @@ public sealed record StoryFilter(
         if (MinStars is { } least && !(ratings.Get(card.Id) is { } rating && rating.Stars >= least))
         {
             return false;
+        }
+
+        // A written story has no level, length or black to filter by.
+        if (card.IsWritten)
+        {
+            return true;
         }
 
         if (InTheBlack && card.InTheBlack == StoryBlackAmount.None)

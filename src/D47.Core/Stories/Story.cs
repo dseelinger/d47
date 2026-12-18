@@ -52,6 +52,16 @@ public sealed record Story
     /// <summary>The card's public layer as it read when the story was picked.</summary>
     public required string PublicLayer { get; init; }
 
+    /// <summary>The card's <see cref="StoryCard.Format"/> when the story was picked; 0 for a story whose chapters a model writes.</summary>
+    public int Format { get; init; }
+
+    /// <summary>Whether every chapter is played as its author wrote it. Its beacon, clue, finale and <see cref="Length"/> fields are unused.</summary>
+    [JsonIgnore]
+    public bool IsWritten => Format == StoryCard.WrittenFormat;
+
+    /// <summary>How many chapters a written story had when its current chapter began; 0 for any other story.</summary>
+    public int ChapterCount { get; init; }
+
     /// <summary>The card's length key when the story was picked; a story saved without one is a year.</summary>
     public string Length { get; init; } = StoryPacing.OneYear.Key;
 
@@ -222,10 +232,10 @@ public sealed record Story
 
     /// <summary>
     /// The Guardian cores this story holds back: all of them until its first beacon scan, the Heretic until a
-    /// second beacon's, and none while it is paused, switched off, without Odyssey or stopped.
+    /// second beacon's, and none while it is paused, switched off, without Odyssey or stopped. None for a written story.
     /// </summary>
     [JsonIgnore]
-    public HeldCores HeldCores => State != StoryState.Running || IsOff || IsWithoutOdyssey
+    public HeldCores HeldCores => IsWritten || State != StoryState.Running || IsOff || IsWithoutOdyssey
         ? HeldCores.None
         : BeaconsScanned switch
         {

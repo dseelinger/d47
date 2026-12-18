@@ -57,41 +57,6 @@ public sealed class AStoryBlackSpanCanNameAnySystemTests
         Assert.Equal("""["Sol",{"system":"Far","position":[0,0,9]}]""", JsonSerializer.Serialize(Read("""["Sol", { "system": "Far", "position": [0, 0, 9] }]"""), Json));
 
     [Fact]
-    public void ASystemWithAPositionPassesWhateverItsName() =>
-        Assert.Empty(StoryCatalog.Faults(Card, Spanning(Stops(At("Nowhere Special", 100)))));
-
-    [Fact]
-    public void APositionOfTwoNumbersIsAFault() =>
-        Assert.Contains(
-            $"{Id}: black[0].toward[0].position has 2 numbers, not three.",
-            StoryCatalog.Faults(Card, Spanning(Stops(new StoryStop("Far", null, [1, 2])))));
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("  ")]
-    [InlineData(null)]
-    public void AnEmptySystemNameIsAFault(string? system) =>
-        Assert.Contains(
-            $"{Id}: black[0].toward[1] has no system name.",
-            StoryCatalog.Faults(Card, Spanning(Stops(At("A", 1), new StoryStop(system, null, [0, 0, 1])))));
-
-    [Fact]
-    public void AnObjectWithNoPositionMustBeOneOfTheFourNames() =>
-        Assert.Contains(
-            $"{Id}: black[0].toward is Mars, which is not one of Sol, Colonia, Sagittarius A*, Beagle Point.",
-            StoryCatalog.Faults(Card, Spanning(new StoryToward([new StoryStop("Mars")]))));
-
-    [Fact]
-    public void AnEmptyListIsAFault() =>
-        Assert.Contains($"{Id}: black[0].toward is an empty list.", StoryCatalog.Faults(Card, Spanning(Stops())));
-
-    [Fact]
-    public void ASpanWithAListStillMayNotReachTheFinale() =>
-        Assert.Contains(
-            $"{Id}: black[0].toward is set on a span that reaches the finale, which has its own destination.",
-            StoryCatalog.Faults(Card, Secret with { Black = [new StoryBlackSpan("breakIntoTwo", null, Stops(At("A", 1)))] }));
-
-    [Fact]
     public void AListAdvancesWhenTheCommanderIsWithinAThousandLightYearsOfTheCurrentStop()
     {
         var secret = Spanning(Stops(At("A", 5000), At("B", 20000), At("C", 40000)));

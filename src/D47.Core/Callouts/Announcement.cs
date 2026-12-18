@@ -178,6 +178,9 @@ public sealed record Announcement(string Key, string Text, CalloutUrgency Urgenc
     /// <summary>A campaign arc's line before it is written, or null for anything else.</summary>
     public Campaigns.CampaignArcLine? Arc { get; init; }
 
+    /// <summary>Whether <see cref="Text"/> is a written story's line: said word for word, and recorded as told even when no voice could say it.</summary>
+    public bool AsWritten { get; init; }
+
     /// <summary>Words said unchanged after <see cref="Text"/>. Never given to a model, so never put in a brief or the conversation feed.</summary>
     public string? Verbatim { get; init; }
 

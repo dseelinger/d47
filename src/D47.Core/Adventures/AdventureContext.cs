@@ -29,14 +29,30 @@ public static class AdventureContext
         + "You do not know how it ends. Asked what is actually at a place, answer from your tools and "
         + "say which is which. " + Stories.PlainWords.Rule;
 
+    /// <summary>The label of a written story's chapter: the ship adds nothing to the story and may answer about it so far.</summary>
+    public const string WrittenLabel =
+        "Story — one the Commander is playing, finished by its author and spoken as the author wrote it. You add nothing to it: "
+        + "no event, no fact, no line for anyone in it, no hint of what comes next, and you never bring it up yourself. "
+        + "The Commander may ask you about the story so far: answer as yourself, in conversation, from what is below and nothing else, "
+        + "and say so when it does not tell you. "
+        + "Asked what to do next, say the objective in plain words, with its reason when it has one, and nothing beyond that. "
+        + "Only the journal or the Commander completes an objective: you cannot complete, skip or change one. "
+        + "When the Commander says they cannot do the objective, or did it and the story has not moved, give them what the "
+        + "story's Stuck line says rather than coaching the objective again. "
+        + "The ship being flown is the one on the game state's Ship line; a ship the story names is not aboard "
+        + "unless it is that ship. "
+        + "You do not know how it ends. " + Stories.PlainWords.Rule;
+
     /// <summary>
     /// The block, or null when nothing is under way — null rather than a block saying so, because an
-    /// empty report still costs tokens on every turn.
+    /// empty report still costs tokens on every turn. <paramref name="played"/> is what the Commander has heard of the
+    /// written story under way, from its first chapter.
     /// </summary>
     public static string? Describe(
         IReadOnlyList<AdventureStanding> standings,
         Func<string?, string?> personaName,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        IReadOnlyList<Stories.RecapObjective>? played = null)
     {
         ArgumentNullException.ThrowIfNull(standings);
         ArgumentNullException.ThrowIfNull(personaName);
@@ -48,10 +64,25 @@ public static class AdventureContext
             return null;
         }
 
-        var block = new StringBuilder(Label);
+        var block = new StringBuilder();
+
+        if (active.Find(standing => standing.Adventure.Scripted) is { } scripted)
+        {
+            Written(block, scripted, played ?? []);
+            active.Remove(scripted);
+
+            if (active.Count == 0)
+            {
+                return block.ToString().TrimEnd();
+            }
+
+            block.AppendLine().AppendLine();
+        }
+
+        block.Append(Label);
 
         // The phrase marks the running story's chapter, or with none the one short story under way.
-        var shortStoryByVoice = active.Count == 1 && active[0].Adventure.StoryId is null;
+        var shortStoryByVoice = standings.Count(standing => standing.Adventure.IsActive && !standing.IsDone && !standing.IsFailed) == 1 && active[0].Adventure.StoryId is null;
 
         foreach (var standing in active)
         {
@@ -114,6 +145,29 @@ public static class AdventureContext
         return block.ToString().TrimEnd();
     }
 
+    private static void Written(StringBuilder block, AdventureStanding standing, IReadOnlyList<Stories.RecapObjective> played)
+    {
+        block.Append(WrittenLabel).AppendLine().AppendLine();
+        block.Append(standing.Adventure.Name).Append('.');
+
+        if (played.Any(part => part.Lines.Count > 0))
+        {
+            block.AppendLine().Append("  Said so far, in order:");
+
+            foreach (var line in played.SelectMany(part => part.Lines))
+            {
+                block.AppendLine().Append("    ").Append(line.Speaker ?? "Narrator").Append(": ").Append(line.Text);
+            }
+        }
+
+        if (NowLine(standing) is { } objective)
+        {
+            block.AppendLine().Append("  ").Append(objective);
+        }
+
+        Line(block, "Stuck", Stuck(standing, false));
+    }
+
     /// <summary>The "Now:" line for the standing's current objective, with its step, how-to and reason; null when it has none.</summary>
     public static string? NowLine(AdventureStanding standing)
     {
@@ -159,6 +213,12 @@ public static class AdventureContext
     internal static string? Stuck(AdventureStanding standing, bool byVoice)
     {
         const string Did = "if they did it and the story has not moved, ";
+
+        if (standing.Adventure.Scripted)
+        {
+            return $"if they did it and the story has not moved, or they cannot do it, say \"{AdventureCapability.MarkDonePhrase}\" or press Mark done "
+                + "under NEXT on the story's page. Nothing changes this objective to another.";
+        }
 
         if (standing.IsRefusable)
         {

@@ -1,46 +1,104 @@
-using D47.Core.Stories;
 using D47.Core.Storage;
+using D47.Core.Stories;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace D47.Core.Tests.Stories;
 
+/// <summary>The Catalogue lists the cards of written stories in the downloaded list, and plays those whose file is on disk (#2938).</summary>
 public sealed class ADownloadedStoryIsOfferedTests
 {
+    private static readonly WrittenStory Story = StoryDocument.Parse(WrittenStories.Document).Story;
+
+    private static readonly StoryCard Card = WrittenStoryWorld.CardOf(Story);
+
     [Fact]
-    public void TheCardIsListedAndItsHiddenEntryIsRead()
+    public void TheCardIsListedAndItsStoryIsRead()
     {
         var folder = new DownloadedStoryFolder();
-        folder.WriteIndex(StoryFixtures.Card);
-        folder.WriteSealed(StoryFixtures.Secret);
+        folder.WriteIndex(Card);
+        folder.WriteSealed(Story);
 
-        var catalog = StoryCatalog.Load(folder.Files, folder.Path);
+        var catalog = folder.Load();
 
-        Assert.Equal(StoryFixtures.Card.Id, Assert.Single(catalog.Cards).Id);
-        Assert.Equal(StoryFixtures.Secret.Secret, catalog.Secret(StoryFixtures.Card.Id)?.Secret);
+        Assert.Equal(Card.Id, Assert.Single(catalog.Cards).Id);
+        Assert.True(catalog.Holds(Card.Id));
+        Assert.Equal(StoryDocument.StoryJson(Story), StoryDocument.StoryJson(catalog.Written(Card.Id)!));
     }
 
     [Fact]
-    public void AMissingFolderOrIndexMeansNoStories()
+    public void ACardOfAnyOtherFormatIsIgnored()
+    {
+        var folder = new DownloadedStoryFolder();
+        folder.WriteIndex(StoryFixtures.Card, Card, Card with { Id = "later-format", Format = 3 });
+
+        Assert.Equal([Card.Id], folder.Load().Cards.Select(card => card.Id));
+    }
+
+    [Fact]
+    public void ACardThatIsNotReadableDoesNotHideTheOthers()
+    {
+        var folder = new DownloadedStoryFolder();
+        folder.WriteIndex("""[{ "id": 4 }, "text", { "format": "2" }, { "format": 2, "id": "sample-title", "title": "Sample Title", "genre": "Whydunit", "blurb": "A blurb." }]""");
+
+        Assert.Equal("Sample Title", Assert.Single(folder.Load().Cards).Title);
+    }
+
+    [Fact]
+    public void AMissingEmptyOrBrokenListIsAnEmptyCatalogue()
     {
         Assert.Empty(StoryCatalog.Load(new MemoryFileSystem(), @"C:\d47-test\no-such-folder").Cards);
 
         var folder = new DownloadedStoryFolder();
-        Assert.Empty(StoryCatalog.Load(folder.Files, folder.Path).Cards);
+        Assert.Empty(folder.Load().Cards);
 
-        folder.Files.WriteText(Path.Combine(folder.Path, StoryCatalog.IndexFile), "{ not json");
-        Assert.Empty(StoryCatalog.Load(folder.Files, folder.Path).Cards);
+        folder.WriteIndex();
+        Assert.Empty(folder.Load().Cards);
+
+        folder.WriteIndex("{ not json");
+        Assert.Empty(folder.Load().Cards);
     }
 
     [Fact]
-    public void ASealedFileWithNoCardIsIgnored()
+    public void ACardWhoseFileIsNotOnDiskIsListedWithNoStory()
     {
         var folder = new DownloadedStoryFolder();
-        folder.WriteIndex(StoryFixtures.Card);
-        folder.WriteSealed(StoryFixtures.Secret with { Id = "orphan" });
+        folder.WriteIndex(Card);
 
-        var catalog = StoryCatalog.Load(folder.Files, folder.Path);
+        var catalog = folder.Load();
 
-        Assert.Null(catalog.Secret("orphan"));
-        Assert.Empty(catalog.Secrets);
+        Assert.NotNull(catalog.Find(Card.Id));
+        Assert.False(catalog.Holds(Card.Id));
+    }
+
+    [Theory]
+    [InlineData("not base64!")]
+    [InlineData("bm90IGRlZmxhdGU=")]
+    [InlineData("other")]
+    [InlineData("empty")]
+    public void AFileThatDoesNotHoldItsStoryIsLoggedByIdAndNotPlayed(string text)
+    {
+        var folder = new DownloadedStoryFolder();
+        folder.WriteIndex(Card);
+        folder.WriteSealed(Card.Id, text switch
+        {
+            "other" => WrittenStoryWorld.Sealed(Story with { Id = "other" }),
+            "empty" => WrittenStoryWorld.Sealed(Story with { Chapters = [] }),
+            _ => text,
+        });
+        var log = new RecordingLogger();
+
+        Assert.False(folder.Load(log).Holds(Card.Id));
+        Assert.Contains(Card.Id, Assert.Single(log.Entries, entry => entry.Level == LogLevel.Warning).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AFileWithNoCardIsIgnored()
+    {
+        var folder = new DownloadedStoryFolder();
+        folder.WriteIndex(Card);
+        folder.WriteSealed(Story with { Id = "orphan" });
+
+        Assert.False(folder.Load().Holds("orphan"));
     }
 }

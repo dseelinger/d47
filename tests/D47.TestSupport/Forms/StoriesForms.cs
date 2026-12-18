@@ -14,27 +14,39 @@ public static class StoryForms
         }
     }
 
-    extension(StoryCatalog catalog)
+    extension(StorySecret secret)
     {
-        public IReadOnlyList<string> Faults()
+        /// <summary>Every hidden text, named by the field it is in.</summary>
+        public IEnumerable<(string Field, string Text)> Texts()
         {
-            var faults = new List<string>();
+            yield return ("secret", secret.Secret);
+            yield return ("end", secret.End);
 
-            foreach (var card in catalog.Cards)
+            foreach (var (key, line) in secret.Beats.All)
             {
-                if (catalog.Secret(card.Id) is { } hidden)
-                {
-                    faults.AddRange(StoryCatalog.Faults(card, hidden));
-                }
-                else
-                {
-                    faults.Add($"{card.Id}: there is no hidden entry.");
-                }
+                yield return ($"beats.{key}", line ?? string.Empty);
             }
 
-            faults.AddRange(catalog.Secrets.Where(secret => catalog.Find(secret.Id) is null).Select(secret => $"{secret.Id}: the hidden entry has no card."));
+            foreach (var line in (IEnumerable<StoryLine>)[.. secret.Opening ?? [], .. secret.Clues, .. secret.Finale])
+            {
+                yield return ("line", line.Text);
+            }
 
-            return faults;
+            yield return ("scan", secret.Scan?.Text ?? string.Empty);
+
+            foreach (var option in secret.Options)
+            {
+                yield return ($"options.{option.Id}.label", option.Label);
+                yield return ($"options.{option.Id}.after", option.After);
+            }
+
+            foreach (var speaker in secret.Cast)
+            {
+                yield return ($"cast.{speaker.Id}.name", speaker.Name ?? string.Empty);
+                yield return ($"cast.{speaker.Id}.for-man.name", speaker.Versions?.ForMan?.Name ?? string.Empty);
+                yield return ($"cast.{speaker.Id}.for-woman.name", speaker.Versions?.ForWoman?.Name ?? string.Empty);
+                yield return ($"cast.{speaker.Id}.who", speaker.Who);
+            }
         }
     }
 

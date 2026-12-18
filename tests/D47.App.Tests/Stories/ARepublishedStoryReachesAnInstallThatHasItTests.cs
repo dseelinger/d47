@@ -15,9 +15,9 @@ public sealed class ARepublishedStoryReachesAnInstallThatHasItTests
 
     private static readonly string SealedFile = Id + StoryCatalog.SealedExtension;
 
-    private static readonly byte[] Old = StoryRelease.Sealed(StoryReleaseFixture.Secret with { Secret = "The first telling." });
+    private static readonly byte[] Old = StoryRelease.Sealed(StoryReleaseFixture.Written with { Blurb = "The first telling." });
 
-    private static readonly byte[] New = StoryRelease.Sealed(StoryReleaseFixture.Secret);
+    private static readonly byte[] New = StoryRelease.Sealed(StoryReleaseFixture.Written);
 
     [Fact]
     public async Task AStoryWhoseCardHashDiffersIsReplaced()
@@ -70,20 +70,14 @@ public sealed class ARepublishedStoryReachesAnInstallThatHasItTests
         Assert.False(File.Exists(Path.Combine(release.Folder, SealedFile + ".part")));
     }
 
-    /// <summary>A release serving the new story under a card with <paramref name="hash"/>, and an install holding the old one and every picture.</summary>
+    /// <summary>A release serving the new story under a card with <paramref name="hash"/>, and an install holding the old one.</summary>
     private static StoryRelease Holding(string? hash)
     {
         var release = new StoryRelease();
-        release.ServeIndex(StoryFixture.Story with { SealedSha256 = hash });
+        release.ServeIndex(StoryReleaseFixture.Card with { SealedSha256 = hash });
         release.Serve(SealedFile, New);
 
         File.WriteAllBytes(Path.Combine(release.Folder, SealedFile), Old);
-
-        foreach (var picture in StoryReleaseFixture.Pictures)
-        {
-            release.Serve(picture, [1, 2, 3]);
-            File.WriteAllBytes(Path.Combine(release.Folder, picture), [1, 2, 3]);
-        }
 
         return release;
     }

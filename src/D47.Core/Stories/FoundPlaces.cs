@@ -61,7 +61,7 @@ public sealed class FoundPlaces
         return places;
     }
 
-    public string ToJson() => WrittenStory.JsonText(new Stored([.. _systems.Values], [.. _stations.Values], [.. _bodies.Values]));
+    public string ToJson() => StoryDocument.JsonText(new Stored([.. _systems.Values], [.. _stations.Values], [.. _bodies.Values]));
 
     internal FoundSystem? System(string asked) => _systems.GetValueOrDefault(Key(asked));
 

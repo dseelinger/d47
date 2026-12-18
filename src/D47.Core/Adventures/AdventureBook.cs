@@ -47,7 +47,7 @@ public sealed record AdventureMoment(string FrontierId, Adventure Adventure, int
         : IsFailure || IsEnding || IsProgress
         ? [new AdventureLine { Text = Reason ?? string.Empty }]
         : IsOpening
-            ? Adventure.OpeningLines.Count > 0 ? Adventure.OpeningLines : [new AdventureLine { Text = $"{Adventure.Name} begins." }]
+            ? Adventure.OpeningLines.Count > 0 || Adventure.Scripted ? Adventure.OpeningLines : [new AdventureLine { Text = $"{Adventure.Name} begins." }]
             : Adventure.Beats[Beat].Lines;
 
     /// <summary>The first line.</summary>
@@ -148,15 +148,20 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
     }
 
     /// <summary>
-    /// Records what was actually said about a story and stops the waiting (asked for 2026-08-22).
+    /// Records what was actually said about a story and stops the waiting (asked for 2026-08-22); a scripted chapter waits
+    /// until its last owed line is recorded.
     /// </summary>
     public void Told(string? frontierId, string key, AdventureTold entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
 
         var commander = frontierId ?? AdventureStore.NoCommander;
+        var scripted = store.Find(commander, key) is { Scripted: true };
 
-        Quiet(commander, key);
+        if (!scripted)
+        {
+            Quiet(commander, key);
+        }
 
         lock (_rewriteGate)
         {
@@ -169,11 +174,19 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
                 ? adventure.Told.Skip(adventure.Told.Count + 1 - AdventureLimits.MaxTold).Append(entry).ToList()
                 : adventure.Told.Append(entry).ToList();
 
+            var line = new AdventureSaid(entry.Beat, entry.Line);
+            var said = adventure.Scripted && entry.Kind == AdventureToldKind.Beat && line.IsAfter(adventure.Said) ? line : adventure.Said;
+
             // Straight to the store, which is what the panel and the file both read.
-            if (store.Save(commander, adventure with { Told = kept }) is { } refusal)
+            if (store.Save(commander, adventure with { Told = kept, Said = said }) is { } refusal)
             {
                 logger.LogWarning("Could not record what was said about {Name}: {Refusal}", adventure.Name, refusal);
             }
+        }
+
+        if (scripted && Standing(commander, key)?.Unsaid() is not { Count: > 0 })
+        {
+            Quiet(commander, key);
         }
     }
 
@@ -514,7 +527,7 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
 
                 // Told is cleared with the stamp: a story begun again is being told again, and the feed the Commander
                 // reads is what happened this time round rather than a splice of two runs.
-                var begun = adventure with { AcceptedAt = now, AbandonedAt = null, Ending = null, RewrittenAt = null, RewrittenFrom = null, RewrittenStep = 0, Previous = null, Told = [], Stepped = [], Choices = [], Events = [], Offered = null };
+                var begun = adventure with { AcceptedAt = now, AbandonedAt = null, Ending = null, RewrittenAt = null, RewrittenFrom = null, RewrittenStep = 0, Previous = null, Told = [], Said = null, Stepped = [], Choices = [], Events = [], Offered = null };
 
                 if (store.Save(commander, begun) is { } refusal)
                 {
@@ -525,7 +538,12 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
                 {
                     _fold.Standings[StandingKey(commander, begun.Key)] = AdventureFold.Start(begun, Here(_fold, commander), Seen(_fold, commander));
                     _moments.Enqueue(new AdventureMoment(commander, begun, -1, now));
-                    Stir(commander, begun.Key);
+
+                    // An opening with no line owes none.
+                    if (!begun.Scripted || begun.OpeningLines.Count > 0)
+                    {
+                        Stir(commander, begun.Key);
+                    }
                 }
 
                 stirred = true;

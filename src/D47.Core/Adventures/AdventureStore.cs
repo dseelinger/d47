@@ -376,7 +376,7 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
                 Function = beat.Function?.Trim(),
                 Lines = beat.Lines is { Count: > 0 } lines
                     ? [.. lines.Select(line => new AdventureLine { Text = line.Text?.Trim() ?? string.Empty, Speaker = line.Speaker, Introduces = line.Introduces })]
-                    : record.Detour == true && string.IsNullOrWhiteSpace(beat.Line)
+                    : (record.Detour == true || record.Scripted == true) && string.IsNullOrWhiteSpace(beat.Line)
                         ? []
                         : [new AdventureLine { Text = beat.Line?.Trim() ?? string.Empty, Speaker = beat.Speaker }],
                 Steps = steps,
@@ -422,6 +422,8 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
             Follows = string.IsNullOrWhiteSpace(record.Follows) ? null : record.Follows.Trim(),
             StoryId = string.IsNullOrWhiteSpace(record.StoryId) ? null : record.StoryId.Trim(),
             Detour = record.Detour == true,
+            Scripted = record.Scripted == true,
+            Said = record.Said is { Beat: >= -1, Line: >= 0 } said ? new AdventureSaid(said.Beat.Value, said.Line.Value) : null,
             Sight = string.IsNullOrWhiteSpace(record.Sight) ? null : record.Sight.Trim(),
             Aboard = record.Aboard is { } aboard ? Ids(aboard) : null,
             OpeningBoards = Ids(record.OpeningBoards),
@@ -634,6 +636,8 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         Follows = adventure.Follows,
         StoryId = adventure.StoryId,
         Detour = adventure.Detour ? true : null,
+        Scripted = adventure.Scripted ? true : null,
+        Said = adventure.Said is { } said ? new SaidRecord { Beat = said.Beat, Line = said.Line } : null,
         Sight = adventure.Sight,
         Aboard = adventure.Aboard is { } aboard ? [.. aboard] : null,
         OpeningBoards = adventure.OpeningBoards.Count > 0 ? [.. adventure.OpeningBoards] : null,
@@ -707,6 +711,10 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
 
         public bool? Detour { get; set; }
 
+        public bool? Scripted { get; set; }
+
+        public SaidRecord? Said { get; set; }
+
         public string? Sight { get; set; }
 
         public List<string?>? Aboard { get; set; }
@@ -740,6 +748,13 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         public int? Option { get; set; }
 
         public DateTimeOffset? At { get; set; }
+    }
+
+    private sealed class SaidRecord
+    {
+        public int? Beat { get; set; }
+
+        public int? Line { get; set; }
     }
 
     private sealed class OfferRecord

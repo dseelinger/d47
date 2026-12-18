@@ -1,14 +1,9 @@
-﻿using System.Globalization;
-using System.IO.Compression;
-using System.Reflection;
-using System.Text;
+﻿using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using D47.Core.Audio;
 using D47.Core.Goals;
 using D47.Core.Persona;
-using D47.Core.Speech;
 using D47.Core.Storage;
 using Microsoft.Extensions.Logging;
 
@@ -40,6 +35,9 @@ public sealed record StoryCard
 
     /// <summary>The card's format: <see cref="WrittenFormat"/>, or 0 for a card with a hidden entry.</summary>
     public int Format { get; init; }
+
+    /// <summary>Whether the card is of a written story, which has no length, level, Backstory or beacon.</summary>
+    public bool IsWritten => Format == WrittenFormat;
 
     public required string Id { get; init; }
 
@@ -473,20 +471,6 @@ public sealed record StorySpeakerVersions
 
     /// <summary>The version a Commander who is a woman meets.</summary>
     public StorySpeakerVersion? ForWoman { get; init; }
-
-    /// <summary>Both versions with their picture suffixes, leaving out one that is missing.</summary>
-    public IEnumerable<(string Key, StorySpeakerVersion Version)> All()
-    {
-        if (ForMan is { } man)
-        {
-            yield return (ForManKey, man);
-        }
-
-        if (ForWoman is { } woman)
-        {
-            yield return (ForWomanKey, woman);
-        }
-    }
 }
 
 /// <summary>
@@ -595,41 +579,6 @@ public sealed partial record StorySecret
     /// <summary>The words for <c>{parent}</c>, by the Commander's gender; null for none.</summary>
     public StoryParent? Parent { get; init; }
 
-    /// <summary>Every hidden text, named by the field it is in, for the checks that it is never shown.</summary>
-    public IEnumerable<(string Field, string Text)> Texts()
-    {
-        yield return ("secret", Secret);
-        yield return ("end", End);
-
-        foreach (var (key, line) in Beats.All)
-        {
-            yield return ($"beats.{key}", line ?? string.Empty);
-        }
-
-        foreach (var (field, line) in Lines())
-        {
-            yield return (field, line.Text);
-        }
-
-        foreach (var option in Options)
-        {
-            yield return ($"options.{option.Id}.label", option.Label);
-            yield return ($"options.{option.Id}.after", option.After);
-        }
-
-        foreach (var speaker in Cast)
-        {
-            yield return ($"cast.{speaker.Id}.name", speaker.Name ?? string.Empty);
-
-            foreach (var (key, version) in speaker.Versions?.All() ?? [])
-            {
-                yield return ($"cast.{speaker.Id}.{key}.name", version.Name);
-            }
-
-            yield return ($"cast.{speaker.Id}.who", speaker.Who);
-        }
-    }
-
     /// <summary>The cast member <paramref name="castId"/> as a Commander of <paramref name="gender"/> meets them, or null.</summary>
     public StorySpeakerShown? Speaker(string castId, string? gender) =>
         Cast.FirstOrDefault(speaker => string.Equals(speaker.Id, castId, StringComparison.Ordinal))?.Shown(Id, gender);
@@ -694,18 +643,6 @@ public sealed partial record StorySecret
     [GeneratedRegex(@"\{(commander|their|they)\}")]
     public static partial Regex CommanderToken();
 
-    /// <summary>Any <c>{…}</c> token.</summary>
-    [GeneratedRegex(@"\{[^{}]*\}")]
-    private static partial Regex AnyToken();
-
-    /// <summary>A whole token a story line may carry: a Commander, name or parent token.</summary>
-    [GeneratedRegex(@"^\{(?:commander|their|they|parent|name:[^{}\s]+|parent:[^{}\s]+)\}$")]
-    private static partial Regex KnownToken();
-
-    /// <summary>The <c>{…}</c> tokens in <paramref name="text"/> that are neither a Commander token, a name token nor a parent token.</summary>
-    public static IEnumerable<string> UnknownTokens(string text) =>
-        AnyToken().Matches(text).Select(match => match.Value).Where(token => !KnownToken().IsMatch(token)).Distinct(StringComparer.Ordinal);
-
     /// <summary>
     /// <paramref name="text"/> with its Commander tokens replaced for a Commander called <paramref name="name"/> of
     /// <paramref name="gender"/>: "Commander" and the name, or "Commander" alone; "his", "her" or "their"; "he", "she"
@@ -722,17 +659,10 @@ public sealed partial record StorySecret
             _ => gender switch { CommanderGender.Man => "he", CommanderGender.Woman => "she", _ => "they" },
         });
     }
-
-    /// <summary>The opening lines, the scan line, then every clue and finale line, named by its place.</summary>
-    public IEnumerable<(string Field, StoryLine Line)> Lines() =>
-        (Opening ?? []).Select((line, at) => ($"opening[{at.ToString(CultureInfo.InvariantCulture)}]", line))
-            .Concat(Scan is null ? [] : new[] { ("scan", Scan) })
-            .Concat(Clues.Select((line, at) => ($"clues[{at.ToString(CultureInfo.InvariantCulture)}]", line))
-            .Concat(Finale.Select((line, at) => ($"finale[{at.ToString(CultureInfo.InvariantCulture)}]", line))));
 }
 
 /// <summary>
-/// The stock stories downloaded into the stories folder: public cards from <c>index.json</c>, and each hidden layer
+/// The stock stories downloaded into the stories folder: public cards from <c>index.json</c>, and each written story
 /// from <c>&lt;id&gt;.sealed</c> (raw deflate then base64).
 /// </summary>
 public sealed class StoryCatalog
@@ -745,10 +675,13 @@ public sealed class StoryCatalog
 
     private readonly Lazy<IReadOnlyDictionary<string, StorySecret>> _secrets;
 
-    public StoryCatalog(IReadOnlyList<StoryCard> cards, Func<IReadOnlyList<StorySecret>> secrets)
+    private readonly IReadOnlyDictionary<string, WrittenStory> _written;
+
+    public StoryCatalog(IReadOnlyList<StoryCard> cards, Func<IReadOnlyList<StorySecret>> secrets, IReadOnlyList<WrittenStory>? written = null)
     {
         Cards = cards;
         _secrets = new(() => secrets().ToDictionary(secret => secret.Id, StringComparer.OrdinalIgnoreCase));
+        _written = (written ?? []).ToDictionary(story => story.Id, StringComparer.OrdinalIgnoreCase);
     }
 
     public const string IndexFile = "index.json";
@@ -756,14 +689,14 @@ public sealed class StoryCatalog
     public const string SealedExtension = ".sealed";
 
     /// <summary>
-    /// The stories downloaded into <paramref name="folder"/>: cards from <c>index.json</c>, and the hidden entry of each
-    /// <c>&lt;id&gt;.sealed</c> present. A card without its file is listed with no hidden entry; an entry that is
-    /// unreadable or fails the format is not loaded and is logged by story id and field.
+    /// The written stories downloaded into <paramref name="folder"/>: the cards of <c>index.json</c> of
+    /// <see cref="StoryCard.WrittenFormat"/>, and the story of each <c>&lt;id&gt;.sealed</c> present. A card without its
+    /// file, or whose file cannot be read, is listed with no story; the second is logged by story id.
     /// </summary>
     public static StoryCatalog Load(IFileSystem files, string folder, ILogger? logger = null)
     {
         var cards = ReadIndex(files, folder, logger);
-        var secrets = new List<StorySecret>();
+        var written = new List<WrittenStory>();
 
         foreach (var card in cards)
         {
@@ -780,35 +713,22 @@ public sealed class StoryCatalog
 
                 using var reader = new StreamReader(stream, Encoding.ASCII);
 
-                var hidden = Unseal(reader.ReadToEnd()).FirstOrDefault(entry =>
-                    string.Equals(entry.Id, card.Id, StringComparison.OrdinalIgnoreCase));
-
-                if (hidden is null)
+                if (WrittenStory.Unseal(reader.ReadToEnd(), card.Id) is { } story)
                 {
-                    logger?.LogWarning("Story {StoryId}: the hidden file has no entry for it.", card.Id);
-                    continue;
+                    written.Add(story);
                 }
-
-                var faults = Faults(card, hidden);
-
-                if (faults.Count == 0)
+                else
                 {
-                    secrets.Add(hidden);
-                    continue;
-                }
-
-                foreach (var fault in faults)
-                {
-                    logger?.LogWarning("Downloaded story not loaded: {Fault}", fault);
+                    logger?.LogWarning("Story {StoryId}: its file does not hold a story that can be played.", card.Id);
                 }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or JsonException or InvalidDataException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                logger?.LogWarning("Story {StoryId}: the hidden file could not be read ({Error}).", card.Id, ex.GetType().Name);
+                logger?.LogWarning("Story {StoryId}: its file could not be read ({Error}).", card.Id, ex.GetType().Name);
             }
         }
 
-        return new StoryCatalog(cards, () => secrets);
+        return new StoryCatalog(cards, () => [], written);
     }
 
     private static IReadOnlyList<StoryCard> ReadIndex(IFileSystem files, string folder, ILogger? logger)
@@ -824,10 +744,23 @@ public sealed class StoryCatalog
                 return [];
             }
 
-            var cards = JsonSerializer.Deserialize<List<StoryCard>>(stream, Json) ?? [];
-            return [.. cards.DistinctBy(card => card.Id, StringComparer.OrdinalIgnoreCase)];
+            using var index = JsonDocument.Parse(stream);
+
+            // Read one by one, so a card of another format cannot stop the list being read.
+            return
+            [
+                .. index.RootElement.EnumerateArray()
+                    .Where(card => card.ValueKind == JsonValueKind.Object
+                        && card.TryGetProperty("format", out var format)
+                        && format.ValueKind == JsonValueKind.Number
+                        && format.TryGetInt32(out var number)
+                        && number == StoryCard.WrittenFormat)
+                    .Select(card => card.Deserialize<StoryCard>(Json))
+                    .OfType<StoryCard>()
+                    .DistinctBy(card => card.Id, StringComparer.OrdinalIgnoreCase),
+            ];
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
         {
             logger?.LogWarning("The downloaded story list could not be read ({Error}).", ex.GetType().Name);
             return [];
@@ -843,714 +776,15 @@ public sealed class StoryCatalog
     /// <summary>The hidden layer of one story, decoded on first use.</summary>
     public StorySecret? Secret(string id) => _secrets.Value.GetValueOrDefault(id);
 
-    /// <summary>Every hidden entry, for the gate that checks each has a card.</summary>
+    /// <summary>The story the author wrote, or null when its file is not downloaded.</summary>
+    public WrittenStory? Written(string id) => _written.GetValueOrDefault(id);
+
+    /// <summary>Every written story on this PC.</summary>
+    public IReadOnlyCollection<WrittenStory> AllWritten => [.. _written.Values];
+
+    /// <summary>Every hidden entry.</summary>
     public IReadOnlyCollection<StorySecret> Secrets => [.. _secrets.Value.Values];
 
-    /// <summary>
-    /// Every way the catalog breaks the story format, named by story id and field. Never quotes hidden text.
-    /// </summary>
-    public IReadOnlyList<string> Faults()
-    {
-        var faults = new List<string>();
-        var personas = Personas();
-
-        foreach (var card in Cards)
-        {
-            faults.AddRange(CardRuleFaults(card));
-
-            var pacing = StoryPacing.Find(card.Length);
-
-            if (Secret(card.Id) is not { } hidden)
-            {
-                faults.Add($"{card.Id}: there is no hidden entry.");
-            }
-            else
-            {
-                faults.AddRange(CardFaults(card, hidden).Select(fault => $"{card.Id}: {fault}"));
-
-                if (pacing is not null)
-                {
-                    faults.AddRange(PacingFaults(hidden, pacing).Select(fault => $"{card.Id}: {fault}"));
-                }
-            }
-        }
-
-        foreach (var secret in Secrets)
-        {
-            if (Find(secret.Id) is null)
-            {
-                faults.Add($"{secret.Id}: the hidden entry has no card.");
-            }
-
-            faults.AddRange(Faults(secret, personas).Select(fault => $"{secret.Id}: {fault}"));
-        }
-
-        return faults;
-    }
-
-    /// <summary>Every way one story breaks the format, named by field. Never quotes hidden text.</summary>
-    public static IReadOnlyList<string> Faults(StoryCard card, StorySecret secret)
-    {
-        ArgumentNullException.ThrowIfNull(card);
-        ArgumentNullException.ThrowIfNull(secret);
-
-        var faults = new List<string>(CardRuleFaults(card));
-        faults.AddRange(CardFaults(card, secret).Select(fault => $"{card.Id}: {fault}"));
-
-        if (StoryPacing.Find(card.Length) is { } pacing)
-        {
-            faults.AddRange(PacingFaults(secret, pacing).Select(fault => $"{card.Id}: {fault}"));
-        }
-
-        faults.AddRange(Faults(secret, Personas()).Select(fault => $"{card.Id}: {fault}"));
-        return faults;
-    }
-
-    private static HashSet<string> Personas() =>
-        new([PersonaCatalog.Covas.Id, .. PersonaCatalog.Shipped.Select(persona => persona.Id)], StringComparer.Ordinal);
-
-    private static IEnumerable<string> CardRuleFaults(StoryCard card)
-    {
-        if (!StoryCard.Genres.Contains(card.Genre, StringComparer.Ordinal))
-        {
-            yield return $"{card.Id}: the genre is not one of the ten Save the Cat genres.";
-        }
-
-        if (!StoryCard.Levels.Contains(card.Level, StringComparer.Ordinal))
-        {
-            yield return $"{card.Id}: the level is missing or is not new, midrange or endgame.";
-        }
-
-        if (!PersonaCatalog.IsGuardian(card.Core) || card.Core == PersonaCatalog.Heretic.Id)
-        {
-            yield return $"{card.Id}: the core is missing, is not a Guardian core, or is the Heretic.";
-        }
-
-        if (string.IsNullOrWhiteSpace(card.Blurb))
-        {
-            yield return $"{card.Id}: the blurb is empty.";
-        }
-
-        if (string.IsNullOrWhiteSpace(card.InYourWords))
-        {
-            yield return $"{card.Id}: inYourWords is empty.";
-        }
-
-        if (StoryPacing.Find(card.Length) is null)
-        {
-            yield return $"{card.Id}: the length is missing or is not one of {string.Join(", ", StoryPacing.All.Select(length => length.Key))}.";
-        }
-
-        if (card.BeaconTrip && card.Pacing.NarratedScan)
-        {
-            yield return $"{card.Id}: beaconTrip is set on a story shorter than 1 month.";
-        }
-
-        foreach (var fault in GoalArcFaults(card))
-        {
-            yield return $"{card.Id}: {fault}";
-        }
-
-        if (card.Black is not null && !StoryBlack.Values.Contains(card.Black, StringComparer.Ordinal))
-        {
-            yield return $"{card.Id}: black is {card.Black}, not one of {string.Join(", ", StoryBlack.Values)}.";
-        }
-    }
-
-    private static IEnumerable<string> GoalArcFaults(StoryCard card)
-    {
-        if (card.GoalArcs is not { } arcs)
-        {
-            yield break;
-        }
-
-        if (!card.Goals)
-        {
-            yield return "goalArcs is set on a card that is not a Goals story.";
-        }
-
-        if (arcs.Count == 0)
-        {
-            yield return "goalArcs is empty.";
-        }
-
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var key in arcs)
-        {
-            if (GoalCatalogue.Find(key) is not { } arc)
-            {
-                yield return $"goalArcs names {key}, which is not a Goals arc.";
-            }
-            else if (!seen.Add(arc.Key))
-            {
-                yield return $"goalArcs names {arc.Key} more than once.";
-            }
-        }
-    }
-
-    private static IEnumerable<string> Faults(StorySecret secret, HashSet<string> personas)
-    {
-        if (string.IsNullOrWhiteSpace(secret.Secret))
-        {
-            yield return "secret is empty.";
-        }
-
-        if (string.IsNullOrWhiteSpace(secret.End))
-        {
-            yield return "end is empty.";
-        }
-
-        if (secret.Options.Count is 0 or > StorySecret.MostOptions)
-        {
-            yield return $"options has {secret.Options.Count.ToString(CultureInfo.InvariantCulture)} entries, not 1 to {StorySecret.MostOptions.ToString(CultureInfo.InvariantCulture)}.";
-        }
-
-        foreach (var (option, at) in secret.Options.Select((option, at) => (option, at)))
-        {
-            var name = $"options[{at.ToString(CultureInfo.InvariantCulture)}]";
-
-            if (string.IsNullOrWhiteSpace(option.Id) || string.IsNullOrWhiteSpace(option.Label) || string.IsNullOrWhiteSpace(option.After))
-            {
-                yield return $"{name} needs an id, a label and an after.";
-            }
-
-            foreach (var persona in option.Add.Where(persona => !personas.Contains(persona)))
-            {
-                yield return $"{name}.add names {persona}, which is not a persona.";
-            }
-        }
-
-        var speakers = new HashSet<string>([StorySpeaker.Ship, StorySpeaker.Narrator], StringComparer.Ordinal);
-        var spoken = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var (speaker, at) in secret.Cast.Select((speaker, at) => (speaker, at)))
-        {
-            var name = $"cast[{at.ToString(CultureInfo.InvariantCulture)}]";
-
-            if (string.IsNullOrWhiteSpace(speaker.Id) || (speaker.Versions is null && string.IsNullOrWhiteSpace(speaker.Name)) || string.IsNullOrWhiteSpace(speaker.Who))
-            {
-                yield return $"{name} needs an id, a name and a who.";
-            }
-            else if (speakers.Contains(speaker.Id) || personas.Contains(speaker.Id))
-            {
-                yield return $"{name} has the id {speaker.Id}, which is taken by the ship, the narrator, a persona or another speaker.";
-            }
-
-            speakers.Add(speaker.Id ?? string.Empty);
-
-            if (speaker.Language is not null)
-            {
-                spoken.Add(speaker.Id ?? string.Empty);
-            }
-
-            foreach (var fault in LanguageFaults(name, speaker))
-            {
-                yield return fault;
-            }
-
-            foreach (var fault in SoundFaults(name, speaker))
-            {
-                yield return fault;
-            }
-
-            if (speaker.Versions is not { } versions)
-            {
-                if (VoiceFault(name, speaker.Provider, speaker.Voice) is { } fault)
-                {
-                    yield return fault;
-                }
-
-                continue;
-            }
-
-            if (versions.ForMan is null || versions.ForWoman is null)
-            {
-                yield return $"{name} has one version, not forMan and forWoman.";
-            }
-
-            if (speaker.Name is not null || speaker.Voice is not null)
-            {
-                yield return $"{name} has versions and also a name or a voice of its own.";
-            }
-
-            foreach (var (key, version) in versions.All())
-            {
-                if (string.IsNullOrWhiteSpace(version.Name) || string.IsNullOrWhiteSpace(version.Voice))
-                {
-                    yield return $"{name}.{key} needs a name and a voice.";
-                }
-                else if (version.Extra?.ContainsKey("pinned") == true)
-                {
-                    yield return $"{name}.{key} has pinned; put it on the member.";
-                }
-                else if (VoiceFault($"{name}.{key}", version.Provider ?? speaker.Provider, version.Voice) is { } fault)
-                {
-                    yield return fault;
-                }
-            }
-        }
-
-        var versioned = secret.Cast.Where(speaker => speaker.Versions is not null).Select(speaker => speaker.Id).ToHashSet(StringComparer.Ordinal);
-
-        foreach (var (field, text) in secret.Texts())
-        {
-            foreach (var cast in StorySecret.NameToken().Matches(text).Select(match => match.Groups[1].Value).Distinct(StringComparer.Ordinal))
-            {
-                if (!versioned.Contains(cast))
-                {
-                    yield return $"{field} names {cast} with a token, and {cast} has no versions.";
-                }
-            }
-
-            foreach (var id in StorySecret.ParentToken().Matches(text).Select(token => token.Groups[1]).Where(group => group.Success).Select(group => group.Value).Distinct(StringComparer.Ordinal))
-            {
-                if (!versioned.Contains(id))
-                {
-                    yield return $"{field} has the token {{parent:{id}}}, and {id} has no versions.";
-                }
-            }
-
-            if (StorySecret.ParentToken().Matches(text).Any(token => !token.Groups[1].Success)
-                && (string.IsNullOrWhiteSpace(secret.Parent?.Man) || string.IsNullOrWhiteSpace(secret.Parent?.Woman)))
-            {
-                yield return $"{field} has the token {{parent}}, and parent has no man and woman words.";
-            }
-        }
-
-        foreach (var speaker in secret.Cast)
-        {
-            foreach (var (key, version) in speaker.Versions?.All() ?? [])
-            {
-                if (string.IsNullOrWhiteSpace(version.Parent)
-                    && secret.Texts().Any(text => StorySecret.ParentToken().Matches(text.Text).Any(token => token.Groups[1].Success && token.Groups[1].Value == speaker.Id)))
-                {
-                    yield return $"cast.{speaker.Id}.{key} has no parent, and a text has the token {{parent:{speaker.Id}}}.";
-                }
-            }
-        }
-
-        if (secret.Opening is { Count: 0 })
-        {
-            yield return "opening is empty; leave it out when the story has none.";
-        }
-
-        foreach (var (at, line) in (secret.Opening ?? []).Select((line, at) => (at, line)))
-        {
-            var name = $"opening[{at.ToString(CultureInfo.InvariantCulture)}]";
-
-            if (string.IsNullOrWhiteSpace(line.Text))
-            {
-                yield return $"{name} has no text.";
-            }
-            else if (StorySecret.UnknownTokens(line.Text).Any())
-            {
-                yield return $"{name} has a token that is not {{commander}}, {{their}}, {{they}}, {{parent}}, {{parent:<cast-id>}} or {{name:<cast-id>}}.";
-            }
-        }
-
-        foreach (var (field, line) in secret.Lines())
-        {
-            if (field.StartsWith("opening", StringComparison.Ordinal) || field is "scan")
-            {
-                foreach (var fault in TranslationFaults(field, line, spoken))
-                {
-                    yield return fault;
-                }
-            }
-
-            if (string.IsNullOrWhiteSpace(line.Speaker))
-            {
-                yield return $"{field} has no speaker.";
-            }
-            else if (!speakers.Contains(line.Speaker))
-            {
-                yield return $"{field} is spoken by {line.Speaker}, who is not the ship, the narrator or in the cast.";
-            }
-        }
-    }
-
-    private static IEnumerable<string> LanguageFaults(string name, StorySpeaker speaker)
-    {
-        if (speaker.Language is not { } language)
-        {
-            yield break;
-        }
-
-        if (!StorySpeaker.Languages.Contains(language, StringComparer.Ordinal))
-        {
-            yield return $"{name} has the language {language}, not one of {string.Join(", ", StorySpeaker.Languages)}.";
-            yield break;
-        }
-
-        if (!speaker.Pinned)
-        {
-            yield return $"{name} has a language and is not pinned.";
-        }
-
-        var prefix = language + "-";
-        var voices = speaker.Versions is { } versions
-            ? versions.All().Select(pair => (Label: $"{name}.{pair.Key}", Voice: (string?)pair.Version.Voice, Provider: pair.Version.Provider ?? speaker.Provider))
-            : [(Label: name, Voice: (string?)speaker.Voice, Provider: speaker.Provider)];
-
-        foreach (var (label, voice, provider) in voices)
-        {
-            if (provider != TtsProviderCatalog.EdgeId)
-            {
-                yield return $"{label} has a language and the provider {provider}, not edge.";
-            }
-
-            if (voice is null || !voice.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            {
-                yield return $"{label} has a language and a voice that is not an Edge {prefix} voice.";
-            }
-        }
-    }
-
-    private static IEnumerable<string> TranslationFaults(string field, StoryLine line, HashSet<string> spoken)
-    {
-        if (!spoken.Contains(line.Speaker ?? string.Empty))
-        {
-            yield break;
-        }
-
-        if (string.IsNullOrWhiteSpace(line.Translation))
-        {
-            yield return $"{field} is in a language and has no translation.";
-        }
-
-        if (line.Text.Contains("{their}", StringComparison.Ordinal) || line.Text.Contains("{they}", StringComparison.Ordinal))
-        {
-            yield return $"{field} is in a language and has a {{their}} or {{they}} token, which resolves to English.";
-        }
-    }
-
-    private static IEnumerable<string> SoundFaults(string name, StorySpeaker speaker)
-    {
-        if (speaker.Link is { } link && !(link >= 0 && link <= 1))
-        {
-            yield return $"{name} has a link outside 0 to 1.";
-        }
-
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var effect in speaker.Effects ?? [])
-        {
-            if (Audio.GuardianVoice.Find(effect.Id ?? string.Empty) is null)
-            {
-                yield return $"{name} has the effect {effect.Id}, which is not a Guardian effect.";
-            }
-            else if (!seen.Add(effect.Id!))
-            {
-                yield return $"{name} lists the effect {effect.Id} twice.";
-            }
-
-            if (effect.Level is < Audio.GuardianVoice.LowestLevel or > Audio.GuardianVoice.HighestLevel)
-            {
-                yield return $"{name} has the effect {effect.Id} at level {effect.Level.ToString(CultureInfo.InvariantCulture)}, outside {Audio.GuardianVoice.LowestLevel.ToString(CultureInfo.InvariantCulture)} to {Audio.GuardianVoice.HighestLevel.ToString(CultureInfo.InvariantCulture)}.";
-            }
-        }
-    }
-
-    /// <summary>Where a hidden entry does not fit its card's length: the scan line, the clue and finale counts, and exactly the length's beats.</summary>
-    private static IEnumerable<string> PacingFaults(StorySecret secret, StoryPacing pacing)
-    {
-        var keys = pacing.BeatKeys;
-
-        foreach (var (key, line) in secret.Beats.All)
-        {
-            var used = keys.Contains(key, StringComparer.Ordinal);
-
-            if (used && string.IsNullOrWhiteSpace(line))
-            {
-                yield return $"beats.{key} is missing.";
-            }
-            else if (!used && !string.IsNullOrWhiteSpace(line))
-            {
-                yield return $"beats.{key} is not a beat of a {pacing.Name} story.";
-            }
-        }
-
-        if (pacing.NarratedScan && string.IsNullOrWhiteSpace(secret.Scan?.Text))
-        {
-            yield return $"scan is missing; a {pacing.Name} story opens after a narrated beacon scan.";
-        }
-        else if (!pacing.NarratedScan && secret.Scan is not null)
-        {
-            yield return $"scan is set; a {pacing.Name} story flies to a real beacon.";
-        }
-
-        if (secret.Clues.Count != pacing.ClueDays.Count)
-        {
-            yield return $"clues has {secret.Clues.Count.ToString(CultureInfo.InvariantCulture)} lines, not {pacing.ClueDays.Count.ToString(CultureInfo.InvariantCulture)} for {pacing.Name}.";
-        }
-
-        if (secret.Finale.Count != pacing.FinaleChapters)
-        {
-            yield return $"finale has {secret.Finale.Count.ToString(CultureInfo.InvariantCulture)} lines, not {pacing.FinaleChapters.ToString(CultureInfo.InvariantCulture)} for {pacing.Name}.";
-        }
-
-        foreach (var fault in BlackFaults(secret, keys, pacing))
-        {
-            yield return fault;
-        }
-
-        foreach (var (speaker, at) in secret.Cast.Select((speaker, at) => (speaker, at)))
-        {
-            if (speaker.Aboard is not { } aboard)
-            {
-                continue;
-            }
-
-            var member = $"cast[{at.ToString(CultureInfo.InvariantCulture)}].aboard";
-
-            if (speaker.Recorded)
-            {
-                yield return $"{member} is set on a recorded member, who never speaks live.";
-            }
-
-            if (aboard.Count == 0 || aboard.Any(span => span is null))
-            {
-                yield return $"{member} is not one span or a list of spans.";
-                continue;
-            }
-
-            string? previous = null;
-
-            foreach (var (span, index) in aboard.Select((span, index) => (span, index)))
-            {
-                var name = aboard.Count == 1 ? member : $"{member}[{index.ToString(CultureInfo.InvariantCulture)}]";
-                var known = true;
-
-                if (span.Place is not (null or StorySpeakerAboard.Ship or StorySpeakerAboard.Carrier))
-                {
-                    yield return $"{name}.place is {span.Place}, not {StorySpeakerAboard.Ship} or {StorySpeakerAboard.Carrier}.";
-                }
-                else if (index > 0 && (span.Place ?? StorySpeakerAboard.Ship) != (aboard[0].Place ?? StorySpeakerAboard.Ship))
-                {
-                    yield return $"{name}.place differs from the first span's; a member's spans share one place.";
-                }
-
-                foreach (var (field, beat) in new[] { ("boards", span.Boards), ("leaves", span.Leaves) })
-                {
-                    if (beat is not null && !keys.Contains(beat, StringComparer.Ordinal))
-                    {
-                        known = false;
-                        yield return $"{name}.{field} is {beat}, which is not a beat of a {pacing.Name} story.";
-                    }
-                }
-
-                if (index > 0 && span.Boards is null)
-                {
-                    yield return $"{name}.boards is null; only the first span boards at the start.";
-                }
-
-                if (index < aboard.Count - 1 && span.Leaves is null)
-                {
-                    yield return $"{name}.leaves is null; only the last span leaves at the end.";
-                }
-
-                if (known && span is { Boards: { } boards, Leaves: { } leaves } && StoryAboard.Order(boards) >= StoryAboard.Order(leaves))
-                {
-                    yield return $"{name} leaves at or before the beat it boards at.";
-                }
-
-                if (known && previous is not null && span.Boards is { } again && StoryAboard.Order(again) <= StoryAboard.Order(previous))
-                {
-                    yield return $"{name} boards at or before the beat the span before it leaves at.";
-                }
-
-                previous = keys.Contains(span.Leaves ?? string.Empty, StringComparer.Ordinal) ? span.Leaves : null;
-            }
-        }
-    }
-
-    /// <summary>Where the spans in the black name a beat outside the length's sheet, end at or before they start, or overlap.</summary>
-    private static IEnumerable<string> TowardFaults(string name, StoryToward toward)
-    {
-        if (toward.Stops.Count == 0)
-        {
-            yield return $"{name}.toward is an empty list.";
-        }
-
-        foreach (var (stop, index) in toward.Stops.Select((stop, index) => (stop, index)))
-        {
-            var at = toward.IsList ? $"{name}.toward[{index.ToString(CultureInfo.InvariantCulture)}]" : $"{name}.toward";
-
-            if (string.IsNullOrWhiteSpace(stop.System))
-            {
-                yield return $"{at} has no system name.";
-            }
-            else if (stop.Position is not null && stop.Position.Count != 3)
-            {
-                yield return $"{at}.position has {stop.Position.Count.ToString(CultureInfo.InvariantCulture)} numbers, not three.";
-            }
-            else if (stop.Position is null && StoryDestinations.PositionOf(stop.System) is null)
-            {
-                yield return $"{at} is {stop.System}, which is not one of {string.Join(", ", StoryDestinations.Names)}.";
-            }
-        }
-    }
-
-    private static IEnumerable<string> BlackFaults(StorySecret secret, IReadOnlyList<string> keys, StoryPacing pacing)
-    {
-        var spans = secret.Black ?? [];
-        var known = new List<(int From, int To, string Name)>();
-
-        foreach (var (span, index) in spans.Select((span, index) => (span, index)))
-        {
-            var name = $"black[{index.ToString(CultureInfo.InvariantCulture)}]";
-
-            if (span is null)
-            {
-                yield return $"{name} is not a span.";
-                continue;
-            }
-
-            var inSheet = true;
-
-            foreach (var (field, beat) in new[] { ("from", span.From), ("to", span.To) })
-            {
-                if (beat is not null && !keys.Contains(beat, StringComparer.Ordinal))
-                {
-                    inSheet = false;
-                    yield return $"{name}.{field} is {beat}, which is not a beat of a {pacing.Name} story.";
-                }
-            }
-
-            if (!inSheet)
-            {
-                continue;
-            }
-
-            var from = span.From is null ? 0 : StoryAboard.Order(span.From);
-            var to = span.To is null ? StoryBeats.Keys.Count : StoryAboard.Order(span.To);
-
-            if (from >= to)
-            {
-                yield return $"{name} ends at or before the beat it starts at.";
-                continue;
-            }
-
-            if (span.Toward is { } toward)
-            {
-                foreach (var fault in TowardFaults(name, toward))
-                {
-                    yield return fault;
-                }
-
-                if (to > StoryAboard.Order("breakIntoThree"))
-                {
-                    yield return $"{name}.toward is set on a span that reaches the finale, which has its own destination.";
-                }
-
-                if (!pacing.NarratedScan && from < StoryAboard.Order("breakIntoTwo"))
-                {
-                    yield return $"{name}.toward is set on a span that starts before breakIntoTwo, in a {pacing.Name} story that flies to a real beacon.";
-                }
-            }
-
-            foreach (var other in known.Where(other => from < other.To && other.From < to))
-            {
-                yield return $"{name} overlaps {other.Name}.";
-            }
-
-            known.Add((from, to, name));
-        }
-    }
-
-    private static string? VoiceFault(string name, string? provider, string? voice)
-    {
-        var info = provider is null ? null : TtsProviderCatalog.All.FirstOrDefault(p => p.Id == provider);
-
-        if (info is not { Speaks: true })
-        {
-            return $"{name} has the provider {provider}, which is not a speaking voice provider.";
-        }
-
-        if (info.Billed)
-        {
-            return $"{name} has the provider {provider}, which is billed; a story may pin only a free one.";
-        }
-
-        var voiceFits = provider switch
-        {
-            StorySpeaker.Kokoro => voice is not null && KokoroAssets.VoiceIds.Contains(voice, StringComparer.Ordinal),
-            _ => !string.IsNullOrWhiteSpace(voice),
-        };
-
-        return voiceFits ? null : $"{name} has a voice that {provider} does not have.";
-    }
-
-    /// <summary>Where a card names a member that has versions: by token, or by either version's name.</summary>
-    private static IEnumerable<string> CardFaults(StoryCard card, StorySecret secret)
-    {
-        if (card.Black is not null && StoryBlack.Values.Contains(card.Black, StringComparer.Ordinal)
-            && StoryBlack.Parse(card.Black) != StoryBlack.Amount(secret, card.Pacing))
-        {
-            yield return $"black is {card.Black}, but the hidden entry's spans put {StoryBlack.Values[(int)StoryBlack.Amount(secret, card.Pacing)]} of the story in the black.";
-        }
-
-        var expected = secret.Cast
-            .Where(speaker => speaker.Primary)
-            .SelectMany(speaker => speaker.Versions is { } versions
-                ? versions.All().Select(version => $"{secret.Id}.{speaker.Id}.{version.Key}")
-                : [$"{secret.Id}.{speaker.Id}"])
-            .ToHashSet(StringComparer.Ordinal);
-
-        foreach (var picture in card.CastPictures.Where(picture => !expected.Contains(picture)))
-        {
-            yield return $"castPictures names {picture}, which is not a primary cast member or a version of one.";
-        }
-
-        foreach (var picture in expected.Where(picture => !card.CastPictures.Contains(picture, StringComparer.Ordinal)))
-        {
-            yield return $"castPictures is missing {picture}, a primary cast member's picture.";
-        }
-
-        foreach (var speaker in secret.Cast.Where(speaker => speaker.Primary))
-        {
-            if (speaker.Voice == StorySpeaker.Own || speaker.Versions?.All().Any(version => version.Version.Voice == StorySpeaker.Own) == true)
-            {
-                yield return $"{speaker.Id} is primary and speaks in the Commander's own voice.";
-            }
-
-            if (speaker.Versions is null
-                && !string.IsNullOrWhiteSpace(speaker.Name)
-                && !new[] { card.Blurb, card.InYourWords }.Any(text => text is not null
-                    && Regex.IsMatch(text, $@"\b{Regex.Escape(speaker.Name)}\b", RegexOptions.CultureInvariant)))
-            {
-                yield return $"{speaker.Id} is primary, and neither blurb nor inYourWords names them.";
-            }
-        }
-
-        foreach (var speaker in secret.Cast.Where(speaker => speaker.Versions is not null))
-        {
-            var names = speaker.Versions!.All().Select(version => version.Version.Name).Where(name => !string.IsNullOrWhiteSpace(name)).ToList();
-
-            foreach (var (field, text) in new[] { ("blurb", card.Blurb), ("inYourWords", card.InYourWords), ("beacon", card.Beacon) })
-            {
-                if (text is null)
-                {
-                    continue;
-                }
-
-                if (StorySecret.NameToken().IsMatch(text)
-                    || names.Any(name => Regex.IsMatch(text, $@"\b{Regex.Escape(name)}\b", RegexOptions.CultureInvariant)))
-                {
-                    yield return $"{field} names {speaker.Id}, who has versions; call them by role.";
-                }
-            }
-        }
-    }
-
-    /// <summary>Decodes sealed text: base64, then raw deflate, then JSON.</summary>
-    public static IReadOnlyList<StorySecret> Unseal(string sealedText)
-    {
-        ArgumentNullException.ThrowIfNull(sealedText);
-
-        using var packed = new MemoryStream(Convert.FromBase64String(sealedText));
-        using var deflate = new DeflateStream(packed, CompressionMode.Decompress);
-        return JsonSerializer.Deserialize<List<StorySecret>>(deflate, Json) ?? [];
-    }
+    /// <summary>Whether what a story is played from is here: the written story, or the hidden layer.</summary>
+    public bool Holds(string id) => Written(id) is not null || Secret(id) is not null;
 }

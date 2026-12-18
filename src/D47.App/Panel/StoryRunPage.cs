@@ -294,6 +294,21 @@ public sealed class StoryRunPage : UserControl, IPageSummary
     {
         var last = lines.Count > 0 ? StoryBenchPage.Day(lines.Max(line => line.Sent)) : StoryBenchPage.NoLine;
         var clues = $"{run.CluesGiven.ToString(CultureInfo.InvariantCulture)} / {run.Pacing.ClueDays.Count.ToString(CultureInfo.InvariantCulture)}";
+        var picked = StatTile.Build("Picked · last line", $"{StoryBenchPage.Day(run.PickedAt)} · {last}", StatInk.Number);
+
+        if (run.IsWritten)
+        {
+            return StatTile.Grid(
+                [
+                    StatTile.Build("State", StateName(run).ToUpperInvariant()),
+                    StatTile.Build(
+                        "Chapters so far",
+                        $"{run.Chapters.Count.ToString(CultureInfo.InvariantCulture)} / {run.ChapterCount.ToString(CultureInfo.InvariantCulture)}",
+                        StatInk.Number),
+                    picked,
+                ],
+                maxColumns: 5);
+        }
 
         return StatTile.Grid(
             [
@@ -301,7 +316,7 @@ public sealed class StoryRunPage : UserControl, IPageSummary
                 StatTile.Build("Length", run.Pacing.Name),
                 StatTile.Build("Chapters so far", run.Chapters.Count.ToString(CultureInfo.InvariantCulture), StatInk.Number),
                 StatTile.Build("Clues given", clues, StatInk.Number),
-                StatTile.Build("Picked · last line", $"{StoryBenchPage.Day(run.PickedAt)} · {last}", StatInk.Number),
+                picked,
             ],
             maxColumns: 5);
     }

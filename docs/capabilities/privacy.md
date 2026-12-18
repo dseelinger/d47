@@ -285,10 +285,10 @@ hours, for the published list of models, their defaults and their prices. Nothin
 it: no key, no journal content and no identifier beyond the request itself. **Fetch model updates**
 in the [Language model](conversation.md#fetch-model-updates) settings turns it off.
 
-**Stock stories** — `github.com`, which redirects to GitHub's asset storage, from the `stories-1`
-release. D47 asks for the list of stock stories and the cast pictures it shows the first time the
-Stories page opens in a session, and for a story's hidden layer and every cast picture when you pick
-it, and keeps them in `data\stories`.
+**Stock stories** — `github.com`, which redirects to GitHub's asset storage, from the `stories-2`
+release. D47 asks for the list of stock stories and the cast pictures it names the first time the
+Stories page opens in a session, and for a story's file when you open its page or pick it, and
+keeps them in `data\stories`.
 Nothing about you goes with it: no key, no Commander name, no position and nothing from your journal.
 
 **Chatterbox voices** — `github.com`, which redirects to GitHub's asset storage, from the
@@ -518,8 +518,7 @@ and anything Directive 47 says. The log says when you become away and when you a
 
 While you are away, Directive 47 sends no model call you did not start to a model that is not on
 this computer: no reworded callout (it is spoken as written), no NPC chatter, no Narrator line, no
-ambient remark, no lore lookup, and no new story chapter. A chapter that comes due waits and is
-written once you are back, and a name's accent, a Chronicler's passage or a Nemesis secret not
+ambient remark and no lore lookup. A name's accent, a Chronicler's passage or a Nemesis secret not
 asked for while you were away is asked for at the next chance. These still go out while you are
 away:
 

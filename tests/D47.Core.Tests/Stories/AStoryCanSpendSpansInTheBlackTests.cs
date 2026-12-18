@@ -97,37 +97,6 @@ public sealed class AStoryCanSpendSpansInTheBlackTests
         Assert.DoesNotContain("outside the bubble", brief, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void ASealedEntryWithoutTheFieldLoadsAsBefore()
-    {
-        var loaded = Assert.Single(StoryCatalog.Unseal(Sealed(Secret)));
-
-        Assert.Null(loaded.Black);
-        Assert.False(StoryBlack.Covers(loaded, StoryBeats.Keys));
-        Assert.Empty(StoryCatalog.Faults(Card, loaded));
-    }
-
-    [Fact]
-    public void ASealedEntryWithSpansReadsThemBack() =>
-        Assert.Equal(
-            [new StoryBlackSpan(null, "catalyst"), new StoryBlackSpan("midpoint", null)],
-            Assert.Single(StoryCatalog.Unseal(Sealed(Spanning(new StoryBlackSpan(null, "catalyst"), new StoryBlackSpan("midpoint", null))))).Black);
-
-    [Theory]
-    [InlineData("climax", "midpoint", "black[0].from is climax, which is not a beat of a 1 year story.")]
-    [InlineData("midpoint", "catalyst", "black[0] ends at or before the beat it starts at.")]
-    [InlineData("midpoint", "midpoint", "black[0] ends at or before the beat it starts at.")]
-    public void ASpanOffTheSheetOrOutOfOrderIsAFault(string from, string to, string fault) =>
-        Assert.Contains($"{Id}: {fault}", StoryCatalog.Faults(Card, Spanning(new StoryBlackSpan(from, to))));
-
-    [Fact]
-    public void SpansThatOverlapAreAFaultAndSpansThatMeetAreNot()
-    {
-        Assert.Contains($"{Id}: black[1] overlaps black[0].", StoryCatalog.Faults(Card, Spanning(new StoryBlackSpan("catalyst", "midpoint"), new StoryBlackSpan("bStory", "allIsLost"))));
-        Assert.Contains($"{Id}: black[1] overlaps black[0].", StoryCatalog.Faults(Card, Spanning(new StoryBlackSpan(null, null), new StoryBlackSpan("midpoint", "allIsLost"))));
-        Assert.Empty(StoryCatalog.Faults(Card, Spanning(new StoryBlackSpan("catalyst", "midpoint"), new StoryBlackSpan("midpoint", null))));
-    }
-
     private static StoryFixtures FarOutWithAStoredTarget(StorySecret secret)
     {
         var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying(NextLines)), secret);
@@ -147,23 +116,5 @@ public sealed class AStoryCanSpendSpansInTheBlackTests
         });
 
         return fixtures;
-    }
-
-    private static string Sealed(StorySecret secret)
-    {
-        var options = new System.Text.Json.JsonSerializerOptions
-        {
-            PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
-            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
-        };
-
-        using var packed = new MemoryStream();
-
-        using (var deflate = new System.IO.Compression.DeflateStream(packed, System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true))
-        {
-            deflate.Write(System.Text.Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(new[] { secret }, options)));
-        }
-
-        return Convert.ToBase64String(packed.ToArray());
     }
 }

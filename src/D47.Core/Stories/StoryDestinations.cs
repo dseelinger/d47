@@ -17,8 +17,6 @@ public static class StoryDestinations
         ["Beagle Point"] = new(-1111.5625, -134.21875, 65269.75),
     };
 
-    public static IReadOnlyList<string> Names { get; } = [.. Positions.Keys];
-
     public static StarPosition? PositionOf(string name) =>
         name is not null && Positions.TryGetValue(name, out var at) ? at : null;
 }

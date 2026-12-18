@@ -17,6 +17,12 @@ public sealed record StoryLineVoice(VoiceRole Role, string From, StorySpeakerSho
     /// <summary>The language the member speaks; null for English.</summary>
     public string? Language { get; init; }
 
+    /// <summary>The written story's core, when it speaks and is not the core aboard; null otherwise.</summary>
+    public Persona.Persona? Core { get; init; }
+
+    /// <summary>The name the line is said and shown under; null for the narrator and the core aboard.</summary>
+    public string? Name => Cast?.Name ?? Core?.Name;
+
     /// <summary>Whether the narrator speaks it, for the ship's lines while a stock core is aboard as well.</summary>
     public bool Narrated => Role == VoiceRole.Narrator;
 }

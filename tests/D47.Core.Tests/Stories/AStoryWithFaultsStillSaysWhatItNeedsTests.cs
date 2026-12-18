@@ -26,7 +26,7 @@ public class AStoryWithFaultsStillSaysWhatItNeedsTests
     public void TheReportHasTheFilesAndLinesOfAStoryWithAFault()
     {
         var report = Report(WrittenStories.With("genre: Whydunit", "genre: Western"));
-        var built = JsonDocument.Parse(StoryDocument.Parse(WrittenStories.Document).Story.ToAssetsJson()).RootElement;
+        var built = JsonDocument.Parse(StoryDocument.AssetsJson(StoryDocument.Parse(WrittenStories.Document).Story)).RootElement;
 
         Assert.True(JsonElement.DeepEquals(built, report.GetProperty("assets")));
 

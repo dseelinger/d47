@@ -115,22 +115,6 @@ public sealed class AGoalsStoryWorksOnlyItsListedArcsTests
         Assert.DoesNotContain("waits", StoryGoal.Of([Picked with { CluesGiven = 14 }], _ => null, () => listed)!.Note, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData(false, new[] { "rank.combat" }, "goalArcs is set on a card that is not a Goals story.")]
-    [InlineData(true, new string[0], "goalArcs is empty.")]
-    [InlineData(true, new[] { "rank.combat", "Rank.Combat" }, "goalArcs names rank.combat more than once.")]
-    [InlineData(true, new[] { "rank.cqc" }, "goalArcs names rank.cqc, which is not a Goals arc.")]
-    public void ABadListIsAFault(bool goals, string[] arcs, string fault) =>
-        Assert.Contains($"{Id}: {fault}", StoryCatalog.Faults(Card with { Goals = goals, GoalArcs = arcs }, Secret));
-
-    [Fact]
-    public void AGoodListIsNoFault()
-    {
-        var faults = StoryCatalog.Faults(Card with { Goals = true, GoalArcs = Careers }, Secret);
-
-        Assert.DoesNotContain(faults, fault => fault.Contains("goalArcs", StringComparison.Ordinal));
-    }
-
     [Trait("Category", "Integration")]
     [Fact]
     public async Task TheDirectorReadsOnlyTheListedArcs()

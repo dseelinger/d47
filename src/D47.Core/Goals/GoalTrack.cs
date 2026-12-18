@@ -109,6 +109,14 @@ public sealed record GoalTrack
         };
     }
 
+    /// <summary>A written story: one segment per chapter.</summary>
+    public static GoalTrack Written(int chapters, int done) => new()
+    {
+        Segments = [.. Enumerable.Range(1, chapters).Select(chapter => new GoalSegment($"Chapter {chapter}", 1))],
+        Chapters = [new GoalChapter("Chapters", 0, chapters)],
+        Current = Math.Clamp(done, 0, chapters),
+    };
+
     /// <summary>A story: one segment per clue and finale line, in chapters by stage and then the finale.</summary>
     public static GoalTrack Story(StoryPacing pacing, int linesGiven)
     {

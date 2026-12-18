@@ -6,7 +6,7 @@ namespace D47.App.Tests.Stories;
 public sealed class AStoryRunningAtStartupIsFetchedIfMissingTests
 {
     [Fact]
-    public async Task AStoryWithNoHiddenLayerOnDiskIsFetched()
+    public async Task AStoryWithNoFileOnDiskIsFetched()
     {
         using var release = new StoryRelease();
         StoryReleaseFixture.ServeAll(release);
@@ -29,20 +29,5 @@ public sealed class AStoryRunningAtStartupIsFetchedIfMissingTests
         await downloader.FetchMissing([StoryReleaseFixture.Id]);
 
         Assert.Equal(before, release.Asked.Count);
-    }
-
-    [Fact]
-    public async Task APictureAddedToTheReleaseLaterIsFetchedForAStoryOnDisk()
-    {
-        using var release = new StoryRelease();
-        StoryReleaseFixture.ServeAll(release);
-        var downloader = release.Downloader();
-        await downloader.FetchMissing([StoryReleaseFixture.Id]);
-        var added = Path.Combine(release.Folder, StoryReleaseFixture.Pictures[0]);
-        File.Delete(added);
-
-        await downloader.FetchMissing([StoryReleaseFixture.Id]);
-
-        Assert.True(File.Exists(added));
     }
 }

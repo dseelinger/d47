@@ -1,7 +1,6 @@
-using System.IO.Compression;
 using System.Text.Json;
-using D47.Core.Stories;
 using D47.Core.Storage;
+using D47.Core.Stories;
 
 namespace D47.Core.Tests.Stories;
 
@@ -14,19 +13,13 @@ internal sealed class DownloadedStoryFolder
 
     public string Path { get; } = @"C:\d47-test\data\stories";
 
-    public void WriteIndex(params StoryCard[] cards) =>
-        Files.WriteText(System.IO.Path.Combine(Path, StoryCatalog.IndexFile), JsonSerializer.Serialize(cards, Json));
+    public StoryCatalog Load(Microsoft.Extensions.Logging.ILogger? logger = null) => StoryCatalog.Load(Files, Path, logger);
 
-    public void WriteSealed(StorySecret secret)
-    {
-        var raw = JsonSerializer.SerializeToUtf8Bytes(new[] { secret }, Json);
-        using var packed = new MemoryStream();
+    public void WriteIndex(params StoryCard[] cards) => WriteIndex(JsonSerializer.Serialize(cards, Json));
 
-        using (var deflate = new DeflateStream(packed, CompressionLevel.Optimal, leaveOpen: true))
-        {
-            deflate.Write(raw);
-        }
+    public void WriteIndex(string text) => Files.WriteText(System.IO.Path.Combine(Path, StoryCatalog.IndexFile), text);
 
-        Files.WriteText(System.IO.Path.Combine(Path, secret.Id + StoryCatalog.SealedExtension), Convert.ToBase64String(packed.ToArray()));
-    }
+    public void WriteSealed(WrittenStory story) => WriteSealed(story.Id, WrittenStoryWorld.Sealed(story));
+
+    public void WriteSealed(string id, string text) => Files.WriteText(System.IO.Path.Combine(Path, id + StoryCatalog.SealedExtension), text);
 }

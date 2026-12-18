@@ -7,7 +7,7 @@ namespace D47.App.Tests.Stories;
 public sealed class APickedStoryStartsOnlyOnceItsFilesLandTests
 {
     [Fact]
-    public async Task TheStoryIsNotReadyWhileTheHiddenLayerIsHeldAndIsReadyOnceEveryFileIsWritten()
+    public async Task TheStoryIsNotReadyUntilItsFileIsWritten()
     {
         using var release = new StoryRelease();
         StoryReleaseFixture.ServeAll(release);
@@ -30,33 +30,14 @@ public sealed class APickedStoryStartsOnlyOnceItsFilesLandTests
         Assert.True(downloader.IsOnDisk(StoryReleaseFixture.Id));
         Assert.Equal(1, landed);
 
-        foreach (var picture in StoryReleaseFixture.Pictures)
-        {
-            Assert.True(File.Exists(Path.Combine(release.Folder, picture)), picture);
-        }
-
         Assert.Empty(Directory.GetFiles(release.Folder, "*.part"));
     }
 
     [Fact]
-    public async Task APictureTheReleaseDoesNotHaveIsSkipped()
+    public async Task AFileThatHoldsNoStoryIsNotKept()
     {
         using var release = new StoryRelease();
-        release.ServeSealed(StoryReleaseFixture.Secret);
-        release.Serve("the-test-story.ren.jpg", [1]);
-        var downloader = release.Downloader();
-
-        Assert.True(await downloader.FetchStory(StoryReleaseFixture.Id));
-        Assert.True(downloader.IsOnDisk(StoryReleaseFixture.Id));
-        Assert.Empty(Directory.GetFiles(release.Folder, "*.part"));
-    }
-
-    [Fact]
-    public async Task APictureThatFailsToDownloadFailsTheStoryAndLeavesNoHiddenLayerOnDisk()
-    {
-        using var release = new StoryRelease();
-        StoryReleaseFixture.ServeAll(release);
-        release.Fail("the-test-story.cray.for-man.jpg");
+        release.Serve(StoryReleaseFixture.Id + StoryCatalog.SealedExtension, "not a story"u8.ToArray());
         var downloader = release.Downloader();
 
         Assert.False(await downloader.FetchStory(StoryReleaseFixture.Id));

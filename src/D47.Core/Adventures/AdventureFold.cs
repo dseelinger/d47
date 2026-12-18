@@ -201,9 +201,9 @@ public sealed record AdventureStanding
         return buttons;
     }
 
-    /// <summary>Whether a story chapter is waiting on a beat the Commander may refuse: any but the beacon scan that ends act one.</summary>
+    /// <summary>Whether a story chapter is waiting on a beat the Commander may refuse: any but the beacon scan that ends act one, and none of a scripted chapter's.</summary>
     public bool IsRefusable =>
-        Adventure is { StoryId: not null, IsActive: true } && CurrentTrigger is { Kind: not TriggerKind.Beacon } && !InChoice;
+        Adventure is { StoryId: not null, IsActive: true, Scripted: false } && CurrentTrigger is { Kind: not TriggerKind.Beacon } && !InChoice;
 
     /// <summary>Whether a begun, unfinished short story is waiting on a beat the Commander may replace.</summary>
     public bool IsShortStoryRefusable =>
@@ -214,6 +214,18 @@ public sealed record AdventureStanding
 
     /// <summary>Why an objective of a beat that begins with a choice cannot be changed.</summary>
     public const string ChoiceRefusal = "That objective is part of a choice, so it cannot be changed or refused.";
+
+    /// <summary>
+    /// The lines of a scripted chapter owed to the Commander, in order: those of its opening and of each fired beat that
+    /// come after <see cref="Adventure.Said"/>. Empty for any other adventure, and while it is not begun or is abandoned.
+    /// </summary>
+    public IReadOnlyList<AdventureSaid> Unsaid() =>
+        Adventure is { IsBegun: true, IsAbandoned: false } ? [.. ReachedLines().Where(line => line.IsAfter(Adventure.Said))] : [];
+
+    /// <summary>Every line of a scripted chapter's opening and fired beats, in order; empty for any other adventure.</summary>
+    private IEnumerable<AdventureSaid> ReachedLines() => Adventure.Scripted
+        ? Enumerable.Range(-1, Fired.Count + 1).SelectMany(beat => Enumerable.Range(0, Adventure.LinesAt(beat).Count).Select(line => new AdventureSaid(beat, line)))
+        : [];
 
     /// <summary>How far through, as a count (asked for 2026-08-22).</summary>
     public string? Step()

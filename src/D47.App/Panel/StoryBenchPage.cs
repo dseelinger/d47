@@ -112,7 +112,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
 
         _body.Children.Add(RunList(commander, busy));
 
-        if (_director.Stories.Current(commander) is { } running)
+        if (_director.Stories.Current(commander) is { IsWritten: false } running)
         {
             _body.Children.Add(BeatSheetSection(running));
         }
@@ -133,7 +133,11 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
             return;
         }
 
-        _body.Children.Add(Section("Jump", JumpNote, null, JumpSection(commander, story, busy)));
+        if (story is not { IsWritten: true })
+        {
+            _body.Children.Add(Section("Jump", JumpNote, null, JumpSection(commander, story, busy)));
+        }
+
         _body.Children.Add(Section("Objectives", BeatsNote, null, BeatSection(commander, active, busy)));
         _body.Children.Add(Section("Checkpoints", CheckpointsNote, null, CheckpointSection(commander, story, busy)));
     }
@@ -431,6 +435,9 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
         return grid;
     }
 
+    /// <summary>The length and clues of a written story, which has neither.</summary>
+    private const string NotUsed = "—";
+
     private Border RunRow(string? commander, Story run, bool busy, bool active)
     {
         var name = AdventuresPage.Text(run.Title, TypeScale.ControlLarge, ThemeManager.WhiteKey);
@@ -440,9 +447,10 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
         var cells = Visible(new Control[]
         {
             title,
-            Mono(run.Pacing.Name, ListRow.AsideSize, ThemeManager.AKey),
+            Mono(run.IsWritten ? NotUsed : run.Pacing.Name, ListRow.AsideSize, ThemeManager.AKey),
             Mono(run.Chapters.Count.ToString(CultureInfo.InvariantCulture), ListRow.AsideSize, ThemeManager.AKey),
-            Mono($"{run.CluesGiven.ToString(CultureInfo.InvariantCulture)} / {run.Pacing.ClueDays.Count.ToString(CultureInfo.InvariantCulture)}", ListRow.AsideSize, ThemeManager.AKey),
+            Mono(
+                run.IsWritten ? NotUsed : $"{run.CluesGiven.ToString(CultureInfo.InvariantCulture)} / {run.Pacing.ClueDays.Count.ToString(CultureInfo.InvariantCulture)}", ListRow.AsideSize, ThemeManager.AKey),
             Mono(Day(run.PickedAt), ListRow.AsideSize, ThemeManager.AKey),
             Mono(LastLine(commander, run), ListRow.AsideSize, ThemeManager.AKey),
         });

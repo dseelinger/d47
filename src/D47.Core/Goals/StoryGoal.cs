@@ -29,35 +29,60 @@ public static class StoryGoal
 
         var finished = story.State == StoryState.Finished;
 
+        if (story.IsWritten)
+        {
+            var current = story.CurrentChapter is { } at ? chapter(at) : null;
+            var total = Math.Max(story.ChapterCount, story.Chapters.Count);
+            var done = finished ? total : Math.Max(0, story.Chapters.Count - (current is { IsDone: true } ? 0 : 1));
+
+            return new GoalStanding
+            {
+                Arc = Arc(story, "chapters"),
+                Have = done,
+                Need = total,
+                Source = GoalSource.Live,
+                Started = story.PickedAt,
+                Note = finished ? null : Note(story, $"Chapter {Math.Max(1, story.Chapters.Count)} of {total}", current, null),
+                Track = GoalTrack.Written(total, done),
+                IsDone = finished,
+            };
+        }
+
         return new GoalStanding
         {
-            Arc = new GoalArc
-            {
-                Key = KeyPrefix + story.Id,
-                Name = story.Title,
-                Done = "Its last chapter is finished.",
-                Kind = GoalKind.Story,
-                Unit = "clues",
-            },
+            Arc = Arc(story, "clues"),
             Have = story.CluesGiven,
             Need = story.Pacing.Lines,
             Source = GoalSource.Live,
             Started = story.PickedAt,
-            Note = finished ? null : Note(story, story.CurrentChapter is { } key ? chapter(key) : null, goals),
+            Note = finished
+                ? null
+                : Note(
+                    story,
+                    $"{StoryClues.StageName(StoryClues.Stage(story))}, clue {story.CluesGiven} of {story.Pacing.Lines}",
+                    story.CurrentChapter is { } key ? chapter(key) : null,
+                    Waiting(story, goals)),
             Track = GoalTrack.Story(story.Pacing, finished ? story.Pacing.Lines : story.CluesGiven),
             IsDone = finished,
         };
     }
 
-    private static string Note(Story story, AdventureStanding? chapter, Func<IReadOnlyList<GoalStanding>>? goals)
+    private static GoalArc Arc(Story story, string unit) => new()
     {
-        var place = $"{StoryClues.StageName(StoryClues.Stage(story))}, clue {story.CluesGiven} of {story.Pacing.Lines}";
+        Key = KeyPrefix + story.Id,
+        Name = story.Title,
+        Done = "Its last chapter is finished.",
+        Kind = GoalKind.Story,
+        Unit = unit,
+    };
 
+    private static string Note(Story story, string place, AdventureStanding? chapter, string? waiting)
+    {
         var note = story.State == StoryState.Paused
             ? $"Paused at {place}"
             : story.IsOff ? $"Switched off at {place}" : place;
 
-        if (Waiting(story, goals) is { } waiting)
+        if (waiting is not null)
         {
             note = $"{note}. {waiting}";
         }

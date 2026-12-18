@@ -1,4 +1,7 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using D47.Core.Adventures;
 using D47.Core.Persona;
@@ -34,21 +37,94 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
     {
         var story = Story with { Cast = [.. Story.Cast.Where(member => IsId(member.Id))] };
 
-        return WrittenStory.JsonText(new
+        return JsonText(new
         {
             Faults,
             Warnings,
             story.Title,
             Cast = story.Cast.Select(member => new { member.Id, member.Name }),
-            Assets = story.Assets(),
+            Assets = Assets(story),
             Chapters = story.Chapters.Select(chapter => new
             {
                 chapter.Beat,
                 chapter.Title,
-                Lines = chapter.Lines().Select(line => new { line.Id, line.Speaker, line.Text, line.Picture, line.Image }),
+                Lines = LinesOf(chapter).Select(line => new { line.Id, line.Speaker, line.Text, line.Picture, line.Image }),
             }),
         });
     }
+
+    /// <summary><c>story.json</c>: the whole story as the app plays it, read by <see cref="WrittenStory.Read"/>.</summary>
+    public static string StoryJson(WrittenStory story) => JsonText(story);
+
+    /// <summary><c>card.json</c>: the part of the story a Commander picks it by, read as a <see cref="StoryCard"/>.</summary>
+    public static string CardJson(WrittenStory story)
+    {
+        ArgumentNullException.ThrowIfNull(story);
+
+        return JsonText(new
+        {
+            story.Format,
+            story.Id,
+            story.Title,
+            story.Tagline,
+            story.Genre,
+            story.Blurb,
+            story.Core,
+            Cast = story.Cast.Select(member => new StoryCardMember(member.Id, member.Name, member.Role)),
+        });
+    }
+
+    /// <summary><c>lines.json</c>: each different line to record, in the order it is first said.</summary>
+    public static string LinesJson(WrittenStory story) =>
+        JsonText(LinesOf(story).DistinctBy(line => line.Id).Select(line => new { line.Id, line.Speaker, line.Words }));
+
+    /// <summary><c>assets.json</c>: every file the author supplies. The narrator's and the core's portraits are d47's own.</summary>
+    public static string AssetsJson(WrittenStory story) => JsonText(Assets(story));
+
+    /// <summary>Every line in the order it is said.</summary>
+    public static IEnumerable<WrittenLine> LinesOf(WrittenStory story)
+    {
+        ArgumentNullException.ThrowIfNull(story);
+
+        return story.Chapters.SelectMany(LinesOf);
+    }
+
+    private static IEnumerable<WrittenLine> LinesOf(WrittenChapter chapter) =>
+        chapter.OpeningLines.Concat(chapter.Objectives.SelectMany(objective => objective.Lines));
+
+    private static object Assets(WrittenStory story)
+    {
+        var lines = LinesOf(story).DistinctBy(line => line.Id).ToList();
+        var speakers = lines.Select(line => line.Speaker).ToHashSet(StringComparer.Ordinal);
+        IEnumerable<string> order = [WrittenStory.Narrator, WrittenStory.CoreSpeaker, .. story.Cast.Select(member => member.Id)];
+
+        return new
+        {
+            Cover = true,
+            Portraits = story.Cast.Select(member => new { member.Id, member.Name }),
+            Pictures = LinesOf(story)
+                .Where(line => line.Picture is not null)
+                .GroupBy(line => line.Picture)
+                .Select(shown => new { Id = shown.Key, shown.First().Image, Lines = shown.Select(line => line.Id).Distinct() }),
+            Voices = order.Where(speakers.Contains).Select(speaker => new { Speaker = speaker, Core = speaker == WrittenStory.CoreSpeaker ? story.Core : null }),
+            Recordings = lines.Select(line => line.Id),
+        };
+    }
+
+    internal static string JsonText<T>(T value) => JsonSerializer.Serialize(value, WrittenStory.Json).ReplaceLineEndings("\n") + "\n";
+
+    /// <summary>A line whose voice reads <paramref name="say"/>, or the text when that is null.</summary>
+    private static WrittenLine Line(string speaker, string text, string? say, string? image) => new()
+    {
+        Id = Hash($"{speaker}\n{say ?? text}"),
+        Speaker = speaker,
+        Text = text,
+        Picture = image is null ? null : Hash(image),
+        Words = say ?? text,
+        Image = image,
+    };
+
+    private static string Hash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..32];
 
     [GeneratedRegex(@"^[a-z0-9]+(?:-[a-z0-9]+)*\z")]
     private static partial Regex IdShape();
@@ -327,6 +403,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
                 Boards = Ids(node[StoryOutline.Boards]),
                 Leaves = Ids(node[StoryOutline.Leaves]),
                 OpeningLines = [.. before, .. starts, .. moments.Count > 0 ? moments[0].Starts : []],
+                LinesBeforeBoarding = before.Count,
                 Objectives = objectives,
             };
         }
@@ -579,7 +656,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
 
                 if (speaker is not null)
                 {
-                    spoken.Add(WrittenLine.Of(speaker, line.Text.Value, line.Say?.Value, line.Image?.Value));
+                    spoken.Add(Line(speaker, line.Text.Value, line.Say?.Value, line.Image?.Value));
                 }
             }
 

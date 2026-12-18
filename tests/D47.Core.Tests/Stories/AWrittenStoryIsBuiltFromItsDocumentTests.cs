@@ -84,7 +84,7 @@ public class AWrittenStoryIsBuiltFromItsDocumentTests
     {
         var story = Built();
 
-        foreach (var json in new[] { story.ToCardJson(), story.ToStoryJson(), story.ToLinesJson(), story.ToAssetsJson() })
+        foreach (var json in new[] { StoryDocument.CardJson(story), StoryDocument.StoryJson(story), StoryDocument.LinesJson(story), StoryDocument.AssetsJson(story) })
         {
             Assert.DoesNotContain("PRIVATE", json, StringComparison.Ordinal);
             Assert.DoesNotContain("over two lines", json, StringComparison.Ordinal);
@@ -107,26 +107,26 @@ public class AWrittenStoryIsBuiltFromItsDocumentTests
         var line = Built().Chapters[3].Objectives[0].Lines[0];
 
         Assert.Equal(("O6 ends", "oh six ends", "a sample door"), (line.Text, line.Words, line.Image));
-        Assert.Contains("oh six ends", Built().ToLinesJson(), StringComparison.Ordinal);
-        Assert.DoesNotContain("\"O6 ends\"", Built().ToLinesJson(), StringComparison.Ordinal);
-        Assert.DoesNotContain("oh six ends", Built().ToStoryJson(), StringComparison.Ordinal);
+        Assert.Contains("oh six ends", StoryDocument.LinesJson(Built()), StringComparison.Ordinal);
+        Assert.DoesNotContain("\"O6 ends\"", StoryDocument.LinesJson(Built()), StringComparison.Ordinal);
+        Assert.DoesNotContain("oh six ends", StoryDocument.StoryJson(Built()), StringComparison.Ordinal);
     }
 
     [Fact]
     public void TheStoryFileIsReadBackAsItWasWritten()
     {
-        var json = Built().ToStoryJson();
+        var json = StoryDocument.StoryJson(Built());
         var read = WrittenStory.Read(json);
 
         Assert.NotNull(read);
-        Assert.Equal(json, read.ToStoryJson());
+        Assert.Equal(json, StoryDocument.StoryJson(read));
         Assert.Equal(TriggerKind.Mine, read.Chapters[1].Objectives[1].Steps[0].Trigger.Kind);
     }
 
     [Fact]
     public void TheCardFileIsAStoryCard()
     {
-        var card = JsonSerializer.Deserialize<StoryCard>(Built().ToCardJson(), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var card = JsonSerializer.Deserialize<StoryCard>(StoryDocument.CardJson(Built()), new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
         Assert.NotNull(card);
         Assert.Equal((StoryCard.WrittenFormat, "sample-title", "Whydunit", "kex"), (card.Format, card.Id, card.Genre, card.Core));
@@ -139,7 +139,7 @@ public class AWrittenStoryIsBuiltFromItsDocumentTests
     {
         var document = WrittenStories.With("### core\n\nwhich: kex\n\n", string.Empty).Replace("core: ", "narrator: ", StringComparison.Ordinal);
 
-        using var card = JsonDocument.Parse(Built(document).ToCardJson());
+        using var card = JsonDocument.Parse(StoryDocument.CardJson(Built(document)));
 
         Assert.False(card.RootElement.TryGetProperty("core", out _));
     }
@@ -148,13 +148,13 @@ public class AWrittenStoryIsBuiltFromItsDocumentTests
     public void TheAssetsAreTheFilesTheAuthorSupplies()
     {
         var story = Built();
-        using var assets = JsonDocument.Parse(story.ToAssetsJson());
+        using var assets = JsonDocument.Parse(StoryDocument.AssetsJson(story));
         var root = assets.RootElement;
 
         Assert.True(root.GetProperty("cover").GetBoolean());
         Assert.Equal(["pat"], root.GetProperty("portraits").EnumerateArray().Select(portrait => portrait.GetProperty("id").GetString()));
         Assert.Equal(["narrator", "core", "pat"], root.GetProperty("voices").EnumerateArray().Select(voice => voice.GetProperty("speaker").GetString()));
-        Assert.Equal(story.Lines().Select(line => line.Id), root.GetProperty("recordings").EnumerateArray().Select(line => line.GetString()));
+        Assert.Equal(StoryDocument.LinesOf(story).Select(line => line.Id), root.GetProperty("recordings").EnumerateArray().Select(line => line.GetString()));
 
         var picture = Assert.Single(root.GetProperty("pictures").EnumerateArray());
 
@@ -166,7 +166,7 @@ public class AWrittenStoryIsBuiltFromItsDocumentTests
     public void LinesWithTheSameImageWordsShareAPicture()
     {
         var story = Built(WrittenStories.With("pat: B2 starts", "pat: B2 starts\nimage: a sample\n  door"));
-        using var assets = JsonDocument.Parse(story.ToAssetsJson());
+        using var assets = JsonDocument.Parse(StoryDocument.AssetsJson(story));
 
         Assert.Equal(2, Assert.Single(assets.RootElement.GetProperty("pictures").EnumerateArray()).GetProperty("lines").GetArrayLength());
     }
@@ -175,9 +175,9 @@ public class AWrittenStoryIsBuiltFromItsDocumentTests
     public void ALineSaidTwiceIsRecordedOnce()
     {
         var story = Built(WrittenStories.With("narrator: O2 starts", "narrator: O1 starts"));
-        using var lines = JsonDocument.Parse(story.ToLinesJson());
+        using var lines = JsonDocument.Parse(StoryDocument.LinesJson(story));
 
-        Assert.Equal(story.Lines().Count() - 1, lines.RootElement.GetArrayLength());
+        Assert.Equal(StoryDocument.LinesOf(story).Count() - 1, lines.RootElement.GetArrayLength());
     }
 
     [Fact]

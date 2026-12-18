@@ -108,13 +108,12 @@ public static class PersonaCapability
             Exercise =
                 "Open Settings › Your core › Core and character, group Core and character, and find Core. Open the "
                 + "list and choose another core: the row shows its name, and the next reply is in that core's voice. "
-                + "A core held back by a running story shows LOCKED and refuses with why. Say \"switch to cora\" "
+                + "Say \"switch to cora\" "
                 + "(also \"be cora\", \"become cora\", \"persona cora\", \"wake cora\"): the row shows Cora. "
                 + "A name that only sounds like a core, such as \"switch to Quora\", is checked with you first.",
             Label = "Core",
             Help =
-                "Which core answers you. Each keeps its own memory of your conversations. While a story "
-                + "runs, COVAS answers and the Guardian cores are locked until you scan a Guardian beacon.",
+                "Which core answers you. Each keeps its own memory of your conversations.",
             Kind = SettingKind.Choice,
             DefaultDisplay = PersonaCatalog.Resolve(null).Name,
             DocsAnchor = "persona",

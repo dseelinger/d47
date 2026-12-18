@@ -50,16 +50,16 @@ nav_order: 115
 </section>
 <section>
 <h2><span class="num">!</span> The one that stops people.</h2>
-<p class="say">Wait for the game to move. If you did the objective and the story has not moved, say "mark this objective done". On a stock story chapter you can also say "never ask this" to be given a different objective, or "change this objective" to be sent on a detour, one objective of your own, before the chapter goes on. Say "write this chapter again" to have the chapter written again from where you are.</p>
-<p class="expect">After three play sessions and seven days at the same objective, your core nudges you toward it. The nudge does not apply to a short story.</p>
-<p class="expect">A short story you have begun and not finished shows Change objective and Never ask this under NEXT on its page. They work as on a story chapter and change only that short story. Neither has a voice phrase for a short story.</p>
-<p class="expect">Mark done, under NEXT on a story chapter's page or a short story's page, moves the story on as if the journal had shown the objective. Marking the Guardian beacon objective done records the scan and brings the story's Guardian cores aboard.</p>
+<p class="say">Wait for the game to move. If you did the objective and the story has not moved, say "mark this objective done". A stock story's objectives are fixed, so "never ask this" and "change this objective" do not change one.</p>
+<p class="expect">After three play sessions and seven days at the same objective, your core nudges you toward it. The nudge applies to neither a short story nor a stock story.</p>
+<p class="expect">A short story you have begun and not finished shows Change objective and Never ask this under NEXT on its page. They change only that short story. Neither has a voice phrase for a short story.</p>
+<p class="expect">Mark done, under NEXT on a story chapter's page or a short story's page, moves the story on as if the journal had shown the objective.</p>
 <p class="expect">An objective to board a ship has a button beside Change objective and Never ask this that plans that ship, or shows it when you own it or have planned it. An objective to reach a stage with an engineer, sell data or apply suit mods has one that opens the engineer's page, the unsold data page or the suits page, when that page is on.</p>
 <svg viewBox="0 0 880 192" role="img" aria-label="A story only moves when Elite writes something to the journal">
  <rect x="20" y="20" width="840" height="152" fill="var(--surface)" stroke="var(--danger)" stroke-width="2.5"/>
  <text x="440" y="62" text-anchor="middle" font-size="19" font-weight="800" fill="var(--danger)">A story moves when the game does.</text>
  <text x="440" y="98" text-anchor="middle" font-size="16" fill="var(--text)">Sitting in the menu, nothing happens. After three sessions and seven days, the Narrator nudges.</text>
- <text x="440" y="134" text-anchor="middle" font-size="16" fill="var(--text)">On a stock story chapter, say "never ask this" or "change this objective".</text>
+ <text x="440" y="134" text-anchor="middle" font-size="16" fill="var(--text)">If it has not seen what you did, say "mark this objective done".</text>
 </svg>
 </section>
 </div></div>
@@ -517,125 +517,83 @@ time D47 runs.
 
 ### Stock stories
 
-Open **Catalogue** on the Stories tab for the stock stories, each written to run for the length on its
-card, a chapter at a time. Until stories are added to the catalog the page says "No stories yet." A sentence
-at the top narrows the list: "Show All stories of Any length". Press a word in it to open its choices under
-the sentence. The level takes any number of ticks, and with none ticked every level shows. Each story is a
-card with its pictures, its title, its length, the level of Commander it was written for, the Guardian core
-the story is written for, and a blurb saying why you might pick it. The level is `new` (no engineering done yet), `midrange` (some
-ship engineering done) or `endgame` (most ship and on-foot engineers unlocked, and at least one ship, suit
-and weapon fully engineered). It is a guide to choosing, not a limit: every story can be picked at any
-level, D47 does not work out your level, and where the story's backstory disagrees with your real ships,
-credits or ranks, the chapter writer goes by what is true now. A story's page adds the length
-beside the level's guideline, the tone, the story in your words and why it sends you to a Guardian beacon.
+Open **Catalogue** on the Stories tab for the stock stories. Each one is written by a person from its first line to
+its last, and D47 plays it as it was written: no language model writes, changes or adds a line. Until stories are
+added to the catalog the page says "No stories yet." Each story is a card with its title, its genre, its core if it has
+one, and a blurb. A story's page adds its tagline. The sentence at the top sorts the list and narrows it by star rating; its
+level and length do not narrow these stories.
 
-Each story also has a hidden layer: its secret, a beat sheet of Save the Cat beats, a clue for each of its
-length's clue days, a line for each finale chapter, one to four ways it can end, and up to four
-speakers who exist only in the story. Each of those speakers has a local voice, Kokoro or Chatterbox, and a
-story may mark a speaker `pinned: true` so that it always speaks in that voice. A speaker that is not pinned
-speaks through the provider you set for the ship, so a story never sends its lines to a provider you did not
-choose. A speaker whose voice is `own` is pinned. Every clue and finale
-line names who says it: one of those speakers, the core or the narrator. D47 keeps that layer
-sealed, never shows it, and sends it to the language model so the chapters can hint at it.
+A story is a row of chapters. Each chapter has objectives, and each objective is met by something the journal
+records, as in any story on this tab. **Begin story** starts chapter one. The next chapter starts as soon as the one
+before it is done; no part of a story waits for a day to pass. Every Commander gets the same objectives, whatever they
+fly and whatever their ranks. A story needs no language model. Galaxy search is used only for a chapter that sends you
+to a station near you, which D47 finds when that chapter starts. When the search fails, the chapter does not start, the
+story's page says why, and **Try again** repeats the search.
 
-A speaker may be written in two versions: `forMan`, the version a Commander who is a man meets, and
-`forWoman`, the version a Commander who is a woman meets. Each version has its own name, voice and
-picture. The story's card never names that speaker and calls them by role ("the engineer"); the hidden
-layer names them as `{name:<cast-id>}`, and D47 puts in the version's name before any line is shown,
-spoken or sent to the chapter writer.
+Every line is said word for word, in the order it was written. Where the author wrote no line, D47 says nothing.
+The lines of one chapter are all said before the first line of the next, and a line waits while you are in danger.
+When the last objective is done and its lines are said, the story is **Finished**. No message follows it.
 
-A story whose children call the Commander Mum or Dad writes `{parent}`, the word they use for the Commander, and
-`{parent:<cast-id>}`, the word a member in two versions uses. The hidden entry gives the first as
-`"parent": {"man": "Dad", "woman": "Mum"}`, and each version carries `"parent"` beside its name and voice.
-D47 puts in the word for your Commander's gender in the same places it puts in a name. A story with these words
-needs your Commander's gender before it can be picked, as one with two versions does.
+#### Who speaks
 
-For such a story, the story's page asks **Your Commander is**: **A man** or **A woman**, above **Begin story**.
-**Begin story**, **Continue story** and **Switch** stay disabled until you choose, and the page says why. The choice is kept per
-Commander and is asked only by a story that needs it. The same control is on
-the page of your running story; changing it there takes effect from the story's next line.
+- **The narrator** speaks in the narrator voice set under **Settings › Other voices › Narrator and stories**.
+- **The story's core** speaks wherever the author gave it a line, whether or not it is the core aboard. Aboard, it
+  speaks as your ship does. Otherwise it speaks in the voice that core is paired with.
+- **A character** speaks in the voice you chose for them, or in the crew voice while you have chosen none. They are
+  heard over comms where the author says so, and in person while they are aboard your ship. D47 never introduces a
+  character; their own first line does.
 
-**Begin story** makes the card's words your Backstory until the story stops, and has the core write
-chapter one, which then begins. D47 keeps the Backstory you had before as your default; a Backstory that is some
-story's own words counts as none. Each story keeps the Backstory it had when you shelved it or switched it off, edits included. Act one ends when you collect the Ancient Key at the Guardian beacon nearest to you; arriving in the beacon's system is not enough. The beacon's three pylons must be charged by laser
-or railgun fire, all within a few minutes, before the scan opens its core and releases the key; the objective's hand-off says so. Before each act-one chapter D47 checks whether
-the ship you are flying or any ship you own can reach that beacon: a ship can when a laser or railgun is fitted in any mount, a cargo rack is fitted, and either you own a fleet carrier or a fuel scoop is fitted. A stored ship counts by its remembered loadout, and not while it is in transit. When only a stored ship can, the chapter ends at the beacon and its first objective is boarding that ship; d47 measures the chapter's later stops from the system where it is parked. Jump range
-never decides it; a ship with a short range is told the trip is easier with a longer one. When it can, the
-chapter ends at the beacon. When it cannot, the chapter has no beacon objective, keeps to a session's
-flying, works toward a ship that can make the trip, and ends on an objective met once your ship can make it; the chapter writer is told the beacon, its
-distance, and whether the missing fuel scoop, the missing laser or railgun, the missing cargo rack or any of them stand in the way. The chapter's last line is said before
-the core wakes, in the voice that was aboard. Each chapter is a story on this tab. When one finishes, the next is written from it
-and begins. **Switch** shelves the running story and picks another; it never abandons one.
+#### What a stock story leaves alone
+
+A stock story never reads or changes your Backstory, and never takes a core away from you: every Guardian core can be
+chosen at any point. Its objectives are its author's, so **Change objective**, **Never ask this** and **Write chapter
+again** are not shown on it, and asking for one by voice is answered "This story's objectives are fixed. Say mark this
+objective done to move on." **Mark done** works as on any story and passes an objective you cannot do.
+
+While a stock story runs there are no nudges, no hints at what is to come, no remarks from its characters about what you
+do, and no conversation with them. The NEXT strip shows the objective and its count.
+
+#### What the language model is told
+
+With a language model set, the core aboard can talk about the story you are in. It is given the story's title, genre,
+tagline and blurb, the lines you have heard so far and the current objective, and is told to add nothing to the story. It is
+never given a line, an objective or a chapter you have not reached.
 
 #### A shelved story
 
-You have one active story at a time, running or paused. Switching to another story shelves the active one:
-the chapter under way is abandoned and the story is switched off. A shelved story gives no objectives, nudges
-or clues, holds back no Guardian cores, has no objective on the panel, and its days still count; its
-messages and its last two chapters are kept. Any number of stories can be shelved. **Continue story** on a shelved story, or **Switch** to it, makes that same run active again rather than starting it over. It comes back paused,
-and **Resume** writes the chapter that was under way again from where you are. A shelved story's chapter
-offers no **Begin again** on its page. To end a shelved story, make it active and **Abandon** it.
+You have one active story at a time, running or paused. **Switch** shelves the active story and starts another, or
+goes on with one you shelved; it never abandons one. A shelved story gives no objectives and says no lines, and has no
+objective on the panel. **Continue story** on it, or **Switch** to it, goes on from where you left it. Any number of
+stories can be shelved. To end a shelved story, make it active and **Abandon** it.
 
-A story of 3 days, 1 week or 2 weeks has no trip to a beacon: it begins after you have scanned one. At
-**Begin story**, the scan is narrated in the words the story was written with, kept on the story's page on the Story bench
-from its speaker and said aloud. Then the cores wake and the story's core comes aboard, as for a real scan, and
-chapter one begins in act one with no beacon objective. The story's days count from the pick. A story of 1
-month or longer keeps the real scan, unless a scan is on record.
+**Abandon** ends the story. **Abandon** on the current chapter's page ends the story too, as it does on the Catalogue;
+that page also has **Story on**, which pauses the story. Stories are kept in `data/story.json`. When a story is picked
+again, the earlier run stays there.
 
-A scan is on record when any other story you picked, running or stopped, recorded a real beacon scan
-while it was current, or itself opened with one on record. A scan made with no story running, or before
-d47, is not on record, and no journal history is read for it. A story of 1 month or longer picked while a
-scan is on record begins with the scan behind you: no trip, no beacon objective, chapter one in act one,
-and its days counting from the pick. No scan line is said. Once the opening lines, if any, have been said,
-the story's core comes aboard and D47 says "The Guardian cores from your last beacon scan are still in the
-ship's systems. {core} has come aboard for this story." The
-chapter writer is told the trip is already behind you, and the story's page leaves out "The beacon".
-A story whose card says it needs its own beacon trip flies to a beacon even with a scan on record, as if none were.
-The Stories page shows a checkbox, "Fly to a Guardian beacon again in my next story", once a scan is on
-record. Ticking it makes the next story of 1 month or longer you pick fly to its own beacon as if no scan
-were on record; it never changes the story you are running. A real scan in that story clears the tick, and
-that scan is on record from then on. Unticking before you pick restores the remembered opening. Only the
-panel sets it; it is not a tool.
-**Abandon** ends the story, and so does finishing it; either puts your Backstory back to your default, the one you
-had before your first story, or to empty. Switch saves the Backstory with the story it shelves and brings back the one saved with the story it makes active.
-Neither changes your Guardian cores. **Abandon** on the current chapter's page ends the story, as it
-does on the Catalogue; that page also has **Story on**, which pauses the story.
-
-Each story is written for one Guardian core, shown on the list and on the story's page as "Core". When
-you scan the story's first Guardian beacon, or at the pick of a story shorter than a month, that core comes aboard in place of the core you had, says
-the waking line, and a line on the story's page on the Story bench says it came aboard. A
-core you choose afterwards stays; the story does not bring its own back. Pausing, abandoning or finishing
-the story leaves the core aboard as it is.
-
-One story runs at a time, kept in `data/story.json`. When a story is picked again, the earlier run stays in `data/story.json`. A story needs a language model and galaxy search,
-the same as asking for a short story. A chapter or short story is written by the provider's default model when the chosen model is GPT-6 Luna or Claude Haiku 5.5.
-
-Stories need Elite Dangerous: Odyssey, because most chapters use it: on-foot missions, settlements,
-exobiology and suits. D47 reads the `Odyssey` flag on each `LoadGame`. When the last one says
-`"Odyssey":false`, the Stories page says why stories are off, **Begin story**, **Continue story** and **Switch** are disabled, a
-running story writes no chapter and gives no clue, and the time does not count toward a clue's day. The
-next `LoadGame` with Odyssey brings the story back where it was, and a story you switched off stays off.
-Before D47 has seen a `LoadGame`, stories run.
-
-A story chapter's page never shows its premise, turn or ending, because the chapter was written
-from the hidden layer.
+Stories need Elite Dangerous: Odyssey, because most of them use it: on-foot missions, settlements, exobiology and suits.
+D47 reads the `Odyssey` flag on each `LoadGame`. When the last one says `"Odyssey":false`, the Stories page says why
+stories are off, **Begin story**, **Continue story** and **Switch** are disabled, and a running story starts no chapter. The
+next `LoadGame` with Odyssey brings the story back where it was, and a story you switched off stays off. Before D47 has
+seen a `LoadGame`, stories run.
 
 ### How stock stories are downloaded
 
-Stock stories are files on the `stories-1` release of the repository. The first time the Stories page
+Stock stories are files on the `stories-2` release of the repository. The first time the Stories page
 opens in a session, D47 fetches `index.json` into `data\stories`, shows the stories already on disk at
-once and redraws when the new list lands. Opening a story's page fetches its hidden file and every
-cast picture it names when the hidden file is not on disk, and the page redraws with its **Cast**
-section when they land. **Begin story** on a story whose hidden file is still not on disk fetches it, reads
-**Downloading** while it does, and starts the story when every file is in place. On a failure the page says "The story could not be downloaded. Check your
+once and redraws when the new list lands. The list's cards carry `"format": 2`; a card with any other format is ignored.
+With no release, or an empty list, the Catalogue is empty. Opening a story's page fetches its file, `<id>.sealed`, when it
+is not on disk. **Begin story** on a story whose file is still not on disk fetches it, reads
+**Downloading** while it does, and starts the story when the file is in place. On a failure the page says "The story could not be downloaded. Check your
 connection and try again." and nothing starts. At startup, a story that is running or paused and
-has no hidden file on disk is fetched, and one that has fetches any cast picture the release has and
-`data\stories` does not.
+has no file on disk is fetched. A chapter that comes due while the file is missing starts once the file lands.
+
+The file holds the whole story, packed so that opening it does not show you what comes next. D47 never shows a part you have
+not reached.
 
 A story can be published again with changes. Its card in `index.json` then carries `sealedSha256`, the
-SHA-256 of its hidden file, and each time the list lands, a story on disk whose hidden file has another
-hash is fetched again. The new file replaces the old one only once it and its cast pictures are in place,
-so a failed fetch leaves the old one; pictures already on disk are not fetched again. A card without
+SHA-256 of its file, and each time the list lands, a story on disk whose file has another
+hash is fetched again. The new file replaces the old one only once it is complete,
+so a failed fetch leaves the old one. A card without
 `sealedSha256` is never fetched again. A running story reads the new file from its next line.
 
 ### Story ratings {#story-ratings}
@@ -1480,68 +1438,19 @@ Answer the ending of a finished story with one of its options, numbered from one
 {"type":"object","properties":{"option":{"type":"integer","description":"The option\u0027s position in the ending message, from one. Leave out when the ending has one option."}},"required":[],"additionalProperties":false}
 ```
 
-### Clues
+### Chapters and beats of a stock story {#clues}
 
-Each story card has one of seven lengths, and the story is paced to it. Every story in the catalog is a
-year long. The days count from the beacon scan, or from the pick where the scan is narrated; days while it is shelved, paused or switched off count; days without
-Odyssey do not.
+A stock story's author groups its chapters into beats and can give lines to eight moments: the start and the end of the
+story, of a beat, of a chapter and of an objective. They are said in this order:
 
-| Length | Clues come due on day | Finale from day | Finale chapters | Clues in all | Objective sheet |
-| --- | --- | --- | --- | --- | --- |
-| 3 days | 1 | 2 | 1 | 2 | short |
-| 1 week | 1, 3 | 5 | 2 | 4 | short |
-| 2 weeks | 2, 4, 7, 9 | 11 | 2 | 6 | short |
-| 1 month | 3, 7, 11, 15, 19 | 23 | 3 | 8 | short |
-| 3 months | 7, 14, 21, 28, 42, 56, 70 | 84 | 3 | 10 | full |
-| 6 months | 7, 14, 21, 28, 60, 90, 120, 150 | 180 | 4 | 12 | full |
-| 1 year | 7, 14, 21, 28, then every 30 days to 330 | 360 | 4 | 18 | full |
+1. When a chapter starts: the story's own opening lines if it is the first chapter, the beat's if the chapter is the first
+   in its beat, the chapter's, then its first objective's.
+2. When an objective is done: its closing lines, then the next objective's opening lines.
+3. When the chapter's last objective is done: that objective's closing lines, the chapter's, the beat's if the chapter is
+   the last in its beat, and the story's if it is the last of all.
 
-Each clue before the finale also waits for a play session since the last clue and for a chapter finished
-since the last clue, so no two come in one session, and a Commander back after months away gets the next
-clue in order and no more.
-
-The story's stage follows the clues you have had, not the calendar. It is act one before the beacon scan,
-and for chapter one after a narrated scan, and Break into Two with no clue yet; after that, by the number of clues you have had:
-
-| Length | Fun and Games | Midpoint | Bad Guys Close In | All Is Lost | Dark Night of the Soul |
-| --- | --- | --- | --- | --- | --- |
-| 3 days | – | 1 | – | – | – |
-| 1 week | – | 1 | – | 2 | – |
-| 2 weeks | 1 | 2 | – | 3–4 | – |
-| 1 month | 1–2 | 3 | – | 4–5 | – |
-| 3 months | 1–3 | 4 | 5 | 6 | 7 |
-| 6 months | 1–4 | 5 | 6 | 7 | 8 |
-| 1 year | 1–8 | 9 | 10–12 | 13 | 14 |
-
-Each chapter's writer is told the stage and given that stage's lines from the objective sheet, and nothing from
-later stages. A second or later act-one chapter is not given the act-one lines an earlier chapter already had: it gets the lines
-after Catalyst (Debate, and Break into Two once the beacon is in reach), or the last act-one line when none follow.
-The writer of any next chapter is also told how the previous chapter's spine said it ends. The full sheet has all fifteen objectives. The short sheet has only the objectives of the stages its
-length reaches: Opening Image and Catalyst in act one, Break into Two once the beacon is in reach, then
-Fun and Games, Midpoint and All Is Lost where the length has them, the Finale, and the Final Image in the
-last finale chapter. A 3-day story's objectives are Opening Image, Catalyst, Break into Two, Midpoint, Finale
-and Final Image.
-
-The finale begins with the first chapter written once every clue before it is given and the finale's day
-has passed. Each finale chapter's clue comes due as the chapter begins, with no wait for a day or a
-session. When the last finale chapter is done and its clue given, no further chapter is written: the
-story is finished, the Stories page shows it as **Finished**, and it no longer holds back any Guardian
-core. A story keeps the length it was picked with.
-
-A clue is spoken by the speaker the story names for it, as [Who speaks a story line](#story-speakers)
-describes: a `ship` clue by the core aboard in its own words, or by the Narrator while stock COVAS is
-aboard; a `narrator` clue by the Narrator; a cast member's clue by that member. The narration setting
-does not change who speaks a clue. A clue is also kept on the story's page on the Story bench, from whoever spoke it. A clue needs
-a language model and personality; without them it waits.
-
-The Narrator, hired crew, scene chatter and the chapter writer all read the same hidden layer:
-the story's secret, its end, and the clues you have had so far. A Guardian core or a core you wrote
-reads it too, in conversation and in its own lines. Stock COVAS never reads it: it is standard
-equipment with no history, so it has nothing to hint at. Strangers on comms, the pilot you have
-targeted, invented strangers in overheard chatter and custom characters do not read it. They are told to
-hint at it and never state it, and to mislead you only about the story, never about fuel, cargo,
-credits, routes, rank or danger. **Privacy and egress** says a hidden story is sent to the language
-model, without quoting it.
+A character comes aboard, or leaves, when the chapter's own opening lines start or when an objective is done, as the author
+says. A line already said is not said again after a restart; D47 goes on from the first line you have not heard.
 
 ### Missions in the story
 

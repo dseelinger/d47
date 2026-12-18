@@ -54,37 +54,4 @@ public sealed class AParentTokenIsTheWordForTheCommanderTests
 
         Assert.True(fixtures.Director.NeedsGenderFor(Id));
     }
-
-    [Fact]
-    public void BothTokensAreKnownInAnOpeningLine()
-    {
-        Assert.Empty(StorySecret.UnknownTokens("{parent} and {parent:cray}"));
-        Assert.Equal(["{parent:}"], StorySecret.UnknownTokens("{parent:}"));
-    }
-
-    [Theory]
-    [InlineData("map-missing", "end has the token {parent}")]
-    [InlineData("map-without-woman", "end has the token {parent}")]
-    [InlineData("member-without-versions", "end has the token {parent:dock-hand}, and dock-hand has no versions")]
-    [InlineData("version-without-parent", "cast.cray.for-woman has no parent")]
-    public void AHalfMadeParentIsRefused(string rule, string named)
-    {
-        var secret = rule switch
-        {
-            "map-missing" => Parented with { Parent = null },
-            "map-without-woman" => Parented with { Parent = new StoryParent { Man = "Dad" } },
-            "member-without-versions" => Parented with { End = "{parent:dock-hand} decides." },
-            _ => Parented with
-            {
-                Cast = [.. Parented.Cast.Select(speaker => speaker.Id != "cray" ? speaker : speaker with
-                {
-                    Versions = speaker.Versions! with { ForWoman = speaker.Versions.ForWoman! with { Parent = null } },
-                })],
-            },
-        };
-
-        var faults = new StoryCatalog([Card], () => [secret]).Faults();
-
-        Assert.Contains(faults, fault => fault.Contains(named, StringComparison.Ordinal));
-    }
 }

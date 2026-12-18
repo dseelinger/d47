@@ -135,15 +135,20 @@ internal sealed class StoryRecords(
         var commander = gameState.Active?.Identity.FrontierId;
         var story = adventures.Store.Find(commander, key);
         var reached = beat >= 0 ? story?.Beats.ElementAtOrDefault(beat) : null;
-        var voice = story?.StoryId is null ? null : stories.LineVoice(commander, story.SpeakerOf(beat, line), beat);
+        var voice = story?.StoryId is null ? null : stories.LineVoice(commander, story, beat, line);
+        var picture = voice?.Core is { } core ? D47.Core.Interface.SpeakerPictures.Core(core.Id) : pictureOf(voice?.Cast);
 
         D47.Core.Adventures.AdventureMessages.Post(
-            messages, voice?.From ?? personas.Current.Id, story, key, beat, announcement.Text, DateTimeOffset.Now, spoken, pictureOf(voice?.Cast), voice?.Cast?.Picture);
+            messages, voice?.From ?? personas.Current.Id, story, key, beat, announcement.Text, DateTimeOffset.Now, spoken, picture, voice?.Cast?.Picture);
 
         if (story?.StoryId is { } storyId
             && (beat < 0 ? story.OpeningLines : reached?.Lines)?.ElementAtOrDefault(line)?.Introduces is { } introduced)
         {
             stories.Introduced(commander, storyId, introduced);
+        }
+        else if (story is { Scripted: true, StoryId: { } written } && voice?.Cast is { } heard)
+        {
+            stories.Introduced(commander, written, heard.Id);
         }
 
         adventures.Told(commander, key, new D47.Core.Adventures.AdventureTold
@@ -153,8 +158,8 @@ internal sealed class StoryRecords(
             At = DateTimeOffset.Now,
             Beat = beat,
             Line = line,
-            Speaker = voice?.Cast?.Name ?? (voice is { } said ? VoiceRoles.Called(said.Role) : null),
-            Picture = voice?.Cast is not null ? pictureOf(voice.Cast)
+            Speaker = voice?.Name ?? (voice is { } said ? VoiceRoles.Called(said.Role) : null),
+            Picture = voice?.Name is not null ? picture
                 : voice?.Role == VoiceRole.Narrator ? D47.Core.Interface.SpeakerPictures.Narrator
                 : D47.Core.Interface.SpeakerPictures.Core(personas.Current.Id),
             Title = reached?.Title ?? (beat < 0 ? "Opening" : null),

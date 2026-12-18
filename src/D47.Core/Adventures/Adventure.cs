@@ -1055,8 +1055,10 @@ public sealed record Adventure
     public IReadOnlyList<AdventureBeat> Beats { get; init; } = [];
 
     /// <summary>The speaker id of one line of a beat, or of the opening at beat -1; null for the ship.</summary>
-    public string? SpeakerOf(int beat, int line) =>
-        (beat < 0 ? OpeningLines : Beats.ElementAtOrDefault(beat)?.Lines)?.ElementAtOrDefault(line)?.Speaker;
+    public string? SpeakerOf(int beat, int line) => LinesAt(beat).ElementAtOrDefault(line)?.Speaker;
+
+    /// <summary>The lines of a beat, or of the opening at beat -1; empty for a beat the story does not have.</summary>
+    public IReadOnlyList<AdventureLine> LinesAt(int beat) => (beat < 0 ? OpeningLines : Beats.ElementAtOrDefault(beat)?.Lines) ?? [];
 
     /// <summary>When the Commander pressed Begin.</summary>
     public DateTimeOffset? AcceptedAt { get; init; }
@@ -1090,6 +1092,12 @@ public sealed record Adventure
 
     /// <summary>Whether this is a story's detour: one step with no lines, held outside the story's chapters.</summary>
     public bool Detour { get; init; }
+
+    /// <summary>Whether this is a chapter of a written stock story: its lines are the author's, said in order and as written.</summary>
+    public bool Scripted { get; init; }
+
+    /// <summary>The last line of a <see cref="Scripted"/> chapter said to the Commander; null before its first.</summary>
+    public AdventureSaid? Said { get; init; }
 
     /// <summary>The system of the sight objective on an accepted sightseeing chapter; null otherwise.</summary>
     public string? Sight { get; init; }
@@ -1157,6 +1165,13 @@ public sealed record AdventureChoice(int Beat, int Option, DateTimeOffset At)
 {
     /// <summary>The event's fixed name, and the <see cref="AdventureStanding.FiredBy"/> of the step it fires.</summary>
     public const string EventName = "ChoiceMade";
+}
+
+/// <summary>Line <paramref name="Line"/>, from 0, of beat <paramref name="Beat"/>, or of the opening at beat -1.</summary>
+public sealed record AdventureSaid(int Beat, int Line)
+{
+    /// <summary>Whether this line comes after <paramref name="other"/>; every line comes after null.</summary>
+    public bool IsAfter(AdventureSaid? other) => other is null || Beat > other.Beat || (Beat == other.Beat && Line > other.Line);
 }
 
 /// <summary>The offer of the choice that begins beat <paramref name="Beat"/> was said at <paramref name="At"/>.</summary>

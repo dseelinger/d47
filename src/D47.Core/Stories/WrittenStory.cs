@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -43,55 +44,68 @@ public sealed record WrittenStory
 
     public IReadOnlyList<WrittenChapter> Chapters { get; init; } = [];
 
-    /// <summary>Every line in the order it is said.</summary>
-    public IEnumerable<WrittenLine> Lines() => Chapters.SelectMany(chapter => chapter.Lines());
-
-    /// <summary>Reads what <see cref="ToStoryJson"/> wrote.</summary>
+    /// <summary>Reads <c>story.json</c>; null when it holds none.</summary>
     public static WrittenStory? Read(string storyJson) => JsonSerializer.Deserialize<WrittenStory>(storyJson, Json);
 
-    /// <summary><c>story.json</c>: the whole story as the app plays it.</summary>
-    public string ToStoryJson() => JsonText(this);
-
-    /// <summary><c>card.json</c>: the part of the story a Commander picks it by, read as a <see cref="StoryCard"/>.</summary>
-    public string ToCardJson() => JsonText(new
+    /// <summary>The story of a <c>.sealed</c> file: base64, then raw deflate, then <c>story.json</c>. Null when it does not hold <paramref name="id"/> with a chapter to play.</summary>
+    public static WrittenStory? Unseal(string sealedText, string id)
     {
-        Format,
-        Id,
-        Title,
-        Tagline,
-        Genre,
-        Blurb,
-        Core,
-        Cast = Cast.Select(member => new StoryCardMember(member.Id, member.Name, member.Role)),
-    });
+        ArgumentNullException.ThrowIfNull(sealedText);
 
-    /// <summary><c>lines.json</c>: each different line to record, in the order it is first said.</summary>
-    public string ToLinesJson() => JsonText(Lines().DistinctBy(line => line.Id).Select(line => new { line.Id, line.Speaker, line.Words }));
-
-    /// <summary><c>assets.json</c>: every file the author supplies. The narrator's and the core's portraits are d47's own.</summary>
-    public string ToAssetsJson() => JsonText(Assets());
-
-    /// <summary>What <see cref="ToAssetsJson"/> writes.</summary>
-    internal object Assets()
-    {
-        var lines = Lines().DistinctBy(line => line.Id).ToList();
-        var speakers = lines.Select(line => line.Speaker).ToHashSet(StringComparer.Ordinal);
-        IEnumerable<string> order = [Narrator, CoreSpeaker, .. Cast.Select(member => member.Id)];
-
-        return new
+        try
         {
-            Cover = true,
-            Portraits = Cast.Select(member => new { member.Id, member.Name }),
-            Pictures = Lines()
-                .Where(line => line.Picture is not null)
-                .GroupBy(line => line.Picture)
-                .Select(shown => new { Id = shown.Key, shown.First().Image, Lines = shown.Select(line => line.Id).Distinct() }),
-            Voices = order.Where(speakers.Contains).Select(speaker => new { Speaker = speaker, Core = speaker == CoreSpeaker ? Core : null }),
-            Recordings = lines.Select(line => line.Id),
-        };
+            using var packed = new MemoryStream(Convert.FromBase64String(sealedText));
+            using var deflate = new DeflateStream(packed, CompressionMode.Decompress);
+            using var text = new StreamReader(deflate, Encoding.UTF8);
+
+            return Read(text.ReadToEnd()) is { Format: StoryCard.WrittenFormat, Chapters.Count: > 0 } story
+                && string.Equals(story.Id, id, StringComparison.OrdinalIgnoreCase)
+                && story.Chapters.All(chapter => chapter.Objectives.Count > 0 && chapter.Objectives.All(objective => objective.Steps.Count > 0))
+                    ? story
+                    : null;
+        }
+        catch (Exception ex) when (ex is FormatException or JsonException or InvalidDataException)
+        {
+            return null;
+        }
     }
 
-    internal static string JsonText<T>(T value) => JsonSerializer.Serialize(value, Json).ReplaceLineEndings("\n") + "\n";
+    /// <summary>The cast member <paramref name="speaker"/> names; null for the narrator, the core and an id the story does not have.</summary>
+    public WrittenMember? Member(string? speaker) => Cast.FirstOrDefault(member => string.Equals(member.Id, speaker, StringComparison.Ordinal));
+
+    /// <summary>
+    /// The cast ids aboard as line <paramref name="line"/> of beat <paramref name="beat"/> of chapter <paramref name="chapter"/>
+    /// is said, the chapter counted from 0 and its opening being beat -1.
+    /// </summary>
+    public IReadOnlySet<string> AboardAt(int chapter, int beat, int line)
+    {
+        var aboard = new HashSet<string>(StringComparer.Ordinal);
+
+        void Move(IReadOnlyList<string> boards, IReadOnlyList<string> leaves)
+        {
+            aboard.UnionWith(boards);
+            aboard.ExceptWith(leaves);
+        }
+
+        for (var index = 0; index <= chapter && index < Chapters.Count; index++)
+        {
+            var at = Chapters[index];
+
+            if (index == chapter && beat < 0 && line < at.LinesBeforeBoarding)
+            {
+                break;
+            }
+
+            Move(at.Boards, at.Leaves);
+
+            foreach (var objective in index == chapter ? at.Objectives.Take(beat + 1) : at.Objectives)
+            {
+                Move(objective.Boards, objective.Leaves);
+            }
+        }
+
+        return aboard;
+    }
 }
 
 /// <summary>One of the author's characters.</summary>
@@ -127,10 +141,41 @@ public sealed record WrittenChapter
 
     public IReadOnlyList<WrittenLine> OpeningLines { get; init; } = [];
 
+    /// <summary>How many of <see cref="OpeningLines"/> are said before <see cref="Boards"/> and <see cref="Leaves"/> happen: the story's and the beat's own.</summary>
+    public int LinesBeforeBoarding { get; init; }
+
     public IReadOnlyList<WrittenObjective> Objectives { get; init; } = [];
 
-    /// <summary>Every line of the chapter in the order it is said.</summary>
-    internal IEnumerable<WrittenLine> Lines() => OpeningLines.Concat(Objectives.SelectMany(objective => objective.Lines));
+    /// <summary>Whether a step docks at a station found when the chapter starts.</summary>
+    [JsonIgnore]
+    public bool FindsStation => Objectives.SelectMany(objective => objective.Steps).Any(step => step.Find == WrittenStep.FindStation);
+
+    /// <summary>
+    /// The chapter as an adventure of the story <paramref name="storyId"/> under <paramref name="key"/>, its lines, objectives
+    /// and places as written; <paramref name="station"/> is the dock of each step that <see cref="FindsStation"/>.
+    /// </summary>
+    public Adventure ToAdventure(string storyId, string key, DateTimeOffset now, AdventureTrigger? station) => new()
+    {
+        Key = key,
+        Name = Title,
+        Source = AdventureSource.Generated,
+        Written = now,
+        StoryId = storyId,
+        Scripted = true,
+        OpeningLines = [.. OpeningLines.Select(Spoken)],
+        Beats = [.. Objectives.Select(objective => new AdventureBeat
+        {
+            Title = objective.Title,
+            Lines = [.. objective.Lines.Select(Spoken)],
+            Steps = [.. objective.Steps.Select(step => new BeatStep
+            {
+                Trigger = step.Find is null ? step.Trigger : station ?? step.Trigger,
+                Reason = step.Reason,
+            })],
+        })],
+    };
+
+    private static AdventureLine Spoken(WrittenLine line) => new() { Text = line.Text, Speaker = line.Speaker };
 }
 
 /// <summary>One objective: its steps in order, and what is said once the last is done.</summary>
@@ -190,17 +235,4 @@ public sealed record WrittenLine
     /// <summary>What the author says the picture shows; null in a built story.</summary>
     [JsonIgnore]
     public string? Image { get; init; }
-
-    /// <summary>A line whose voice reads <paramref name="say"/>, or the text when that is null.</summary>
-    public static WrittenLine Of(string speaker, string text, string? say = null, string? image = null) => new()
-    {
-        Id = Hash($"{speaker}\n{say ?? text}"),
-        Speaker = speaker,
-        Text = text,
-        Picture = image is null ? null : Hash(image),
-        Words = say ?? text,
-        Image = image,
-    };
-
-    private static string Hash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..32];
 }

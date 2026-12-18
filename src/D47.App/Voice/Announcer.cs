@@ -108,11 +108,12 @@ public sealed class Announcer : IDisposable
 
     private ILogger? _comms;
 
-    /// <summary>Unprompted talk that nothing in the game caused: chatter, invented lines and the Narrator.</summary>
+    /// <summary>Unprompted talk that nothing in the game caused: chatter, invented lines and the Narrator, but not a written story's line.</summary>
     internal static bool IsChatter(Announcement announcement) =>
-        announcement.Chatter is not null
-        || announcement.Origin == AnnouncementOrigin.InventedChatter
-        || announcement.Voice == VoiceRole.Narrator;
+        !announcement.AsWritten
+        && (announcement.Chatter is not null
+            || announcement.Origin == AnnouncementOrigin.InventedChatter
+            || announcement.Voice == VoiceRole.Narrator);
 
     /// <summary>Runs <paramref name="speak"/> once no other unprompted speaker is speaking. Never awaited by code holding the turn.</summary>
     internal Task InTurnAsync(Func<Task> speak) => _speaking.TakeAsync(speak);
@@ -124,9 +125,10 @@ public sealed class Announcer : IDisposable
                 && text.Contains(name, StringComparison.OrdinalIgnoreCase))
             .Select(name => name!)];
 
-    /// <summary>Whether the voice says a pronoun for a system the line names: not for a narration, a module's line, or a line in another language.</summary>
+    /// <summary>Whether the voice says a pronoun for a system the line names: not for a narration, a written story's line, a module's line, or a line in another language.</summary>
     internal static bool TakesPronouns(Announcement announcement) =>
-        announcement.Voice != VoiceRole.Narrator
+        !announcement.AsWritten
+        && announcement.Voice != VoiceRole.Narrator
         && !D47.Core.Modules.ModuleSpeechCallout.Owns(announcement.Key)
         && SpokenLanguage.IsEnglish(announcement.Language);
 
@@ -240,7 +242,9 @@ public sealed class Announcer : IDisposable
                     beat = 0;
                 }
 
-                var spoken = await SayAsync(announcement).ConfigureAwait(false);
+                var spoken = announcement.AsWritten
+                    ? await SayWrittenAsync(announcement).ConfigureAwait(false)
+                    : await SayAsync(announcement).ConfigureAwait(false);
 
                 // Only a line actually spoken can be answered.
                 if (spoken is not null && announcement.Invented is { } chatter)
@@ -281,6 +285,20 @@ public sealed class Announcer : IDisposable
         {
             // A callout that cannot be synthesised is a callout the Commander does not hear.
             _logger.LogError(ex, "A callout could not be spoken");
+        }
+    }
+
+    /// <summary>Says a written story's line; null when it could not be spoken, so the story still goes on to the next.</summary>
+    private async Task<SpokenClip?> SayWrittenAsync(Announcement announcement)
+    {
+        try
+        {
+            return await SayAsync(announcement).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "A story line could not be spoken");
+            return null;
         }
     }
 

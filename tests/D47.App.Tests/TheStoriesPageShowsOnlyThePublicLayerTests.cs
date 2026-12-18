@@ -321,7 +321,6 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
         using var release = new StoryRelease();
         StoryReleaseFixture.ServeAll(release);
-        release.ServeSealed(PrimaryRen);
         var gate = new TaskCompletionSource();
         release.Hold = (StoryCatalog.SealedExtension, gate.Task);
 

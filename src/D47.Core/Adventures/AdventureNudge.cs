@@ -30,11 +30,12 @@ public static class AdventureNudge
         return since;
     }
 
+    /// <summary>Whether the narrator owes the story a nudge; never for a scripted chapter.</summary>
     public static bool IsDue(AdventureStanding standing, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(standing);
 
-        if (!standing.Adventure.IsActive || standing.CurrentBeat is null || Since(standing) is not { } since)
+        if (standing.Adventure is { IsActive: false } or { Scripted: true } || standing.CurrentBeat is null || Since(standing) is not { } since)
         {
             return false;
         }

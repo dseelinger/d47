@@ -65,15 +65,4 @@ public sealed class ABeaconTripCardAlwaysFliesToTheBeaconTests
     {
         Assert.False(Card.BeaconTrip);
     }
-
-    [Fact]
-    public void ABeaconTripOnAShortStoryIsAFault()
-    {
-        var card = Card with { Length = StoryPacing.TwoWeeks.Key, BeaconTrip = true };
-
-        Assert.Contains(StoryCatalog.Faults(card, Secret), fault => fault.Contains("beaconTrip", StringComparison.Ordinal));
-        Assert.DoesNotContain(
-            StoryCatalog.Faults(card with { BeaconTrip = false }, Secret),
-            fault => fault.Contains("beaconTrip", StringComparison.Ordinal));
-    }
 }

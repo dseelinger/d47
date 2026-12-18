@@ -141,7 +141,7 @@ public static class AdventureValidation
                 $"The name is {adventure.Name.Trim().Length} characters; at most {AdventureLimits.MaxNameLength}.");
         }
 
-        if (Written(adventure.OpeningLines) > AdventureLimits.MaxLinesPerBeat)
+        if (!adventure.Scripted && Written(adventure.OpeningLines) > AdventureLimits.MaxLinesPerBeat)
         {
             problems.Add($"The opening has {Written(adventure.OpeningLines)} lines; at most {AdventureLimits.MaxLinesPerBeat}.");
         }
@@ -183,14 +183,14 @@ public static class AdventureValidation
                 problems.Add($"{where}'s title is {beat.Title.Trim().Length} characters; at most {AdventureLimits.MaxTitleLength}.");
             }
 
-            if (Written(beat.Lines) > AdventureLimits.MaxLinesPerBeat)
+            if (!adventure.Scripted && Written(beat.Lines) > AdventureLimits.MaxLinesPerBeat)
             {
                 problems.Add($"{where} has {Written(beat.Lines)} lines; at most {AdventureLimits.MaxLinesPerBeat}.");
             }
 
             if (beat.Lines.Count == 0 || beat.Lines.All(line => string.IsNullOrWhiteSpace(line.Text)))
             {
-                if (!adventure.Detour || adventure.Beats.Count > 1)
+                if (adventure.Scripted ? beat.Lines.Count > 0 : !adventure.Detour || adventure.Beats.Count > 1)
                 {
                     problems.Add($"{where} has no line.");
                 }

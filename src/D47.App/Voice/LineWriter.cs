@@ -453,15 +453,15 @@ internal sealed class LineWriter
     internal Announcement Voiced(Announcement line, D47.Core.Stories.StoryLineVoice voice) => line with
     {
         Voice = voice.Role,
-        Speaker = voice.Cast?.Name,
+        Speaker = voice.Name,
         Cast = voice.Cast?.Id,
         Pinned = voice.Pinned,
-        Picture = PictureOf(voice.Cast),
+        Picture = voice.Core is { } core ? D47.Core.Interface.SpeakerPictures.Core(core.Id) : PictureOf(voice.Cast),
     };
 
     /// <summary>
     /// A beat of a story chapter whose line is not the ship's own, voiced by its speaker and said as written; null for
-    /// any other announcement, and for a line the core aboard speaks, which is reworded as every beat is.
+    /// any other announcement, and for a line the core aboard speaks, which is reworded as every beat is unless a person wrote it.
     /// </summary>
     internal Announcement? StoryVoiced(Announcement announcement)
     {
@@ -469,8 +469,8 @@ internal sealed class LineWriter
 
         if (D47.Core.Adventures.AdventureCallout.Spoken(announcement.Key) is not var (key, beat, line)
             || Adventures.Store.Find(commander, key) is not { StoryId: not null } chapter
-            || Stories.LineVoice(commander, chapter.SpeakerOf(beat, line), beat) is not { } voice
-            || voice.Role == VoiceRole.ShipAi)
+            || Stories.LineVoice(commander, chapter, beat, line) is not { } voice
+            || (voice.Role == VoiceRole.ShipAi && !announcement.AsWritten))
         {
             return null;
         }
@@ -681,6 +681,11 @@ internal sealed class LineWriter
         if (D47.Core.Stories.StoryReactionCallout.Parse(announcement.Key) is ({ } reaction, null))
         {
             return await ComposeReactionAsync(announcement, reaction).ConfigureAwait(false) is { } said ? [said] : [];
+        }
+
+        if (announcement.AsWritten)
+        {
+            return [StoryVoiced(announcement) ?? announcement];
         }
 
         // A story chapter's line for the narrator or a cast member is said as written, in that speaker's voice.

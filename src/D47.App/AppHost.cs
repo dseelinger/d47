@@ -3379,7 +3379,8 @@ public sealed class AppHost : IDisposable
                 D47.Core.Adventures.AdventureContext.Describe(
                     adventureBook.Audible(gameState.Active?.Identity.FrontierId, SystemWallClock.Instance.UtcNow),
                     id => PersonaCatalog.Knows(id) ? PersonaCatalog.Resolve(id).Name : null,
-                    SystemWallClock.Instance.UtcNow),
+                    SystemWallClock.Instance.UtcNow,
+                    late.Host?.Stories?.Played(gameState.Active?.Identity.FrontierId)),
 
                 // Both dates, already worked out, below the cache breakpoint where a per-turn
                 // value costs nothing (Phase 24).
@@ -3625,6 +3626,10 @@ public sealed class AppHost : IDisposable
             return new D47.Core.Stories.ShipSpeech(provider, D47.Core.Stories.StoryCastPairing.On(current, provider));
         };
 
+        storyDirector.Visited = address => services.VisitedStars.Find(gameState.Active?.Identity.FrontierId, address).State == D47.Core.Journal.VisitState.Visited;
+        storyDirector.CoreVoice = core => new D47.Core.Stories.PinnedVoice(
+            VoiceGroups.ProviderFor(settings.Current.Speech, VoiceGroup.Aboard), SpeechCapability.ShipVoiceFor(settings.Current, core) ?? string.Empty);
+
         services.StorySwitch.Set = on => storyDirector.SetOn(gameState.Active?.Identity.FrontierId, on, DateTimeOffset.Now);
         services.BeatRefusal.Refuse = cancellationToken => storyDirector.RefuseBeatAsync(gameState.Active?.Identity.FrontierId, cancellationToken);
         services.ObjectiveMark.Mark = () => storyDirector.MarkObjectiveDone(gameState.Active?.Identity.FrontierId, DateTimeOffset.Now);
@@ -3667,7 +3672,7 @@ public sealed class AppHost : IDisposable
             CommunityBiology = () => services.CommunityBiology,
             EarlierFinds = services.EarlierFinds,
             SurveyedBiology = services.SurveyedBiology,
-            StoryRunning = () => storyDirector.IsRunning(gameState.Active?.Identity.FrontierId),
+            StoryRunning = () => storyDirector.IsRunning(gameState.Active?.Identity.FrontierId) && !storyDirector.IsWrittenStory(gameState.Active?.Identity.FrontierId),
             StoryAsides = storyDirector.MissionAsides,
             StockCoreAboard = () => personas.Current.Stock,
             BgsLastTick = () => late.Host?.BgsTick?.Last,

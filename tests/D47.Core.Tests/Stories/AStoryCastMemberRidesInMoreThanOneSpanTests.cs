@@ -1,5 +1,3 @@
-using System.IO.Compression;
-using System.Text;
 using System.Text.Json;
 using D47.Core.Adventures;
 using D47.Core.Stories;
@@ -177,33 +175,6 @@ public sealed class AStoryCastMemberRidesInMoreThanOneSpanTests
         Assert.Empty(StoryAboard.Folded(folded, once, Chapter("three", boards: ["rider"]), fired: 1).Switched.Skip(1));
     }
 
-    [Fact]
-    public void AHiddenEntryWithOneSpanObjectOrAListOfTwoUnsealsWithNoFaults()
-    {
-        var one = Unsealed("""{"boards": "midpoint", "leaves": "allIsLost"}""");
-        var two = Unsealed("""[{"boards": null, "leaves": "catalyst"}, {"boards": "midpoint", "leaves": null}]""");
-
-        Assert.Equal([new StorySpeakerAboard("midpoint", "allIsLost")], one.Cast[0].Aboard);
-        Assert.Equal([new StorySpeakerAboard(null, "catalyst"), new StorySpeakerAboard("midpoint", null)], two.Cast[0].Aboard);
-        Assert.Empty(new StoryCatalog([Card], () => [one]).Faults());
-        Assert.Empty(new StoryCatalog([Card], () => [two]).Faults());
-    }
-
     private static Story Read(string json) =>
         JsonSerializer.Deserialize<Story>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
-
-    private static StorySecret Unsealed(string aboard)
-    {
-        var tree = JsonSerializer.SerializeToNode(new[] { Secret }, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })!.AsArray();
-        tree[0]!["cast"]!.AsArray()[0]!["aboard"] = System.Text.Json.Nodes.JsonNode.Parse(aboard);
-
-        using var packed = new MemoryStream();
-
-        using (var deflate = new DeflateStream(packed, CompressionLevel.Optimal, leaveOpen: true))
-        {
-            deflate.Write(Encoding.UTF8.GetBytes(tree.ToJsonString()));
-        }
-
-        return StoryCatalog.Unseal(Convert.ToBase64String(packed.ToArray())).Single();
-    }
 }

@@ -281,7 +281,7 @@ public sealed class AdventureResolver(IGalaxyService galaxy, SystemStandings? st
     /// <summary>
     /// A dock at the nearest open fixed station within <paramref name="reach"/> of <paramref name="system"/>, that system included:
     /// not <see cref="ClosedMarketId"/>, with a pad for <paramref name="needsPad"/>, in a system <paramref name="closed"/> does not
-    /// shut, and not closed by war. Null when there is none or the galaxy search fails.
+    /// shut, and not closed by war. Null when there is none, and when the galaxy search fails, which <see cref="Outage"/> then names.
     /// </summary>
     public async Task<AdventureTrigger?> OpenDockNearAsync(
         string system, double reach, PadSize? needsPad, Func<string?, long?, bool> closed, CancellationToken cancellationToken)
@@ -321,8 +321,9 @@ public sealed class AdventureResolver(IGalaxyService galaxy, SystemStandings? st
 
             return null;
         }
-        catch (GalaxyUnavailableException)
+        catch (GalaxyUnavailableException ex)
         {
+            Outage = ex.Message;
             return null;
         }
     }

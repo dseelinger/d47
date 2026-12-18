@@ -187,13 +187,13 @@ public sealed class StoriesView : UserControl, IPageSummary
     internal const string BeaconAgainNote =
         "Your next story of a month or longer opens after the beacon you have scanned. Tick this to fly to one again.";
 
-    /// <summary>The checkbox that forgets the recorded scan for the next pick; null while no scan is on record and the box is unticked.</summary>
+    /// <summary>The checkbox that forgets the recorded scan for the next pick; null while no scan is on record and the box is unticked, and while every story is a written one.</summary>
     private StackPanel? BeaconAgain()
     {
         var commander = _surface.Commander();
         var forgotten = _director.Stories.BeaconForgotten(commander);
 
-        if (!forgotten && !_director.HasScanOnRecord(commander))
+        if (_director.Catalog.Cards.All(card => card.IsWritten) || (!forgotten && !_director.HasScanOnRecord(commander)))
         {
             return null;
         }
@@ -281,7 +281,7 @@ public sealed class StoriesView : UserControl, IPageSummary
         name.FontSize = TypeScale.Subheading;
         name.LetterSpacing = TypeScale.Subheading * 0.03;
         parts.Add(name);
-        parts.Add(AdventuresPage.RowSecondary($"{card.Pacing.Name} · {card.LevelName} · {card.CoreName}{(finished ? " · Finished" : string.Empty)}"));
+        parts.Add(AdventuresPage.RowSecondary($"{RowFacts(card)}{(finished ? " · Finished" : string.Empty)}"));
 
         var blurb = new ClampedText { FullText = card.Blurb, TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = TypeScale.Tip };
         ThemeInk.Bind(blurb, TextBlock.ForegroundProperty, ThemeManager.GreyKey);
@@ -298,6 +298,12 @@ public sealed class StoriesView : UserControl, IPageSummary
         ListRow.Opens(row, () => _nav.Drill(crumb));
         return row;
     }
+
+    /// <summary>What a card's row says under the title: the length, level and core, or a written story's genre and core.</summary>
+    internal static string RowFacts(StoryCard card) =>
+        !card.IsWritten ? $"{card.Pacing.Name} · {card.LevelName} · {card.CoreName}"
+        : card.Core is null ? card.Genre
+        : $"{card.Genre} · {card.CoreName}";
 
     private void FilterChanged()
     {
@@ -446,6 +452,11 @@ public sealed class StoriesView : UserControl, IPageSummary
         if (!string.Equals(commander, surface.Commander(), StringComparison.Ordinal))
         {
             return CommanderChangedRefusal;
+        }
+
+        if (adventureKey is null && surface.Stories?.IsWrittenStory(commander) == true)
+        {
+            return StoryDirector.FixedObjectives;
         }
 
         if (surface.Stories is not { } director
@@ -776,8 +787,8 @@ public sealed class StoriesView : UserControl, IPageSummary
         }
         else if (_director.WriteFailed(commander) && !_director.IsWriting(commander))
         {
-            buttons.Children.Add(Act("Write it again", () => IfShown(commander, _status, () => Run(
-                "Writing…", () => _director.WriteNextAsync(commander, _surface.Now(), CancellationToken.None)))));
+            buttons.Children.Add(Act(AgainLabel(story), () => IfShown(commander, _status, () => Run(
+                AgainDoing(story), () => _director.WriteNextAsync(commander, _surface.Now(), CancellationToken.None)))));
         }
 
         buttons.Children.Add(StoryOnBox(_surface, _director, story, commander, _status));
@@ -838,12 +849,17 @@ public sealed class StoriesView : UserControl, IPageSummary
 
         if (director.IsWriting(commander))
         {
-            return new StoryStanding(StoryStandingKind.Writing, $"writing chapter {next}…");
+            return new StoryStanding(StoryStandingKind.Writing, $"{(story.IsWritten ? "starting" : "writing")} chapter {next}…");
         }
 
         if (director.IsRewriting(commander))
         {
             return new StoryStanding(StoryStandingKind.Rewriting, "writing a different objective…");
+        }
+
+        if (story.IsWritten && director.WriteFailed(commander))
+        {
+            return new StoryStanding(StoryStandingKind.Failed, $"chapter {next} did not start. {director.NotStarted(commander)}".TrimEnd());
         }
 
         if (director.WriteFailed(commander))
@@ -853,13 +869,20 @@ public sealed class StoriesView : UserControl, IPageSummary
 
         if (story.IsOff)
         {
-            return new StoryStanding(StoryStandingKind.Off, "switched off. No objectives, nudges or clues until you switch it on.");
+            return new StoryStanding(
+                StoryStandingKind.Off,
+                story.IsWritten ? "switched off. No objectives or lines until you switch it on." : "switched off. No objectives, nudges or clues until you switch it on.");
         }
 
         return story.State == StoryState.Paused
             ? new StoryStanding(StoryStandingKind.Paused, $"paused, chapter {told.ToString(CultureInfo.InvariantCulture)} was abandoned.")
             : new StoryStanding(StoryStandingKind.UnderWay, $"chapter {told.ToString(CultureInfo.InvariantCulture)} under way.");
     }
+
+    /// <summary>The button that tries the chapter that did not start again.</summary>
+    internal static string AgainLabel(Story story) => story.IsWritten ? "Try again" : "Write it again";
+
+    private static string AgainDoing(Story story) => story.IsWritten ? "Starting the chapter…" : "Writing…";
 
     private Control BuildReading(string id)
     {
@@ -915,10 +938,10 @@ public sealed class StoriesView : UserControl, IPageSummary
         return view;
     }
 
-    /// <summary>Fetches the hidden layer of a story whose page is open, then redraws the page if it is still the one shown.</summary>
+    /// <summary>Fetches the file of a story whose page is open, then redraws the page if it is still the one shown.</summary>
     private void FetchOnView(StoryCard card, ContentControl body, StatusLine status)
     {
-        if (_downloads is not { } downloads || _director.Catalog.Secret(card.Id) is not null)
+        if (_downloads is not { } downloads || _director.Catalog.Holds(card.Id))
         {
             return;
         }
@@ -927,7 +950,7 @@ public sealed class StoriesView : UserControl, IPageSummary
 
         _ = Task.Run(async () =>
         {
-            if (!await downloads.FetchStory(card.Id).ConfigureAwait(false) || _director.Catalog.Secret(card.Id) is null)
+            if (!await downloads.FetchStory(card.Id).ConfigureAwait(false) || !_director.Catalog.Holds(card.Id))
             {
                 return;
             }
@@ -954,7 +977,12 @@ public sealed class StoriesView : UserControl, IPageSummary
             page.Children.Add(RatingSection(client, card.Id, status, commander));
         }
 
-        page.Children.Add(AdventuresPage.Muted($"{card.Pacing.Name} · {card.LevelGuideline}"));
+        page.Children.Add(AdventuresPage.Muted(card.IsWritten ? card.Genre : $"{card.Pacing.Name} · {card.LevelGuideline}"));
+
+        if (card.Tagline is { Length: > 0 } tagline)
+        {
+            page.Children.Add(AdventuresPage.Text(tagline, TypeScale.Body));
+        }
 
         if (card.InTheBlack != StoryBlackAmount.None)
         {
@@ -966,7 +994,11 @@ public sealed class StoriesView : UserControl, IPageSummary
             page.Children.Add(AdventuresPage.Muted(tone));
         }
 
-        page.Children.Add(AdventuresPage.Muted($"Core: {card.CoreName}"));
+        if (card.Core is not null)
+        {
+            page.Children.Add(AdventuresPage.Muted($"Core: {card.CoreName}"));
+        }
+
         page.Children.Add(AdventuresPage.Text(card.Blurb, TypeScale.Body));
         page.Children.Add(Labelled("In your words", card.InYourWords));
         if (!_director.Remembers(commander, card))
@@ -1048,7 +1080,7 @@ public sealed class StoriesView : UserControl, IPageSummary
 
     /// <summary>
     /// The story page's buttons: Begin story, Continue story or Switch while the story is not the Commander's, otherwise "This is your story." with
-    /// Write it again once its chapter could not be written. <paramref name="gated"/> is the button the gender choice enables.
+    /// Write it again once its chapter could not be written, or why a written story's chapter did not start and Try again. <paramref name="gated"/> is the button the gender choice enables.
     /// </summary>
     private StackPanel ReadingActions(StoryCard card, StatusLine status, string? commander, bool withoutOdyssey, int missing, out Button? gated)
     {
@@ -1062,7 +1094,10 @@ public sealed class StoriesView : UserControl, IPageSummary
 
         if (current is null || !string.Equals(current.Id, card.Id, StringComparison.OrdinalIgnoreCase))
         {
-            stack.Children.Add(AdventuresPage.Muted(shelved ? ShelvedLine : _director.Remembers(commander, card) ? PickingLineRemembered : PickingLine));
+            stack.Children.Add(AdventuresPage.Muted(
+                card.IsWritten ? shelved ? WrittenShelvedLine : WrittenPickingLine
+                : shelved ? ShelvedLine
+                : _director.Remembers(commander, card) ? PickingLineRemembered : PickingLine));
         }
 
         if (current is null)
@@ -1081,7 +1116,9 @@ public sealed class StoriesView : UserControl, IPageSummary
                 "story.switch",
                 "Switch",
                 $"Switch from {current.Title} to {card.Title}?",
-                SwitchBody(current.Title, card.Title, shelved, _director.Remembers(commander, card)),
+                card.IsWritten
+                    ? WrittenSwitchBody(current, card.Title, shelved)
+                    : SwitchBody(current.Title, card.Title, shelved, _director.Remembers(commander, card)),
                 "Switch",
                 () => Start(card, switching: true, status, switchTo, commander)));
             switchTo.IsEnabled = !withoutOdyssey && GenderReady(card) && missing == 0;
@@ -1105,7 +1142,12 @@ public sealed class StoriesView : UserControl, IPageSummary
 
             if (_director.WriteFailed(commander) && !_director.IsWriting(commander))
             {
-                bar.Children.Add(Act("Write it again", () => IfShown(commander, status, () => WriteAgain(status, commander))));
+                if (current.IsWritten && _director.NotStarted(commander) is { } why)
+                {
+                    stack.Children.Add(AdventuresPage.Text(why, TypeScale.Body));
+                }
+
+                bar.Children.Add(Act(AgainLabel(current), () => IfShown(commander, status, () => WriteAgain(current, status, commander))));
             }
         }
 
@@ -1118,9 +1160,9 @@ public sealed class StoriesView : UserControl, IPageSummary
     }
 
     /// <summary>Writes the running story's owed chapter again from its page, saying the refusal if every draft fails.</summary>
-    private void WriteAgain(StatusLine status, string? commander)
+    private void WriteAgain(Story story, StatusLine status, string? commander)
     {
-        status.Say("Writing…");
+        status.Say(AgainDoing(story));
 
         _ = Task.Run(async () =>
         {
@@ -1355,13 +1397,13 @@ public sealed class StoriesView : UserControl, IPageSummary
             return;
         }
 
-        if (!_surface.ModelAvailable())
+        if (!card.IsWritten && !_surface.ModelAvailable())
         {
             status.Fail("A story needs a language model to write its chapters, and none is configured.");
             return;
         }
 
-        if (_downloads is not null && _director.Catalog.Secret(card.Id) is null)
+        if (_downloads is not null && !_director.Catalog.Holds(card.Id))
         {
             Download(card, status, button, () => Begin(card, switching, status, commander));
             return;
@@ -1394,7 +1436,7 @@ public sealed class StoriesView : UserControl, IPageSummary
                     "Downloading…",
                     _surface.WaitSound,
                     () => Task.Run(async () =>
-                        landed = await _downloads!.FetchStory(card.Id).ConfigureAwait(false) && _director.Catalog.Secret(card.Id) is not null))
+                        landed = await _downloads!.FetchStory(card.Id).ConfigureAwait(false) && _director.Catalog.Holds(card.Id)))
                     .ConfigureAwait(true);
             }
             finally
@@ -1429,6 +1471,16 @@ public sealed class StoriesView : UserControl, IPageSummary
         "You shelved this story. Continuing it brings it back paused where you left it, with its words as your Backstory; "
         + "Resume writes its chapter again from where you are.";
 
+    internal const string WrittenPickingLine =
+        "Beginning a story starts its first chapter. Its words and objectives are its author's, and your Backstory stays as it is.";
+
+    internal const string WrittenShelvedLine = "You shelved this story. Continuing it goes on from where you left it.";
+
+    /// <summary>The Switch confirmation's text when the story switched to is a written one.</summary>
+    internal static string WrittenSwitchBody(Story from, string to, bool toShelved) =>
+        $"{from.Title} is shelved{(from.IsWritten ? string.Empty : ": its chapter under way is dropped")}, and it waits, switched off, until you switch back to it. "
+        + (toShelved ? $"{to} goes on from where you left it." : $"{to} begins with its first chapter.");
+
     /// <summary>The Switch confirmation's text: the current story is shelved, and the other is picked or comes back.</summary>
     internal static string SwitchBody(string from, string to, bool toShelved, bool remembers) =>
         $"{from} is shelved: its chapter under way is dropped, and it waits, switched off, until you switch back to it. "
@@ -1453,7 +1505,7 @@ public sealed class StoriesView : UserControl, IPageSummary
         var now = _surface.Now();
         var shelved = IsShelved(commander, card);
 
-        status.Say(shelved ? "Bringing the story back…" : "Writing chapter one…");
+        status.Say(shelved ? "Bringing the story back…" : card.IsWritten ? "Starting chapter one…" : "Writing chapter one…");
 
         _ = Task.Run(async () =>
         {
@@ -1462,7 +1514,13 @@ public sealed class StoriesView : UserControl, IPageSummary
                 : await _director.PickAsync(commander, card.Id, now, CancellationToken.None).ConfigureAwait(false);
 
             Dispatcher.UIThread.Post(() => Written(
-                refusal, status, commander, shelved ? $"{card.Title} is your story again. Resume it to write its chapter." : "Chapter one has begun.", open: !shelved));
+                refusal,
+                status,
+                commander,
+                !shelved ? "Chapter one has begun."
+                    : card.IsWritten ? $"{card.Title} is your story again."
+                    : $"{card.Title} is your story again. Resume it to write its chapter.",
+                open: !shelved));
         });
     }
 

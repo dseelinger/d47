@@ -1,6 +1,3 @@
-using System.IO.Compression;
-using System.Text;
-using System.Text.Json;
 using D47.Core.Tests.Conversation;
 using D47.Core.Stories;
 using Xunit;
@@ -63,49 +60,5 @@ public sealed class ARecordedCastMemberNeverSpeaksLiveTests
         var member = Assert.Single(fixtures.Director.PrimaryCast(Id));
 
         Assert.True(member.Recorded);
-    }
-
-    [Fact]
-    public void AnEntryWithoutTheFieldLoadsAsNotRecorded()
-    {
-        var loaded = Assert.Single(StoryCatalog.Unseal(Seal(Json())));
-
-        Assert.False(Assert.Single(loaded.Cast).Recorded);
-    }
-
-    [Fact]
-    public void ARecordedMemberAboardIsAFault()
-    {
-        var riding = Secret with
-        {
-            Cast = [Secret.Cast[0] with { Recorded = true, Aboard = [new StorySpeakerAboard(null, null)] }],
-        };
-
-        Assert.Contains(StoryCatalog.Faults(Card, riding), fault => fault.Contains("recorded", StringComparison.Ordinal));
-        Assert.DoesNotContain(
-            StoryCatalog.Faults(Card, riding with { Cast = [riding.Cast[0] with { Recorded = false }] }),
-            fault => fault.Contains("recorded", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void ARecordedThatIsNotABoolDoesNotLoad()
-    {
-        Assert.ThrowsAny<JsonException>(() => StoryCatalog.Unseal(Seal(Json().Replace("\"id\":\"dock-hand\"", "\"id\":\"dock-hand\",\"recorded\":\"yes\"", StringComparison.Ordinal))));
-    }
-
-    private static string Json() => JsonSerializer.Serialize(
-        new[] { Secret },
-        new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
-
-    private static string Seal(string json)
-    {
-        using var packed = new MemoryStream();
-
-        using (var deflate = new DeflateStream(packed, CompressionLevel.Optimal, leaveOpen: true))
-        {
-            deflate.Write(Encoding.UTF8.GetBytes(json));
-        }
-
-        return Convert.ToBase64String(packed.ToArray());
     }
 }

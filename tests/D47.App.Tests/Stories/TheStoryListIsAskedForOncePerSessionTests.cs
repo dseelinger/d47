@@ -30,7 +30,7 @@ public sealed class TheStoryListIsAskedForOncePerSessionTests
     public async Task AListThatIsNotAListLeavesTheCopyOnDisk()
     {
         using var release = new StoryRelease();
-        release.ServeIndex(StoryFixture.Story);
+        release.ServeIndex(StoryReleaseFixture.Card);
         await release.Downloader().AskForList();
 
         release.Serve(StoryCatalog.IndexFile, "not a list"u8.ToArray());

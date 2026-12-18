@@ -11,15 +11,14 @@ using Microsoft.Extensions.Logging;
 namespace D47.App.Panel;
 
 /// <summary>
-/// Fetches stock stories from the <c>stories-1</c> release into <c>data\stories\</c>: the list once per session with
+/// Fetches stock stories from the <c>stories-2</c> release into <c>data\stories\</c>: the list once per session with
 /// the cast pictures it names and every story on disk whose card's <c>sealedSha256</c> differs from its file, a story's
-/// hidden layer and cast pictures when it is picked, and a running story's missing files at startup. Every fetch runs
-/// on the pool.
+/// own file when it is picked, and a running story's missing file at startup. Every fetch runs on the pool.
 /// </summary>
 public sealed partial class StoryDownloader
 {
     /// <summary>Where stories are published. A breaking change to the story format moves the pin to the next tag.</summary>
-    public const string Source = "https://github.com/dseelinger/d47/releases/download/stories-1/";
+    public const string Source = "https://github.com/dseelinger/d47/releases/download/stories-2/";
 
     private readonly string _folder;
     private readonly ILogger _logger;
@@ -40,7 +39,7 @@ public sealed partial class StoryDownloader
     /// <summary>Raised on a background thread after a file has landed, once the story files it belongs to are all in place.</summary>
     public event Action? Landed;
 
-    /// <summary>Whether the hidden layer of <paramref name="id"/> is on disk.</summary>
+    /// <summary>Whether the file of <paramref name="id"/> is on disk.</summary>
     public bool IsOnDisk(string id) => SafeName(id) && File.Exists(Path.Combine(_folder, id + StoryCatalog.SealedExtension));
 
     /// <summary>Asks for the story list, the first time it is called in a session.</summary>
@@ -54,20 +53,14 @@ public sealed partial class StoryDownloader
         return Task.Run(FetchListAsync);
     }
 
-    /// <summary>
-    /// Fetches the hidden layer of <paramref name="id"/>, then every cast picture it names. The hidden layer is moved
-    /// into place last, so it is on disk only when every file is. True when the story is complete on disk.
-    /// </summary>
+    /// <summary>Fetches the file of <paramref name="id"/>. True when the story is on disk and can be played.</summary>
     public Task<bool> FetchStory(string id) =>
         SafeName(id) ? _inFlight.GetOrAdd(id, key => Task.Run(() => FetchStoryAsync(key))) : Task.FromResult(false);
 
-    /// <summary>
-    /// Fetches each story in <paramref name="ids"/> whose hidden layer is not on disk, and each cast picture missing
-    /// from a story that is.
-    /// </summary>
+    /// <summary>Fetches each story in <paramref name="ids"/> that is not on disk.</summary>
     public Task FetchMissing(IEnumerable<string> ids)
     {
-        var stories = ids.Where(SafeName).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var stories = ids.Where(id => SafeName(id) && !IsOnDisk(id)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         return stories.Count == 0
             ? Task.CompletedTask
@@ -75,7 +68,7 @@ public sealed partial class StoryDownloader
             {
                 foreach (var id in stories)
                 {
-                    await (IsOnDisk(id) ? FetchMissingPicturesAsync(id) : FetchStory(id)).ConfigureAwait(false);
+                    await FetchStory(id).ConfigureAwait(false);
                 }
             });
     }
@@ -153,7 +146,7 @@ public sealed partial class StoryDownloader
             .Select(card => (card.GetProperty("id").GetString()!, card.GetProperty("sealedSha256").GetString()!)),
     ];
 
-    /// <summary>Whether the hidden layer of <paramref name="id"/> on disk has the SHA-256 <paramref name="hash"/>; true when it cannot be read.</summary>
+    /// <summary>Whether the file of <paramref name="id"/> on disk has the SHA-256 <paramref name="hash"/>; true when it cannot be read.</summary>
     private bool Holds(string id, string hash)
     {
         try
@@ -212,25 +205,16 @@ public sealed partial class StoryDownloader
 
         try
         {
-            var entry = StoryCatalog.Unseal(await File.ReadAllTextAsync(hiddenPartial, Encoding.ASCII).ConfigureAwait(false))
-                .FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.OrdinalIgnoreCase));
-
-            if (entry is null)
+            if (WrittenStory.Unseal(await File.ReadAllTextAsync(hiddenPartial, Encoding.ASCII).ConfigureAwait(false), id) is null)
             {
-                _logger.LogInformation("Story {StoryId}: the downloaded file has no entry for it.", id);
-                Discard(hiddenPartial);
-                return false;
-            }
-
-            if (await FetchPicturesAsync(entry).ConfigureAwait(false) is null)
-            {
+                _logger.LogInformation("Story {StoryId}: the downloaded file does not hold a story that can be played.", id);
                 Discard(hiddenPartial);
                 return false;
             }
 
             File.Move(hiddenPartial, Path.Combine(_folder, sealedFile), overwrite: true);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or JsonException or InvalidDataException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _logger.LogInformation("Story {StoryId} could not be downloaded ({Error}).", id, ex.GetType().Name);
             Discard(hiddenPartial);
@@ -240,41 +224,6 @@ public sealed partial class StoryDownloader
         _logger.LogInformation("Story {StoryId} downloaded.", id);
         Raise();
         return true;
-    }
-
-    private async Task FetchMissingPicturesAsync(string id)
-    {
-        try
-        {
-            var entry = StoryCatalog.Unseal(await File.ReadAllTextAsync(Path.Combine(_folder, id + StoryCatalog.SealedExtension), Encoding.ASCII).ConfigureAwait(false))
-                .FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.OrdinalIgnoreCase));
-
-            if (entry is not null && await FetchPicturesAsync(entry).ConfigureAwait(false) > 0)
-            {
-                Raise();
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or JsonException or InvalidDataException)
-        {
-            _logger.LogInformation("Story {StoryId}: its missing cast pictures could not be fetched ({Error}).", id, ex.GetType().Name);
-        }
-    }
-
-    /// <summary>
-    /// Fetches each cast picture of <paramref name="entry"/> not on disk, skipping one the release does not have.
-    /// Returns how many landed, or null when a name is unsafe or a fetch failed.
-    /// </summary>
-    private async Task<int?> FetchPicturesAsync(StorySecret entry)
-    {
-        var names = Pictures(entry).ToList();
-
-        if (!names.All(SafeName))
-        {
-            _logger.LogInformation("Story {StoryId}: a cast picture has a name that is not a file name.", entry.Id);
-            return null;
-        }
-
-        return await FetchNamedPicturesAsync(names).ConfigureAwait(false);
     }
 
     /// <summary>Fetches each of <paramref name="names"/> not on disk. Returns how many landed, or null when a fetch failed.</summary>
@@ -310,12 +259,6 @@ public sealed partial class StoryDownloader
 
         return landed;
     }
-
-    /// <summary>The picture names of every cast member, both versions of one that has versions.</summary>
-    private static IEnumerable<string> Pictures(StorySecret entry) => entry.Cast.SelectMany(speaker =>
-        speaker.Versions is { } versions
-            ? versions.All().Select(version => $"{entry.Id}.{speaker.Id}.{version.Key}")
-            : [$"{entry.Id}.{speaker.Id}"]);
 
     /// <summary>Fetches <paramref name="file"/> to a temporary file in the stories folder, and returns its path, or null. <paramref name="missing"/> is told when the release answered 404.</summary>
     private async Task<string?> GetAsync(string file, Action<bool>? missing = null)

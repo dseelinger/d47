@@ -37,16 +37,16 @@ internal sealed class StoryRelease : HttpMessageHandler
 
     public void ServeIndex(params StoryCard[] cards) => Serve(StoryCatalog.IndexFile, JsonSerializer.SerializeToUtf8Bytes(cards, Json));
 
-    public void ServeSealed(StorySecret secret) => Serve(secret.Id + StoryCatalog.SealedExtension, Sealed(secret));
+    public void ServeSealed(WrittenStory story) => Serve(story.Id + StoryCatalog.SealedExtension, Sealed(story));
 
-    /// <summary>The bytes of <paramref name="secret"/>'s <c>.sealed</c> file.</summary>
-    public static byte[] Sealed(StorySecret secret)
+    /// <summary>The bytes of <paramref name="story"/>'s <c>.sealed</c> file.</summary>
+    public static byte[] Sealed(WrittenStory story)
     {
         using var packed = new MemoryStream();
 
         using (var deflate = new DeflateStream(packed, CompressionLevel.Optimal, leaveOpen: true))
         {
-            deflate.Write(JsonSerializer.SerializeToUtf8Bytes(new[] { secret }, Json));
+            deflate.Write(Encoding.UTF8.GetBytes(StoryDocument.StoryJson(story)));
         }
 
         return Encoding.ASCII.GetBytes(Convert.ToBase64String(packed.ToArray()));

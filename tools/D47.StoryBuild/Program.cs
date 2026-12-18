@@ -127,10 +127,10 @@ internal static class Program
     {
         foreach (var (name, json) in new[]
                  {
-                     ("card.json", story.ToCardJson()),
-                     ("story.json", story.ToStoryJson()),
-                     ("lines.json", story.ToLinesJson()),
-                     ("assets.json", story.ToAssetsJson()),
+                     ("card.json", StoryDocument.CardJson(story)),
+                     ("story.json", StoryDocument.StoryJson(story)),
+                     ("lines.json", StoryDocument.LinesJson(story)),
+                     ("assets.json", StoryDocument.AssetsJson(story)),
                  })
         {
             var path = Path.Combine(build, name);

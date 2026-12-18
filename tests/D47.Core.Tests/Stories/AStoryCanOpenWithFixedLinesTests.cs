@@ -137,31 +137,4 @@ public sealed class AStoryCanOpenWithFixedLinesTests
     [InlineData(null, CommanderGender.Man, "Commander was dumbfounded at hearing his own voice call out a mayday he had never experienced.")]
     public void TheCommanderTokensFollowTheNameAndGender(string? name, string? gender, string spoken) =>
         Assert.Equal(spoken, StorySecret.ForCommander(Opening[1].Text, name, gender));
-
-    [Fact]
-    public void TheOpeningLinesAreHiddenText()
-    {
-        Assert.Equal(["opening[0]", "opening[1]"], WithOpening.Lines().Take(2).Select(line => line.Field));
-        Assert.Contains(WithOpening.Texts(), text => text == ("opening[1]", Opening[1].Text));
-    }
-
-    [Fact]
-    public void ASealedFileCarriesTheOpening()
-    {
-        var folder = new DownloadedStoryFolder();
-        folder.WriteIndex(Card);
-        folder.WriteSealed(WithOpening);
-
-        Assert.Equal(Opening, StoryCatalog.Load(folder.Files, folder.Path).Secret(Id)!.Opening);
-    }
-
-    [Fact]
-    public void ASealedFileWithoutAnOpeningHasNone()
-    {
-        var folder = new DownloadedStoryFolder();
-        folder.WriteIndex(Card);
-        folder.WriteSealed(Secret);
-
-        Assert.Null(StoryCatalog.Load(folder.Files, folder.Path).Secret(Id)!.Opening);
-    }
 }

@@ -94,7 +94,7 @@ public sealed record DetourOutcome(DetourProposal? Proposal, string? Refusal);
 /// Runs a stock story as a chain of adventures: Pick writes and begins chapter one, and a finished chapter has
 /// the next written and begun.
 /// </summary>
-public sealed class StoryDirector(
+public sealed partial class StoryDirector(
     StoryStore stories,
     AdventureBook book,
     Func<StoryCatalog> catalog,
@@ -273,7 +273,7 @@ public sealed class StoryDirector(
 
         return [.. secret.Cast
             .Where(member => member.Primary && (member.Versions is null || CommanderGender.IsSet(gender)))
-            .Select(member => Member(title, secret, member, gender))];
+            .Select(member => Member(title, secret.Id, member, gender))];
     }
 
     /// <summary>
@@ -294,7 +294,7 @@ public sealed class StoryDirector(
             .Select(id => secret.Cast.FirstOrDefault(member => string.Equals(member.Id, id, StringComparison.Ordinal)))
             .OfType<StorySpeaker>()
             .Where(member => member.Versions is null || CommanderGender.IsSet(gender))
-            .Select(member => Member(title, secret, member, gender))];
+            .Select(member => Member(title, secret.Id, member, gender))];
     }
 
     /// <summary>
@@ -314,23 +314,23 @@ public sealed class StoryDirector(
                 {
                     if (string.Equals(member.Shown(secret.Id, asked).Picture, key, StringComparison.Ordinal))
                     {
-                        return Member(stories.Find(secret.Id)?.Title ?? secret.Id, secret, member, asked);
+                        return Member(stories.Find(secret.Id)?.Title ?? secret.Id, secret.Id, member, asked);
                     }
                 }
             }
         }
 
-        return null;
+        return WrittenCastMember(key);
     }
 
-    private StoryCastMember Member(string title, StorySecret secret, StorySpeaker member, string? gender)
+    private StoryCastMember Member(string title, string storyId, StorySpeaker member, string? gender)
     {
-        var shown = member.Shown(secret.Id, gender);
+        var shown = member.Shown(storyId, gender);
 
         var choices = Choices();
         var ship = Ship();
 
-        return new StoryCastMember(secret.Id, title, shown, StoryVoices.Voice(member, shown, null, ship), StoryVoices.Voice(member, shown, choices, ship))
+        return new StoryCastMember(storyId, title, shown, StoryVoices.Voice(member, shown, null, ship), StoryVoices.Voice(member, shown, choices, ship))
         {
             Role = member.Role,
             Language = member.Language,
@@ -468,7 +468,7 @@ public sealed class StoryDirector(
 
     /// <summary>A cast member of story <paramref name="storyId"/>, current or not, as this Commander meets them, or null.</summary>
     public StorySpeakerShown? Speaker(string? frontierId, string storyId, string castId) =>
-        catalog().Secret(storyId)?.Speaker(castId, Gender());
+        catalog().Written(storyId) is { } written ? Shown(written, castId) : catalog().Secret(storyId)?.Speaker(castId, Gender());
 
     public StoryCatalog Catalog => catalog();
 
@@ -558,6 +558,7 @@ public sealed class StoryDirector(
         lock (_gate)
         {
             _failed.Clear();
+            _notStarted.Clear();
             _scans.Clear();
             _openings.Clear();
             _remembered.Clear();
@@ -581,7 +582,8 @@ public sealed class StoryDirector(
 
     /// <summary>
     /// Starts a story when none is current: sets the Backstory and writes chapter one, or makes its shelved run active
-    /// again, paused, without writing. Returns a refusal or null.
+    /// again, paused, without writing. A written story starts chapter one as written, goes on where its shelved run was, and
+    /// leaves the Backstory alone. Returns a refusal or null.
     /// </summary>
     public Task<string?> PickAsync(string? frontierId, string id, DateTimeOffset now, CancellationToken cancellationToken) =>
         PickAsync(frontierId, id, now, cancellationToken, false);
@@ -613,6 +615,18 @@ public sealed class StoryDirector(
         if (Unready(card.Id, card.Title) is { } unready)
         {
             return Task.FromResult<string?>(unready);
+        }
+
+        // The card's format decides, not the saved run's: the two can differ.
+        if (card.IsWritten)
+        {
+            if (stories.Find(frontierId, card.Id) is { State: StoryState.Shelved, IsWritten: true } waiting)
+            {
+                Unshelve(frontierId, card, waiting, now);
+                return Task.FromResult<string?>(null);
+            }
+
+            return PickWrittenAsync(frontierId, card, now, cancellationToken);
         }
 
         if (stories.Find(frontierId, card.Id) is { State: StoryState.Shelved } shelved)
@@ -683,10 +697,10 @@ public sealed class StoryDirector(
     /// <summary>
     /// The beacon scans a story picked now would open with, 1 or 2: the most scanned in any other story of this Commander
     /// that recorded a real or remembered scan, in any state. 0 when none did, or the card sets <c>beaconTrip</c>, and the
-    /// story flies to its own beacon.
+    /// story flies to its own beacon, and 0 for a written story.
     /// </summary>
     public int BeaconsOnRecord(string? frontierId, StoryCard card) =>
-        card.BeaconTrip || stories.BeaconForgotten(frontierId) ? 0 : ScansOnRecord(frontierId, card.Id);
+        card.IsWritten || card.BeaconTrip || stories.BeaconForgotten(frontierId) ? 0 : ScansOnRecord(frontierId, card.Id);
 
     /// <summary>Whether any story of this Commander recorded a real or remembered scan, whether or not they asked to fly to a beacon again.</summary>
     public bool HasScanOnRecord(string? frontierId) => ScansOnRecord(frontierId, null) > 0;
@@ -745,6 +759,11 @@ public sealed class StoryDirector(
 
             switching = true;
             Shelve(frontierId, current, now);
+
+            if (card.IsWritten && !current.IsWritten)
+            {
+                RestoreBackstory(frontierId);
+            }
         }
 
         return PickAsync(frontierId, id, now, cancellationToken, switching);
@@ -764,7 +783,12 @@ public sealed class StoryDirector(
         }
 
         Shelve(frontierId, current, now);
-        RestoreBackstory(frontierId);
+
+        if (!current.IsWritten)
+        {
+            RestoreBackstory(frontierId);
+        }
+
         return null;
     }
 
@@ -778,10 +802,18 @@ public sealed class StoryDirector(
 
     /// <summary>
     /// Shelves the story: drops the chapter or detour under way, leaving a marker so Resume writes that chapter again
-    /// from where the Commander is, and switches the story off.
+    /// from where the Commander is, and switches the story off. A written story keeps its chapter, silent while it is off.
     /// </summary>
     private void Shelve(string? frontierId, Story story, DateTimeOffset now)
     {
+        if (story.IsWritten)
+        {
+            stories.Update(frontierId, story.Id, saved => saved.PickedAt == story.PickedAt && saved.IsCurrent ? saved.Shelved(now) : saved);
+            logger.LogInformation("{Title} is shelved", story.Title);
+            Shelved?.Invoke();
+            return;
+        }
+
         var standing = WaitedOn(story) is { } key ? book.Standing(frontierId, key) : null;
         var rewrite = story.Rewrite ?? (story.Detour is { } detour
             ? new StoryRewrite(detour.Chapter, now, detour.Done)
@@ -807,11 +839,20 @@ public sealed class StoryDirector(
         Shelved?.Invoke();
     }
 
-    /// <summary>Makes a shelved run active again, paused, and brings back the Backstory saved with it, or its card's words.</summary>
+    /// <summary>
+    /// Makes a shelved run active again, paused, and brings back the Backstory saved with it, or its card's words. A written
+    /// story's runs at once, with the Backstory left alone.
+    /// </summary>
     private void Unshelve(string? frontierId, StoryCard card, Story shelved, DateTimeOffset now)
     {
-        setBackstory(shelved.Backstory ?? card.InYourWords);
-        stories.Update(frontierId, card.Id, saved => saved.PickedAt == shelved.PickedAt && saved.State == StoryState.Shelved ? saved.Unshelved(now) : saved);
+        if (!shelved.IsWritten)
+        {
+            setBackstory(shelved.Backstory ?? card.InYourWords);
+        }
+
+        stories.Update(frontierId, card.Id, saved => saved.PickedAt == shelved.PickedAt && saved.State == StoryState.Shelved
+            ? saved.IsWritten ? saved.Unshelved(now).Resumed(now) : saved.Unshelved(now)
+            : saved);
         logger.LogInformation("{Title} is active again", card.Title);
         Began?.Invoke();
     }
@@ -824,7 +865,7 @@ public sealed class StoryDirector(
             return "No story is running.";
         }
 
-        Stop(frontierId, current, StoryState.Ended, now, restoreBackstory: true);
+        Stop(frontierId, current, StoryState.Ended, now, restoreBackstory: !current.IsWritten);
         return null;
     }
 
@@ -906,7 +947,7 @@ public sealed class StoryDirector(
         var chapters = Archive.RemoveWhere(frontierId, chapter =>
             (chapter.PickedAt ?? chapter.Adventure.AcceptedAt ?? chapter.Adventure.Written) is not { } at || at <= erasedAt);
 
-        if (stopped.FirstOrDefault(story => story.IsCurrent) is { } current
+        if (stopped.FirstOrDefault(story => story.IsCurrent) is { IsWritten: false } current
             && catalog().Find(current.Id) is { } card
             && string.Equals(Backstory(), card.InYourWords, StringComparison.Ordinal))
         {
@@ -1002,6 +1043,11 @@ public sealed class StoryDirector(
             return Task.FromResult<string?>("No story is running.");
         }
 
+        if (current.IsWritten)
+        {
+            return Task.FromResult<string?>("The chapters of this story cannot be skipped.");
+        }
+
         if (StoryJump.Jump(current, target, now) is not { } jumped)
         {
             return Task.FromResult(StoryJump.Refusal(current, target));
@@ -1035,7 +1081,9 @@ public sealed class StoryDirector(
     /// the activity as refused for the rest of the story. Returns a refusal or null; on a refusal the chapter is as it was.
     /// </summary>
     public Task<string?> RefuseBeatAsync(string? frontierId, CancellationToken cancellationToken) =>
-        RefuseObjectiveAsync(new ChapterObjective(this, frontierId), cancellationToken);
+        IsWrittenStory(frontierId)
+            ? Task.FromResult<string?>(FixedObjectives)
+            : RefuseObjectiveAsync(new ChapterObjective(this, frontierId), cancellationToken);
 
     /// <summary>
     /// Has the current objective of the active short story <paramref name="key"/> and the ones after it written again from the
@@ -1082,6 +1130,11 @@ public sealed class StoryDirector(
         ArgumentNullException.ThrowIfNull(trigger);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentException.ThrowIfNullOrWhiteSpace(words);
+
+        if (IsWrittenStory(frontierId))
+        {
+            return FixedObjectives;
+        }
 
         if (Switching)
         {
@@ -1141,6 +1194,11 @@ public sealed class StoryDirector(
     /// </summary>
     public string? RewriteChapter(string? frontierId, DateTimeOffset now)
     {
+        if (IsWrittenStory(frontierId))
+        {
+            return FixedObjectives;
+        }
+
         if (Switching)
         {
             return Swapping;
@@ -1350,6 +1408,11 @@ public sealed class StoryDirector(
     /// </summary>
     public async Task<DetourOutcome> ProposeDetourAsync(string? frontierId, string words, DetourProposal? earlier, CancellationToken cancellationToken)
     {
+        if (IsWrittenStory(frontierId))
+        {
+            return new DetourOutcome(null, FixedObjectives);
+        }
+
         if (string.IsNullOrWhiteSpace(words))
         {
             return new DetourOutcome(null, "Say what you would rather do.");
@@ -1616,7 +1679,7 @@ public sealed class StoryDirector(
         }
 
         long? beaconAddress = null;
-        if (standing.CurrentTrigger is { Kind: TriggerKind.Beacon } beacon)
+        if (standing is { CurrentTrigger: { Kind: TriggerKind.Beacon } beacon, Adventure.Scripted: false })
         {
             if (beacon.SystemAddress is not { } address || !GuardianCores.Beacons.ContainsKey(address))
             {
@@ -1849,8 +1912,9 @@ public sealed class StoryDirector(
                 continue;
             }
 
-            var ending = isChapter
-                ? "say \"never ask this\" for a different objective."
+            var ending = isChapter && standing.Adventure.Scripted
+                ? $"say \"{Capabilities.Builtin.AdventureCapability.MarkDonePhrase}\" to move on."
+                : isChapter ? "say \"never ask this\" for a different objective."
                 : "use Never ask this on its page.";
 
             Says?.Invoke(
@@ -2177,6 +2241,7 @@ public sealed class StoryDirector(
             (_story, Standing) = (story!, standing!);
 
             return story is null ? "No story is running."
+                : story.IsWritten ? FixedObjectives
                 : story.State != StoryState.Running ? "Resume the story first."
                 : Director.WithoutOdyssey(FrontierId) ? NeedsOdyssey
                 : standing is not { Adventure.IsActive: true, IsDone: false, CurrentBeat: not null } ? "The story is not waiting on an objective."
@@ -2613,6 +2678,11 @@ public sealed class StoryDirector(
             return storing;
         }
 
+        if (!Switching && CurrentWritten(frontierId) is { } written)
+        {
+            return TickWritten(frontierId, written, now);
+        }
+
         if (Switching || stories.Current(frontierId) is not { } story || story.CurrentChapter is not { } key)
         {
             return null;
@@ -2832,7 +2902,7 @@ public sealed class StoryDirector(
 
         if (!GuardianCores.IsBeaconScan(journalEvent, _where.SystemAddress)
             || _where.SystemAddress is not { } address
-            || stories.Current(frontierId) is not { } current
+            || stories.Current(frontierId) is not { IsWritten: false } current
             || journalEvent.Timestamp < current.PickedAt
             || current.BeaconSystems.Contains(address))
         {
@@ -2954,16 +3024,16 @@ public sealed class StoryDirector(
             return "No story is running.";
         }
 
-        if (on && current.IsOff)
+        if (on && current is { IsOff: true, IsWritten: false })
         {
             stories.SetDefaultBackstory(frontierId, BackstoryBeforePick());
             setBackstory(current.Backstory ?? catalog().Find(current.Id)?.InYourWords ?? "");
         }
 
-        stories.Update(frontierId, current.Id, story => on ? story.SwitchedOn(now) : story.IsOff ? story : story.SwitchedOff(now) with { Backstory = Backstory() });
+        stories.Update(frontierId, current.Id, story => on ? story.SwitchedOn(now) : story.IsOff ? story : story.IsWritten ? story.SwitchedOff(now) : story.SwitchedOff(now) with { Backstory = Backstory() });
         logger.LogInformation("{Title} is switched {State}", current.Title, on ? "on" : "off");
 
-        if (!on && !current.IsOff)
+        if (!on && current is { IsOff: false, IsWritten: false })
         {
             RestoreBackstory(frontierId);
         }
@@ -3013,6 +3083,11 @@ public sealed class StoryDirector(
 
     private RecapFacts Recap(string? frontierId, Story story)
     {
+        if (story.IsWritten)
+        {
+            return WrittenRecap(frontierId, story);
+        }
+
         var secret = Hidden(story.Id);
         var commander = Game()?.Identity.Name;
 
@@ -3057,9 +3132,9 @@ public sealed class StoryDirector(
     /// <summary>The asides that tie mission speech to the running story; the app sets its excerpt for the active Commander.</summary>
     public StoryMissionAsides MissionAsides { get; } = new();
 
-    /// <summary>The running story's excerpt for mission speech, or null unless it is running, switched on and played with Odyssey.</summary>
+    /// <summary>The running story's excerpt for mission speech, or null unless it is running, switched on and played with Odyssey; null for a written story.</summary>
     public string? MissionExcerpt(string? frontierId) =>
-        stories.Current(frontierId) is { State: StoryState.Running, IsOff: false, IsWithoutOdyssey: false } story
+        stories.Current(frontierId) is { State: StoryState.Running, IsOff: false, IsWithoutOdyssey: false, IsWritten: false } story
             ? catalog().Find(story.Id)?.Excerpt() ?? story.PublicLayer.Split('\n')[0].Trim()
             : null;
 
@@ -3170,7 +3245,7 @@ public sealed class StoryDirector(
     private Story? Unanswered(string? frontierId) => stories.For(frontierId)
         .GroupBy(story => story.Id, StringComparer.OrdinalIgnoreCase)
         .Select(runs => runs.MaxBy(run => run.PickedAt)!)
-        .Where(story => story is { State: StoryState.Finished, EndingChoice: null })
+        .Where(story => story is { State: StoryState.Finished, EndingChoice: null, IsWritten: false })
         .OrderByDescending(story => story.StoppedAt)
         .FirstOrDefault();
 
@@ -3268,14 +3343,15 @@ public sealed class StoryDirector(
 
     /// <summary>
     /// Moves every story chapter in the adventure file to the archive except the last two of the current story and of each
-    /// shelved one, and the current story's detour, with when each beat fired. Writes both files, so it never runs on the tick.
+    /// shelved one, those with lines still to be said, and the current story's detour, with when each beat fired. Writes both files, so it never runs on the tick.
     /// </summary>
     public void ArchiveChapters(string? frontierId)
     {
         var commander = frontierId ?? AdventureStore.NoCommander;
         var kept = stories.For(frontierId)
             .Where(story => story.IsCurrentOrShelved)
-            .SelectMany(story => story.Chapters.TakeLast(2).Append(story.Detour?.Key))
+            .SelectMany(story => story.Chapters.TakeLast(2).Append(story.Detour?.Key)
+                .Concat(story.Chapters.Where(chapter => book.Standing(frontierId, chapter)?.Unsaid() is { Count: > 0 })))
             .OfType<string>()
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var moving = book.Store.For(frontierId).Where(adventure => adventure.StoryId is not null && !kept.Contains(adventure.Key)).ToList();
@@ -3329,6 +3405,11 @@ public sealed class StoryDirector(
 
     private async Task<string?> WriteChapterAsync(string? frontierId, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        if (IsWrittenStory(frontierId))
+        {
+            return await StartWrittenAsync(frontierId, cancellationToken).ConfigureAwait(false);
+        }
+
         var commander = frontierId ?? AdventureStore.NoCommander;
 
         if (stories.Current(frontierId) is { IsWithoutOdyssey: true })

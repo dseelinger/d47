@@ -72,6 +72,8 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
 
     public ILogger Log { get; init; } = NullLogger.Instance;
 
+    private ScriptedLines Scripted => field ??= new ScriptedLines(book, () => Log);
+
     private readonly List<AdventureMoment> _waiting = [];
 
     /// <summary>Beats that came due in danger; once clear they say only their hand-off.</summary>
@@ -83,7 +85,7 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
     /// <summary>How often the stories are looked over for a choice whose offer was never said.</summary>
     private static readonly TimeSpan OfferCheck = TimeSpan.FromSeconds(5);
 
-    /// <summary>How long an offer that was yielded may go unrecorded as said before it is offered again.</summary>
+    /// <summary>How long an offer or a scripted line that was yielded may go unrecorded as said before it is yielded again.</summary>
     public TimeSpan OfferRetry { get; set; } = TimeSpan.FromMinutes(3);
 
     /// <summary>How many times a session offers one choice.</summary>
@@ -262,9 +264,10 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
 
         // Priming folds the backlog into the standings and announces none of it — a beat that fired two hours
         // ago is in the past, and the context block already says so. Each dropped beat stops its wait.
+        // A scripted chapter's lines are owed whenever they were reached, so they are said once priming is over.
         if (context.IsPriming && !openingsOnly)
         {
-            foreach (var moment in reached)
+            foreach (var moment in reached.Where(moment => !moment.Adventure.Scripted))
             {
                 book.Quiet(moment.FrontierId, moment.Adventure.Key);
             }
@@ -274,6 +277,17 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
 
         foreach (var moment in reached)
         {
+            // Scripted chapters say their written lines and nothing else.
+            if (moment.Adventure.Scripted)
+            {
+                if (!moment.IsProgress && !moment.IsStep)
+                {
+                    Scripted.Moved(moment);
+                }
+
+                continue;
+            }
+
             if (moment.IsProgress)
             {
                 if (!openingsOnly && !book.IsSilenced(moment.FrontierId, moment.Adventure, context.Now))
@@ -319,6 +333,11 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
         {
             _offerChecked = context.Now;
             OfferAgain(context, commander);
+        }
+
+        foreach (var line in Scripted.Due(context, commander, Settle, OfferRetry, openingsOnly))
+        {
+            yield return line;
         }
 
         if (_waiting.Count == 0)

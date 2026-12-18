@@ -82,20 +82,6 @@ public sealed class ACastMemberAboardIsHeardInTheCockpitTests
     }
 
     [Fact]
-    public void ASealedEntryWithoutTheFieldLoadsAsBefore()
-    {
-        var loaded = Assert.Single(StoryCatalog.Unseal(Sealed.Of(Secret)));
-
-        Assert.DoesNotContain("aboard", Sealed.Json(Secret), StringComparison.Ordinal);
-        Assert.All(loaded.Cast, member => Assert.Null(member.Aboard));
-        Assert.Empty(StoryCatalog.Faults(Card, loaded));
-    }
-
-    [Fact]
-    public void ASealedEntryWithASpanReadsItBack() =>
-        Assert.Equal([new StorySpeakerAboard("midpoint", "allIsLost")], Assert.Single(StoryCatalog.Unseal(Sealed.Of(Riding))).Cast[^1].Aboard);
-
-    [Fact]
     public async Task TheChapterWriterIsToldWhoIsAboardAndTheChapterRecordsThem()
     {
         var always = Secret with { Cast = [.. Secret.Cast, Rider with { Aboard = [new(null, null)] }] };
@@ -149,28 +135,4 @@ public sealed class ACastMemberAboardIsHeardInTheCockpitTests
     private static RoundScriptedLlmProvider Scripted(string lines) => new(
         RoundScriptedLlmProvider.Saying(lines),
         RoundScriptedLlmProvider.Saying(NothingObjected));
-
-    /// <summary>A hidden entry sealed as the story release seals it, with unset fields left out.</summary>
-    private static class Sealed
-    {
-        private static readonly System.Text.Json.JsonSerializerOptions Options = new()
-        {
-            PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
-            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
-        };
-
-        public static string Json(StorySecret secret) => System.Text.Json.JsonSerializer.Serialize(new[] { secret }, Options);
-
-        public static string Of(StorySecret secret)
-        {
-            using var packed = new MemoryStream();
-
-            using (var deflate = new System.IO.Compression.DeflateStream(packed, System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true))
-            {
-                deflate.Write(System.Text.Encoding.UTF8.GetBytes(Json(secret)));
-            }
-
-            return Convert.ToBase64String(packed.ToArray());
-        }
-    }
 }

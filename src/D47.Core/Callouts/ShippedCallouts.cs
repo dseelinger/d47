@@ -368,7 +368,7 @@ public static class ShippedCallouts
 
             // The Commander's story, told during a lull: the marker only, written by the model or not said.
             .Add(new NarratorCallout(sources.Fight) { Adventures = () => sources.Adventures.Audible(gameState.Active?.Identity.FrontierId, SystemWallClock.Instance.UtcNow)
-                .Where(standing => standing.Adventure.IsActive && !standing.IsDone)
+                .Where(standing => standing.Adventure is { IsActive: true, Scripted: false } && !standing.IsDone)
                 .ToList() })
 
             // A clue the running stock story owes: the marker only, written by the model from the hidden layer or not said.

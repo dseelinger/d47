@@ -177,35 +177,4 @@ public sealed class AStoryMemberOnTheCarrierIsHeardByWhereTheCommanderIsTests
         var clear = Assert.IsType<LineDecision.Taken>(await line.RouteAsync(selected, "Status?", CancellationToken.None));
         Assert.Equal(1, clear.Speaker.Signal);
     }
-
-    [Theory]
-    [InlineData("station", "place is station")]
-    [InlineData(null, null)]
-    [InlineData(StorySpeakerAboard.Ship, null)]
-    [InlineData(StorySpeakerAboard.Carrier, null)]
-    public void APlaceOtherThanShipOrCarrierIsAFault(string? place, string? fault)
-    {
-        var placed = Crewed with { Cast = [.. Secret.Cast, Quartermaster with { Aboard = [new("setUp", "midpoint", place)] }] };
-        var faults = StoryCatalog.Faults(Card, placed);
-
-        if (fault is null)
-        {
-            Assert.DoesNotContain(faults, found => found.Contains(".place", StringComparison.Ordinal));
-        }
-        else
-        {
-            Assert.Contains(faults, found => found.Contains(fault, StringComparison.Ordinal));
-        }
-    }
-
-    [Fact]
-    public void SpansInDifferentPlacesAreAFault()
-    {
-        var mixed = Crewed with
-        {
-            Cast = [.. Secret.Cast, Quartermaster with { Aboard = [new("setUp", "catalyst", StorySpeakerAboard.Carrier), new("midpoint", null)] }],
-        };
-
-        Assert.Contains(StoryCatalog.Faults(Card, mixed), found => found.Contains("share one place", StringComparison.Ordinal));
-    }
 }

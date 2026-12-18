@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: a stock story is now played from a finished text written by a person. D47 says every line as it was written, and no language model writes, changes or adds one, so a story can be picked with no language model set. The next chapter starts as soon as the one before it is done. Every Commander gets the same objectives: Change objective, Never ask this and Write chapter again are gone from a stock story, and Mark done still passes an objective you cannot do. A stock story no longer locks the Guardian cores and no longer changes your Backstory. A stock story has no clues, no nudges and no ending question, and its characters say only their written lines. Galaxy search is used only when a chapter sends you to a station near you; if the search fails the story's page says why and has a Try again button. The Catalogue lists only stories in the new form, so it is empty until the first one is published.
+
 Fixed: Reputation on Commander › Progress no longer shows an Independents row that always read Neutral, 0. Elite writes no figure for independents as a whole, so "what's my reputation with the independents" now says that and that each independent faction is asked for by name, as in "my reputation with Alioth Independents". The web app's Progress page shows the Empire, Federation and Alliance.
 
 Changed: D47 always downloads stock stories. The Download stock stories setting in the Stories settings is gone, and an install that had it off downloads stories after this update. What is fetched and when does not change.

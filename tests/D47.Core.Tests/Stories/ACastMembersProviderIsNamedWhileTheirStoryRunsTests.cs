@@ -7,32 +7,11 @@ using static D47.Core.Tests.Stories.StoryFixtures;
 namespace D47.Core.Tests.Stories;
 
 /// <summary>
-/// A story may pin a cast member only to a provider that is not billed. While it runs the provider's disclosure names
-/// the character and the story (#1072, #1084).
+/// A Commander may choose a billed provider for a cast member once its key is stored. While the story runs the provider's
+/// disclosure names the character and the story (#1072, #1084).
 /// </summary>
-public sealed class AStoryPinsOnlyToAFreeVoiceProviderTests
+public sealed class ACastMembersProviderIsNamedWhileTheirStoryRunsTests
 {
-    private static StorySecret Pinned(string provider, string voice) =>
-        Secret with { Cast = [.. Secret.Cast.Select(member => member with { Provider = provider, Voice = voice, Pinned = true })] };
-
-    private static IReadOnlyList<string> FaultsOf(StorySecret secret) =>
-        new StoryCatalog([Card], () => [secret]).Faults();
-
-    [Theory]
-    [InlineData(TtsProviderCatalog.ElevenLabsId, "JBFqnCBsd6RMkjVDRZzb")]
-    [InlineData(TtsProviderCatalog.OpenAiId, "onyx")]
-    [InlineData(TtsProviderCatalog.CartesiaId, "a0e99841-438c-4a64-b679-ae501e7d6091")]
-    public void ABilledProviderIsRefusedAndNamed(string provider, string voice)
-    {
-        Assert.Contains(FaultsOf(Pinned(provider, voice)), fault => fault.Contains(provider, StringComparison.Ordinal) && fault.Contains("only a free one", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void AnEdgePinWithAVoiceIsAccepted()
-    {
-        Assert.DoesNotContain(FaultsOf(Pinned(TtsProviderCatalog.EdgeId, "en-GB-RyanNeural")), fault => fault.Contains("provider", StringComparison.Ordinal) || fault.Contains("voice that", StringComparison.Ordinal));
-    }
-
     private static IReadOnlyDictionary<string, StoryVoiceChoice> CommandersChoice(string provider, string voice) =>
         new Dictionary<string, StoryVoiceChoice>(StringComparer.Ordinal) { [$"{Id}.dock-hand"] = new StoryVoiceChoice(provider, voice) };
 

@@ -23,19 +23,6 @@ public static class StoryBlack
         return at < 0 ? StoryBlackAmount.None : (StoryBlackAmount)at;
     }
 
-    /// <summary>None when no beat of <paramref name="pacing"/>'s sheet lies in a span, most when more than half do, otherwise part.</summary>
-    public static StoryBlackAmount Amount(StorySecret secret, StoryPacing pacing)
-    {
-        ArgumentNullException.ThrowIfNull(secret);
-        ArgumentNullException.ThrowIfNull(pacing);
-
-        var spans = Spans(secret).ToList();
-        var sheet = pacing.BeatKeys.Select(StoryAboard.Order).Where(at => at >= 0).ToList();
-        var covered = sheet.Count(at => spans.Any(span => span.From <= at && at < span.To));
-
-        return covered == 0 ? StoryBlackAmount.None : covered * 2 > sheet.Count ? StoryBlackAmount.Most : StoryBlackAmount.Part;
-    }
-
     /// <summary>Whether any of <paramref name="stageBeats"/>, the beats a chapter's stage hands out, lies in one of the entry's spans.</summary>
     public static bool Covers(StorySecret secret, IReadOnlyList<string> stageBeats)
     {
