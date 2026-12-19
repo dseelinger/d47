@@ -14,12 +14,17 @@
   <h1>Stories</h1>
   <p id="folder" class="quiet"></p>
   <ul id="stories" class="rows"></ul>
+  <p><button id="whole" type="button">Whole template</button></p>
   <h2>New story</h2>
   <form id="new">
     <label>Title <input name="title" required autocomplete="off"></label>
     <label>Id <input name="id" required autocomplete="off" spellcheck="false" pattern="[a-z0-9]+(-[a-z0-9]+)*"
       title="Lower-case letters and numbers joined by hyphens"></label>
     <label>Genre <select name="genre" required></select></label>
+    <label>Start from <select name="start">
+      <option value="template" selected>Whole template</option>
+      <option value="minimal">Minimal story</option>
+    </select></label>
     <button>New story</button>
   </form>
 </main>
@@ -57,6 +62,17 @@
     <div id="lines"></div>
   </section>
 </main>
+
+<dialog id="template" aria-labelledby="template-heading">
+  <h2 id="template-heading">Whole template</h2>
+  <textarea id="template-text" readonly rows="30" cols="100" spellcheck="false"></textarea>
+  <p id="template-problem" class="missing said" role="alert" hidden></p>
+  <p id="template-copied" class="said" role="status" hidden></p>
+  <p>
+    <button id="template-copy" type="button">Copy</button>
+    <button id="template-close" type="button">Close</button>
+  </p>
+</dialog>
 
 <dialog id="box" aria-labelledby="box-heading">
   <h2 id="box-heading"></h2>

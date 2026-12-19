@@ -789,6 +789,36 @@ $("box-go").addEventListener("click", async () => {
   }
 });
 
+async function showTemplate() {
+  $("template-problem").hidden = true;
+  $("template-copied").hidden = true;
+  try {
+    $("template-text").value = (await ask("/api/template")).text;
+  } catch (error) {
+    $("template-text").value = "";
+    $("template-problem").textContent = error.message;
+    $("template-problem").hidden = false;
+  }
+  if (!$("template").open) $("template").showModal();
+}
+
+async function copyTemplate() {
+  const said = $("template-copied");
+  try {
+    await navigator.clipboard.writeText($("template-text").value);
+    said.textContent = "Copied the whole template.";
+    said.classList.remove("missing");
+  } catch {
+    said.textContent = "The template could not be copied.";
+    said.classList.add("missing");
+  }
+  said.hidden = false;
+}
+
+$("whole").addEventListener("click", showTemplate);
+$("template-copy").addEventListener("click", copyTemplate);
+$("template-close").addEventListener("click", () => $("template").close());
+
 $("new").addEventListener("submit", event => {
   event.preventDefault();
   const form = event.target;

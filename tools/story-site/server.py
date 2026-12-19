@@ -1,6 +1,7 @@
 """The pages and their JSON API, on the standard library's HTTP server.
 
-`GET /api/stories` lists the stories. `POST /api/stories` with `{"title", "id", "genre"}` starts one.
+`GET /api/stories` lists the stories. `POST /api/stories` with `{"title", "id", "genre"}` starts one, from the whole template, or from the minimal story when `"start"` is
+`"minimal"`. `GET /api/template` answers the text of the whole template as `{"text"}`.
 `GET /api/stories/<id>` is a story's faults, the files it needs and its lines.
 `POST /api/stories/<id>/open` opens its `story.md` in the program Windows uses for it.
 `POST /api/stories/<id>/check` checks it again without a save.
@@ -119,8 +120,10 @@ def place(route):
 class Api:
     """Answers each request as a status, a content type and the bytes to send."""
 
-    def __init__(self, folder, tool, genres, voice_studio, checker=None, open_file=None, mp3s=None, publisher=None):
+    def __init__(self, folder, tool, genres, voice_studio, checker=None, open_file=None, mp3s=None, publisher=None,
+                 template=None):
         self.stories = folder
+        self.template = template
         self.studio = voice_studio
         self.tool = tool
         self.genres = genres
@@ -165,6 +168,8 @@ class Api:
             name, kind = PAGES[path]
             with open(os.path.join(WEB, name), "rb") as f:
                 return 200, kind, f.read()
+        if path == "/api/template":
+            return self.whole_template()
         if path == "/api/stories":
             return answer({
                 "folder": self.stories.root,
@@ -625,17 +630,28 @@ class Api:
         match = _STORY.fullmatch(path)
         return (self.stories.folder(match[1]), match[2]) if match else (None, None)
 
+    def whole_template(self):
+        """The text of `story-template.md`, read from the file each time."""
+        try:
+            with open(self.template, encoding="utf-8", newline="") as f:
+                return answer({"text": f.read()})
+        except (OSError, TypeError) as e:
+            return refused(404, f"The template could not be read: {getattr(e, 'strerror', None) or e}")
+
     def new(self, data):
         title, story, genre = (data.get(name) for name in ("title", "id", "genre"))
         if not all(isinstance(value, str) and value.strip() for value in (title, story, genre)):
             return refused(400, "A new story takes a title, an id and a genre.")
+        start = data.get("start", checks.TEMPLATE)
+        if start not in (checks.TEMPLATE, checks.MINIMAL):
+            return refused(400, f"A new story starts from \"{checks.TEMPLATE}\" or \"{checks.MINIMAL}\".")
         folder = self.stories.new_folder(story)
         if folder is None:
             return refused(400, "The id is lower-case letters and numbers joined by hyphens.")
         if os.path.lexists(folder):
             return refused(409, f"There is already a folder called \"{story}\".")
         try:
-            self.tool.new(folder, title, story, genre)
+            self.tool.new(folder, title, story, genre, start)
         except checks.ToolError as e:
             return refused(400, str(e))
         return answer({"id": story}, 201)

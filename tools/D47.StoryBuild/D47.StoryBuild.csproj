@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="story-template.md" LogicalName="story-template.md" />
+    <EmbeddedResource Include="story-minimal.md" LogicalName="story-minimal.md" />
   </ItemGroup>
 
 </Project>

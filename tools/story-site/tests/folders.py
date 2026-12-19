@@ -47,11 +47,13 @@ class FakeTool:
     def __init__(self):
         self.report = report()
         self.started = []
+        self.starts = []
 
-    def new(self, folder, title, story, genre):
+    def new(self, folder, title, story, genre, start=checks.TEMPLATE):
         if genre == "Western":
             raise checks.ToolError("\"Western\" is not a genre.")
         self.started.append((title, story, genre))
+        self.starts.append(start)
         os.mkdir(folder)
         write(folder, stories.DOCUMENT, title)
 

@@ -14,6 +14,10 @@ RETRY = 5
 # Seconds one run of the program may take. A story with many new places is looked up one place at a time.
 LONGEST = 900
 
+# What a new story starts from.
+TEMPLATE = "template"
+MINIMAL = "minimal"
+
 
 class ToolError(Exception):
     """`D47.StoryBuild` refused or could not run. The message is what it printed."""
@@ -35,8 +39,8 @@ class StoryBuild:
             raise ToolError("D47.StoryBuild did not build.")
         return cls([os.path.join(output, "d47-story-build.exe")])
 
-    def new(self, folder, title, story, genre):
-        done = self._run("new", folder, "--title", title, "--id", story, "--genre", genre)
+    def new(self, folder, title, story, genre, start=TEMPLATE):
+        done = self._run("new", folder, "--title", title, "--id", story, "--genre", genre, *(["--minimal"] if start == MINIMAL else []))
         if done.returncode != 0:
             raise ToolError(_said(done))
 

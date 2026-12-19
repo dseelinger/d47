@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D47.StoryBuild;
 
 /// <summary>
-/// Starts a story folder from the template, checks its <c>story.md</c>, and writes the built story into its <c>build</c>
+/// Starts a story folder from the template or the minimal story, checks its <c>story.md</c>, and writes the built story into its <c>build</c>
 /// folder. With <c>--json</c>, <c>check</c> and <c>build</c> print <see cref="StoryDocument.ToReportJson"/> alone.
 /// </summary>
 internal static class Program
@@ -23,7 +23,8 @@ internal static class Program
         {
             return args switch
             {
-                ["new", var folder, "--title", var title, "--id", var id, "--genre", var genre] => New(folder, title, id, genre),
+                ["new", var folder, "--title", var title, "--id", var id, "--genre", var genre] => New(folder, title, id, genre, minimal: false),
+                ["new", var folder, "--title", var title, "--id", var id, "--genre", var genre, "--minimal"] => New(folder, title, id, genre, minimal: true),
                 ["check", var folder] => await ReadAsync(folder, build: false, json: false),
                 ["check", var folder, "--json"] => await ReadAsync(folder, build: false, json: true),
                 ["build", var folder] => await ReadAsync(folder, build: true, json: false),
@@ -40,17 +41,18 @@ internal static class Program
 
     private static int Usage()
     {
-        Console.Error.WriteLine("Usage: D47.StoryBuild new <story folder> --title <title> --id <id> --genre <genre>");
+        Console.Error.WriteLine("Usage: D47.StoryBuild new <story folder> --title <title> --id <id> --genre <genre> [--minimal]");
         Console.Error.WriteLine("       D47.StoryBuild check <story folder> [--json]");
         Console.Error.WriteLine("       D47.StoryBuild build <story folder> [--json]");
         return Bad;
     }
 
-    private static int New(string folder, string title, string id, string genre)
+    private static int New(string folder, string title, string id, string genre, bool minimal)
     {
-        using var resource = typeof(Program).Assembly.GetManifestResourceStream("story-template.md")!;
+        using var resource = typeof(Program).Assembly.GetManifestResourceStream(minimal ? "story-minimal.md" : "story-template.md")!;
         using var template = new StreamReader(resource, Encoding.UTF8);
-        var text = StoryTemplate.Fill(template.ReadToEnd(), title, id, genre);
+        var source = template.ReadToEnd();
+        var text = minimal ? StoryTemplate.FillMinimal(source, title, id, genre) : StoryTemplate.Fill(source, title, id, genre);
 
         if (Path.Exists(folder))
         {

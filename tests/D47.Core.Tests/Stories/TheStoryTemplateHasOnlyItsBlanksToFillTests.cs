@@ -62,6 +62,31 @@ public class TheStoryTemplateHasOnlyItsBlanksToFillTests
         Assert.Equal(template[template.IndexOf("\n## Blurb\n", StringComparison.Ordinal)..], text[text.IndexOf("\n## Blurb\n", StringComparison.Ordinal)..]);
     }
 
+    [Fact]
+    public void AMinimalStoryHasNoBlankNoCommentNoFaultAndNoWarningInAnyGenre()
+    {
+        foreach (var genre in StoryCard.Genres)
+        {
+            var text = StoryTemplate.FillMinimal(Minimal(), " Sample  Title ", "sample-title", genre.ToLowerInvariant());
+            var document = StoryDocument.Parse(text);
+
+            Assert.DoesNotContain('<', text);
+            Assert.DoesNotContain('>', text);
+            Assert.Empty(document.Faults);
+            Assert.Empty(document.Warnings);
+            Assert.Equal(("Sample Title", "sample-title", genre), (document.Story.Title, document.Story.Id, document.Story.Genre));
+            Assert.Single(Regex.Matches(text, "^## Beat: ", RegexOptions.Multiline));
+            Assert.Single(document.Story.Chapters);
+        }
+    }
+
+    [Theory]
+    [InlineData(" ", "sample", "Whydunit", "The title")]
+    [InlineData("Sample", "Sample", "Whydunit", "The id")]
+    [InlineData("Sample", "sample", "Western", "\"Western\" is not a genre")]
+    public void AMinimalStoryCannotBeStartedWithAValueItCannotHave(string title, string id, string genre, string problem) =>
+        Assert.StartsWith(problem, Assert.Throws<ArgumentException>(() => StoryTemplate.FillMinimal(Minimal(), title, id, genre)).Message, StringComparison.Ordinal);
+
     [Theory]
     [InlineData(" ", "sample", "Whydunit", "The title")]
     [InlineData("A <b> title", "sample", "Whydunit", "The title")]
@@ -72,7 +97,11 @@ public class TheStoryTemplateHasOnlyItsBlanksToFillTests
     public void AStoryCannotBeStartedWithAValueItCannotHave(string title, string id, string genre, string problem) =>
         Assert.StartsWith(problem, Assert.Throws<ArgumentException>(() => StoryTemplate.Fill(Template(), title, id, genre)).Message, StringComparison.Ordinal);
 
-    private static string Template()
+    private static string Template() => Read("story-template.md");
+
+    private static string Minimal() => Read("story-minimal.md");
+
+    private static string Read(string name)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
 
@@ -83,6 +112,6 @@ public class TheStoryTemplateHasOnlyItsBlanksToFillTests
 
         Assert.NotNull(directory);
 
-        return File.ReadAllText(Path.Combine(directory.FullName, "tools", "D47.StoryBuild", "story-template.md"));
+        return File.ReadAllText(Path.Combine(directory.FullName, "tools", "D47.StoryBuild", name));
     }
 }

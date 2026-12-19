@@ -122,6 +122,21 @@ class TheList(SiteCase):
             {"id": "sample", "title": "Sample Title", "checking": False, "error": None, "faults": 0, "missing": 8}])
 
 
+class TheWholeTemplate(SiteCase):
+    def test_is_the_text_of_the_file_each_time_it_is_asked_for(self):
+        path = os.path.join(self.above, "story-template.md")
+        self.site.api.template = path
+        for text in ("# <Story title>\r\n\r\n<!-- one -->\r\n", "# <Story title>\r\n\r\n<!-- two -->\r\n"):
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write(text)
+            self.assertEqual(self.get("/api/template"), {"text": text})
+
+    def test_says_when_the_file_cannot_be_read(self):
+        self.site.api.template = os.path.join(self.above, "missing.md")
+        status, _ = self.ask("GET", "/api/template")
+        self.assertEqual(status, 404)
+
+
 class NewStory(SiteCase):
     def new(self, **changes):
         return self.post("/api/stories", dict({"title": "A Title", "id": "new-one", "genre": "Whydunit"}, **changes))
@@ -142,6 +157,21 @@ class NewStory(SiteCase):
     def test_is_refused_without_a_title_an_id_and_a_genre(self):
         for changes in ({"title": " "}, {"id": None}, {"genre": 3}, {"id": "../new"}, {"id": "New"}, {"id": "_voices"}):
             self.assertEqual(self.new(**changes)[0], 400, changes)
+        self.assertEqual(self.tool.started, [])
+        self.assertEqual(os.listdir(self.above), ["stories"])
+
+    def test_starts_from_the_whole_template_unless_it_is_told_otherwise(self):
+        self.assertEqual(self.new()[0], 201)
+        self.assertEqual(self.new(id="two", start="template")[0], 201)
+        self.assertEqual(self.tool.starts, ["template", "template"])
+
+    def test_starts_from_the_minimal_story_when_asked(self):
+        self.assertEqual(self.new(start="minimal")[0], 201)
+        self.assertEqual((self.tool.started, self.tool.starts), ([("A Title", "new-one", "Whydunit")], ["minimal"]))
+
+    def test_is_refused_from_any_other_starting_point(self):
+        for start in ("whole", "", None, 3, ["minimal"]):
+            self.assertEqual(self.new(start=start)[0], 400, start)
         self.assertEqual(self.tool.started, [])
         self.assertEqual(os.listdir(self.above), ["stories"])
 

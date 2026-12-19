@@ -54,7 +54,8 @@ The page is one long column: every picture, then every voice, then every line.
 
 - The folder the stories are in.
 - Each story: its title, its id, and its progress, such as "2 faults · 14 files still needed" or "No faults · Nothing more needed". A story can also be being checked, or have failed to be checked.
-- New story: a title, an id (lower-case letters and numbers joined by hyphens) and a genre from ten. All three are required.
+- New story: a title, an id (lower-case letters and numbers joined by hyphens) and a genre from ten. All three are required. A **Start from** choice, **Whole template** (chosen at first) or **Minimal story** (one beat, one chapter, one objective).
+- Whole template: opens the text of the template, read-only, scrolling and selectable, with a **Copy** button that says whether it copied.
 - No stories yet.
 
 ### 2. The story

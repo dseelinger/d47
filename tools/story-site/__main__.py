@@ -50,9 +50,10 @@ def serve(root, no_browser):
     with site:
         print("Building D47.StoryBuild.", flush=True)
         tool = checks.StoryBuild.built(REPOSITORY, os.path.join(HERE, "bin"))
-        genres = stories.genres(os.path.join(REPOSITORY, "tools", "D47.StoryBuild", "story-template.md"))
+        template = os.path.join(REPOSITORY, "tools", "D47.StoryBuild", "story-template.md")
+        genres = stories.genres(template)
         voices = voice_studio(root)
-        site.api = server.Api(stories.Stories(root), tool, genres, voices)
+        site.api = server.Api(stories.Stories(root), tool, genres, voices, template=template)
         print(f"Serving {root} at {address}. Press Ctrl+C to stop.", flush=True)
         if not no_browser:
             webbrowser.open(address)

@@ -28,6 +28,25 @@ public static partial class StoryTemplate
     {
         ArgumentNullException.ThrowIfNull(template);
 
+        var (text, known) = Blanks(template, title, id, genre);
+
+        text = Once(text, DeleteTheOthers, string.Empty);
+
+        return GenreSection().Replace(
+            text,
+            section => Prompts().Replace(section.Value, prompts => prompts.Groups["genre"].Value == known ? prompts.Value : string.Empty));
+    }
+
+    /// <summary>The minimal story with the title, id and genre filled in. Throws as <see cref="Fill"/> does.</summary>
+    public static string FillMinimal(string minimal, string title, string id, string genre)
+    {
+        ArgumentNullException.ThrowIfNull(minimal);
+
+        return Blanks(minimal, title, id, genre).Text;
+    }
+
+    private static (string Text, string Genre) Blanks(string template, string title, string id, string genre)
+    {
         title = StoryOutline.Spaces().Replace(title.Trim(), " ");
 
         if (title.Length == 0 || title.AsSpan().ContainsAny('<', '>'))
@@ -48,11 +67,8 @@ public static partial class StoryTemplate
         text = Once(text, TitleBlank, $"# {title}");
         text = Once(text, IdBlank, $"id: {id}");
         text = Once(text, GenreBlank, $"genre: {known}");
-        text = Once(text, DeleteTheOthers, string.Empty);
 
-        return GenreSection().Replace(
-            text,
-            section => Prompts().Replace(section.Value, prompts => prompts.Groups["genre"].Value == known ? prompts.Value : string.Empty));
+        return (text, known);
     }
 
     private static string Once(string text, string old, string replacement)
