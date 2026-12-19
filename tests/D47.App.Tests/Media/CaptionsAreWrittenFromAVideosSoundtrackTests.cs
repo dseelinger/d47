@@ -149,7 +149,7 @@ public sealed class CaptionsAreWrittenFromAVideosSoundtrackTests : IDisposable
     public void TheWriterHoldsTheVideoUntilTheCaptionsAreWrittenAndThenLetsItGo()
     {
         var video = PlayingVideo();
-        var captioner = new OneCuePerStretch();
+        var captioner = new OneCueWhenTold();
         var writer = new CaptionWriter(
             Clip,
             TimeSpan.Zero,
@@ -161,7 +161,12 @@ public sealed class CaptionsAreWrittenFromAVideosSoundtrackTests : IDisposable
 
         writer.Start();
 
-        Until(() => captioner.Stretches > 0 || video.Held, "the writer started");
+        Until(() => captioner.Stretches > 0, "the writer started");
+        Assert.True(video.Held, "The video plays while its captions are being written.");
+        Assert.False(writer.Finished);
+
+        captioner.Write();
+
         Until(() => writer.Finished, "the captions reach the end");
         Until(() => !video.Held, "the video is let go");
 
@@ -173,8 +178,10 @@ public sealed class CaptionsAreWrittenFromAVideosSoundtrackTests : IDisposable
         Until(() => captioner.Released, "the captioner is released once writing stops");
     }
 
-    private sealed class OneCuePerStretch : ISoundtrackCaptioner
+    /// <summary>Captions nothing until <see cref="Write"/>, which completes on the calling thread and needs no thread-pool thread.</summary>
+    private sealed class OneCueWhenTold : ISoundtrackCaptioner
     {
+        private readonly TaskCompletionSource<IReadOnlyList<SubtitleCue>> _written = new();
         private int _stretches;
 
         public int Stretches => Volatile.Read(ref _stretches);
@@ -183,13 +190,15 @@ public sealed class CaptionsAreWrittenFromAVideosSoundtrackTests : IDisposable
 
         public string? Unavailable => null;
 
-        public async Task<IReadOnlyList<SubtitleCue>> CaptionAsync(Utterance sound, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<SubtitleCue>> CaptionAsync(Utterance sound, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref _stretches);
             Assert.Equal(ISoundtrackCaptioner.SampleRate, sound.SampleRate);
-            await Task.Delay(300, cancellationToken);
-            return [new SubtitleCue(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), "Words in the soundtrack.")];
+            return _written.Task.WaitAsync(cancellationToken);
         }
+
+        public void Write() =>
+            _written.SetResult([new SubtitleCue(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), "Words in the soundtrack.")]);
 
         public void Release() => Released = true;
     }
