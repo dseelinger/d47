@@ -67,7 +67,16 @@ PAGES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/d47.css": ("d47.css", "text/css; charset=utf-8"),
 }
+FONTS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "assets", "fonts")
+_FONT_URL = re.compile(rb"url\(['\"]?\.\./fonts/([^'\")]+)['\"]?\)")
+
+
+def stylesheet_fonts():
+    """The font files `d47.css` names."""
+    with open(os.path.join(WEB, "d47.css"), "rb") as f:
+        return {name.decode("ascii") for name in _FONT_URL.findall(f.read())}
 
 _STORY = re.compile(r"/api/stories/([^/]+)(?:/(open|check|publish|withdraw))?")
 _VOICE = re.compile(r"/api/stories/([^/]+)/voices/([a-z0-9-]+)/"
@@ -86,8 +95,9 @@ def host_name(host):
     return re.sub(r":\d+$", "", (host or "").strip().lower())
 
 
-def refused(status, message):
-    return status, JSON, json.dumps({"error": message}).encode("utf-8")
+def refused(status, message, field=None):
+    said = {"error": message} if field is None else {"error": message, "field": field}
+    return status, JSON, json.dumps(said).encode("utf-8")
 
 
 def answer(obj, status=200):
@@ -168,6 +178,8 @@ class Api:
             name, kind = PAGES[path]
             with open(os.path.join(WEB, name), "rb") as f:
                 return 200, kind, f.read()
+        if path.startswith("/fonts/"):
+            return self.font(path[len("/fonts/"):])
         if path == "/api/template":
             return self.whole_template()
         if path == "/api/stories":
@@ -195,6 +207,15 @@ class Api:
             pictures.restore(folder)
         self.mp3s.want(folder)
         return answer(self.page(folder, whole=True))
+
+    def font(self, name):
+        if name not in stylesheet_fonts():
+            return refused(404, "There is nothing at this address.")
+        try:
+            with open(os.path.join(FONTS, name), "rb") as f:
+                return 200, "font/ttf", f.read()
+        except OSError:
+            return refused(404, "There is nothing at this address.")
 
     def change(self, path, kind, body):
         art = _ART.fullmatch(path)
@@ -647,9 +668,9 @@ class Api:
             return refused(400, f"A new story starts from \"{checks.TEMPLATE}\" or \"{checks.MINIMAL}\".")
         folder = self.stories.new_folder(story)
         if folder is None:
-            return refused(400, "The id is lower-case letters and numbers joined by hyphens.")
+            return refused(400, "The id is lower-case letters and numbers joined by hyphens.", "id")
         if os.path.lexists(folder):
-            return refused(409, f"There is already a folder called \"{story}\".")
+            return refused(409, f"There is already a folder called \"{story}\".", "id")
         try:
             self.tool.new(folder, title, story, genre, start)
         except checks.ToolError as e:

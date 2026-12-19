@@ -114,6 +114,42 @@ class WhatTheSiteAnswers(SiteCase):
         self.assertEqual(self.opened, [])
 
 
+class TheStylesheetAndFonts(SiteCase):
+    def web(self, name):
+        with open(os.path.join(server.WEB, name), "rb") as f:
+            return f.read()
+
+    def test_the_stylesheet_is_served_as_it_is_kept(self):
+        status, data = self.ask("GET", "/d47.css")
+        self.assertEqual(status, 200)
+        self.assertEqual(data, self.web("d47.css"))
+
+    def test_each_font_the_stylesheet_names_is_served(self):
+        named = server.stylesheet_fonts()
+        self.assertEqual(len(named), 7)
+        for name in sorted(named):
+            status, data = self.ask("GET", f"/fonts/{name}")
+            self.assertEqual(status, 200, name)
+            with open(os.path.join(server.FONTS, name), "rb") as f:
+                self.assertEqual(data, f.read(), name)
+
+    def test_any_other_name_is_not_found(self):
+        for name in ("..", "../server.py", "..%2Fserver.py", "..%5Cserver.py", "%2e%2e/server.py", "OFL-Saira.txt",
+                     "Saira-Bold.ttf/", "missing.ttf", "", "C:%5Cwindows%5Cwin.ini"):
+            self.assertEqual(self.ask("GET", f"/fonts/{name}")[0], 404, name)
+        self.assertEqual(self.ask("GET", "/fonts")[0], 404)
+
+    def test_the_page_loads_nothing_from_another_host_and_the_policy_is_as_it_was(self):
+        for name in ("index.html", "style.css", "d47.css"):
+            self.assertNotRegex(self.web(name).decode("utf-8"), r"https?://|@import|\bstyle=", name)
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+        self.addCleanup(connection.close)
+        connection.request("GET", "/d47.css")
+        response = connection.getresponse()
+        response.read()
+        self.assertEqual(response.getheader("Content-Security-Policy"), "default-src 'self'; frame-ancestors 'none'")
+
+
 class TheList(SiteCase):
     def test_has_each_story_and_how_far_it_is(self):
         listed = self.get("/api/stories")
@@ -153,6 +189,13 @@ class NewStory(SiteCase):
             self.assertEqual(status, 409)
             self.assertIn(f"already a folder called \"{story}\"", json.loads(data)["error"])
         self.assertEqual(self.tool.started, [])
+
+    def test_names_the_id_as_the_field_when_it_refuses_one(self):
+        status, data = self.new(id="New")
+        self.assertEqual((status, json.loads(data)["field"]), (400, "id"))
+        status, data = self.new(id="sample")
+        self.assertEqual((status, json.loads(data)["field"]), (409, "id"))
+        self.assertNotIn("field", json.loads(self.new(title=" ")[1]))
 
     def test_is_refused_without_a_title_an_id_and_a_genre(self):
         for changes in ({"title": " "}, {"id": None}, {"genre": 3}, {"id": "../new"}, {"id": "New"}, {"id": "_voices"}):

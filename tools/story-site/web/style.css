@@ -1,106 +1,154 @@
-:root {
-  color-scheme: light dark;
-  --quiet: light-dark(#5c5c5c, #a3a3a3);
-  --rule: light-dark(#d9d9d9, #3a3a3a);
-  --there: light-dark(#1b6e3c, #6fcf97);
-  --missing: light-dark(#a32a1c, #ff9b8a);
-}
-
-* {
-  box-sizing: border-box;
-}
+/* The site's own rules. d47.css has the look; this draws what the design system's markup does not reach yet. */
 
 body {
-  margin: 0 auto;
-  max-width: 60rem;
-  padding: 1.5rem;
-  font: 1rem/1.5 system-ui, sans-serif;
+  margin: 0;
+  background: #000;
 }
 
-h1 {
-  margin: 0 0 0.25rem;
-  font-size: 1.75rem;
+.d47-site-body {
+  padding: 16px 28px 40px;
+  color: var(--d47-white);
 }
 
-h2 {
-  margin: 2rem 0 0.5rem;
-  font-size: 1.25rem;
+.d47-site h2 {
+  margin: 1.5rem 0 0.5rem;
 }
 
-h3 {
-  margin: 1.5rem 0 0.25rem;
-  font-size: 1rem;
+.d47-site-body h2,
+.d47-site-body h3,
+.d47-site-body h4 {
+  font-family: var(--d47-font-chrome);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--d47-white);
 }
 
-button,
-input,
-select,
-textarea {
+.d47-site-body h2 {
+  font-size: 17px;
+}
+
+.d47-site-body h3,
+.d47-site-body h4 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 14px;
+}
+
+.d47-site-body p {
+  margin: 0.5rem 0;
+}
+
+.d47-site-body a {
+  color: var(--d47-a);
+}
+
+/* Controls in the part of the page that has not been redrawn yet. */
+.d47-site-body button,
+.d47-site-body input:not([type="checkbox"]),
+.d47-site-body select,
+.d47-site-body textarea,
+.d47-site select {
   font: inherit;
-  height: 2.5rem;
-  padding: 0 0.75rem;
+  color: var(--d47-white);
 }
 
-textarea {
+.d47-site-body button {
+  height: 44px;
+  padding: 0 16px;
+  background: var(--d47-tile);
+  color: var(--d47-a);
+  font-family: var(--d47-font-chrome);
+  font-size: var(--d47-type-control);
+  font-weight: 600;
+  letter-spacing: var(--d47-track-chrome);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.d47-site-body button:hover {
+  background: var(--d47-tile2);
+}
+
+.d47-site-body button:focus-visible {
+  background: var(--d47-a);
+  color: var(--d47-knock);
+  outline: none;
+}
+
+.d47-site-body button:disabled {
+  background: var(--d47-slab);
+  color: var(--d47-grey2);
+  cursor: default;
+}
+
+.d47-site-body input:not([type="checkbox"]):not([type="file"]),
+.d47-site-body select,
+.d47-site-body textarea {
+  height: 44px;
+  padding: 0 12px;
+  background: transparent;
+  border: 1px solid var(--d47-a);
+  outline: none;
+}
+
+.d47-site-body textarea {
   height: auto;
-  padding: 0.5rem 0.75rem;
+  padding: 10px 12px;
+  line-height: 1.5;
   resize: vertical;
 }
 
-form,
-.try {
+.d47-site-body input:focus,
+.d47-site-body select:focus,
+.d47-site-body textarea:focus {
+  border-color: var(--d47-cyan);
+}
+
+.d47-site-body input[type="checkbox"] {
+  accent-color: var(--d47-a);
+}
+
+.d47-site-body form,
+.d47-site-body .try {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
   align-items: end;
 }
 
-label {
+.d47-site-body label {
   display: grid;
   gap: 0.25rem;
 }
 
-#notice {
-  position: sticky;
-  top: 0;
-  margin: 0 0 1rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--missing);
-  background: Canvas;
+.d47-site-body .quiet {
+  color: var(--d47-grey);
 }
 
-.quiet {
-  color: var(--quiet);
-}
-
-.rows {
+.d47-site-body .rows {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.rows > li {
+.d47-site-body .rows > li {
   display: grid;
   grid-template-columns: 9rem 1fr auto;
   gap: 1rem;
   padding: 0.4rem 0;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--d47-line2);
   overflow-wrap: anywhere;
 }
 
-#stories > li {
-  grid-template-columns: 1fr auto;
-}
-
 .there {
-  color: var(--there);
+  color: var(--d47-blue);
 }
 
 .missing {
-  color: var(--missing);
+  color: var(--d47-red);
 }
 
-.rows > li.place {
+.d47-site-body .rows > li.place {
   align-items: start;
 }
 
@@ -112,7 +160,7 @@ label {
 }
 
 .place.over {
-  outline: 2px dashed var(--there);
+  outline: 2px dashed var(--d47-blue);
 }
 
 .choose {
@@ -121,10 +169,6 @@ label {
 
 .maker {
   grid-column: 1 / -1;
-}
-
-.maker p {
-  margin: 0.5rem 0;
 }
 
 .maker .wide {
@@ -176,22 +220,12 @@ label {
 
 .speaker {
   padding: 1rem 0;
-  border-top: 1px solid var(--rule);
-}
-
-.speaker h3,
-.speaker p {
-  margin: 0 0 0.5rem;
+  border-top: 1px solid var(--d47-line2);
 }
 
 .speaker form,
 .speaker .try {
   margin: 0.5rem 0;
-}
-
-.speaker h4 {
-  margin: 1.5rem 0 0;
-  font-size: 1rem;
 }
 
 .speaker .wide {
@@ -207,14 +241,14 @@ label {
   min-width: 0;
 }
 
-.line button,
-.chapter button {
-  height: 2rem;
-  padding: 0 0.5rem;
+.d47-site-body .line button,
+.d47-site-body .chapter button {
+  height: 32px;
+  padding: 0 8px;
 }
 
 .line.playing {
-  background: color-mix(in srgb, var(--there) 15%, transparent);
+  box-shadow: inset 3px 0 0 var(--d47-cyan);
 }
 
 .takes {
@@ -240,7 +274,7 @@ label {
   margin: 0;
 }
 
-.samples > li {
+.d47-site-body .samples > li {
   grid-template-columns: 1fr auto auto;
   align-items: center;
 }
@@ -265,14 +299,76 @@ label {
   display: none;
 }
 
-#box {
-  width: min(40rem, 90vw);
+/* The dialogs are native, so the browser's own box and backdrop are drawn over. */
+dialog.d47-modal {
+  padding: 0;
+  color: var(--d47-white);
 }
 
-#box h2 {
-  margin-top: 0;
+dialog.d47-modal[open] {
+  max-height: 90vh;
 }
 
-#box-list > li {
-  grid-template-columns: 1fr auto;
+dialog.d47-modal::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+}
+
+dialog.d47-modal .said,
+dialog.d47-modal p {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+dialog.d47-modal .rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+dialog.d47-modal .rows > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--d47-line2);
+}
+
+dialog.d47-modal .d47-site-area {
+  height: auto;
+}
+
+.d47-site select {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+.d47-site select option {
+  background: var(--d47-bar);
+}
+
+.d47-site-stories .d47-list-row {
+  text-align: left;
+}
+
+.d47-site-stories .d47-list-row__aside {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.d47-site-stories .d47-list-row__sub {
+  font-family: var(--d47-font-mono);
+  text-transform: none;
+  color: var(--d47-grey);
+}
+
+/* d47.css sets display on these classes, which would otherwise win over the hidden attribute. */
+.d47-root [hidden],
+dialog.d47-modal:not([open]) {
+  display: none !important;
 }

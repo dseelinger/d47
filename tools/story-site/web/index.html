@@ -4,85 +4,130 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stories</title>
+<link rel="stylesheet" href="/d47.css">
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
 </head>
 <body>
-<p id="notice" role="alert" hidden></p>
+<div class="d47-root d47-site" data-d47-theme="elite">
+<div class="d47-titlebar"><span class="d47-brand-mark" aria-hidden="true"></span><span class="d47-brand-name">DIRECTIVE 47</span><span class="d47-site-state">Story site</span></div>
 
-<main id="list" hidden>
-  <h1>Stories</h1>
-  <p id="folder" class="quiet"></p>
-  <ul id="stories" class="rows"></ul>
-  <p><button id="whole" type="button">Whole template</button></p>
-  <h2>New story</h2>
-  <form id="new">
-    <label>Title <input name="title" required autocomplete="off"></label>
-    <label>Id <input name="id" required autocomplete="off" spellcheck="false" pattern="[a-z0-9]+(-[a-z0-9]+)*"
-      title="Lower-case letters and numbers joined by hyphens"></label>
-    <label>Genre <select name="genre" required></select></label>
-    <label>Start from <select name="start">
-      <option value="template" selected>Whole template</option>
-      <option value="minimal">Minimal story</option>
-    </select></label>
-    <button>New story</button>
-  </form>
-</main>
+<div id="list" hidden>
+  <header class="d47-site-top">
+    <div class="d47-site-titleline">
+      <h1 class="d47-title">All stories</h1>
+      <div class="d47-site-titleline__tools"><button id="whole" class="d47-tile-button" type="button">Whole template</button></div>
+    </div>
+    <div id="list-status" class="d47-site-status bad" role="alert" hidden>
+      <span class="d47-site-state bad">Failed</span>
+      <span id="list-status-text" class="d47-site-status__text"></span>
+    </div>
+  </header>
+  <main class="d47-site-stories">
+    <div class="d47-site-stories__list">
+      <h2 class="d47-section-head">Stories<span id="folder" class="d47-section-head__aside"></span></h2>
+      <div id="stories" class="d47-site-rows"></div>
+      <p id="no-stories" class="d47-hint" hidden>There are no stories in this folder yet.</p>
+    </div>
+    <div class="d47-site-stories__new">
+      <h2 class="d47-section-head">New story</h2>
+      <form id="new" class="d47-site-fields" novalidate>
+        <div class="d47-field-wrap">
+          <label class="d47-site-label" for="new-title">Title</label>
+          <div class="d47-field"><input id="new-title" name="title" autocomplete="off"></div>
+        </div>
+        <div class="d47-field-wrap">
+          <label class="d47-site-label" for="new-id">Id</label>
+          <div id="new-id-field" class="d47-field"><input id="new-id" name="id" autocomplete="off" spellcheck="false"></div>
+          <span id="new-id-problem" class="d47-field-message" role="alert" hidden></span>
+        </div>
+        <div class="d47-field-wrap">
+          <label class="d47-site-label" for="new-genre">Genre</label>
+          <div class="d47-field"><select id="new-genre" name="genre"></select></div>
+        </div>
+        <div class="d47-field-wrap">
+          <span id="new-start-label" class="d47-site-label">Start from</span>
+          <div id="new-start" class="d47-segmented cols-2" role="radiogroup" aria-labelledby="new-start-label">
+            <button type="button" class="d47-segment selected" role="radio" aria-checked="true" data-start="template"><span class="d47-segment__label">Whole template</span></button>
+            <button type="button" class="d47-segment" role="radio" aria-checked="false" data-start="minimal"><span class="d47-segment__label">Minimal story</span></button>
+          </div>
+        </div>
+        <div class="d47-site-tiles"><button class="d47-tile-button">New story</button></div>
+      </form>
+    </div>
+  </main>
+</div>
 
-<main id="story" hidden>
-  <p><a href="#">All stories</a></p>
-  <h1 id="title"></h1>
-  <p id="summary"></p>
-  <p>
-    <button id="open" type="button">Open story.md</button>
-    <button id="check" type="button">Check again</button>
-  </p>
-  <p>
-    <button id="publish" type="button">Publish</button>
-    <button id="withdraw" type="button" hidden>Withdraw</button>
-    <span id="published" class="quiet"></span>
-  </p>
-  <div id="report"></div>
-  <section id="voices" hidden>
-    <h2>Voices</h2>
-    <div id="speakers"></div>
-  </section>
-  <section id="recordings" hidden>
-    <h2>Lines</h2>
-    <p id="recorded"></p>
-    <p id="recording" class="said" aria-live="polite" hidden></p>
-    <p id="recording-failed" class="missing said" hidden></p>
-    <p id="mp3s" class="quiet" hidden></p>
-    <p id="mp3s-failed" class="missing said" hidden></p>
-    <p>
-      <button id="record" type="button">Record</button>
-      <button id="pause" type="button">Pause</button>
-      <button id="stop" type="button">Stop playing</button>
-    </p>
-    <div id="lines"></div>
-  </section>
-</main>
+<div id="story" hidden>
+  <header class="d47-site-top">
+    <div class="d47-site-titleline">
+      <a class="d47-crumbs__item" href="#">All stories</a>
+      <span class="d47-crumbs__sep" aria-hidden="true">›</span>
+      <h1 id="title" class="d47-title"></h1>
+      <div class="d47-site-titleline__tools">
+        <button id="open" class="d47-tile-button" type="button">Open story.md</button>
+        <button id="check" class="d47-tile-button" type="button">Check again</button>
+        <button id="publish" class="d47-tile-button" type="button">Publish</button>
+        <button id="withdraw" class="d47-tile-button destructive" type="button" hidden>Withdraw</button>
+      </div>
+    </div>
+    <div id="status" class="d47-site-status" role="status">
+      <span id="status-state" class="d47-site-state"></span>
+      <span id="status-text" class="d47-site-status__text"></span>
+      <div class="d47-site-status__end">
+        <span id="status-wait" class="d47-wait" role="img" aria-label="Working" hidden><span class="d47-wait__cell"></span><span class="d47-wait__cell"></span><span class="d47-wait__cell"></span><span class="d47-wait__cell"></span><span class="d47-wait__cell"></span></span>
+        <span id="status-end" class="d47-site-status__text"></span>
+        <button id="stop" class="d47-tile-button" type="button" hidden>Stop playing</button>
+      </div>
+    </div>
+  </header>
+  <main class="d47-site-body">
+    <div id="report"></div>
+    <section id="voices" hidden>
+      <h2>Voices</h2>
+      <div id="speakers"></div>
+    </section>
+    <section id="recordings" hidden>
+      <h2>Lines</h2>
+      <p id="recorded"></p>
+      <p id="recording" class="said" aria-live="polite" hidden></p>
+      <p id="recording-failed" class="missing said" hidden></p>
+      <p id="mp3s" class="quiet" hidden></p>
+      <p id="mp3s-failed" class="missing said" hidden></p>
+      <p>
+        <button id="record" type="button">Record</button>
+        <button id="pause" type="button">Pause</button>
+      </p>
+      <div id="lines"></div>
+    </section>
+  </main>
+</div>
 
-<dialog id="template" aria-labelledby="template-heading">
-  <h2 id="template-heading">Whole template</h2>
-  <textarea id="template-text" readonly rows="30" cols="100" spellcheck="false"></textarea>
-  <p id="template-problem" class="missing said" role="alert" hidden></p>
-  <p id="template-copied" class="said" role="status" hidden></p>
-  <p>
-    <button id="template-copy" type="button">Copy</button>
-    <button id="template-close" type="button">Close</button>
-  </p>
+<dialog id="template" class="d47-modal" aria-labelledby="template-heading">
+  <div class="d47-modal__head"><h2 id="template-heading" class="d47-modal__title">Whole template</h2></div>
+  <div class="d47-modal__body">
+    <textarea id="template-text" class="d47-site-area" readonly rows="20" spellcheck="false"></textarea>
+    <p id="template-problem" class="missing said" role="alert" hidden></p>
+    <p id="template-copied" class="said" role="status" hidden></p>
+  </div>
+  <div class="d47-modal__foot">
+    <button id="template-copy" class="d47-tile-button" type="button">Copy</button>
+    <button id="template-close" class="d47-tile-button" type="button">Close</button>
+  </div>
 </dialog>
 
-<dialog id="box" aria-labelledby="box-heading">
-  <h2 id="box-heading"></h2>
-  <p id="box-text" class="said"></p>
-  <ul id="box-list" class="rows"></ul>
-  <p id="box-problem" class="missing said" role="alert" hidden></p>
-  <p>
-    <button id="box-go" type="button"></button>
-    <button id="box-close" type="button">Close</button>
-  </p>
+<dialog id="box" class="d47-modal" aria-labelledby="box-heading">
+  <div class="d47-modal__head"><h2 id="box-heading" class="d47-modal__title"></h2></div>
+  <div class="d47-modal__body">
+    <p id="box-text" class="said"></p>
+    <ul id="box-list" class="rows"></ul>
+    <p id="box-problem" class="missing said" role="alert" hidden></p>
+  </div>
+  <div class="d47-modal__foot">
+    <button id="box-go" class="d47-tile-button" type="button"></button>
+    <button id="box-close" class="d47-tile-button" type="button">Close</button>
+  </div>
 </dialog>
+</div>
 </body>
 </html>

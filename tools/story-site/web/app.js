@@ -14,9 +14,15 @@ function el(tag, kind, ...children) {
 
 const count = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 
+/** What went wrong last, shown in red in the line under the title until something else is answered. */
+let problemText = "";
+
+/** The last story answer and recordings, so the line under the title can be drawn when only a sound changes. */
+let latest = null;
+
 function notice(text) {
-  $("notice").textContent = text;
-  $("notice").hidden = !text;
+  problemText = text;
+  drawStatus();
 }
 
 /** The answer to a request. Throws an `Error` whose message is for the author. */
@@ -34,11 +40,11 @@ async function ask(path, data) {
     throw new Error("The site is not running. Start it again with: python tools/story-site");
   }
   const answer = await response.json();
-  if (!response.ok) throw Object.assign(new Error(answer.error), { items: answer.items || [] });
+  if (!response.ok) throw Object.assign(new Error(answer.error), { items: answer.items || [], field: answer.field });
   return answer;
 }
 
-/** Runs a button's request, and says what went wrong in the notice until the next one. */
+/** Runs a button's request, and says what went wrong in the line under the title until the next one. */
 async function act(work) {
   try {
     await work();
@@ -76,12 +82,11 @@ async function refresh() {
     problem = error.message;
   }
   if (turn !== asked) return;
-  notice(problem || failure);
+  problemText = problem || failure;
   if (problem) {
-    if (story && $("list").hidden && $("story").hidden) {
-      $("title").textContent = story;
-      $("story").hidden = false;
-    }
+    if ($("list").hidden && $("story").hidden) (story ? $("story") : $("list")).hidden = false;
+    if (story && !$("title").textContent) $("title").textContent = story;
+    drawStatus();
     return;
   }
   const { voices, recordings, drawings } = answer;
@@ -98,35 +103,108 @@ async function refresh() {
     (story ? drawStory : drawList)(answer);
     if (typing?.isConnected) typing.focus({ preventScroll: true });
   }
-  if (!story) return player.stop();
-  $("summary").textContent = progress(answer);
+  if (!story) {
+    drawStatus();
+    return player.stop();
+  }
+  latest = { story: answer, recordings };
+  drawStatus();
   drawPublish(answer);
   drawMakers(answer, drawings);
   drawVoices(answer, voices);
   drawRecordings(answer, recordings);
 }
 
+/** What a story still needs, by kind and count. */
+function stillNeeded(story) {
+  const needed = story.needs;
+  if (!needed) return [];
+  const kinds = [
+    ["cover", needed.cover ? 0 : 1],
+    ["portrait", needed.portraits.filter(item => !item.there).length],
+    ["picture", needed.pictures.filter(item => !item.there).length],
+    ["voice", needed.voices.filter(item => !item.there).length],
+    ["recording", needed.recordings - needed.recorded],
+  ];
+  return kinds.filter(([, n]) => n).map(([one, n]) => count(n, one));
+}
+
+/** The words for a story in a row of All stories. */
 function progress(story) {
   const parts = [];
-  if (story.faults !== null) {
-    const faults = Array.isArray(story.faults) ? story.faults.length : story.faults;
-    parts.push(faults ? count(faults, "fault") : "No faults");
-    parts.push(story.missing ? `${count(story.missing, "file")} still needed` : "Nothing more needed");
-  }
-  if (story.checking) parts.push("Checking…");
+  if (story.faults) parts.push(count(story.faults, "fault"));
+  if (story.missing) parts.push(`${story.missing} still needed`);
   return parts.join(" · ");
+}
+
+const wait = () => el("span", "d47-wait", ...[1, 2, 3, 4, 5].map(() => el("span", "d47-wait__cell")));
+
+/** The state and the sentence at the left of the line under the title. */
+function storyState(story) {
+  if (story.error) return { kind: "bad", state: "Could not be checked", text: story.error };
+  if (story.checking || story.faults === null) return { kind: "now", state: "Checking…", text: "" };
+  const faults = Array.isArray(story.faults) ? story.faults.length : story.faults;
+  const left = stillNeeded(story);
+  if (faults) return { kind: "bad", state: count(faults, "fault"), text: left.length ? `${left.join(", ")} still needed` : "" };
+  const text = `No faults · ${left.length ? `${left.join(", ")} still needed` : "Nothing more needed"}`;
+  if (left.length) return { kind: "need", state: "Not ready to publish", text };
+  return { kind: "met", state: story.published ? `✓ Published as number ${story.published}` : "✓ Ready to publish", text };
+}
+
+/** Brings the line under the title up to date. It runs on every answer, because the recordings change without the page being drawn. */
+function drawStatus() {
+  const story = current();
+  if (!story) {
+    $("list-status").hidden = !problemText;
+    $("list-status-text").textContent = problemText;
+    return;
+  }
+  const shown = latest?.story?.id === story ? latest : null;
+  const here = shown && storyState(shown.story);
+  const playing = player.label();
+  const bad = Boolean(problemText) || here?.kind === "bad" && Boolean(shown.story.error);
+  const status = $("status");
+  status.classList.toggle("bad", bad);
+  status.setAttribute("role", bad ? "alert" : "status");
+  const state = $("status-state");
+  if (problemText) {
+    state.textContent = "Stopped";
+    state.className = "d47-site-state bad";
+    $("status-text").textContent = problemText;
+  } else {
+    state.textContent = here?.state || "";
+    state.className = `d47-site-state ${here?.kind || ""}`;
+    $("status-text").textContent = here?.text || "";
+  }
+  const working = !bad && shown?.recordings?.status ? shown.recordings.status.split("\n")[0] : "";
+  $("status-wait").hidden = !working || Boolean(playing);
+  $("stop").hidden = !playing;
+  $("status-end").classList.toggle("d47-hint", !working && !playing);
+  $("status-end").textContent = bad ? "" : playing || working || "Nothing is being made.";
 }
 
 function drawList(answer) {
   document.title = "Stories";
   $("folder").textContent = answer.folder;
   $("stories").replaceChildren(...answer.stories.map(story => {
-    const link = el("a", "", story.title || story.id);
-    link.href = `#${story.id}`;
-    return el("li", "", el("span", "", link, " ", el("span", "quiet", story.id)), el("span", "", story.error || progress(story)));
+    const row = el("a", "d47-list-row", el("span", "d47-list-row__main",
+      el("span", "d47-list-row__name", story.title || story.id), el("span", "d47-list-row__sub", story.id)));
+    row.href = `#${story.id}`;
+    const aside = el("span", "d47-list-row__aside");
+    if (story.error) {
+      aside.append(el("span", "d47-site-state bad", "Could not be checked"));
+      row.title = story.error;
+    } else if (story.checking || story.faults === null) {
+      aside.append(el("span", "d47-site-state now", "Checking"), wait());
+    } else {
+      const words = progress(story);
+      aside.append(el("span", `d47-site-state ${story.faults ? "bad" : story.missing ? "need" : "met"}`, words || "✓ Nothing more needed"));
+    }
+    row.append(aside);
+    return row;
   }));
-  if (!answer.stories.length) $("stories").append(el("li", "quiet", "There are no stories in this folder yet."));
-  const genre = $("new").elements.genre;
+  $("no-stories").hidden = Boolean(answer.stories.length);
+  const genre = $("new-genre");
   if (!genre.options.length) genre.append(new Option("Choose one", ""), ...answer.genres.map(name => new Option(name)));
 }
 
@@ -134,7 +212,6 @@ function drawStory(story) {
   document.title = story.title || story.id;
   $("title").textContent = story.title || story.id;
   const parts = [];
-  if (story.error) parts.push(el("p", "missing", `story.md could not be checked: ${story.error}`));
   if (story.wrongId) parts.push(el("p", "missing", story.wrongId));
   if (story.faults?.length) parts.push(...numbered("Faults", story.faults));
   if (story.warnings?.length) parts.push(...numbered("Warnings", story.warnings));
@@ -561,12 +638,14 @@ const player = (() => {
   const audio = new Audio();
   let waiting = [];
   let row = null;
+  let label = "";
 
   function next() {
     row?.classList.remove("playing");
     const take = waiting.shift();
     row = take?.row || null;
-    $("stop").hidden = !take;
+    label = take?.label || "";
+    drawStatus();
     if (!take) return;
     row.classList.add("playing");
     audio.src = take.url;
@@ -588,7 +667,7 @@ const player = (() => {
   }
 
   audio.addEventListener("ended", next);
-  return { play, stop };
+  return { play, stop, label: () => label };
 })();
 
 const storyUrl = story => `/api/stories/${encodeURIComponent(story)}`;
@@ -664,7 +743,11 @@ function lineRow(story, line) {
   const element = el("li", "line", el("span", "quiet", speakerName(story, line.speaker)),
     el("div", "", line.text, state, takes), el("span", "", play, " ", again));
 
-  const sound = take => ({ url: `${url}/takes/${take.take}`, row: element });
+  const sound = take => ({
+    url: `${url}/takes/${take.take}`,
+    row: element,
+    label: `Playing · ${speakerName(story, line.speaker)}: ${line.text}`,
+  });
   const recording = () => sound(used(now, line));
 
   function takeRow(take) {
@@ -819,13 +902,45 @@ $("whole").addEventListener("click", showTemplate);
 $("template-copy").addEventListener("click", copyTemplate);
 $("template-close").addEventListener("click", () => $("template").close());
 
+let start = "template";
+
+for (const segment of $("new-start").children) {
+  segment.addEventListener("click", () => {
+    start = segment.dataset.start;
+    for (const other of $("new-start").children) {
+      other.classList.toggle("selected", other === segment);
+      other.setAttribute("aria-checked", String(other === segment));
+    }
+  });
+}
+
+const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** Says why the id was refused under its field, or clears it. */
+function idProblem(text) {
+  $("new-id-problem").textContent = text;
+  $("new-id-problem").hidden = !text;
+  $("new-id-field").classList.toggle("invalid", Boolean(text));
+}
+
+$("new-id").addEventListener("input", () => idProblem(""));
+
 $("new").addEventListener("submit", event => {
   event.preventDefault();
   const form = event.target;
+  const id = form.elements.id.value.trim();
+  if (id && !ID.test(id)) return idProblem("The id is lower-case letters and numbers joined by hyphens.");
+  const data = { title: form.elements.title.value, id, genre: form.elements.genre.value, start };
   act(async () => {
-    const made = await ask("/api/stories", Object.fromEntries(new FormData(form)));
-    form.reset();
-    location.hash = made.id;
+    try {
+      const made = await ask("/api/stories", data);
+      form.reset();
+      idProblem("");
+      location.hash = made.id;
+    } catch (error) {
+      if (error.field !== "id") throw error;
+      idProblem(error.message);
+    }
   });
 });
 
