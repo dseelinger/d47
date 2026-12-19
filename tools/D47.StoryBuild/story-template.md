@@ -200,9 +200,10 @@ The narrator and the core have the same voice and portrait in every story, so th
 characters do. The core block names which core it is:
 warden, cora, analyst-prime, llamo, sentinel, kex, mender, cartographer, quartermaster, archivist
 
-cmdr is the Commander. Nothing goes under that heading. They look the same in every story: a pilot in a basic flight
-suit and a black helmet with dark glass, with no face visible. d47 has that portrait. You give them one voice for this
-story, and every player hears it, whether the player is a man or a woman. They cannot be in boards or leaves.
+cmdr is the Commander. Nothing goes under that heading. They look the same in every story: a pilot in a dark segmented
+flight suit with small blue lights, and a helmet with black glass, with no face visible. d47 has that portrait. You
+give them one voice for this story, and every player hears it, whether the player is a man or a woman. They cannot be
+in boards or leaves.
 
 d47 does not introduce your characters. Have someone say who they are in a line.
 
