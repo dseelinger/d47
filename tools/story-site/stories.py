@@ -9,7 +9,7 @@
       art/cast/<cast id>.*
       art/lines/<picture id>.*
       voices/<cast id>/                  candidates/, voice.wav and voice.json, as in _voices (see voices.py)
-      takes/<line id>/<n>.flac, .json    recordings
+      takes/<line id>/                   the line's recordings (see takes.py)
       build/                             can be deleted and made again
         card.json story.json lines.json assets.json places.json
         cover.jpg
@@ -24,11 +24,15 @@ import msvcrt
 import os
 import re
 
+import takes
 import voices
 
 DEFAULT = r"C:\dev\d47\stories"
 DOCUMENT = "story.md"
 LOCK = "serving.lock"
+BUILD = "build"
+LINES = "lines.json"
+ASSETS = "assets.json"
 PICTURES = (".png", ".jpg", ".jpeg", ".webp")
 
 NARRATOR = "narrator"
@@ -111,23 +115,23 @@ class Stories:
         """The folder a new story `story` goes in, which may exist, or None when `story` is not an id."""
         return os.path.join(self.root, story) if is_id(story) else None
 
-    def needs(self, story, assets):
-        """Every file the story needs and whether it is there. `assets` is what `assets.json` holds."""
+    def needs(self, story, report, lines):
+        """Every file the story needs and whether it is there. `report` is its check, and `lines` what `lines` gives."""
+        assets = report["assets"]
         folder = os.path.join(self.root, story)
         cast = _pictures(os.path.join(folder, "art", "cast"))
-        lines = _pictures(os.path.join(folder, "art", "lines"))
+        pictured = _pictures(os.path.join(folder, "art", "lines"))
         cover = _pictures(os.path.join(folder, "art")).get("cover")
-        recordings = assets["recordings"]
         return {
             "cover": cover is not None,
             "coverStamp": cover,
             "portraits": [dict(member, there=member["id"].lower() in cast, stamp=cast.get(member["id"].lower()))
                           for member in assets["portraits"]],
-            "pictures": [dict(picture, there=picture["id"].lower() in lines, stamp=lines.get(picture["id"].lower()))
+            "pictures": [dict(picture, there=picture["id"].lower() in pictured, stamp=pictured.get(picture["id"].lower()))
                          for picture in assets["pictures"]],
-            "voices": [dict(voice, there=self._voice(folder, voice)) for voice in assets["voices"]],
-            "recordings": len(recordings),
-            "recorded": sum(_recorded(os.path.join(folder, "takes", line)) for line in recordings),
+            "voices": [dict(voice, there=self.voice(folder, voice) is not None) for voice in assets["voices"]],
+            "recordings": len(lines),
+            "recorded": sum(line.used is not None for line in lines.values()),
         }
 
     def voice_home(self, folder, voice):
@@ -139,14 +143,16 @@ class Stories:
             return os.path.join(self.root, "_voices", shared) if is_id(shared) else None
         return os.path.join(folder, "voices", speaker) if is_id(speaker) else None
 
-    def _voice(self, folder, voice):
+    def voice(self, folder, voice):
+        """The hash of the speaker's voice, or None when it has none."""
         home = self.voice_home(folder, voice)
-        return home is not None and all(os.path.isfile(os.path.join(home, name)) for name in (voices.WAV, voices.RECORD))
+        record = home and voices.voice(home)
+        return record["narrator_hash"] if record else None
 
-    def recorded(self, folder, report, speaker):
-        """How many different lines of the speaker's are recorded."""
-        lines = {line["id"] for chapter in report["chapters"] for line in chapter["lines"] if line["speaker"] == speaker}
-        return sum(_recorded(os.path.join(folder, "takes", line)) for line in lines)
+    def lines(self, folder, speakers, assets):
+        """Each line's `takes.Line` in its speaker's current voice. `speakers` gives each line's speaker by its id."""
+        hashes = {voice["speaker"]: self.voice(folder, voice) for voice in assets["voices"]}
+        return {line: takes.line(takes.line_folder(folder, line), hashes.get(speaker)) for line, speaker in speakers.items()}
 
 
 def missing(needs):
@@ -155,12 +161,9 @@ def missing(needs):
     return named.count(False) + needs["recordings"] - needs["recorded"]
 
 
-def _names(folder):
-    try:
-        with os.scandir(folder) as entries:
-            return {entry.name.lower() for entry in entries if entry.is_file()}
-    except (FileNotFoundError, NotADirectoryError):
-        return set()
+def speakers(report):
+    """The speaker of each different line of a check, by the line's id, in the order the lines are said."""
+    return {line["id"]: line["speaker"] for chapter in report["chapters"] for line in chapter["lines"]}
 
 
 def _pictures(folder):
@@ -177,11 +180,28 @@ def _pictures(folder):
     return found
 
 
-def _recorded(folder):
-    """Whether the folder has a whole take: the sound and its record."""
-    names = _names(folder)
-    return any(extension == ".flac" and stem.isdecimal() and stem + ".json" in names
-               for stem, extension in map(os.path.splitext, names))
+def speaker_name(report, speaker):
+    """What the site calls a speaker."""
+    if speaker == NARRATOR:
+        return "Narrator"
+    if speaker == CORE:
+        core = next((voice.get("core") for voice in report["assets"]["voices"] if voice["speaker"] == CORE), None)
+        return f"Core ({core})" if core else "Core"
+    return next((member["name"] for member in report["cast"] if member["id"] == speaker), None) or speaker
+
+
+def is_built(folder):
+    """Whether the files the recordings follow are in the story's `build` folder. A check with no faults writes them."""
+    return all(os.path.isfile(os.path.join(folder, BUILD, name)) for name in (LINES, ASSETS))
+
+
+def built(folder, name):
+    """What the JSON file `name` in the story's `build` folder holds, or None."""
+    try:
+        with open(os.path.join(folder, BUILD, name), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
 
 
 def genres(template):

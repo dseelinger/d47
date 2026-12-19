@@ -15,7 +15,7 @@ import voice_worker
 import voices
 from tests import test_server
 from tests.fake_nar import ELITE, Nar
-from tests.folders import LINE, OTHER_LINE, FolderCase, report, write
+from tests.folders import LINE, OTHER_LINE, FolderCase, add_take, report, write
 
 PAT = "/api/stories/sample/voices/pat"
 NARRATOR = "/api/stories/sample/voices/narrator"
@@ -31,6 +31,7 @@ class VoiceCase(test_server.SiteCase):
         self.nar = Nar()
         self.studio = studio.Studio(self.nar, os.path.join(self.root, "_site"))
         self.addCleanup(self.studio.close)
+        self.studio.took = self.site.api.mp3s.want
         self.site.api.studio = self.studio
         self.pat = os.path.join(self.sample, "voices", "pat")
         self.narrator = os.path.join(self.root, "_voices", "narrator")
@@ -62,9 +63,9 @@ class VoiceCase(test_server.SiteCase):
     def add_story(self, name):
         write(os.path.join(self.root, name), stories.DOCUMENT, "# " + name)
 
-    def record_line(self, line, story="sample"):
-        for extension in ("flac", "json"):
-            write(os.path.join(self.root, story), f"takes/{line}/1.{extension}")
+    def record_line(self, line, home):
+        """Gives the line a recording in the voice kept in `home`."""
+        add_take(self.sample, line, voices.voice(home)["narrator_hash"])
 
 
 class TheVoiceSections(VoiceCase):
@@ -250,8 +251,8 @@ class UseThisVoice(VoiceCase):
     def test_asks_before_it_replaces_one_and_counts_the_recorded_lines(self):
         self.make()
         self.send(f"{PAT}/use", {"seed": 1})
-        self.record_line(LINE)
-        self.record_line(OTHER_LINE)
+        self.record_line(LINE, self.pat)
+        self.record_line(OTHER_LINE, self.pat)
         question = self.send(f"{PAT}/use", {"seed": 2})["question"]
         self.assertEqual(question, {"shared": False, "stories": [{"title": "Sample Title", "recorded": 1}], "unread": []})
         self.assertEqual(voices.voice(self.pat)["seed"], 1)
@@ -263,7 +264,7 @@ class UseThisVoice(VoiceCase):
         self.make()
         self.send(f"{PAT}/use", {"seed": 1})
         question = self.send(f"{PAT}/use", {"seed": 2})["question"]
-        self.record_line(LINE)
+        self.record_line(LINE, self.pat)
         for confirm in (question, True):
             self.assertIn("question", self.send(f"{PAT}/use", {"seed": 2, "confirm": confirm}))
         self.assertEqual(voices.voice(self.pat)["seed"], 1)
@@ -273,9 +274,9 @@ class UseThisVoice(VoiceCase):
         own["assets"]["voices"][1]["core"] = "vin"
         self.add_story("other")
         self.tool.read = lambda folder: own if folder.endswith("other") else kex
-        self.record_line(OTHER_LINE)
         self.make(CORE)
-        self.send(f"{CORE}/use", {"seed": 1, "confirm": self.send(f"{CORE}/use", {"seed": 1})["question"]})
+        self.send(f"{CORE}/use", {"seed": 1})
+        self.record_line(OTHER_LINE, os.path.join(self.root, "_voices", "kex"))
         question = self.send(f"{CORE}/use", {"seed": 2})["question"]
         self.assertEqual((question["shared"], question["stories"]), (True, [{"title": "Sample Title", "recorded": 1}]))
         self.make(NARRATOR)
@@ -297,7 +298,7 @@ class UseThisVoice(VoiceCase):
     def test_of_the_sample_in_use_changes_nothing(self):
         self.make()
         self.send(f"{PAT}/use", {"seed": 1})
-        self.record_line(LINE)
+        self.record_line(LINE, self.pat)
         self.assertEqual(self.send(f"{PAT}/use", {"seed": 1}), {})
 
     def test_refuses_a_sample_that_is_not_whole(self):

@@ -136,9 +136,46 @@ label {
   flex-basis: 100%;
 }
 
-.speaker .said {
+.said {
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+.line > div {
+  min-width: 0;
+}
+
+.line button,
+.chapter button {
+  height: 2rem;
+  padding: 0 0.5rem;
+}
+
+.line.playing {
+  background: color-mix(in srgb, var(--there) 15%, transparent);
+}
+
+.takes {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.takes li,
+.chapter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.15rem 0;
+}
+
+.chapter {
+  margin-top: 1.5rem;
+}
+
+.chapter h3 {
+  margin: 0;
 }
 
 .samples > li {

@@ -1,11 +1,15 @@
 """A stories folder to test on, and a stand-in for `D47.StoryBuild`."""
 
+import hashlib
+import json
 import os
 import tempfile
 import unittest
 
 import checks
 import stories
+import takes
+import voices
 
 PICTURE = "a" * 32
 LINE = "b" * 32
@@ -37,7 +41,7 @@ def report(**changes):
 
 
 class FakeTool:
-    """Says `report` about every story, and writes the new ones."""
+    """Says `report` about every story, writing the files its recordings follow when it has no faults, and writes new ones."""
 
     def __init__(self):
         self.report = report()
@@ -51,7 +55,34 @@ class FakeTool:
         write(folder, stories.DOCUMENT, title)
 
     def read(self, folder):
+        build(folder, self.report)
         return self.report
+
+
+def build(folder, said):
+    """Writes what `D47.StoryBuild` writes for a story with no faults. Each line's words are its text, spelled aloud."""
+    if not said["faults"]:
+        lines = {line["id"]: line for chapter in said["chapters"] for line in chapter["lines"]}
+        write(folder, "build/lines.json", json.dumps([
+            {"id": line["id"], "speaker": line["speaker"], "words": "Say " + line["text"]} for line in lines.values()]))
+        write(folder, "build/assets.json", json.dumps(said["assets"]))
+
+
+def set_voice(home, name):
+    """Gives a speaker the voice `name` and returns its hash."""
+    path = write(home, voices.WAV, name)
+    with open(path, "rb") as f:
+        sha = hashlib.sha256(f.read()).hexdigest()
+    write(home, voices.RECORD, json.dumps({"wav_sha256": sha, "ref_text": "", "description": name, "narrator_hash": "hash of " + name}))
+    return "hash of " + name
+
+
+def add_take(folder, line, voice, n=1, seed=1234, limit=False):
+    """Writes a whole take of the line in the story's folder."""
+    write(folder, f"takes/{line}/{n}.flac", f"{voice} {seed}")
+    write(folder, f"takes/{line}/{n}.json", json.dumps({
+        "format": takes.FORMAT, "voice": voice, "seed": seed, "limit": limit, "seconds": 1.0,
+        "bytes": len(f"{voice} {seed}")}))
 
 
 def write(folder, name, text="x"):

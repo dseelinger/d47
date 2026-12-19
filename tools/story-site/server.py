@@ -15,6 +15,10 @@ A voice's addresses start with `/api/stories/<id>/voices/<speaker>`, the speaker
 `POST .../use` with `{"seed"}` makes a sample the voice. When that changes a voice it answers a `question` saying what is
 replaced, and changes it when the same question comes back as `confirm`.
 
+`POST /api/stories/<id>/record` records every line that has no recording in its speaker's voice, and `.../record/pause` stops
+that once the batch in progress is finished. `POST /api/stories/<id>/lines/<line id>/record` records one line again, and
+`.../use` with `{"take"}` makes a take its recording. `GET .../lines/<line id>/takes/<n>` answers a take's FLAC.
+
 Every request must name a loopback `Host`, which blocks DNS rebinding, and an `Origin`, when sent, must match it. The body
 of a change must be JSON or `application/octet-stream`, neither of which another site's page can send without a preflight,
 and a preflight gets no answer.
@@ -31,8 +35,10 @@ import urllib.parse
 
 import checks
 import pictures
+import recordings
 import stories
 import studio
+import takes
 import voices
 
 ADDRESS = "127.0.0.1"
@@ -52,6 +58,9 @@ PAGES = {
 _STORY = re.compile(r"/api/stories/([^/]+)(?:/(open|check))?")
 _VOICE = re.compile(r"/api/stories/([^/]+)/voices/([a-z0-9-]+)/(samples|samples/cancel|sound|record|record/cancel|use)")
 _SAMPLE = re.compile(r"/api/stories/([^/]+)/voices/([a-z0-9-]+)/samples/([0-9]{1,9})")
+_RECORD = re.compile(r"/api/stories/([^/]+)/record(/pause)?")
+_LINE = re.compile(r"/api/stories/([^/]+)/lines/([0-9a-f]{32})/(record|use)")
+_TAKE = re.compile(r"/api/stories/([^/]+)/lines/([0-9a-f]{32})/takes/([0-9]{1,9})")
 _ART = re.compile(r"/api/stories/([^/]+)/art/(cover|(?:cast|lines)/[^/\\:.]+)")
 
 
@@ -80,13 +89,15 @@ def json_object(body):
 class Api:
     """Answers each request as a status, a content type and the bytes to send."""
 
-    def __init__(self, folder, tool, genres, voice_studio, checker=None, open_file=None):
+    def __init__(self, folder, tool, genres, voice_studio, checker=None, open_file=None, mp3s=None):
         self.stories = folder
         self.studio = voice_studio
         self.tool = tool
         self.genres = genres
         self.checks = checker or checks.Checks(tool.read)
         self.open_file = open_file or os.startfile
+        self.mp3s = mp3s or recordings.Mp3s(folder, lambda: self.studio.ffmpeg())
+        voice_studio.took = self.mp3s.want
         self.uploading = threading.Lock()
         self.choosing = threading.Lock()
 
@@ -113,6 +124,8 @@ class Api:
         voice = _VOICE.fullmatch(path)
         if voice:
             return self.change_voice(voice, query, kind, body)
+        if _RECORD.fullmatch(path) or _LINE.fullmatch(path):
+            return self.change_recordings(path, kind, body)
         return self.change(path, kind, body)
 
     def get(self, path):
@@ -132,12 +145,16 @@ class Api:
         sample = _SAMPLE.fullmatch(path)
         if sample:
             return self.sample(sample)
+        take = _TAKE.fullmatch(path)
+        if take:
+            return self.take(take)
         folder, action = self.story(path)
         if folder is None or action is not None:
             return refused(404, "There is nothing at this address.")
         with self.uploading:
             pictures.restore(folder)
-        return answer(dict(self.page(folder), voices=self.voices(folder)))
+        self.mp3s.want(folder)
+        return answer(self.page(folder, whole=True))
 
     def change(self, path, kind, body):
         art = _ART.fullmatch(path)
@@ -278,6 +295,91 @@ class Api:
             return refused(409, f"The voice could not be changed: {e.strerror or e}")
         return answer({})
 
+    def recordings(self, folder, lines):
+        """How the recording is going, and the takes of each line that has any in its speaker's voice. `lines` is what
+        `Stories.lines` gives."""
+        return dict(self.studio.recording(folder), problem=self.studio.problem, mp3s=self.mp3s.state(folder), lines={
+            line: [{"take": take.n, "seconds": take.seconds, "limit": take.limit, "used": take == found.used}
+                   for take in found.takes]
+            for line, found in lines.items() if found.takes})
+
+    def take(self, match):
+        folder = self.stories.folder(match[1])
+        home = folder and takes.line_folder(folder, match[2])
+        if home is None or not any(take.n == int(match[3]) for take in takes.read(home)):
+            return refused(404, "There is no such take.")
+        with open(takes.flac_path(home, int(match[3])), "rb") as f:
+            return 200, "audio/flac", f.read()
+
+    def change_recordings(self, path, kind, body):
+        whole, one = _RECORD.fullmatch(path), _LINE.fullmatch(path)
+        folder = self.stories.folder((whole or one)[1])
+        if folder is None:
+            return refused(404, "There is nothing at this address.")
+        if kind != JSON:
+            return refused(415, f"Send {JSON}.")
+        data = json_object(body)
+        if data is None:
+            return refused(400, "The body is not a JSON object.")
+        if whole and whole[2]:
+            self.studio.pause(folder)
+            return answer({})
+        report = self.checks.state(folder)["report"]
+        speakers = stories.speakers(report) if report else {}
+        if one and one[2] not in speakers:
+            return refused(404, "The story has no such line, or has not been checked yet.")
+        try:
+            # A voice does not change between the look for takes in it and the choice or the run that rests on them.
+            with self.choosing:
+                if one and one[3] == "use":
+                    return self.use_take(folder, report, one[2], data)
+                self.record(folder, speakers, one and one[2])
+        except studio.Busy as e:
+            return refused(409, str(e))
+        except voices.Refused as e:
+            return refused(400, str(e))
+        except OSError as e:
+            return refused(409, f"The recordings could not be changed: {e.strerror or e}")
+        return answer({})
+
+    def record(self, folder, speakers, again):
+        """Has every line with no recording recorded, or the line `again` whether or not it has one."""
+        state = self.checks.state(folder)
+        report, words = state["report"], stories.built(folder, stories.LINES)
+        if state["error"] is not None:
+            raise voices.Refused(f"story.md could not be checked: {state['error']}")
+        if report is not None and report["faults"] and not state["checking"]:
+            raise voices.Refused("story.md has faults. Its lines are recorded once it has none.")
+        words = {line["id"]: line["words"] for line in words or []}
+        wanted = [again] if again else list(speakers)
+        if report is None or state["checking"] or any(line not in words for line in wanted):
+            raise studio.Busy("The story is still being checked. Try again in a moment.")
+        homes = {voice["speaker"]: self.stories.voice_home(folder, voice) for voice in report["assets"]["voices"]}
+        hashes = {voice["speaker"]: self.stories.voice(folder, voice) for voice in report["assets"]["voices"]}
+        mute = [speaker for speaker in homes if hashes[speaker] is None and (not again or speaker == speakers[again])]
+        if mute:
+            names = ", ".join(stories.speaker_name(report, speaker) for speaker in mute)
+            raise voices.Refused(f"No voice yet: {names}. A speaker needs a voice before their lines are recorded.")
+        if not again:
+            found = self.stories.lines(folder, speakers, report["assets"])
+            wanted = [line for line in wanted if found[line].used is None]
+            if not wanted:
+                raise voices.Refused("Every line is recorded.")
+        self.studio.record_lines(folder, report["title"] or os.path.basename(folder), [
+            {"folder": takes.line_folder(folder, line), "home": homes[speakers[line]], "voice": hashes[speakers[line]],
+             "words": words[line]} for line in wanted], again=bool(again))
+
+    def use_take(self, folder, report, line, data):
+        take = data.get("take")
+        if isinstance(take, bool) or not isinstance(take, int):
+            return refused(400, "The take is a whole number.")
+        speaker = stories.speakers(report)[line]
+        voice = next(voice for voice in report["assets"]["voices"] if voice["speaker"] == speaker)
+        if not takes.use(takes.line_folder(folder, line), self.stories.voice(folder, voice), take):
+            return refused(404, "The line has no such take in its speaker's voice.")
+        self.mp3s.want(folder)
+        return answer({})
+
     def use(self, folder, voice, home, data):
         seed = data.get("seed")
         if isinstance(seed, bool) or not isinstance(seed, int):
@@ -288,6 +390,8 @@ class Api:
                 return refused(404, "There is no such sample.")
             if voices.is_voice(record, voices.voice(home)):
                 return answer({})
+            if self.studio.is_recording_in(home):
+                return refused(409, "Lines are being recorded in this voice. Pause the recording before you change it.")
             question = self.replaced(folder, voice, home)
             if question is None:
                 return refused(409, "The stories are still being checked. Try again in a moment.")
@@ -315,8 +419,10 @@ class Api:
             speakers = [other["speaker"] for other in report["assets"]["voices"]
                         if self.stories.voice_home(place, other) == home]
             if speakers:
+                said = {line: speaker for line, speaker in stories.speakers(report).items() if speaker in speakers}
+                lines = self.stories.lines(place, said, report["assets"])
                 using.append({"title": report["title"] or story,
-                              "recorded": sum(self.stories.recorded(place, report, speaker) for speaker in speakers)})
+                              "recorded": sum(line.used is not None for line in lines.values())})
         return {"shared": shared, "stories": using, "unread": unread}
 
     def story(self, path):
@@ -351,12 +457,18 @@ class Api:
             "missing": None if needs is None else stories.missing(needs),
         }
 
-    def page(self, folder):
-        """What the last check said. Everything it has not said yet is None."""
+    def page(self, folder, whole=False):
+        """What the last check said. Everything it has not said yet is None. With `whole`, also the voices and recordings."""
         story = os.path.basename(folder)
         state = self.checks.state(folder)
         report = state["report"] or {}
-        needs = self.stories.needs(story, report["assets"]) if report else None
+        if report and not report["faults"] and not state["checking"] and not stories.is_built(folder):
+            self.checks.again(folder)
+        lines = self.stories.lines(folder, stories.speakers(report), report["assets"]) if report else None
+        needs = self.stories.needs(story, report, lines) if report else None
+        more = {}
+        if whole:
+            more = {"voices": self.voices(folder), "recordings": self.recordings(folder, lines) if report else None}
         return {
             "id": story,
             "title": report.get("title"),
@@ -368,6 +480,7 @@ class Api:
             "needs": needs,
             "missing": stories.missing(needs) if needs else None,
             "chapters": report.get("chapters"),
+            **more,
         }
 
 

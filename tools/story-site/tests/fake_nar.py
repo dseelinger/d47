@@ -4,7 +4,10 @@ import array
 import hashlib
 import json
 import os
+import re
+import tempfile
 import threading
+import uuid
 from types import SimpleNamespace
 
 ELITE = "EliteDangerous64.exe"
@@ -57,6 +60,32 @@ class Designer:
         return array.array("h", [seed] * RATE), RATE
 
 
+class Engine:
+    """A clip of 0.1 s for each text, whose samples are the seed. A text with "endless" in it reaches the limit."""
+
+    FRAMES = 100
+
+    def __init__(self, nar):
+        self.nar = nar
+        self.calls = []
+
+    def generate(self, texts, seed, voices):
+        if self.nar.step:
+            self.nar.step.acquire()
+        self.calls.append((list(texts), seed, [(voice.hash, voice.ref_text) for voice in voices]))
+        if self.nar.after_batch:
+            self.nar.after_batch(len(self.calls))
+        clips = [array.array("h", [seed] * (RATE if "endless" in text else RATE // 10)) for text in texts]
+        return SimpleNamespace(clips=clips, sample_rate=RATE, frames=[self.FRAMES] * len(texts))
+
+
+class FlacWriter:
+    """Writes the samples as a WAV."""
+
+    def write(self, f, audio, sample_rate):
+        WavWriter().write(f, array.array("h", (round(sample * 32767) for sample in audio)), sample_rate)
+
+
 class WavWriter:
     def write(self, f, clip, sample_rate):
         import voices
@@ -65,12 +94,17 @@ class WavWriter:
 
 class Nar:
     """`running` is the guarded programs running now, and `free` the GPU's free memory in MB. The worker made by `Process`
-    runs `voice_worker.make` on the calling thread, one step at a time when the test sets `step` to a semaphore."""
+    runs the worker's `make` on the calling thread, one sample or batch at a time when the test sets `step` to a semaphore.
+    `after_batch` is called with how many batches of lines were made."""
 
     def __init__(self):
         self.running = []
         self.free = 12000
+        self.batch = 8
         self.designer = Designer()
+        self.speech = Engine(self)
+        self.after_batch = None
+        self.on_message = None
         self.loads = 0
         self.commands = []
         self.environments = []
@@ -81,8 +115,11 @@ class Nar:
         self.decoded = []
 
         self.atomic = SimpleNamespace(write_bytes=self.write_bytes, write_json=self.write_json)
-        self.clips = SimpleNamespace(WavWriter=WavWriter)
-        self.engine = SimpleNamespace(QwenDesigner=SimpleNamespace(load=None, design=None))
+        self.clips = SimpleNamespace(FlacWriter=FlacWriter, WavWriter=WavWriter)
+        self.engine = SimpleNamespace(
+            QwenDesigner=SimpleNamespace(load=None, design=None), QwenEngine=SimpleNamespace(load=self.load_engine),
+            Voice=lambda hash, wav, ref_text: SimpleNamespace(hash=hash, wav=wav, ref_text=ref_text),
+            at_limit=lambda samples, frames, rate: samples >= rate)
         self.gpu = SimpleNamespace(DESIGN_FREE_MB=6500, memory=lambda: (16000, 16000 - self.free), memory_cap=None)
         self.guard = SimpleNamespace(ELITE=ELITE, running=self.guarded)
         self.loopback = SimpleNamespace(open_default=None)
@@ -93,11 +130,17 @@ class Nar:
             EXTENSIONS=(".wav", ".mp3"), MAX_BYTES=40 * 1024 * 1024, RecordingError=RecordingError, SAMPLE_RATE=RATE,
             check_start=self.check_start, clock=lambda s: f"0:{int(s):02d}", decode=self.decode,
             resample=lambda heard, rate, ffmpeg: array.array("h", [5] * RATE), sample=lambda pcm, start: pcm)
+        self.sentences = SimpleNamespace(split=lambda text: re.split(r"(?<=[.!?]) ", text))
         self.settings = SimpleNamespace(Settings=lambda: SimpleNamespace(
-            python="python", design_model=r"X:\models--Qwen--Design\snapshots\1", ffmpeg="ffmpeg", guarded_programs=["Other.exe"]))
+            python="python", base_model=r"X:\local\Base", design_model=r"X:\models--Qwen--Design\snapshots\1", ffmpeg="ffmpeg", guarded_programs=["Other.exe"]))
         self.supervisor = SimpleNamespace(Process=self.process, supervise=self.supervise,
                                           worker_env=lambda hf_home: {"HF_HOME": hf_home})
-        self.worker = SimpleNamespace(MARK="booknar", emit=lambda kind, **more: self.emitted.append((kind, more)))
+        self.worker = SimpleNamespace(MARK="booknar", PAUSED=4, emit=self.emit)
+
+    def emit(self, kind, **more):
+        self.emitted.append((kind, more))
+        if self.on_message:
+            self.on_message({"booknar": kind, **more})
 
     @staticmethod
     def write_bytes(path, data):
@@ -133,14 +176,25 @@ class Nar:
     def process(self, command, environment):
         self.commands.append(command)
         self.environments.append(environment)
-        return SimpleNamespace(stopped=threading.Event(), stop=lambda: self.step and self.step.release())
+        self.pause_file = os.path.join(tempfile.gettempdir(), f"story-site-test-{uuid.uuid4().hex}")
+        return SimpleNamespace(stop=lambda: self.step and self.step.release(), pause=self.pause)
+
+    def pause(self):
+        with open(self.pause_file, "w", encoding="utf-8"):
+            pass
 
     def load(self, booknar, model):
         self.loads += 1
         return self.designer
 
-    def supervise(self, command, *, batch, min_free_mb, need_for, elite_running, gpu_memory, start, sleep, poll_s, out, err,
-                  halt, on_message, unit, verb):
+    def load_engine(self, model):
+        self.loads += 1
+        return self.speech
+
+    def supervise(self, command, *, batch, elite_running, gpu_memory, start, sleep, poll_s, out, err, halt, on_message, unit,
+                  verb, min_free_mb=6500, need_for="batch 2"):
+        self.on_message = on_message
+        import line_worker
         import voice_worker
         while True:
             while elite_running():
@@ -152,22 +206,29 @@ class Nar:
             if total - used < min_free_mb:
                 print(f"booknar: {total - used:,} MB free on the GPU; {need_for} needs {min_free_mb:,} MB", file=err)
                 return 1
-            start(command)
+            start(command(self.batch) if batch is None else command)
             if self.fail:
                 print(f"booknar: {self.fail}", file=err)
                 return 1
-            args = voice_worker.parser().parse_args(command[3:])
+            if batch is None:
+                args = line_worker.parser().parse_args([*self.commands[-1][3:], "--pause-file", self.pause_file])
+                try:
+                    code = line_worker.make(self, args)
+                finally:
+                    if os.path.exists(self.pause_file):
+                        os.remove(self.pause_file)
+                if code == 0 or halt():
+                    return 4 if code else 0
+                continue
+            args = voice_worker.parser().parse_args(self.commands[-1][3:])
             code = 0
             for seed in args.seeds:
                 if self.step:
                     self.step.acquire()
                 if halt():
                     return 4
-                made = len(self.emitted)
                 args.seeds = [seed]
                 code = voice_worker.make(self, args, self.load)
-                for kind, more in self.emitted[made:]:
-                    on_message({"booknar": kind, **more})
                 if code:
                     break
             if code == 0:

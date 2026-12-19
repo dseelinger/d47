@@ -81,16 +81,21 @@ async function refresh() {
     }
     return;
   }
-  const voices = answer.voices;
+  const { voices, recordings } = answer;
   delete answer.voices;
-  const key = JSON.stringify([story, answer]);
+  delete answer.recordings;
+  // How many lines are recorded changes all through a run, and drawing the pictures again each time would move the page.
+  const key = JSON.stringify([story, answer], (name, value) => story && ["recorded", "missing"].includes(name) ? undefined : value);
   if (key !== drawn) {
     drawn = key;
     $("list").hidden = Boolean(story);
     $("story").hidden = !story;
     (story ? drawStory : drawList)(answer);
   }
-  if (story) drawVoices(answer, voices);
+  if (!story) return player.stop();
+  $("summary").textContent = progress(answer);
+  drawVoices(answer, voices);
+  drawRecordings(answer, recordings);
 }
 
 function progress(story) {
@@ -120,14 +125,12 @@ function drawList(answer) {
 function drawStory(story) {
   document.title = story.title || story.id;
   $("title").textContent = story.title || story.id;
-  $("summary").textContent = progress(story);
   const parts = [];
   if (story.error) parts.push(el("p", "missing", `story.md could not be checked: ${story.error}`));
   if (story.faults?.length) parts.push(...numbered("Faults", story.faults));
   if (story.warnings?.length) parts.push(...numbered("Warnings", story.warnings));
   if (story.needs) parts.push(...needs(story));
   $("report").replaceChildren(...parts);
-  $("lines").replaceChildren(...(story.needs ? lines(story) : []));
 }
 
 function numbered(heading, found) {
@@ -199,9 +202,7 @@ function needs(story) {
         `cast/${encodeURIComponent(member.id)}`, member.there, member.stamp)),
       ...needed.pictures.map(picture => place(story, "Line picture", picture.image,
         `lines/${encodeURIComponent(picture.id)}`, picture.there, picture.stamp, ...usedBy(story, picture))),
-      ...needed.voices.map(voice => row("Voice", speakerName(story, voice.speaker), voice.there)),
-      row("Recordings", `${needed.recorded} of ${count(needed.recordings, "line")} recorded`,
-        needed.recorded === needed.recordings)),
+      ...needed.voices.map(voice => row("Voice", speakerName(story, voice.speaker), voice.there))),
   ];
 }
 
@@ -381,16 +382,147 @@ function whatChanges(name, question) {
   return parts.join("\n");
 }
 
-function lines(story) {
-  const spoken = story.chapters.filter(chapter => chapter.lines.length);
-  if (!spoken.length) return [];
-  return [
-    el("h2", "", "Lines"),
-    ...spoken.flatMap(chapter => [
-      el("h3", "", [chapter.beat, chapter.title].filter(Boolean).join(" · ")),
-      el("ul", "rows", ...chapter.lines.map(line => el("li", "", el("span", "quiet", speakerName(story, line.speaker)), line.text))),
-    ]),
-  ];
+/** Plays takes one after another. Each is `{url, row}`, and `row` is marked while it plays. */
+const player = (() => {
+  const audio = new Audio();
+  let waiting = [];
+  let row = null;
+
+  function next() {
+    row?.classList.remove("playing");
+    const take = waiting.shift();
+    row = take?.row || null;
+    $("stop").hidden = !take;
+    if (!take) return;
+    row.classList.add("playing");
+    audio.src = take.url;
+    audio.play().catch(error => {
+      if (error.name === "AbortError") return; // Another take was started.
+      stop();
+      notice(failure = `The take could not be played: ${error.message}`);
+    });
+  }
+
+  function play(takes) {
+    waiting = [...takes];
+    next();
+  }
+
+  function stop() {
+    audio.pause();
+    play([]);
+  }
+
+  audio.addEventListener("ended", next);
+  return { play, stop };
+})();
+
+const storyUrl = story => `/api/stories/${encodeURIComponent(story)}`;
+
+/** The rows of the story's lines, in order, and the chapters they were made from. */
+let script = { key: "", rows: [], chapters: [] };
+
+function drawRecordings(story, recordings) {
+  const there = Boolean(recordings && story.needs?.recordings);
+  $("recordings").hidden = !there;
+  if (!there) return player.stop();
+  const key = JSON.stringify([story.id, story.chapters, story.cast, story.needs.voices.map(voice => voice.core)]);
+  if (key !== script.key) {
+    player.stop();
+    script = { key, ...lineRows(story) };
+  }
+  const { recorded, recordings: all } = story.needs;
+  say($("recorded"), `${recorded} of ${count(all, "line")} recorded.`);
+  say($("recording"), whatIsRecorded(story, recordings));
+  say($("recording-failed"), recordings.failed);
+  say($("mp3s"), recordings.mp3s.left ? `Making the MP3 files: ${recordings.mp3s.left} to go.` : "");
+  say($("mp3s-failed"), recordings.mp3s.failed && `The MP3 files could not be made: ${recordings.mp3s.failed}`);
+  $("record").hidden = Boolean(recordings.problem);
+  $("record").disabled = recordings.running || recorded === all;
+  $("pause").hidden = !recordings.status;
+  $("pause").disabled = recordings.pausing;
+  for (const row of script.rows) row.show(recordings);
+  for (const chapter of script.chapters) chapter.show(recordings);
+}
+
+/** What a run waits for, or the first line in progress and how many more are made with it. */
+function whatIsRecorded(story, recordings) {
+  const [first, ...others] = recordings.working;
+  const line = first && story.chapters.flatMap(chapter => chapter.lines).find(line => line.id === first);
+  if (!line) return recordings.status;
+  const more = others.length ? ` and ${count(others.length, "more line")}` : "";
+  return `${recordings.status}\n${speakerName(story, line.speaker)}: “${line.text}”${more}`;
+}
+
+const used = (recordings, line) => recordings.lines[line.id]?.find(take => take.used);
+
+function lineRows(story) {
+  const rows = [];
+  const chapters = story.chapters.filter(chapter => chapter.lines.length).map(chapter => {
+    const own = chapter.lines.map(line => lineRow(story, line));
+    rows.push(...own);
+    let now;
+    const all = button("Play all", () => player.play(own.filter(row => used(now, row.line)).map(row => row.recording())));
+    const left = el("span", "quiet");
+    const title = [chapter.beat, chapter.title].filter(Boolean).join(" · ");
+    return {
+      elements: [el("div", "chapter", el("h3", "", title), all, left), el("ul", "rows", ...own.map(row => row.element))],
+      show(recordings) {
+        now = recordings;
+        const missing = own.filter(row => !used(recordings, row.line)).length;
+        all.disabled = missing === own.length;
+        say(left, missing && !all.disabled ? `${count(missing, "line")} not recorded, left out` : "");
+      },
+    };
+  });
+  $("lines").replaceChildren(...chapters.flatMap(chapter => chapter.elements));
+  return { rows, chapters };
+}
+
+/** A line's row. `show` brings it up to date, and `recording` is what to play for the line. */
+function lineRow(story, line) {
+  const url = `${storyUrl(story.id)}/lines/${line.id}`;
+  let now, drawnTakes = "";
+  const state = el("div");
+  const takes = el("ul", "takes");
+  const play = button("Play", () => player.play([recording()]));
+  const again = button("Record again", () => act(() => ask(`${url}/record`, {})));
+  const element = el("li", "line", el("span", "quiet", speakerName(story, line.speaker)),
+    el("div", "", line.text, state, takes), el("span", "", play, " ", again));
+
+  const sound = take => ({ url: `${url}/takes/${take.take}`, row: element });
+  const recording = () => sound(used(now, line));
+
+  function takeRow(take) {
+    const row = el("li", "", el("span", "quiet", `Take ${take.take} · ${take.seconds} s`));
+    if (take.limit) row.append(el("span", "missing", "Reached the length limit"));
+    row.append(button("Play", () => player.play([sound(take)])));
+    row.append(take.used ? el("span", "there", "In use")
+      : button("Use this take", () => act(() => ask(`${url}/use`, { take: take.take }))));
+    return row;
+  }
+
+  function show(recordings) {
+    now = recordings;
+    const found = recordings.lines[line.id] || [];
+    const taken = used(recordings, line);
+    const making = recordings.working.includes(line.id) ? "Recording now."
+      : recordings.asked.includes(line.id) ? "Waiting to be recorded again." : "";
+    say(state, making || (taken ? "" : found.length ? "Its take reached the length limit, so it is not used." : "Not recorded."));
+    state.className = making || taken ? "there" : "missing";
+    play.disabled = !taken;
+    again.hidden = Boolean(recordings.problem) || !found.length;
+    again.disabled = Boolean(making) || recordings.pausing;
+    // A single take in use has nothing to choose between.
+    const shown = found.length > 1 || (found.length && !taken) ? found : [];
+    const key = JSON.stringify(shown);
+    if (key !== drawnTakes) {
+      drawnTakes = key;
+      takes.replaceChildren(...shown.map(takeRow).reverse());
+    }
+  }
+
+  return { element, line, recording, show };
 }
 
 $("new").addEventListener("submit", event => {
@@ -404,6 +536,9 @@ $("new").addEventListener("submit", event => {
 });
 
 $("open").addEventListener("click", () => act(() => ask(`/api/stories/${encodeURIComponent(current())}/open`, {})));
+$("record").addEventListener("click", () => act(() => ask(`${storyUrl(current())}/record`, {})));
+$("pause").addEventListener("click", () => act(() => ask(`${storyUrl(current())}/record/pause`, {})));
+$("stop").addEventListener("click", () => player.stop());
 $("check").addEventListener("click", () => act(() => ask(`/api/stories/${encodeURIComponent(current())}/check`, {})));
 
 addEventListener("hashchange", () => {

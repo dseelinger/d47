@@ -1,8 +1,10 @@
-"""Makes voice samples with book-nar: from a description, a sound file or a recording of what Windows plays.
+"""Makes voice samples and records lines with book-nar. A sample comes from a description, a sound file or a recording of
+what Windows plays.
 
-A speaker is named by its home folder, so a shared voice has one state whichever story's page asks. Samples from a
-description are made by `voice_worker.py`, for one speaker at a time, through `booknar.supervisor`, which waits while
-Elite Dangerous is running and refuses when the GPU has too little free memory.
+A speaker is named by its home folder, so a shared voice has one state whichever story's page asks. A story is named by its
+folder. Samples from a description are made by `voice_worker.py` and lines are recorded by `line_worker.py`, one worker at a
+time, through `booknar.supervisor`, which waits while Elite Dangerous is running and refuses when the GPU has too little free
+memory.
 """
 
 import io
@@ -12,13 +14,16 @@ import threading
 import time
 import uuid
 
+import takes
 import voices
 
 SAMPLES = 3
 MOST_TEXT = 2000
 POLL = 5
 
-WORKER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "voice_worker.py")
+HERE = os.path.dirname(os.path.abspath(__file__))
+WORKER = os.path.join(HERE, "voice_worker.py")
+LINE_WORKER = os.path.join(HERE, "line_worker.py")
 ELITE = "Elite Dangerous"
 
 
@@ -27,27 +32,53 @@ class Busy(voices.Refused):
 
 
 class _Job:
-    """Samples asked for and not all made."""
+    """Work for the GPU that is not finished. `home` is the folder it is for."""
 
-    def __init__(self, home, description, text, seeds):
-        self.home, self.description, self.text, self.seeds = home, description, text, seeds
+    def __init__(self, home):
+        self.home = home
         self.guarded = []
-        self.made = 0
         self.process = None
         self.canceled = threading.Event()
 
 
+class _Samples(_Job):
+    def __init__(self, home, description, text, seeds):
+        super().__init__(home)
+        self.description, self.text, self.seeds = description, text, seeds
+        self.made = 0
+
+    def end(self):
+        self.process.stop()
+
+
+class _Lines(_Job):
+    """`lines` is the plan `line_worker.py` takes, by each line's folder. `whole` is whether the whole story was asked for."""
+
+    def __init__(self, home, title):
+        super().__init__(home)
+        self.title = title
+        self.lines = {}
+        self.whole = False
+        self.started = False
+        self.working = []
+        self.made = set()
+
+    def end(self):
+        self.process.pause()
+
+
 class Studio:
     """`booknar` is what `nar.load` returned, or None with `problem` saying why there is none. `work` is the site's own
-    folder for uploads and for the caches of the model's packages."""
+    folder for uploads, plans and the caches of the model's packages. `took(story folder)` is called after each take."""
 
     def __init__(self, booknar, work, problem=None):
         self.nar = booknar
         self.problem = problem
         self.work = work
+        self.took = lambda story: None
         self._changed = threading.Condition()
         self._jobs = []
-        self._failed = {}  # home to why its last samples were not made
+        self._failed = {}  # home to why its last job was not finished
         self._closing = False
         self._thread = None
         self._recorder = booknar and booknar.record.Recorder(booknar.loopback.open_default, self._convert, self._keep)
@@ -58,6 +89,9 @@ class Studio:
     def most_bytes(self):
         """The longest sound file taken, in bytes."""
         return self.nar.recording.MAX_BYTES if self.nar else 0
+
+    def ffmpeg(self):
+        return self._settings().ffmpeg if self.nar else "ffmpeg"
 
     def state(self, home):
         """What is being made for the speaker, for the page."""
@@ -76,20 +110,55 @@ class Studio:
 
     def _making(self, home):
         """What the speaker's samples wait for or how many are made, or None when none are asked for."""
-        job = next((job for job in self._jobs if job.home == home), None)
+        job = next((job for job in self._jobs if job.home == home and isinstance(job, _Samples)), None)
         if job is None:
             return None
         if job.canceled.is_set():
             return "Stopping."
         if job is not self._jobs[0]:
-            return "Waiting for another speaker's samples."
+            return self._ahead("Waiting for another speaker's samples.")
         if job.guarded:
-            elite = self.nar.guard.ELITE.casefold()
-            names = [ELITE if name.casefold() == elite else name for name in job.guarded]
-            return f"{' and '.join(names)} {'is' if len(names) == 1 else 'are'} running. The samples wait until it closes."
+            return f"{self._guarded(job)} The samples wait until it closes."
         if job.made == 0:
             return "Making the first sample. Loading the model takes a while."
         return f"{job.made} of {len(job.seeds)} samples made."
+
+    def _ahead(self, samples):
+        """What a job that is not first waits for. `samples` says it when that is a speaker's samples."""
+        first = self._jobs[0]
+        if isinstance(first, _Samples):
+            return samples
+        return f"Waiting for the recording of “{first.title}” to finish or be paused."
+
+    def _guarded(self, job):
+        elite = self.nar.guard.ELITE.casefold()
+        names = [ELITE if name.casefold() == elite else name for name in job.guarded]
+        return f"{' and '.join(names)} {'is' if len(names) == 1 else 'are'} running."
+
+    def recording(self, story):
+        """How the recording of the story's lines is going, for the page. `working` is the lines in progress, and `asked` those
+        to be recorded again."""
+        with self._changed:
+            jobs = [job for job in self._jobs if job.home == story and isinstance(job, _Lines)]
+            first = jobs[0] if jobs else None
+            return {
+                "running": any(job.whole for job in jobs),
+                "status": self._status(first) if first else None,
+                "pausing": first is not None and first.canceled.is_set(),
+                "failed": self._failed.get(story),
+                "working": [os.path.basename(line) for line in first.working] if first and not first.guarded else [],
+                "asked": [os.path.basename(folder) for job in jobs for folder, line in job.lines.items()
+                          if line["again"] and folder not in job.made],
+            }
+
+    def _status(self, job):
+        if job.canceled.is_set():
+            return "Pausing once the batch in progress is finished."
+        if job is not self._jobs[0]:
+            return self._ahead("Waiting for a speaker's samples to be made.")
+        if job.guarded:
+            return f"{self._guarded(job)} The recording waits until it closes."
+        return "Recording." if job.working else "Getting ready to record. Loading the model takes a while."
 
     def _recorded(self, heard):
         """How the recording is going or how it ended."""
@@ -111,20 +180,54 @@ class Studio:
             if len(value) > MOST_TEXT:
                 raise voices.Refused(f"The description and the line are at most {MOST_TEXT:,} characters each.")
         with self._changed:
-            if any(job.home == home for job in self._jobs):
+            if any(job.home == home and isinstance(job, _Samples) for job in self._jobs):
                 raise Busy("Samples for this speaker are already being made.")
             first = self._free_seed(home)
             self._failed.pop(home, None)
-            self._jobs.append(_Job(home, description.strip(), " ".join(text.split()), list(range(first, first + SAMPLES))))
-            if self._thread is None:
-                self._thread = threading.Thread(target=self._loop, name="samples", daemon=True)
-                self._thread.start()
-            self._changed.notify_all()
+            self._add(_Samples(home, description.strip(), " ".join(text.split()), list(range(first, first + SAMPLES))))
+
+    def _add(self, job):
+        self._jobs.append(job)
+        if self._thread is None:
+            self._thread = threading.Thread(target=self._loop, name="gpu", daemon=True)
+            self._thread.start()
+        self._changed.notify_all()
 
     def cancel(self, home):
         """Stops making the speaker's samples. Those already made stay."""
+        self._cancel_all(home, _Samples)
+
+    def record_lines(self, story, title, lines, again=False):
+        """Asks for the story's `lines` to be recorded, each a dict of its `folder`, `home`, `voice` and `words`. With
+        `again`, also those that have a recording."""
+        self._need_booknar()
         with self._changed:
-            for job in [job for job in self._jobs if job.home == home]:
+            mine = [job for job in self._jobs if job.home == story and isinstance(job, _Lines)]
+            if any(job.canceled.is_set() for job in mine):
+                raise Busy("The recording is being paused. Try again in a moment.")
+            if not again and any(job.whole for job in mine):
+                raise Busy("The story is already being recorded.")
+            job = next((job for job in mine if not job.started), None) or _Lines(story, title)
+            for line in lines:
+                if again or line["folder"] not in job.lines:
+                    job.lines[line["folder"]] = dict(line, again=again, after=takes.last_number(line["folder"]))
+            job.whole = job.whole or not again
+            self._failed.pop(story, None)
+            if job not in self._jobs:
+                self._add(job)
+
+    def pause(self, story):
+        """Stops the recording of the story's lines once the batch in progress is finished."""
+        self._cancel_all(story, _Lines)
+
+    def is_recording_in(self, home):
+        """Whether lines are being recorded in the voice kept in `home`, or wait to be."""
+        with self._changed:
+            return any(line["home"] == home for job in self._jobs if isinstance(job, _Lines) for line in job.lines.values())
+
+    def _cancel_all(self, home, kind):
+        with self._changed:
+            for job in [job for job in self._jobs if job.home == home and isinstance(job, kind)][::-1]:
                 self._cancel(job)
 
     def _cancel(self, job):
@@ -132,7 +235,7 @@ class Studio:
         if job is not self._jobs[0]:
             self._jobs.remove(job)
         elif job.process is not None:
-            job.process.stop()
+            job.end()
 
     def add_sound(self, home, name, start, data):
         """Makes a sample from the speech in the sound file `name`, whose bytes are `data`, from `start` seconds."""
@@ -181,6 +284,8 @@ class Studio:
             self._closing = True
             for job in self._jobs[::-1]:
                 self._cancel(job)
+            if self._jobs and self._jobs[0].process is not None:
+                self._jobs[0].process.stop()
             self._changed.notify_all()
         if self._thread is not None:
             self._thread.join()
@@ -210,7 +315,7 @@ class Studio:
 
     def _free_seed(self, home):
         """The seed after every one the speaker's samples have or are being made with."""
-        asked = [seed for job in self._jobs if job.home == home for seed in job.seeds]
+        asked = [seed for job in self._jobs if job.home == home and isinstance(job, _Samples) for seed in job.seeds]
         return max([0, *voices.used_seeds(home), *asked]) + 1
 
     def _loop(self):
@@ -222,7 +327,8 @@ class Studio:
                     return
                 job = self._jobs[0]
             try:
-                failed = None if job.canceled.is_set() else self._run(job)
+                run = self._make_samples if isinstance(job, _Samples) else self._record_lines
+                failed = None if job.canceled.is_set() else run(job)
             except Exception as e:
                 failed = str(e) or type(e).__name__
             with self._changed:
@@ -230,14 +336,53 @@ class Studio:
                 if failed and not job.canceled.is_set():
                     self._failed[job.home] = failed
 
-    def _run(self, job):
+    def _make_samples(self, job):
         """Makes the job's samples. Returns why they were not all made, or None."""
-        nar, config = self.nar, self._settings()
+        config = self._settings()
+        command = [config.python, "-B", WORKER, "--home", job.home, f"--description={job.description}", f"--text={job.text}",
+                   "--seeds", json.dumps(job.seeds), "--model", config.design_model]
+
+        def message(said):
+            if said[self.nar.worker.MARK] == "candidate":
+                job.made += 1
+
+        return self._supervise(job, config, command, message, batch=1, min_free_mb=self.nar.gpu.DESIGN_FREE_MB,
+                               need_for="making samples", unit="samples", verb="made")
+
+    def _record_lines(self, job):
+        """Records the job's lines, as many sentences at once as the GPU's free memory takes. Returns why they were not all
+        recorded, or None."""
+        config = self._settings()
+        plan = os.path.join(self.work, "plans", uuid.uuid4().hex + ".json")
+
+        def command(batch):
+            with self._changed:
+                job.started = True
+                job.working = []
+                self.nar.atomic.write_json(plan, {"lines": list(job.lines.values())})
+            return [config.python, "-B", LINE_WORKER, "--plan", plan, "--model", config.base_model, "--batch", str(batch)]
+
+        def message(said):
+            kind = said[self.nar.worker.MARK]
+            if kind == "lines":
+                job.working = said["folders"]
+            elif kind == "take":
+                job.made.add(said["folder"])
+                self.took(job.home)
+
+        try:
+            return self._supervise(job, config, command, message, batch=None, unit="batches", verb="recorded")
+        finally:
+            if os.path.exists(plan):
+                os.remove(plan)
+
+    def _supervise(self, job, config, command, message, **more):
+        """Runs a worker until the job is done. `command` is its command, or a function of the batch size that gives it, to
+        which the guarded programs are added. Returns why it was not done, or None."""
+        nar = self.nar
         programs = config.guarded_programs
         if nar.guard.ELITE.casefold() not in [program.casefold() for program in programs]:
             programs = [nar.guard.ELITE, *programs]
-        command = [config.python, "-B", WORKER, "--home", job.home, f"--description={job.description}", f"--text={job.text}",
-                   "--seeds", json.dumps(job.seeds), "--model", config.design_model, "--guarded", json.dumps(programs)]
         environment = nar.supervisor.worker_env(hf_home=os.path.join(self.work, "hf-home"))
         environment["NUMBA_CACHE_DIR"] = os.path.join(self.work, "numba")
 
@@ -247,20 +392,17 @@ class Studio:
 
         def start(worker):
             with self._changed:
-                job.process = nar.supervisor.Process(worker, environment)
+                job.process = nar.supervisor.Process([*worker, "--guarded", json.dumps(programs)], environment)
                 if job.canceled.is_set():
+                    job.end()
+                if self._closing:
                     job.process.stop()
                 return job.process
 
-        def message(said):
-            if said[nar.worker.MARK] == "candidate":
-                job.made += 1
-
         errors = io.StringIO()
         code = nar.supervisor.supervise(
-            command, batch=1, min_free_mb=nar.gpu.DESIGN_FREE_MB, need_for="making samples", elite_running=guarded,
-            gpu_memory=nar.gpu.memory, start=start, sleep=job.canceled.wait, poll_s=POLL, out=io.StringIO(), err=errors,
-            halt=job.canceled.is_set, on_message=message, unit="samples", verb="made")
+            command, elite_running=guarded, gpu_memory=nar.gpu.memory, start=start, sleep=job.canceled.wait, poll_s=POLL,
+            out=io.StringIO(), err=errors, halt=job.canceled.is_set, on_message=message, **more)
         if code == 0:
             return None
-        return errors.getvalue().replace("booknar: ", "").strip() or f"The samples were not made (code {code})."
+        return errors.getvalue().replace("booknar: ", "").strip() or f"The worker ended with code {code}."

@@ -4,6 +4,7 @@ import os
 import threading
 
 import checks
+import recordings
 import server
 import stories
 import studio
@@ -19,16 +20,29 @@ class SiteCase(FolderCase):
         super().setUp()
         self.tool = FakeTool()
         self.opened = []
+        self.encoded = []
+        self.ffmpeg_fails = False
+        self.now = 0.0
         self.site = server.Server(0)
         self.port = self.site.server_address[1]
         self.site.api = server.Api(self.stories, self.tool, ["Whydunit"],
                                    studio.Studio(None, self.above, "There is no book-nar."), open_file=self.opened.append,
-                                   checker=checks.Checks(lambda folder: self.tool.read(folder), start=lambda work: work()))
+                                   checker=checks.Checks(lambda folder: self.tool.read(folder), start=lambda work: work()),
+                                   mp3s=recordings.Mp3s(self.stories, lambda: "ffmpeg", encode=self.encode,
+                                                        start=lambda work: work(), clock=lambda: self.now))
         serving = threading.Thread(target=self.site.serve_forever, kwargs={"poll_interval": 0.01})
         serving.start()
         self.addCleanup(self.site.server_close)
         self.addCleanup(serving.join)
         self.addCleanup(self.site.shutdown)
+
+    def encode(self, ffmpeg, flac, path):
+        """Stands in for ffmpeg."""
+        if self.ffmpeg_fails:
+            raise recordings.EncodeError("ffmpeg ended with code 1: no")
+        self.encoded.append(flac)
+        with open(flac, "rb") as source, open(path, "wb") as target:
+            target.write(b"mp3 of " + source.read())
 
     def ask(self, method, path, body=None, headers=None, host=None):
         connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)

@@ -37,7 +37,20 @@
     <h2>Voices</h2>
     <div id="speakers"></div>
   </section>
-  <div id="lines"></div>
+  <section id="recordings" hidden>
+    <h2>Lines</h2>
+    <p id="recorded"></p>
+    <p id="recording" class="said" aria-live="polite" hidden></p>
+    <p id="recording-failed" class="missing said" hidden></p>
+    <p id="mp3s" class="quiet" hidden></p>
+    <p id="mp3s-failed" class="missing said" hidden></p>
+    <p>
+      <button id="record" type="button">Record</button>
+      <button id="pause" type="button">Pause</button>
+      <button id="stop" type="button">Stop playing</button>
+    </p>
+    <div id="lines"></div>
+  </section>
 </main>
 </body>
 </html>

@@ -15,8 +15,8 @@ FOLDER = "D47_BOOKNAR"
 # Every name the site uses, by module.
 NAMES = {
     "atomic": ("write_bytes", "write_json"),
-    "clips": ("WavWriter.write",),
-    "engine": ("QwenDesigner.design", "QwenDesigner.load"),
+    "clips": ("FlacWriter.write", "WavWriter.write"),
+    "engine": ("QwenDesigner.design", "QwenDesigner.load", "QwenEngine.generate", "QwenEngine.load", "Voice", "at_limit"),
     "gpu": ("DESIGN_FREE_MB", "memory", "memory_cap"),
     "guard": ("ELITE", "running"),
     "loopback": ("open_default",),
@@ -25,9 +25,11 @@ NAMES = {
                "Recorder.stop"),
     "recording": ("EXTENSIONS", "MAX_BYTES", "RecordingError", "SAMPLE_RATE", "check_start", "clock", "decode", "resample",
                   "sample"),
-    "settings": ("Settings.design_model", "Settings.ffmpeg", "Settings.guarded_programs", "Settings.python"),
-    "supervisor": ("Process.stop", "supervise", "worker_env"),
-    "worker": ("MARK", "emit"),
+    "sentences": ("split",),
+    "settings": ("Settings.base_model", "Settings.design_model", "Settings.ffmpeg", "Settings.guarded_programs",
+                 "Settings.python"),
+    "supervisor": ("Process.pause", "Process.stop", "supervise", "worker_env"),
+    "worker": ("MARK", "PAUSED", "emit"),
 }
 
 
