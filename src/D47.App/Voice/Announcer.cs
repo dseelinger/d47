@@ -312,12 +312,11 @@ public sealed class Announcer : IDisposable
 
                 if (heard && announcement.Cast is { } castId)
                 {
-                    Turns.LineHeard<D47.Core.Persona.CastLine>(line => line.Heard(castId, announcement.Text));
+                    Turns.LineHeard<D47.Core.Persona.CastLine>(line => line.Heard(castId));
                 }
 
                 // What the Commander actually heard about a story, kept (asked for 2026-08-22).
                 Records.RecordAdventure(announcement, spoken);
-                Records.RecordOffer(announcement);
                 Records.RecordNudge(announcement, spoken);
 
                 // After the fact has been spoken, and not awaited: the search is a round trip through

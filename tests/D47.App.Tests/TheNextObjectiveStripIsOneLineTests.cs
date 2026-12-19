@@ -40,13 +40,12 @@ public class TheNextObjectiveStripIsOneLineTests
     [Fact]
     public void TheSentenceIsSplitAroundItsSystemWithNoClosingStop()
     {
-        var text = ObjectiveStrip.Describe(Shown(Arrive("Shinrarta Dezhra")), "Sol", rewriting: false)!;
+        var text = ObjectiveStrip.Describe(Shown(Arrive("Shinrarta Dezhra")), "Sol")!;
 
         Assert.Equal("NEXT", text.Label);
         Assert.Equal("Shinrarta Dezhra", text.System);
         Assert.Equal("Shinrarta Dezhra", text.CopyValue);
         Assert.False(text.InSystem);
-        Assert.False(text.Grey);
         Assert.Equal("THE SALT ROAD", text.Tag);
         Assert.EndsWith(" ", text.Before);
         Assert.Null(text.After);
@@ -55,7 +54,7 @@ public class TheNextObjectiveStripIsOneLineTests
     [Fact]
     public void TheSystemTurnsCyanWhereTheCommanderIs()
     {
-        var text = ObjectiveStrip.Describe(Shown(Arrive("Shinrarta Dezhra")), "shinrarta dezhra", rewriting: false)!;
+        var text = ObjectiveStrip.Describe(Shown(Arrive("Shinrarta Dezhra")), "shinrarta dezhra")!;
 
         Assert.True(text.InSystem);
     }
@@ -64,7 +63,7 @@ public class TheNextObjectiveStripIsOneLineTests
     public void ARankObjectiveHasNoSystemAndNoGlyph()
     {
         var text = ObjectiveStrip.Describe(
-            Shown(new AdventureTrigger { Kind = TriggerKind.Rank, Career = "Explore", Rank = 6 }), "Sol", rewriting: false)!;
+            Shown(new AdventureTrigger { Kind = TriggerKind.Rank, Career = "Explore", Rank = 6 }), "Sol")!;
 
         Assert.Null(text.System);
         Assert.Null(text.CopyValue);
@@ -75,41 +74,13 @@ public class TheNextObjectiveStripIsOneLineTests
     {
         var paused = Shown(Arrive("Shinrarta Dezhra"), paused: true);
 
-        Assert.Null(ObjectiveStrip.Describe(paused, "Sol", rewriting: false));
-        Assert.Null(ObjectiveStrip.Describe(paused, "Sol", rewriting: true));
-    }
-
-    [Fact]
-    public void WhileTheObjectiveIsRewrittenTheStripSaysSoInGreyWithNoSystem()
-    {
-        var text = ObjectiveStrip.Describe(Shown(Arrive("Shinrarta Dezhra")), "Sol", rewriting: true)!;
-
-        Assert.Equal("Writing a different objective…", text.Before);
-        Assert.True(text.Grey);
-        Assert.Null(text.System);
-    }
-
-    [AvaloniaFact]
-    public void WhileTheObjectiveIsRewrittenTheStripDrawsTheWaitMarkWithItsSentence()
-    {
-        var strip = new ObjectiveStrip(AdventureFixture.Surface(), () => (_ => Task.FromResult(true)));
-        var text = ObjectiveStrip.Describe(Shown(Arrive("Shinrarta Dezhra")), "Sol", rewriting: true)!;
-
-        var window = new Window { Width = 820, Height = 200, Content = strip.Build(text) };
-        window.Show();
-
-        var mark = Assert.Single(window.GetVisualDescendants().OfType<WaitingState>());
-
-        Assert.Equal("Writing a different objective…", Avalonia.Automation.AutomationProperties.GetName(mark));
-        Assert.Contains(mark.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Writing a different objective…");
-
-        window.Close();
+        Assert.Null(ObjectiveStrip.Describe(paused, "Sol"));
     }
 
     [Fact]
     public void WithNoObjectiveThereIsNoStrip()
     {
-        Assert.Null(ObjectiveStrip.Describe(null, "Sol", rewriting: false));
+        Assert.Null(ObjectiveStrip.Describe(null, "Sol"));
     }
 
     [AvaloniaFact]
@@ -122,7 +93,6 @@ public class TheNextObjectiveStripIsOneLineTests
             "Pipe (stem) Sector ZE-A d89",
             "Pipe (stem) Sector ZE-A d89",
             null,
-            false,
             false,
             "THE SALT ROAD");
 
@@ -155,7 +125,6 @@ public class TheNextObjectiveStripIsOneLineTests
             "LHS 1914",
             "LHS 1914",
             null,
-            false,
             false,
             "LOCKDOWN · KESTREL UNION",
             D47.Core.Configuration.NextBarSource.Campaign,

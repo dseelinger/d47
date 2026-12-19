@@ -27,9 +27,8 @@ public sealed class TheStoryIsAGoalTests : IDisposable
         Title = "The Marker",
         PublicLayer = "A public card.",
         Chapters = [Chapter.Key],
-        BeaconScanAt = Now.AddDays(-100),
         PickedAt = Now.AddDays(-100),
-        CluesGiven = 11,
+        ChapterCount = 4,
     };
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "d47-story-goal", Guid.NewGuid().ToString("N"));
@@ -52,22 +51,22 @@ public sealed class TheStoryIsAGoalTests : IDisposable
     private static GoalStanding Goal(Story story) => StoryGoal.Of([story], _ => ThreeBonds())!;
 
     [Fact]
-    public void ARunningStoryShowsItsClueCountStageAndBeat()
+    public void ARunningStoryShowsItsChapterAndBeat()
     {
         var goal = Goal(Running);
 
         Assert.Equal(GoalKind.Story, goal.Arc.Kind);
         Assert.Equal("The Marker", goal.Arc.Name);
-        Assert.Equal(11, goal.Have);
-        Assert.Equal(18, goal.Need);
-        Assert.Equal("Bad Guys Close In, clue 11 of 18. Now: kill bonds for LTT 7786 Labour, 3 of 8", goal.Note);
+        Assert.Equal(0, goal.Have);
+        Assert.Equal(4, goal.Need);
+        Assert.Equal("Chapter 1 of 4. Now: kill bonds for LTT 7786 Labour, 3 of 8", goal.Note);
     }
 
     [Fact]
     public void PausingOrSwitchingOffTheStoryChangesTheNote()
     {
-        Assert.Equal("Paused at Bad Guys Close In, clue 11 of 18", Goal(Running.Paused(Now)).Note);
-        Assert.StartsWith("Switched off at Bad Guys Close In, clue 11 of 18", Goal(Running.SwitchedOff(Now)).Note, StringComparison.Ordinal);
+        Assert.Equal("Paused at Chapter 1 of 4", Goal(Running.Paused()).Note);
+        Assert.StartsWith("Switched off at Chapter 1 of 4", Goal(Running.SwitchedOff(Now)).Note, StringComparison.Ordinal);
     }
 
     [Fact]

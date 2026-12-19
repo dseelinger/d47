@@ -34,8 +34,6 @@ public static class AdventureCapability
 
     public const string RecapTool = "recap_story";
 
-    public const string ChooseTool = "choose_story_option";
-
     public const string StoryRatingsKey = "adventures.storyRatings";
 
     public const string RatingKeyPrefix = "adventures.rating.";
@@ -107,15 +105,6 @@ public static class AdventureCapability
         public Func<string, string?> Playback { get; set; } = _ => "No story is playing.";
     }
 
-    /// <summary>Says whether a story is waiting on a choice and chooses an option of it, from zero. The app sets it once the story exists.</summary>
-    public sealed class StoryChoice
-    {
-        public Func<bool> IsOpen { get; set; } = () => false;
-
-        public Func<int, Adventures.AdventureChoiceOutcome> Choose { get; set; } =
-            _ => Adventures.AdventureChoiceOutcome.Refused(Adventures.AdventureChoiceOutcome.NoChoice);
-    }
-
     /// <summary>The story so far. The app sets it once the story exists.</summary>
     public sealed class StoryRecapper
     {
@@ -129,8 +118,7 @@ public static class AdventureCapability
         string Spoken,
         string Anchor,
         Func<CareerRatingSettings, int> Read,
-        Func<CareerRatingSettings, int, CareerRatingSettings> Write,
-        string? Note = null);
+        Func<CareerRatingSettings, int, CareerRatingSettings> Write);
 
     private static readonly Rating[] Ratings =
     [
@@ -157,24 +145,22 @@ public static class AdventureCapability
             $"Open the Stories tab, settings strip, group {RatingsGroup}, and find {rating.Label} (50 by default, 0 to 100). "
             + $"Set it to 80: the row reads 80. Say \"set my {rating.Spoken} rating to 80\": the row reads 80. "
             + $"Say \"rate {rating.Spoken} 30\": the row reads 30. A value outside 0 to 100 is refused with "
-            + $"\"A {rating.Spoken} rating is from 0 to 100.\" A higher rating makes story chapters ask for "
-            + $"{rating.Spoken} more often."
-            + (rating.Note is null ? string.Empty : " " + rating.Note),
+            + $"\"A {rating.Spoken} rating is from 0 to 100.\" With a higher rating, \"suggest a home system\" "
+            + $"favors systems good for {rating.Spoken}.",
         Group = RatingsGroup,
-        GroupHelp = "How much you like each kind of play, from 0 to 100. Story chapters ask for the activities you rate higher more often. 0 means never asked for.",
+        GroupHelp = "How much you like each kind of play, from 0 to 100. A home system suggestion favors systems good for what you rate higher.",
         Label = rating.Label,
-        Help = $"How much you like {rating.Spoken}, from 0 to 100. 50 is neutral; 0 means never. Say \"set my {rating.Spoken} rating to 80\" or \"rate {rating.Spoken} 30\". "
-               + (rating.Note ?? "A higher rating makes story chapters ask for it more often."),
+        Help = $"How much you like {rating.Spoken}, from 0 to 100. 50 is neutral; 0 means it counts for nothing. Say \"set my {rating.Spoken} rating to 80\" or \"rate {rating.Spoken} 30\". "
+               + "A home system suggestion favors systems good for what you rate higher.",
         Kind = SettingKind.Number,
         DefaultDisplay = "50",
-        Note = _ => $"How much you like {rating.Spoken}, 0 to 100. Story chapters ask for what you rate higher more often. 0 means never asked for."
-                    + (rating.Note is null ? string.Empty : " " + rating.Note),
+        Note = _ => $"How much you like {rating.Spoken}, 0 to 100. A home system suggestion favors systems good for what you rate higher.",
         Minimum = 0,
         Maximum = 100,
         DocsAnchor = rating.Anchor,
         Scope = SettingScope.Commander,
 
-        // A rating steers what the story asks of the Commander; a model may not set it.
+        // A rating is the Commander's own taste; a model may not set it.
         Protected = true,
         ValuesBySound = said => RatingHeard(said, rating.Spoken),
         Refuses = (_, value) => int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) && number is >= 0 and <= 100
@@ -257,7 +243,6 @@ public static class AdventureCapability
         AdventureDesk? desk = null,
         StoryRecapper? recapper = null,
         ObjectiveMark? objectiveMark = null,
-        StoryChoice? storyChoice = null,
         ObjectiveCourse? objectiveCourse = null,
         NavigationSurface? navigation = null) => new()
     {
@@ -268,7 +253,7 @@ public static class AdventureCapability
             "Stories the Commander flies, advanced by "
             + "their own journal. Driven from the Stories tab; nothing here is callable by the "
             + "model. The Commander can pause and resume a running story by voice, mark the objective it is waiting on done, "
-            + "choose an option when a chapter offers a choice, and hear the story's last lines again.",
+            + "and hear the story's last lines again.",
 
         // The phrases that genuinely work.
         Examples =
@@ -285,7 +270,6 @@ public static class AdventureCapability
             MarkDonePhrase,
             "set course for my next objective",
             "copy my next objective to my clipboard",
-            "choose option one",
         ],
 
         // None.
@@ -373,24 +357,15 @@ public static class AdventureCapability
                         + "clipboard.\", and pasting gives that name. The model cannot do this: it is "
                         + "refused if it asks.",
                 },
-            Choose(storyChoice)
-                with
-                {
-                    Exercise =
-                        "When a story chapter offers options, say \"choose option one\", or two for "
-                        + "the second. The reply carries the story on with that option. The phrase is "
-                        + "live only while an offer is open. The model cannot do this: it is refused "
-                        + "if it asks.",
-                },
             RunTool(
                 SwitchStoryTool,
-                "Switch the Commander's story to a shelved one by title, as Switch to does on the Story bench: the running story is shelved and the named one comes back paused. The Commander's choice alone.",
+                "Switch the Commander's story to a shelved one by title, as Switch to does on the Story bench: the running story is shelved and the named one goes on from where it was left. The Commander's choice alone.",
                 (title, token) => (desk ?? new AdventureDesk()).Switch(title, token))
                 with
                 {
                     Exercise =
                         "With a shelved story on the Story bench, say \"switch to the story\" followed by its title. "
-                        + "The running story is shelved and the named one is your story again, paused. The model cannot do "
+                        + "The running story is shelved and the named one is your story again. The model cannot do "
                         + "this: it is refused if it asks.",
                 },
             RunTool(
@@ -494,46 +469,6 @@ public static class AdventureCapability
         },
     };
 
-    private static ToolDefinition Choose(StoryChoice? storyChoice)
-    {
-        var choice = storyChoice ?? new StoryChoice();
-
-        return new ToolDefinition
-        {
-            Name = ChooseTool,
-            Description =
-                "Choose one of the options a story chapter offers, by the number the offer gave it, from one. The Commander must then do what "
-                + "the option asks. The Commander's choice alone.",
-            Parameters =
-            [
-                ToolParameter.Integer("option", "The option's number in the offer, from one.", required: true),
-            ],
-            Commands =
-            [
-                .. Adventures.BeatOption.Numbers.Select((_, index) => new ToolCommandPhrase(
-                    Adventures.BeatOption.Phrase(index),
-                    new Dictionary<string, string>(StringComparer.Ordinal) { ["option"] = (index + 1).ToString(CultureInfo.InvariantCulture) })
-                {
-                    When = () => choice.IsOpen(),
-                }),
-            ],
-
-            // The choice is the Commander's and decides how the story goes; the model is refused.
-            Protected = true,
-            Handler = (arguments, _) =>
-            {
-                if (!arguments.TryGetInt32("option", out var number))
-                {
-                    return Task.FromResult(ToolResult.Error("Say which option you choose, by its number."));
-                }
-
-                var outcome = choice.Choose(number - 1);
-
-                return Task.FromResult(outcome.Refusal is { } refusal ? ToolResult.Error(refusal) : ToolResult.Ok(outcome.Reply));
-            },
-        };
-    }
-
     private static ToolDefinition Recap(StoryRecapper? recapper) => new()
     {
         Name = RecapTool,
@@ -566,7 +501,7 @@ public static class AdventureCapability
                 ? ToolResult.Error("Which story?")
                 : await act(title, token).ConfigureAwait(false) is { } refusal
                     ? ToolResult.Error(refusal)
-                    : ToolResult.Ok(name == SwitchStoryTool ? $"{title} is your story again. Resume it to write its chapter." : $"Playing back {title}."),
+                    : ToolResult.Ok(name == SwitchStoryTool ? $"{title} is your story again. Resume it to carry on." : $"Playing back {title}."),
     };
 
     private static ToolDefinition Playback(AdventureDesk? desk)

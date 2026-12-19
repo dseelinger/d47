@@ -233,7 +233,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return cards.Count == 1 ? cards[0].Adventure.Key : null;
     }
 
-    /// <summary>The Commander's stock story while its next chapter is being written or its write failed and no chapter of it is live.</summary>
+    /// <summary>The Commander's stock story while its next chapter is being started or did not start and no chapter of it is live.</summary>
     private static (Story Story, bool Writing)? WritingStory(AdventureSurface surface, IReadOnlyList<AdventureStanding> standings)
     {
         if (surface.Stories is not { } director)
@@ -260,7 +260,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return (story, writing);
     }
 
-    /// <summary>A card for the Commander's stock story while its next chapter is being written or its write failed and no chapter of it is live.</summary>
+    /// <summary>A card for the Commander's stock story while its next chapter is being started or did not start and no chapter of it is live.</summary>
     private Control? WritingStoryCard(IReadOnlyList<AdventureStanding> standings)
     {
         if (WritingStory(_surface, standings) is not var (story, writing) || _surface.Stories is not { } director)
@@ -275,16 +275,10 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         body.Children.Add(RowName(story.Title));
         body.Children.Add(RowSecondary("Your story — " + StoriesView.StandingOf(director, story, commander).Clause));
 
-        if (writing && director.Progress(commander) is { } progress)
+        if (!writing)
         {
-            var bar = new WriteProgressBar("Writing the chapter", () => director.Progress(commander));
-            bar.Show(progress);
-            body.Children.Add(bar);
-        }
-        else
-        {
-            var again = new Button { Content = StoriesView.AgainLabel(story), HorizontalAlignment = HorizontalAlignment.Left };
-            again.Click += (_, _) => _ = Task.Run(() => director.WriteNextAsync(commander, _surface.Now(), CancellationToken.None));
+            var again = new Button { Content = StoriesView.AgainLabel, HorizontalAlignment = HorizontalAlignment.Left };
+            again.Click += (_, _) => _ = Task.Run(() => director.WriteNextAsync(commander, CancellationToken.None));
             body.Children.Add(Buttons(again));
         }
 
@@ -410,46 +404,26 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return scroller;
     }
 
-    /// <summary>The NEXT group: the objective, the wait for a different one, and Mark done under it.</summary>
+    /// <summary>The NEXT group: the objective, and Mark done under it.</summary>
     private void AddObjective(StackPanel page, AdventureStanding standing)
     {
-        var rewriting = _surface.Stories?.IsRewriting(_surface.Commander()) == true;
-        var next = standing.NextTrigger();
-        var choice = !rewriting && _surface.Choose is not null ? standing.OpenChoice : null;
-
-        if (next is null && !rewriting && choice is null)
+        if (standing.NextTrigger() is not { } next)
         {
             return;
         }
 
         page.Children.Add(RoutingKit.Section("Next"));
-
-        if (rewriting)
-        {
-            page.Children.Add(new WaitingState(WaitForm.Body, StoriesView.WritingObjective) { Margin = new Thickness(0, 6, 0, 0) });
-        }
-
-        if (next is not null)
-        {
-            page.Children.Add(Trigger(Sentence(next), Here(), standing.CurrentTrigger?.System, Copy()));
-        }
+        page.Children.Add(Trigger(Sentence(next), Here(), standing.CurrentTrigger?.System, Copy()));
 
         var drawnFor = _surface.Commander();
-
-        if (choice is not null)
-        {
-            page.Children.Add(ChoiceButtons(choice));
-        }
-
         var row = Buttons();
 
-        if (!rewriting
-            && ShipObjectiveButtons.For(_surface, standing.CurrentTrigger, _nav, _prompts) is { } ship)
+        if (ShipObjectiveButtons.For(_surface, standing.CurrentTrigger, _nav, _prompts) is { } ship)
         {
             row.Children.Add(ship);
         }
 
-        if (!rewriting && standing is { Adventure.IsActive: true, CurrentBeat: not null } && _surface.Stories is not null)
+        if (standing is { Adventure.IsActive: true, CurrentBeat: not null } && _surface.Stories is not null)
         {
             row.Children.Add(Action("Mark done", () => MarkDone(standing, drawnFor)));
         }
@@ -459,42 +433,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
             row.Margin = new Thickness(0, 6, 0, 0);
             page.Children.Add(row);
         }
-    }
-
-    /// <summary>One 44 px button per option of the open choice; a press runs the same protected tool as the phrase.</summary>
-    private WrapPanel ChoiceButtons(BeatStep choice)
-    {
-        var row = Buttons();
-        row.Margin = new Thickness(0, 6, 0, 0);
-
-        for (var index = 0; index < choice.Options.Count; index++)
-        {
-            var option = index;
-            var button = new Button
-            {
-                Content = $"{(option + 1).ToString(CultureInfo.InvariantCulture)} · {choice.Options[option].Label}",
-                MinHeight = TypeScale.MinimumTarget,
-            };
-
-            AutomationProperties.SetName(button, BeatOption.Phrase(option));
-            button.Click += (_, _) => _ = ChooseOption(_surface, option);
-            row.Children.Add(button);
-        }
-
-        return row;
-    }
-
-    /// <summary>Runs the choose tool for the option at <paramref name="option"/>, from zero, and says what it answered.</summary>
-    internal static async Task ChooseOption(AdventureSurface surface, int option)
-    {
-        if (surface.Choose is not { } choose)
-        {
-            return;
-        }
-
-        var result = await choose(option).ConfigureAwait(true);
-
-        surface.Say(result.Spoken);
     }
 
     /// <summary>Asks whether to mark the objective <paramref name="standing"/> is waiting on done, and on yes fires it; says why it cannot.</summary>
@@ -593,11 +531,11 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         var bar = Buttons();
         bar.Margin = new Thickness(0, 10, 0, 0);
 
-        // A shelved story's chapter, or one waiting for Resume to write it again, is not begun from here.
-        var held = adventure.StoryId is { } storyId
-            && _surface.Stories?.Stories.Find(drawnFor, storyId) is { State: StoryState.Shelved } or { State: StoryState.Paused, Rewrite: not null };
+        // A shelved story's chapter is not begun from here.
+        var shelved = adventure.StoryId is { } storyId
+            && _surface.Stories?.Stories.Find(drawnFor, storyId) is { State: StoryState.Shelved };
 
-        if (!held && standing.BeginLabel() is { } label)
+        if (!shelved && standing.BeginLabel() is { } label)
         {
             bar.Children.Add(Action(label, () => IfShown(drawnFor, () => Begin(adventure.Key))));
         }
@@ -627,14 +565,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
 
         return bar;
     }
-
-    /// <summary>What a chapter write is doing, beside its bar.</summary>
-    internal static string Doing(WriteStage stage) => stage switch
-    {
-        WriteStage.Places => "Finding places nearby…",
-        WriteStage.Objectives => "Writing your objectives…",
-        _ => "Checking the objectives…",
-    };
 
     // ---- the acts ----------------------------------------------------------------------------
 
@@ -804,9 +734,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return null;
     }
 
-    private Action<string>? ChangeVoice() =>
-        _surface.CastVoices is { } voices ? key => CastVoiceChooser.Open(_prompts, voices, key, Rebuild) : null;
-
     /// <summary>A trigger phrase as a sentence: "arrive at X" reads badly without a capital and a stop.</summary>
     internal static string Sentence(string phrase) =>
         phrase.Length == 0 ? phrase : char.ToUpperInvariant(phrase[0]) + phrase[1..] + ".";
@@ -824,7 +751,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
 
         foreach (var told in adventure.Told)
         {
-            page.Children.Add(_entries.Entry(adventure, told, here, copy, ChangeVoice()));
+            page.Children.Add(_entries.Entry(adventure, told, here, copy));
         }
     }
 

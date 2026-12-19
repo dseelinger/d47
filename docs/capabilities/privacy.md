@@ -524,7 +524,6 @@ asked for while you were away is asked for at the next chance. These still go ou
 away:
 
 - calls to a model on this computer;
-- a chapter that was already being written when you left;
 - your own turns, the Commander's log, and anything you start from a button.
 
 Unprompted speech on a voice that charges stops the same way: while you are away, a callout, chatter
@@ -538,7 +537,7 @@ the answer to anything you ask.
 
 The settings panel carries one row per destination, saying the same things this page does
 {#egress-recap} {#egress-websearch} {#egress-screen} {#egress-updates} {#egress-modelcatalog} {#egress-diagnostics} {#egress-journal}
-{#egress-tts} {#egress-stt} {#egress-galaxy} {#egress-colonisationplanner} {#egress-colonisationprogress} {#egress-bgstick} {#egress-galnet} {#egress-serverstatus} {#egress-signalindex} {#egress-eddn} {#egress-rareindex} {#egress-books} {#egress-podcasts} {#egress-podcastsearch} {#egress-archivevideos} {#egress-nasavideos} {#egress-blenderfilms} {#egress-models} {#egress-chatterboxvoices} {#egress-notableplaces} {#egress-communitybiology} {#egress-regionfirstreport} {#egress-shipyardstock}
+{#egress-tts} {#egress-stt} {#egress-galaxy} {#egress-colonisationplanner} {#egress-colonisationprogress} {#egress-bgstick} {#egress-galnet} {#egress-serverstatus} {#egress-signalindex} {#egress-eddn} {#egress-rareindex} {#egress-books} {#egress-podcasts} {#egress-podcastsearch} {#egress-archivevideos} {#egress-nasavideos} {#egress-blenderfilms} {#egress-models} {#egress-chatterboxvoices} {#egress-communitybiology} {#egress-regionfirstreport} {#egress-shipyardstock}
 {#egress-hullart} {#egress-codexpictures} {#egress-codexpublish} {#egress-avatarclips} {#egress-stockstories} {#egress-storyratings} {#egress-usagecounts} {#egress-webapp} {#egress-pictures} {#egress-codexcaptures} {#egress-ownvoice} {#egress-customvoices} {#egress-captainslog} {#egress-screenshots}
 {#egress-donation} — but computed live from your settings
 rather than written down once. They are read-only: not something you set, something Directive 47

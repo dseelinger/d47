@@ -80,8 +80,7 @@ public class AdventuresTabTests
             () => state,
             () => "F1",
             () => Now,
-            said.Add,
-            () => false);
+            said.Add);
 
         // The palette, so a themed brush is a colour rather than unset — the trigger's highlight is one of
         // the things asserted here.

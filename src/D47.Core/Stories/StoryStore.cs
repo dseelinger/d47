@@ -122,30 +122,6 @@ public sealed class StoryStore
         }
     }
 
-    public void SetDefaultBackstory(string? frontierId, string backstory)
-    {
-        ArgumentNullException.ThrowIfNull(backstory);
-
-        var commander = frontierId ?? AdventureStore.NoCommander;
-
-        lock (_writeGate)
-        {
-            lock (_gate)
-            {
-                if (_defaults.TryGetValue(commander, out var existing) && existing == backstory)
-                {
-                    return;
-                }
-
-                _defaults = new Dictionary<string, string>(_defaults, StringComparer.Ordinal) { [commander] = backstory };
-            }
-
-            Write();
-        }
-
-        Changed?.Invoke();
-    }
-
     /// <summary>The Commander's voter token, minted and saved the first time it is asked for. It is not the donor token.</summary>
     public string EnsureVoter(string? frontierId)
     {

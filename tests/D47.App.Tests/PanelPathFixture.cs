@@ -79,12 +79,8 @@ internal sealed class PanelPathFixture : IDisposable
             new AdventureStore(Path.Combine(root, "adventures.json"), memory(), NullLogger<AdventureStore>.Instance),
             NullLogger<AdventureBook>.Instance);
 
-        var generator = new AdventureGenerator(
-            () => null, () => null, () => null, () => null, () => null, state,
-            () => null, () => null, null, null, NullLogger.Instance);
-
         panel.EnableAdventures(new AdventureSurface(
-            book, state, () => "F1", () => DateTimeOffset.UtcNow, _ => { }, () => false));
+            book, state, () => "F1", () => DateTimeOffset.UtcNow, _ => { }));
 
         var now = () => DateTimeOffset.UtcNow;
 

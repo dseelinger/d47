@@ -258,11 +258,7 @@ public static class FlavourTurn
                     case LlmStreamEvent.Failed failed:
                         logger?.LogDebug("A flavour line was not generated: {Message}", failed.Message);
                         Record();
-                        return TimedOut() ?? new FlavourReply(null, FlavourMiss.Failed, failed.Message)
-                        {
-                            ContextExceeded = failed.ContextExceeded,
-                            PromptTokens = failed.PromptTokens,
-                        };
+                        return TimedOut() ?? new FlavourReply(null, FlavourMiss.Failed, failed.Message);
                 }
             }
         }
@@ -291,21 +287,19 @@ public static class FlavourTurn
         Record();
 
         var line = reply.ToString().Trim();
-        FlavourCutOff? cutOff = null;
 
         // **A truncated turn is not a declined one, and used to be indistinguishable from it** (#97).
         if (stopReason == LlmStopReason.MaxTokens)
         {
-            cutOff = new FlavourCutOff(usage.Reported ? usage.TotalInputTokens : null, usage.Reported ? usage.OutputTokens : null, ceiling);
-
-            if (cutOff.AtContext)
+            // Short of the ceiling, the endpoint's context was the limit.
+            if (usage.Reported && usage.OutputTokens > 0 && usage.OutputTokens < ceiling)
             {
                 logger?.LogWarning(
                     "{Model} stopped after {Prompt} prompt and {Reply} reply tokens, short of the {Ceiling}-token "
                     + "ceiling: the endpoint's context ran out. {Wrote} characters were written.",
                     chosenModel,
-                    cutOff.PromptTokens,
-                    cutOff.ReplyTokens,
+                    usage.TotalInputTokens,
+                    usage.OutputTokens,
                     ceiling,
                     line.Length);
             }
@@ -324,8 +318,8 @@ public static class FlavourTurn
         return stopReason == LlmStopReason.Refusal
             ? new FlavourReply(null, FlavourMiss.Failed, "the model refused")
             : line.Length == 0
-                ? new FlavourReply(null, FlavourMiss.Failed, "the reply was empty") { CutOff = cutOff }
-                : new FlavourReply(line) { CutOff = cutOff };
+                ? new FlavourReply(null, FlavourMiss.Failed, "the reply was empty")
+                : new FlavourReply(line);
     }
 }
 
@@ -372,25 +366,4 @@ public sealed record FlavourLimits(TimeSpan? Call, TimeSpan Silence)
 
 /// <summary>One flavour line, or why there is none.</summary>
 /// <param name="Message">The provider's own message for a <see cref="FlavourMiss.Failed"/> reply.</param>
-public sealed record FlavourReply(string? Line, FlavourMiss Miss = FlavourMiss.None, string? Message = null)
-{
-    /// <summary>Where the reply was cut off, or null when it finished.</summary>
-    public FlavourCutOff? CutOff { get; init; }
-
-    /// <summary>Whether the endpoint refused the prompt as larger than the model's context.</summary>
-    public bool ContextExceeded { get; init; }
-
-    /// <summary>The prompt size the refusal named, when it named one.</summary>
-    public int? PromptTokens { get; init; }
-}
-
-/// <summary>A reply that stopped at a token limit, with the provider's counts where it reported them.</summary>
-public sealed record FlavourCutOff(int? PromptTokens, int? ReplyTokens, int Ceiling)
-{
-    /// <summary>Whether the reply stopped short of the ceiling, so the endpoint's context was the limit.</summary>
-    public bool AtContext => ReplyTokens is { } reply && reply > 0 && reply < Ceiling;
-
-    public string Describe() => AtContext
-        ? $"at the endpoint's context after {PromptTokens} prompt and {ReplyTokens} reply tokens"
-        : $"at the {Ceiling}-token output ceiling";
-}
+public sealed record FlavourReply(string? Line, FlavourMiss Miss = FlavourMiss.None, string? Message = null);

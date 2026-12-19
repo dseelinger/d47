@@ -614,29 +614,6 @@ public sealed record BodyQuery
             Size = Math.Clamp(size <= 0 ? GalaxyQuery.DefaultSize : size, 1, GalaxyQuery.MaxSize),
         };
 
-    /// <summary>
-    /// The landable bodies nearest a system, for proposing real places a story may land on or scan
-    /// (Phase 47).
-    /// </summary>
-    public static BodyQuery LandableNear(string referenceSystem, double maxDistance, int size) =>
-        new()
-        {
-            ReferenceSystem = referenceSystem.Trim(),
-            Landable = true,
-            MaxDistance = Math.Clamp(maxDistance, 1, MaxDistanceCeiling),
-            Size = Math.Clamp(size, 1, 20),
-        };
-
-    /// <summary>The landable bodies nearest a point, for proposing real places a story may land on or scan.</summary>
-    public static BodyQuery LandableNear(StarPosition referencePosition, double maxDistance, int size) =>
-        new()
-        {
-            ReferencePosition = referencePosition,
-            Landable = true,
-            MaxDistance = Math.Clamp(maxDistance, 1, MaxDistanceCeiling),
-            Size = Math.Clamp(size, 1, 20),
-        };
-
     public static BodyQuery ForSystems(string referenceSystem, IReadOnlyList<string> names, double maxDistance) =>
         new()
         {

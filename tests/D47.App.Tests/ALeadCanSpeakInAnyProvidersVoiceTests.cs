@@ -48,7 +48,7 @@ public sealed class ALeadCanSpeakInAnyProvidersVoiceTests
     private static readonly PinnedVoice Juno = new(TtsProviderCatalog.ElevenLabsId, "a-male-voice")
     {
         Key = Key,
-        Fallback = new PinnedVoice(StorySpeaker.Kokoro, "af_river"),
+        Fallback = new PinnedVoice(TtsProviderCatalog.KokoroId, "af_river"),
     };
 
     private static Announcement Line(string text, PinnedVoice pinned) =>

@@ -175,22 +175,7 @@ public sealed class TheCovasAndTheRadioPlayWhileTheyArriveTests
         {
             Voice = VoiceRole.ShipAi,
             Speaker = "Harrow",
-            Pinned = new PinnedVoice(StorySpeaker.Kokoro, "bm_george") { Link = 1 },
-        });
-
-        Assert.NotNull(Assert.Single(played).Arriving);
-    }
-
-    [Fact]
-    public async Task AStoryCastMemberWithEffectsIsQueuedWhileItArrives()
-    {
-        var (voice, played) = Build(PersonaCatalog.Covas, new SpeechSettings());
-
-        await voice.AnnounceAsync(new Announcement("story.clue.the-test-story.0", "Harrow here.")
-        {
-            Voice = VoiceRole.ShipAi,
-            Speaker = "Harrow",
-            Pinned = new PinnedVoice(StorySpeaker.Kokoro, "bm_george") { Link = 1, Effects = [new StorySpeakerEffect("comb", 12)] },
+            Pinned = new PinnedVoice(TtsProviderCatalog.KokoroId, "bm_george") { Link = 1 },
         });
 
         Assert.NotNull(Assert.Single(played).Arriving);

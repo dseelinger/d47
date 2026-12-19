@@ -58,7 +58,7 @@ public class TheContradictionGuardReachesTheFlavourLinesAndOnlyThemTests
             .Order()
             .ToList();
 
-        Assert.Equal(["CastLine.cs", "ChatterLine.cs", "ContradictedClaims.cs", "GuardianCores.cs", "NarratorLine.cs", "OtherHulls.cs", "Rewording.cs", "TargetLine.cs"], reaching);
+        Assert.Equal(["CastLine.cs", "ChatterLine.cs", "ContradictedClaims.cs", "NarratorLine.cs", "OtherHulls.cs", "Rewording.cs", "TargetLine.cs"], reaching);
 
         string[] permitted = ["OnPersonaChanged", "ComposeNpcChatterAsync"];
         var stray = AppSource.Files
@@ -83,8 +83,8 @@ public class TheContradictionGuardReachesTheFlavourLinesAndOnlyThemTests
         var read = CodeLinesContaining("ShipFacts.Of(");
 
         // Three for the four paths — the two persona paths are branches of one switch and share a
-        // snapshot — and the readers ChatterLine, NarratorLine, CastLine and TargetLine screen each reply against, and the one the Guardian cores waking line screens the intro against.
-        Assert.Equal(FlavourCallSites + 4, read.Count);
+        // snapshot — and the readers ChatterLine, NarratorLine, CastLine and TargetLine screen each reply against.
+        Assert.Equal(FlavourCallSites + 3, read.Count);
         Assert.All(read, line => Assert.Contains(
             line,
             new[]
@@ -92,7 +92,6 @@ public class TheContradictionGuardReachesTheFlavourLinesAndOnlyThemTests
                 "var facts = ShipFacts.Of(GameState.Active);",
                 "() => ShipFacts.Of(GameState.Active),",
                 "() => ShipFacts.Of(gameState.Active),",
-                "var line = GuardianCores.Line(waking, storyCore, ShipFacts.Of(GameState.Active));",
             }));
 
         // The announcement path hands Rewording a reader; Rewording reads it through one Lazy. That it is

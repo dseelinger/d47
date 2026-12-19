@@ -69,9 +69,8 @@ public sealed class AStoryRunsPageReplaysItsLinesTests
         var stories = InMemoryStories.Create();
         var record = new StoryRunRecord(files, "story-runs", stories, () => Commander, null, new NoopProtector(), NullLogger.Instance);
         var messages = new MessageStore("messages.json", files, NullLogger<MessageStore>.Instance) { Record = record };
-        var generator = AdventureFixture.Generator();
         var director = new StoryDirector(
-            stories, book, () => StoryFixture.Catalog, generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance)
+            stories, book, () => StoryFixture.Catalog, (_, _) => { }, NullLogger.Instance)
         {
             Records = record,
         };
@@ -110,7 +109,7 @@ public sealed class AStoryRunsPageReplaysItsLinesTests
             work => work(),
             speakAgain);
         var surface = new AdventureSurface(
-            book, () => null, () => Commander, () => Now, _ => { }, () => true,
+            book, () => null, () => Commander, () => Now, _ => { },
             Messages: messages, Stories: director,
             RunPlayer: player);
 

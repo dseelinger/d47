@@ -61,26 +61,10 @@ nav_order: 105
  <text x="52" y="76" font-size="19" font-weight="800" fill="var(--text)">GALAXY SEARCH</text>
  <text x="52" y="118" font-size="16" fill="var(--text-muted)">asking spansh.co.uk about a system</text>
  <rect x="450" y="24" width="410" height="120" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
- <text x="482" y="76" font-size="19" font-weight="800" fill="var(--text)">NOTABLE PLACES</text>
- <text x="482" y="118" font-size="16" fill="var(--text-muted)">the catalogue a sightseeing chapter picks from</text>
+ <text x="482" y="76" font-size="19" font-weight="800" fill="var(--text)">COMMODITY PRICES</text>
+ <text x="482" y="118" font-size="16" fill="var(--text-muted)">asking ardent-insight.com for one commodity</text>
  <text x="440" y="184" text-anchor="middle" font-size="17" font-weight="700" fill="var(--text)">D47 reads both from the first launch. There is no switch to find.</text>
  <text x="440" y="214" text-anchor="middle" font-size="16" fill="var(--text-muted)">Offline, asking gets you “I couldn't reach” the site — an answer that says so, not an invented one.</text>
-</svg>
-</section>
-<section>
-<h2><span class="num">2</span> The other one runs the other way.</h2>
-<svg viewBox="0 0 880 232" role="img" aria-label="The catalogue is downloaded whole and the choosing happens on your machine">
- <rect x="30" y="30" width="330" height="88" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
- <text x="195" y="66" text-anchor="middle" font-size="18" font-weight="700" fill="var(--text)">edastro.com</text>
- <text x="195" y="92" text-anchor="middle" font-size="15" fill="var(--text-muted)">the whole catalogue, about 2 MB</text>
- <line x1="420" y1="74" x2="466" y2="74" stroke="var(--accent-muted)" stroke-width="3" stroke-linecap="butt"/>
- <polygon points="480,74 464,66 464,82" fill="var(--accent-muted)"/>
- <rect x="494" y="20" width="356" height="108" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="9 7"/>
- <text x="518" y="48" font-size="14" font-weight="700" fill="var(--text-muted)">YOUR PC</text>
- <text x="672" y="82" text-anchor="middle" font-size="17" font-weight="700" fill="var(--text)">the choosing happens here</text>
- <text x="672" y="108" text-anchor="middle" font-size="15" fill="var(--text-muted)">kept in memory, never written to disk</text>
- <text x="440" y="176" text-anchor="middle" font-size="17" font-weight="700" fill="var(--accent)">Nothing about you goes with that request. Not even where you are.</text>
- <text x="440" y="208" text-anchor="middle" font-size="16" fill="var(--text-muted)">One asks a question and gets an answer; the other fetches a list and reads it at home.</text>
 </svg>
 <p class="body">You never have to take this page's word for any of it. The Privacy report works the same list out from your actual settings rather than repeating it here, so a page going stale cannot make it wrong.</p>
 </section>
@@ -127,26 +111,6 @@ Asking about a system, a station or a body asks spansh.co.uk. Three things leave
 
 No key and no identifier goes with any of it. The Privacy section computes this same
 list rather than repeating it by hand, so it cannot go stale.
-
-### Notable places for stories {#notable-places-for-stories}
-
-A second host. A story's chapter may be a sightseeing chapter, which sends you to a place in the
-[Galactic Exploration Catalog](https://edastro.com/gec/) on edastro.com — the community
-catalogue of nebulae, notable bodies, wrecks, memorials and tourist sites that the Galactic
-Mapping Project was migrated into. One request fetches the whole catalogue, about two megabytes,
-and **the choosing by distance and rating happens on this machine**: where you are never leaves it, and
-nothing about you goes with the request. The catalogue is kept in memory for six hours so a
-chapter written again does not fetch it again, and it is never written to disk.
-
-A lookup and never a copy. Nothing from the catalogue is written into d47's own tables; the
-catalogue's one-line descriptions reach the model labelled as third-party information, and every
-place it suggests is still checked against spansh's id for the system before the chapter can
-begin — two sources, and a disagreement refuses the place. Its content is CC BY-NC-SA 3.0,
-acknowledged in `NOTICE`; d47 is non-commercial.
-
-A sight more than
-33 jumps of your fleet's best jump range away opens a span in the black toward it. When the catalogue cannot be reached, no chapter is a
-sightseeing chapter and the chapter is still written.
 
 ### Earlier biology finds from Canonn {#earlier-biology-finds-from-canonn}
 

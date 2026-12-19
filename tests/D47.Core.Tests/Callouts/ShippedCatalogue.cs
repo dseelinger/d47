@@ -56,7 +56,6 @@ public static class ShippedCatalogue
                 GuardianLogs = new GuardianLogStore(
                     Path.Combine(data, "guardian-logs.json"), files, NullLogger<GuardianLogStore>.Instance),
                 MiningTargets = new MiningTargetStore(Path.Combine(data, "mining.json"), files, NullLogger<MiningTargetStore>.Instance),
-                StoryOpening = _ => false,
                 BindingConflicts = bindingConflicts ?? (() => null),
             },
             new DateTimeOffset(3311, 1, 1, 12, 0, 0, TimeSpan.Zero));

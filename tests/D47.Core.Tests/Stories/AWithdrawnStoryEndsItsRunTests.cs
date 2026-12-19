@@ -1,6 +1,4 @@
-using D47.Core.Persona;
 using D47.Core.Stories;
-using D47.Core.Tests.Conversation;
 using Xunit;
 using static D47.Core.Tests.Stories.StoryFixtures;
 
@@ -9,13 +7,13 @@ namespace D47.Core.Tests.Stories;
 /// <summary>A run whose story is no longer published ends, says so once, and keeps its record.</summary>
 public sealed class AWithdrawnStoryEndsItsRunTests
 {
-    private static StoryFixtures Fixtures(StoryCard? card = null) => new(new RoundScriptedLlmProvider([]), card: card);
+    private static StoryFixtures Fixtures(StoryCard? card = null) => new(card);
 
     private static Story Run(string id, StoryState state = StoryState.Running, int format = 0) => new()
     {
         Id = id,
         Title = id == Id ? Card.Title : Other.Title,
-        PublicLayer = Card.Describe(),
+        PublicLayer = Card.Blurb,
         Format = format,
         State = state,
         PickedAt = Now.AddDays(-30),
@@ -54,33 +52,6 @@ public sealed class AWithdrawnStoryEndsItsRunTests
         Assert.Equal(0, fixtures.Director.EndUnwritten(Now));
         Assert.Equal(StoryState.Running, fixtures.Stories.Current("F1")!.State);
         Assert.Equal(StoryState.Finished, fixtures.Stories.Find("F2", Id)!.State);
-    }
-
-    [Fact]
-    public void ItsGuardianCoresAreAvailableAgain()
-    {
-        using var fixtures = Fixtures();
-        fixtures.Stories.Save("F1", Run(Id));
-
-        Assert.Equal(HeldCores.All, fixtures.Stories.Current("F1")!.HeldCores);
-
-        fixtures.Director.EndUnwritten(Now);
-
-        Assert.Null(fixtures.Stories.Current("F1"));
-        Assert.Equal(HeldCores.None, fixtures.Stories.Find("F1", Id)!.HeldCores);
-    }
-
-    [Fact]
-    public void TheBackstoryFromBeforeThePickComesBack()
-    {
-        using var fixtures = Fixtures();
-        fixtures.Stories.SetDefaultBackstory("F1", "Before");
-        fixtures.Backstory = Card.InYourWords;
-        fixtures.Stories.Save("F1", Run(Id));
-
-        fixtures.Director.EndUnwritten(Now);
-
-        Assert.Equal("Before", fixtures.Backstory);
     }
 
     [Fact]

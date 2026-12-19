@@ -239,7 +239,7 @@ public sealed class StoryRunPage : UserControl, IPageSummary
         }
 
         var lines = _director.Records?.Read(commander, run) ?? [];
-        var drawn = (run.State, run.Chapters.Count, run.CluesGiven, lines.Count, lines.Count(line => line.Clip is not null));
+        var drawn = (run.State, run.Chapters.Count, lines.Count, lines.Count(line => line.Clip is not null));
 
         if (Equals(drawn, _drawn) && _top.Children.Count > 1)
         {
@@ -307,29 +307,17 @@ public sealed class StoryRunPage : UserControl, IPageSummary
     private static Grid Strip(Story run, IReadOnlyList<StoryRunLine> lines)
     {
         var last = lines.Count > 0 ? StoryBenchPage.Day(lines.Max(line => line.Sent)) : StoryBenchPage.NoLine;
-        var clues = $"{run.CluesGiven.ToString(CultureInfo.InvariantCulture)} / {run.Pacing.ClueDays.Count.ToString(CultureInfo.InvariantCulture)}";
         var picked = StatTile.Build("Picked · last line", $"{StoryBenchPage.Day(run.PickedAt)} · {last}", StatInk.Number);
 
-        if (run.IsWritten)
-        {
-            return StatTile.Grid(
-                [
-                    StatTile.Build("State", StateName(run).ToUpperInvariant()),
-                    StatTile.Build(
-                        "Chapters so far",
-                        $"{run.Chapters.Count.ToString(CultureInfo.InvariantCulture)} / {run.ChapterCount.ToString(CultureInfo.InvariantCulture)}",
-                        StatInk.Number),
-                    picked,
-                ],
-                maxColumns: 5);
-        }
+        var chapters = run.Chapters.Count.ToString(CultureInfo.InvariantCulture);
 
         return StatTile.Grid(
             [
                 StatTile.Build("State", StateName(run).ToUpperInvariant()),
-                StatTile.Build("Length", run.Pacing.Name),
-                StatTile.Build("Chapters so far", run.Chapters.Count.ToString(CultureInfo.InvariantCulture), StatInk.Number),
-                StatTile.Build("Clues given", clues, StatInk.Number),
+                StatTile.Build(
+                    "Chapters so far",
+                    run.IsWritten ? $"{chapters} / {run.ChapterCount.ToString(CultureInfo.InvariantCulture)}" : chapters,
+                    StatInk.Number),
                 picked,
             ],
             maxColumns: 5);

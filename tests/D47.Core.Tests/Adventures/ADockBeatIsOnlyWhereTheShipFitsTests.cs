@@ -52,19 +52,6 @@ public sealed class ADockBeatIsOnlyWhereTheShipFitsTests
         Assert.True(station.Admits(PadSize.Medium));
     }
 
-    [Fact]
-    public async Task AStationPastTheServicesPageIsFoundByName()
-    {
-        var stations = Enumerable.Range(1, 25)
-            .Select(i => new StationSummary { Name = $"Dock {i}", SystemName = "Dyson's Hollow", MarketId = i, Type = "Coriolis Starport" })
-            .ToArray();
-
-        var station = await new AdventureResolver(new Galaxy(stations))
-            .StationOfAsync(new AdventureTrigger { Kind = TriggerKind.Dock, System = "Dyson's Hollow", Station = "Dock 25" }, CancellationToken.None);
-
-        Assert.Equal(25, station?.MarketId);
-    }
-
     private static Task<AdventureTrigger?> DockAsync(StationSummary station, PadSize needs) =>
         new AdventureResolver(new Galaxy([station])).OpenDockNearAsync("Dyson's Hollow", 15, needs, (_, _) => false, CancellationToken.None);
 

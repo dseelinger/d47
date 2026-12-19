@@ -174,11 +174,8 @@ public class CopyGlyphsOnMapPowerplayAndStoriesMiniTests
         store.Apply(parsed!);
         var state = store.Active!;
 
-        var generator = new AdventureGenerator(
-            () => null, () => null, () => null, () => null, () => null, () => state,
-            () => null, () => null, null, null, NullLogger.Instance);
         var surface = new AdventureSurface(
-            book, () => state, () => "F1", () => Now, _ => { }, () => false);
+            book, () => state, () => "F1", () => Now, _ => { });
 
         var clipboard = new RecordingClipboard();
         var mini = new AdventureMini(surface, null, () => copy ? (text => clipboard.SetTextAsync(text)) : null);

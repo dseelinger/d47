@@ -46,8 +46,7 @@ internal static class NotForMeGroupFixture
     /// <summary>The Stories surface for a one-chapter story; a ship objective reads <paramref name="fleet"/> or else the plans.</summary>
     internal static AdventureSurface Build(
         TriggerKind kind, Ships? ships = null, string? shipType = null, IReadOnlyList<FleetEntry>? fleet = null, string? engineer = null,
-        Func<AdventureAsk, DateTimeOffset, CancellationToken, Task<AdventureOutcome>>? write = null,
-        Func<string?>? commander = null)
+        Func<string?>? commander = null, StoryCatalog? catalog = null)
     {
         var paths = new AppPaths(TempFolders.Create("d47-not-for-me-group"));
         paths.EnsureCreated();
@@ -81,18 +80,17 @@ internal static class NotForMeGroupFixture
         {
             Id = card.Id,
             Title = card.Title,
-            PublicLayer = card.Describe(),
+            PublicLayer = "-",
+            Format = StoryCard.WrittenFormat,
             Chapters = [ChapterKey],
             PickedAt = Now.AddHours(-1),
         });
 
-        var generator = AdventureFixture.Generator();
-
         var director = new StoryDirector(
-            stories, book, () => StoryFixture.Catalog, write ?? generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
+            stories, book, () => catalog ?? StoryFixture.Catalog, (_, _) => { }, NullLogger.Instance);
 
         return new AdventureSurface(
-            book, () => null, commander ?? (() => "F1"), () => Now, _ => { }, () => true,
+            book, () => null, commander ?? (() => "F1"), () => Now, _ => { },
             Stories: director,
             Fleet: fleet is not null ? () => fleet : ships is null ? null : ships.Plans.Fleet,
             Intend: ships is null ? null : hull => ships.Plans.Intend(hull));
@@ -100,10 +98,9 @@ internal static class NotForMeGroupFixture
 
     internal static Surface Open(
         TriggerKind kind, Ships? ships = null, string? shipType = null, IReadOnlyList<FleetEntry>? fleet = null, string? engineer = null, bool engineers = false,
-        Func<AdventureAsk, DateTimeOffset, CancellationToken, Task<AdventureOutcome>>? write = null,
         Func<string?>? commander = null, D47.Core.Capabilities.Builtin.AdventureCapability.AdventureDesk? desk = null)
     {
-        var surface = Build(kind, ships, shipType, fleet, engineer, write, commander);
+        var surface = Build(kind, ships, shipType, fleet, engineer, commander);
 
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };
         panel.EnableAdventures(surface, desk: desk);

@@ -20,12 +20,11 @@ public sealed class AHackMissionCanBeAStoryObjectiveTests
     }
 
     [Fact]
-    public void BothHackFamiliesAreOfferedAndCarryADestination()
+    public void BothHackFamiliesCountAndCarryADestination()
     {
         foreach (var family in new[] { "Mission_Hack", "Mission_OnFoot_Hack" })
         {
             Assert.DoesNotContain(MissionFamilies.SetAside, entry => entry.Family == family);
-            Assert.Contains(family, MissionFamilies.Offered);
             Assert.Contains(family, MissionFamilies.WithDestination);
             Assert.True(MissionFamilies.CarriesDestination(family));
         }

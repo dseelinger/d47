@@ -57,13 +57,12 @@ nav_order: 115
 <section>
 <h2><span class="num">!</span> The one that stops people.</h2>
 <p class="say">Wait for the game to move. If you did the objective and the story has not moved, say "mark this objective done". A stock story's objectives are fixed.</p>
-<p class="expect">After three play sessions and seven days at the same objective, your core nudges you toward it. The nudge does not apply to a stock story.</p>
 <p class="expect">Mark done, under NEXT on a story chapter's page, moves the story on as if the journal had shown the objective.</p>
 <p class="expect">An objective to board a ship has a button beside Mark done that plans that ship, or shows it when you own it or have planned it. An objective to reach a stage with an engineer, sell data or apply suit mods has one that opens the engineer's page, the unsold data page or the suits page, when that page is on.</p>
 <svg viewBox="0 0 880 192" role="img" aria-label="A story only moves when Elite writes something to the journal">
  <rect x="20" y="20" width="840" height="152" fill="var(--surface)" stroke="var(--danger)" stroke-width="2.5"/>
  <text x="440" y="62" text-anchor="middle" font-size="19" font-weight="800" fill="var(--danger)">A story moves when the game does.</text>
- <text x="440" y="98" text-anchor="middle" font-size="16" fill="var(--text)">Sitting in the menu, nothing happens. After three sessions and seven days, the Narrator nudges.</text>
+ <text x="440" y="98" text-anchor="middle" font-size="16" fill="var(--text)">Sitting in the menu, nothing happens.</text>
  <text x="440" y="134" text-anchor="middle" font-size="16" fill="var(--text)">If it has not seen what you did, say "mark this objective done".</text>
 </svg>
 </section>
@@ -81,10 +80,10 @@ nav_order: 115
 <p class="intro">A story you fly, told by the core, moved along by your own journal.</p>
 <section>
 <h2><span class="num">1</span> A story, not a list of stops.</h2>
-<svg viewBox="0 0 880 300" role="img" aria-label="Objectives built by D47 on real places, with the spine and the lines written against them">
+<svg viewBox="0 0 880 300" role="img" aria-label="Objectives on real places, with the lines the author recorded for them">
  <rect x="20" y="20" width="360" height="216" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>
  <text x="52" y="58" font-size="19" font-weight="800" fill="var(--accent)">THE OBJECTIVES</text>
- <text x="52" y="96" font-size="16" fill="var(--text)">built by D47</text>
+ <text x="52" y="96" font-size="16" fill="var(--text)">set by the author</text>
  <text x="52" y="126" font-size="16" fill="var(--text)">what you do</text>
  <text x="52" y="156" font-size="16" fill="var(--text)">where you do it</text>
  <text x="52" y="186" font-size="16" fill="var(--text)">how many times</text>
@@ -92,13 +91,13 @@ nav_order: 115
  <line x1="398" y1="128" x2="428" y2="128" stroke="var(--accent-muted)" stroke-width="3" stroke-linecap="butt"/>
  <polygon points="442,128 426,120 426,136" fill="var(--accent-muted)"/>
  <rect x="458" y="20" width="402" height="60" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
- <text x="484" y="56" font-size="16" fill="var(--text)">the spine, written against them</text>
+ <text x="484" y="56" font-size="16" fill="var(--text)">the opening, before the first</text>
  <rect x="458" y="92" width="402" height="60" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
  <text x="484" y="128" font-size="16" fill="var(--text)">each step's reason, each objective's lines</text>
  <rect x="458" y="164" width="402" height="60" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
- <text x="484" y="200" font-size="16" fill="var(--text)">the opening, before the first</text>
- <text x="440" y="268" text-anchor="middle" font-size="17" font-weight="700" fill="var(--text)">D47 builds the objectives on places that exist. The AI writes the story they tell.</text>
- <text x="440" y="294" text-anchor="middle" font-size="16" fill="var(--text-muted)">From chapter one on, the AI writes only the words, never a place or a count.</text>
+ <text x="484" y="200" font-size="16" fill="var(--text)">a recording of every line</text>
+ <text x="440" y="268" text-anchor="middle" font-size="17" font-weight="700" fill="var(--text)">A person writes the story. D47 plays it as you fly.</text>
+ <text x="440" y="294" text-anchor="middle" font-size="16" fill="var(--text-muted)">No language model writes a line, a place or a count.</text>
 </svg>
 </section>
 <section>
@@ -128,16 +127,16 @@ nav_order: 115
 <svg viewBox="0 0 880 274" role="img" aria-label="What the core is told, and when">
  <rect x="20" y="24" width="840" height="62" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>
  <text x="56" y="62" font-size="18" font-weight="700" fill="var(--accent)">always</text>
- <text x="824" y="62" text-anchor="end" font-size="16" fill="var(--text)">the premise, what you want, what is at stake</text>
+ <text x="824" y="62" text-anchor="end" font-size="16" fill="var(--text)">the title, the genre, the tagline and the blurb</text>
  <rect x="20" y="98" width="840" height="62" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
  <text x="56" y="136" font-size="18" font-weight="700" fill="var(--text)">once it has happened</text>
- <text x="824" y="136" text-anchor="end" font-size="16" fill="var(--text)">the turn, and what the ending meant</text>
+ <text x="824" y="136" text-anchor="end" font-size="16" fill="var(--text)">the lines you have heard</text>
  <rect x="20" y="172" width="840" height="62" fill="var(--surface)" stroke="var(--danger)" stroke-width="2.5"/>
  <text x="56" y="210" font-size="18" font-weight="700" fill="var(--danger)">never</text>
- <text x="824" y="210" text-anchor="end" font-size="16" fill="var(--text)">the objectives ahead of you</text>
+ <text x="824" y="210" text-anchor="end" font-size="16" fill="var(--text)">a line, an objective or a chapter ahead of you</text>
  <text x="440" y="268" text-anchor="middle" font-size="16" fill="var(--text-muted)">A storyteller who knows the ending leaks it. So the AI is simply never told what is coming.</text>
 </svg>
-<p class="body">Foreshadowing is written into the earlier objectives by the turn that knew the ending. Between objectives the core wonders aloud in character and states no new fact. Say <code>where am I up to</code> to hear the story so far.</p>
+<p class="body">The core can talk about the story up to where you are in it. Say <code>where am I up to</code> to hear the story so far.</p>
 </section>
 </div></div>
 </details>
@@ -146,8 +145,8 @@ nav_order: 115
 <div class="next">
 <div class="next-title">Where to go next</div>
 <div class="cards">
-<a class="card" href="persona.html"><span class="ct">Core →</span><span class="cd">Whose story it is — each core writes the one it cares about.</span></a>
-<a class="card" href="galaxy.html"><span class="ct">Galaxy search →</span><span class="cd">The catalogue a sightseeing chapter picks its place from.</span></a>
+<a class="card" href="persona.html"><span class="ct">Core →</span><span class="cd">The core you fly with, and what it is like to talk to.</span></a>
+<a class="card" href="galaxy.html"><span class="ct">Galaxy search →</span><span class="cd">How D47 finds the station a chapter sends you to.</span></a>
 <a class="card" href="checklists.html"><span class="ct">Checklists →</span><span class="cd">The other thing that remembers what you are in the middle of.</span></a>
 </div>
 </div>
@@ -175,7 +174,7 @@ Every trigger is a comparison on a structured field rather than on a name:
 | Reach a rank | career and a number | any rank word |
 | Board a ship | the hull's type | the ship's name |
 | Collect the Ancient Key at a Guardian beacon | a `CollectCargo` of `ancientkey` while in a Guardian beacon system's id (the beacon's three pylons are charged with laser or railgun fire and its core scanned first) | a `DataScanned` alone, or the key collected in any other system |
-| Fit out a ship that can reach the beacon | a `Loadout` whose modules include a fuel scoop and a laser or railgun (`hpt_pulselaser`, `hpt_beamlaser` or `hpt_railgun`) and whose `CargoCapacity` is 1 or more (a cargo rack), or a `CarrierBuy`; `MaxJumpRange` is never read, and a range stored in the objective is only the figure in its "easier with" sentence. For a fleet carrier owner a `Loadout` with a laser or railgun meets it, and the cargo rack is not read. An `FSDJump`, `Location` or `CarrierJump` into the beacon's system, or a `CarrierBuy`, also meets it, in any ship, unless the ship had no laser or railgun when the chapter was written. Only a chapter whose Guardian beacon is out of reach has one | the ship's hull or name |
+| Fit out a ship that can reach the beacon | a `Loadout` whose modules include a fuel scoop and whose `CargoCapacity` is 1 or more (a cargo rack), or a `CarrierBuy`; `MaxJumpRange` is never read, and a range stored in the objective is only the figure in its "easier with" sentence. An `FSDJump`, `Location` or `CarrierJump` into the beacon's system, or a `CarrierBuy`, also meets it, in any ship | the ship's hull or name |
 | Collect bounties | `Bounty` events | anything else |
 | Earn kill bonds | `FactionKillBond` events, optionally for one `AwardingFaction` | the faction fought |
 | Earn kill bonds on foot | `FactionKillBond` events while the Commander is on foot: after a `Disembark` or a `DropshipDeploy`, or a `Location` or `CarrierJump` with `OnFoot` true, and before the next `Embark` | a kill bond earned in a ship or SRV |
@@ -220,9 +219,6 @@ Every trigger is a comparison on a structured field rather than on a name:
 | Reach a PowerPlay rank | a `PowerplayRank` event whose `Rank` is at least the asked rank | a lower rank |
 | Work for a faction | `+` marks in the `FactionEffects` of a `MissionCompleted` for one faction, optionally in one `SystemAddress`; `++++` counts as four | anything else |
 
-Only a stock story's chapter one uses the beacon trigger, as its last objective, and you cannot add one on the
-form. The three site objectives are not authorable either.
-
 Every trigger after the seventh is counted except the engineer stage, the beacon-reach objective, the tech broker unlock, the PowerPlay pledge and rank, the site objectives, and the once kinds (carrier buy, squadron, squadron founding and system claim), which each fire once. A counted objective fires when its total reaches its count, and only what happens
 after the objective before it has fired counts. It has no place of its own; a chapter that needs it done
 somewhere puts an arrive or dock objective there first. The card shows the running total, such as "Kill bonds
@@ -232,40 +228,21 @@ objective counted in tons or credits says it at each quarter of the count, and t
 is left to the beat's own line. These
 mission families are set aside, and no objective uses or counts them: `Mission_Massacre_Skimmer`,
 `Mission_DisableMegaship`, `Mission_RS_` and `Mission_DS_`.
-With Crime at 0 no crime objective is drawn. Illegal families are any whose name contains `Illegal`, `Mission_OnFoot_Heist` and `Mission_OnFoot_Sabotage`. The planner places an illegal mission objective as it places any other mission objective. Any completion of the family still counts, whatever its target. While an illegal mission objective is current, approaching the target settlement of a live mission of that family makes d47 say once per mission that the job is a crime there.
+Illegal families are any whose name contains `Illegal`, `Mission_OnFoot_Heist` and `Mission_OnFoot_Sabotage`. Any completion of the family still counts, whatever its target. While an illegal mission objective is current, approaching the target settlement of a live mission of that family makes d47 say once per mission that the job is a crime there.
 
-The planner is given the sites within reach: up to three Guardian sites, landable bodies with a Guardian surface signal found by the galaxy search, up to three tourist beacons and up to three generation ships (megaships named `Generation Ship …`) from the signal index, nearest first. A site in a system the Commander has already visited is left out. The tourist beacons and generation ships are found only while the **Signal index** setting is on, which fetches the index when a chapter is written as it does for a signal search; with it off only Guardian sites are found. In an act-one travel chapter the planner may make one of these sites a stop, which counts toward the chapter's stops; with none found it plans no `site` objective. The writer writes only the site objective's words.
-A suit mod or livery change is seen when the next `SuitLoadout` or `Loadout` is written, so the objective may fire some minutes after the change. A suit, weapon or ship with no earlier loadout is only remembered: its first loadout counts nothing. A livery objective names no paint job, kit or decal. New drafts never ask for one, because the journal cannot show which paint the Commander owns, and the resolve step refuses one; a stored adventure with a livery objective still loads and counts. The first `CarrierLocation` seen for a carrier sets the baseline and counts nothing; a squadron carrier's is ignored. No objective may need an ARX purchase, because the journal cannot show one; the chapter writer is told so.
+A suit mod or livery change is seen when the next `SuitLoadout` or `Loadout` is written, so the objective may fire some minutes after the change. A suit, weapon or ship with no earlier loadout is only remembered: its first loadout counts nothing. A livery objective names no paint job, kit or decal. The first `CarrierLocation` seen for a carrier sets the baseline and counts nothing; a squadron carrier's is ignored.
 
-**Conflict and faction objectives.** A conflict objective counts taking part, not winning: a conflict lasts days and other players move it. The side is the faction the first counted contribution went to, and contributions to the other side do not count. A bond in a system with no active or pending conflict does not count. d47 reads the conflicts from the `Conflicts` of `FSDJump`, `Location` and `CarrierJump`, as they stood when the Commander last arrived, so a war that began after that arrival is not seen until the next one. When a later arrival shows the conflict ended (an empty `Status`), the standing records whether the side with more `WonDays` was the Commander's, and the next chapter's brief says so. For a faction objective, the next chapter's brief says whether the faction's influence rose or fell between two visits a day apart. The writer is told both kinds and up to eight active or pending conflicts in systems the Commander has visited; a conflict objective may name no faction and leave the Commander to find one. A faction objective counts mission marks only; trade, data sales and bounties do not count as faction work.
+**Conflict and faction objectives.** A conflict objective counts taking part, not winning: a conflict lasts days and other players move it. The side is the faction the first counted contribution went to, and contributions to the other side do not count. A bond in a system with no active or pending conflict does not count. d47 reads the conflicts from the `Conflicts` of `FSDJump`, `Location` and `CarrierJump`, as they stood when the Commander last arrived, so a war that began after that arrival is not seen until the next one. A conflict objective may name no faction and leave the Commander to find one. A faction objective counts mission marks only; trade, data sales and bounties do not count as faction work.
 
-**Carrier, squadron and team objectives.** The planner builds a kind only where the Commander can do it, and refuses a Goals step of a kind the Commander cannot do:
-
-| Kind | Allowed when |
-|---|---|
-| `carrierbuy` (once) | 7,000,000,000 credits at the last load (the carrier costs 5,000,000,000, so its reserve rule needs only 5,500,000,000), and no fleet carrier owned |
-| `carrierjump` (counted) | a fleet carrier owned |
-| `wing` and `multicrew` (counted) | always |
-| `squadron` (once) | not in a squadron |
-| `squadronfound` (once) | 20,000,000 credits at the last load: the 10,000,000 it costs and a reserve of the same; and not in a squadron |
-| `pledge` (once) | the journal has said whether the Commander is pledged, and they are not; the Power is one of the twelve spelled as the galaxy search's `power` filter, or none for any |
-| `powerrank` | pledged, and the asked rank is above the rank held |
-
-A Commander is in a squadron from a `SquadronStartup`, `JoinedSquadron` or `SquadronCreated` until a `LeftSquadron`, `KickedFromSquadron` or `DisbandedSquadron`, or until the next `LoadGame` without a `SquadronStartup`. A wing or multicrew objective needs another player, so the writer is told the Commander can refuse it, and neither is ever the comfort-zone activity.
-The form offers the first six kinds and shows any other objective without changing it. A text filter ignores case and any `$…;` wrapping, so `Tritium` and `tritium` are one type, and `Thargoid` matches `$SAA_SignalType_Thargoid;`. An engineer objective at `Invited` is also met by `Unlocked`, and by the startup list that names every engineer. An on-foot engineer is written only in that startup list, so an engineer objective naming one fires at the first login after the stage is reached, not at the moment.
+A text filter ignores case and any `$…;` wrapping, so `Tritium` and `tritium` are one type, and `Thargoid` matches `$SAA_SignalType_Thargoid;`. An engineer objective at `Invited` is also met by `Unlocked`, and by the startup list that names every engineer. An on-foot engineer is written only in that startup list, so an engineer objective naming one fires at the first login after the stage is reached, not at the moment.
 
 Nothing a stranger can choose — a ship name, an in-game message, a mission title — can be a
 trigger. That is the safety property stated as a type rather than as a promise.
 
 ### People may be invented. Places may not.
 
-A story needs people and the galaxy's named ones are few, so the AI may invent a contact, a rival,
-a voice on a wreck's log. It may not invent a system, a station, a body, a faction, a Power or a
-game mechanic — every place in a chapter D47 writes is resolved against the galaxy before the
-chapter begins, and a miss refuses the whole draft by name.
-
-**No stop needs a permit.** Your journal does not say which permits you hold, so a chapter D47 writes
-never sends you to a permit-locked system such as Shinrarta Dezhra or Sol, unless you are already in it.
+A story's author may invent a contact, a rival, a voice on a wreck's log. The places are real: every system, station and
+body in a story is checked against the galaxy when the story is built.
 
 **A stock story's cast can be talked to.** A character of the running stock story is on the Story
 [comms channel](comms.md#choose-who-your-comms-key-reaches) once a line of theirs has played. The narrator is not
@@ -284,8 +261,7 @@ character says that no language model is set. The character is
 offered no tools, so nothing they say can act on the ship. Each reply is one model call, counted in your
 spend like conversation, and is kept on the story's page on the Story bench from the member, with their picture
 and the clip it was spoken in, below what you said. No one is on the Story channel while the story is paused or
-switched off, or while the game runs without Odyssey, and a member the story marks as heard only in
-recordings or messages is never on it. Ask the core whether one
+switched off, or while the game runs without Odyssey. Ask the core whether one
 of them was real and it says they are someone in the story. The notes you keep on a cast member on the
 **Characters** page are added after the story's own description of them, so their replies follow both.
 
@@ -344,27 +320,18 @@ Abandoning a story, or shelving it by switching to another, keeps the messages i
 
 Open **Story bench** on the Stories tab, after Catalogue. It lists your stock-story runs in four groups:
 **Active**, **Shelved**, **Finished** and **Stopped**, the last naming whether the run was abandoned or ended.
-Each row shows the title and its state, then Length, Chapters, Clues (given out of
-total), Picked and Last line, the time of the newest line in the run's record, or a dash when the run has none.
+Each row shows the title and its state, then Chapters, Picked and Last line, the time of the newest line in the run's record, or a dash when the run has none.
 
 A shelved run has **Switch to**, and so does the **No story** row below the shelved runs. Either opens a
 confirmation naming the story to be shelved and what comes back. **Switch** shelves the active story and makes
-the chosen one active again, paused; on **No story** the active story is shelved and none is active. A chapter
-being written refuses the switch.
-
-Under the run list, whenever a story is active, the **Beat sheet** section lists every beat the story's length has, in
-story order, five to a row, by number and name: Opening Image, Theme Stated, Set-Up, Catalyst, Debate, Break into Two,
-B Story, Fun and Games, Midpoint, Bad Guys Close In, All Is Lost, Dark Night of the Soul, Break into Three, Finale and
-Final Image. A shorter story has fewer: a week runs from 01 Opening Image to 07 Final Image. Each beat reads **✓ Reached**
-once its stage has passed, **Current** while the story is at its stage, and **Later** before that; Final Image stays
-Later until the last finale chapter begins. The count at the right reads, for example, `8 / 15 REACHED`. Only names are
-shown, never a beat's line. With no active story the section is not shown.
+the chosen one active again; on **No story** the active story is shelved and none is active. A chapter
+being started refuses the switch.
 
 **Open** on any run shows that run's page one level below the Story bench, named by the story's title. A strip gives its state,
-length, chapters so far, clues given, and the days it was picked and last spoke. Below it are every line the run's
-record holds, in order, in one section per chapter with the chapter's name and the day of its first line. A clue,
-reaction, ending or other story line said between chapters is listed under the chapter before it. Each line shows
-the speaker's picture and name, its kind (Objective, Clue, Reaction, Ending or Story line), the time and the
+chapters so far, and the days it was picked and last spoke. Below it are every line the run's
+record holds, in order, in one section per chapter with the chapter's name and the day of its first line. A line
+said between chapters is listed under the chapter before it. Each line shows
+the speaker's picture and name, its kind (Objective or Story line, and Clue, Reaction or Ending on an old run), the time and the
 text, **Play** and **Play from here**. Play plays that one line through the same player as Play all and then stops; a kept clip is played as a message's Play does, a clip in your own voice included. **Jump to** has two lists that open in the page: **Chapter**, then **Objective** within that chapter.
 Choosing one scrolls the page to it. A run from before the record was kept says **No lines kept** and shows each
 chapter's text as it was told instead.
@@ -430,26 +397,18 @@ never tried for it, and a story list fetched from the release does not end its r
 text with **Not recorded** beside it, and a line picture with no file shows its speaker's portrait, or the core aboard. A
 replayed line with no recording says **This line's recording cannot be played. The line is shown instead.**
 
-For a written story the **Jump** section lists every chapter as `Chapter 4 · <title> · Catalyst`, with the beat it is in, and
+The **Jump** section lists every chapter as `Chapter 4 · <title> · Catalyst`, with the beat it is in, and
 **Jump** starts the chosen chapter at once; the chapters before it count as skipped. **Next objective** and **Checkpoints**
-work as for any story, and a checkpoint names the chapter's beat in place of a stage. The Beat sheet section and the jump by
-clue are not shown for a written story. When a story folder is set, a **Story folder** section has **Reload**, which reads the
+follow it, and a checkpoint names the chapter's beat. When a story folder is set, a **Story folder** section has **Reload**, which reads the
 folder again after a rebuild. The chapter under way starts again when its text has changed and otherwise stays as it is. A
 folder that cannot be read leaves the story as it was and says why. None of this is a tool, a phrase or offered to the model.
-
-### A nudge when a story stalls
-
-When the next objective has waited through three play sessions and seven days since the last objective or nudge,
-the Narrator's next narration leans toward it. It may hint at where the objective waits; it never quotes the
-objective's line. It is kept on the story's page on the Story bench from the narrator, and each story is nudged at most once each
-time D47 runs.
 
 ### Stock stories
 
 Open **Catalogue** on the Stories tab for the stock stories. Each one is written by a person from its first line to
 its last, and D47 plays it as it was written: no language model writes, changes or adds a line. Until stories are
 added to the catalog the page says "No stories yet." Each story is a card with its title, its genre, its core if it has
-one, its tagline and a blurb. Each card has the story's cover at its left, 160 by 240 and never cropped or stretched, then the title, the genre line, the tagline, the blurb cut at four lines (three when the title or genre line wraps) and the rating; the cast is not on the card. A card is at least 460 wide, so two stand side by side in a window 922 wide or more, and on the VR panel at its default size. A story's page shows the cover at 288 by 432 beside the title, genre line, tagline, the whole blurb, the rating and **Begin story**, with the cast under it. A story's page opens alone, the full width of the page up to 900 wide, with the breadcrumb leading back to the Catalogue; no list is drawn beside it. A story whose cover is not on disk is drawn with no cover and no gap, and the cover appears when it arrives. The current story's card on **Your story** has the same cover, where the story stands, the tagline and the next objective, with its buttons in a row under the card. The sentence at the top reads "Show all stories with ANY RATING sorted by CATALOGUE ORDER". It narrows the list by star rating and sorts it by catalogue order, by genre or by highest rating; a story has no level, length or setting to narrow by. The sort by genre puts the genres in order from A to Z, and keeps catalogue order within a genre.
+one, its tagline and a blurb. Each card has the story's cover at its left, 160 by 240 and never cropped or stretched, then the title, the genre line, the tagline, the blurb cut at four lines (three when the title or genre line wraps) and the rating; the cast is not on the card. A card is at least 460 wide, so two stand side by side in a window 922 wide or more, and on the VR panel at its default size. A story's page shows the cover at 288 by 432 beside the title, genre line, tagline, the whole blurb, the rating and **Begin story**, with the cast under it. A story's page opens alone, the full width of the page up to 900 wide, with the breadcrumb leading back to the Catalogue; no list is drawn beside it. A story whose cover is not on disk is drawn with no cover and no gap, and the cover appears when it arrives. The current story's card on **Your story** has the same cover, where the story stands, the tagline and the next objective, with its buttons in a row under the card. The sentence at the top reads "Show all stories with ANY RATING sorted by CATALOGUE ORDER". It narrows the list by star rating and sorts it by catalogue order, by genre or by highest rating. The sort by genre puts the genres in order from A to Z, and keeps catalogue order within a genre.
 
 A story is a row of chapters. Each chapter has objectives, and each objective is met by something the journal
 records, as in any story on this tab. **Begin story** starts chapter one. The next chapter starts as soon as the one
@@ -472,7 +431,7 @@ A stock story never reads or changes your Backstory, and never takes a core away
 chosen at any point. Its objectives are its author's and nothing changes them. **Mark done** works as on
 any story and passes an objective you cannot do.
 
-While a stock story runs there are no nudges, no hints at what is to come and no remarks about what you do. A character you
+While a stock story runs there are no hints at what is to come and no remarks about what you do. A character you
 have met answers when you [talk to them](comms.md). The NEXT strip shows the objective and its count.
 
 #### What the language model is told
@@ -493,12 +452,11 @@ that page also has **Story on**, which pauses the story. Stories are kept in `da
 again, the earlier run stays there.
 
 A story that is withdrawn ends by itself. Runs of the old form, in which a model wrote the chapters, ended the first time
-D47 started after that change, and from then on a run ends when the list of stock stories, fetched when the Stories page
+D47 started after that change, and a Commander whose Backstory was that story's words got their own back. From then on a run ends when the list of stock stories, fetched when the Stories page
 first opens in a session, no longer has its story. A failed fetch, or no list, ends nothing. A story played from your own
 folder on the Story bench is not ended. The run's page says "This story was withdrawn, so it has ended.", and when it was
 your current story the ship posts the same sentence as a message under the story's title. Its chapters, messages,
-recordings and log stay and the Story bench still opens it, the Guardian cores it withheld are available again, and your
-earlier Backstory comes back, as it does when you abandon a story.
+recordings and log stay and the Story bench still opens it.
 
 Stories need Elite Dangerous: Odyssey, because most of them use it: on-foot missions, settlements, exobiology and suits.
 D47 reads the `Odyssey` flag on each `LoadGame`. When the last one says `"Odyssey":false`, the Stories page says why
@@ -621,9 +579,7 @@ to None, speech is switched off: the story can still be picked, its lines are sh
 The voice chosen here is only for talking to a character: it is the one they answer you in on comms. It never changes a line of the story, which
 plays the author's recording. A recording is never used for an answer. The narrator and the story's core have no voice here.
 
-A story's page has a **Cast** section listing its primary characters, and no one else, before you
-pick the story. While it runs, the characters it has introduced follow them. A character in two versions is listed once **Your Commander is** is set,
-as your version. Each block, two across, shows the character's picture at 120 by 120, name, their role (who they are to you in the
+While a story is yours, its page has a **Cast** section listing the characters whose lines you have heard, and no one else. Each block, two across, shows the character's picture at 120 by 120, name, their role (who they are to you in the
 story, such as "The search-and-rescue coordinator at Ebbrells Watch") and **Change picture**. It has no voice line, **Play sample** or
 **Change voice**: the story's lines are recordings, and the voice a character speaks in when you talk with it is chosen on Commander › Assets › Characters.
 There each character shows the provider and voice it answers in, with "(the default)" while it is the one paired with it for the ship's
@@ -634,8 +590,7 @@ list can be played first; on a paid provider each sample is billed like any line
 returns the character to the voice paired with it on the ship's provider. A character is listed on Commander › Assets › Characters and on the Story comms channel
 once a line of theirs has played.
 
-The choice is kept in `settings.json` under `storyVoices`, keyed `<story-id>.<cast-id>`, with
-`.for-man` or `.for-woman` for a character in two versions. Answers spoken through a paid provider count in
+The choice is kept in `settings.json` under `storyVoices`, keyed `<story-id>.<cast-id>`. Answers spoken through a paid provider count in
 the speech spend with every other line. If the chosen provider fails a sentence, that sentence is spoken
 in the character's voice on the ship's provider, and the character's row on Commander › Assets › Characters says why.
 
@@ -650,10 +605,6 @@ it speaks in the crew voice, and its row on Commander › Assets › Characters 
 list to the language model, which the **Language model** entry under **Privacy and egress** says, and its
 cost counts in the spend as the cores' pairing does.
 
-```csharp
-public static IReadOnlyList<(StorySpeaker Member, StorySpeakerShown Shown)> Unpinned(CastToPair cast, string? gender)
-```
-
 A character you put on a hosted provider sends what they say to you to that provider.
 **Privacy and egress**, under text to speech, names each such character, its story and its provider, with
 that provider's own disclosure, and `get_data_egress` answers from the same entry. A character you have not
@@ -662,289 +613,14 @@ character on Kokoro or Chatterbox adds nothing. Only the panel changes these voi
 
 ```csharp
 public static PinnedVoice Voice(
-    StorySpeaker member, StorySpeakerShown shown, IReadOnlyDictionary<string, StoryVoiceChoice>? choices, ShipSpeech? ship = null)
+    StorySpeakerShown shown, double? link, IReadOnlyDictionary<string, StoryVoiceChoice>? choices, ShipSpeech? ship)
 ```
-
-### Characters who speak Japanese {#story-languages}
-
-A story can mark a character as speaking Japanese. The language belongs to the story, not to a setting.
-
-- **Comms.** The character answers in Japanese and the voice speaks only that. The English translation goes
-  to the ship's AI and the story's page on the Story bench, and the character's own memory of the exchange keeps both. A reply
-  with no translation, or one the claims check refuses, is not said.
-- **In the headset.** A line spoken in Japanese is captioned with its English translation, shown for the whole
-  line rather than a sentence at a time.
-- **Change voice.** For such a character the picker offers only the providers that speak Japanese, and for a
-  provider whose language follows the voice, only the voices that speak it. A provider with none says
-  "lists no Japanese voices". A stored choice that does not speak the character's language is ignored, and
-  the default voice speaks.
-
-### How a chapter is fitted to you
-
-**Genre.** Each card has a Save the Cat genre, and the chapter writer is given that genre's three
-elements, from Blake Snyder: a Buddy Love story keeps an incomplete hero, a counterpart and a
-complication in play. In a Buddy Love story the partner exists only in the fiction; a chapter may offer
-hiring a crew member but never requires it.
-
-**Your ship and credits.** The writer is told your position, your ships, the jump range of the one you
-are in, your credits at the last load, your fleet carrier and your ranks. In a chapter built on drawn
-activities, d47 sets the counts and the stops; such a chapter has you buy a ship only where its Goals step
-asks for one. In any other chapter the writer sizes counts and destinations to these facts, and may have you
-save up for a ship and a later chapter have you buy and board it. A chapter is sized to finish in one to three play sessions, or
-in one session in a story shorter than three months. A longer undertaking, such as engineering, saving
-for a ship or a run of ranks, carries on across chapters.
-
-**Activity, not only travel.** Chapter one, and a chapter that ends at the beacon, travel: their objectives are places.
-From chapter two on, every other chapter is built on drawn activities.
-
-**Steps.** An objective can take several steps, in order, each with its own place or activity. The objective's
-lines are spoken when its last step is done. After any earlier step your core says it was done and what the next
-step is, for example "Next: collect 3 bounties." Mark done acts on the step you are on. A chapter has as many steps as its story needs. In a chapter built on drawn activities, d47 builds the
-steps: the place an activity needs comes first in its objective, and a sight beyond reach is reached through stops on the way.
-
-**Sightseeing.** With notable places on, any story's chapter after the beacon scan and before the finale,
-other than one heading home or in a span, may be drawn as a sightseeing chapter, with a chance that grows with
-your Exploration record and falls after a sightseeing chapter. d47 offers the eight places nearest you, none
-in a system an earlier chapter of the story sent you to and none farther than the story's span can reach,
-picks one by the chapter's seed in proportion to its rating, and builds an arrive, land or scan objective
-there. A sight within 33 jumps of the best jump range in your fleet is an ordinary sightseeing chapter. A
-sight farther away opens a span in the black toward the sight's system: the chapters out travel toward it,
-and the one that can reach it carries the objective. Outside the bubble and not in the black, the sights
-are only those in the Sol band above. Changing the objective of a sightseeing chapter whose sight is still
-ahead gives another sight, and inside such a span the span heads for the new one.
-
-**A credit reserve.** A chapter never spends the Commander to nothing. A story objective that buys something,
-which is a `board` into a hull they do not own, `carrierbuy` or `squadronfound`, is allowed only when the
-credits at the last load cover the price plus a reserve: the price again or 500,000,000, whichever is less.
-Where a fixed threshold above is higher, it applies. A hull already owned is allowed at any balance, and a
-hull with no price in d47's table is refused unless owned. The planner refuses a Goals step that would spend past
-the reserve. Saving up and buying therefore fall in separate
-chapters. In a chapter built on drawn activities a purchase comes only from its Goals step, which is held to the same reserve.
-
-**The reach limits one hop.** A chapter's reach is the longest one hop may be, not how far the chapter
-goes: a farther place is reached over several hops. In a chapter of a span the draw opened (below), the reach also
-limits the chapter's total travel: the hops from where it starts through each place objective may not add up to more
-than the reach.
-
-**The finale's destination.** d47 chooses where the story ends when it plans finale chapter 1: a landable body in a real
-system, with no permit needed, drawn by the chapter's seed. d47 looks around points between half the limit and the limit from you,
-favours notable places and the story's sights, and favours systems you have not visited. It picks a nearer body only when none lies
-between half the limit and the limit. It may be at most five hops at the
-chapter's reach from you for each finale chapter after the first, and at least five: with a reach of 360
-light years, 1,800 light years in a story with two finale chapters and 5,400 in one with four. Where no landable body is found, finale
-chapter 1 is refused. The destination is kept on the
-story. Each later finale chapter's writer is told the destination, how far it is from you and how many
-finale chapters are left. A finale chapter between the first and the last that starts more than one
-reach from the destination must end closer to it than it started. The last finale chapter's last objective
-is a land objective on the destination, and that one objective may be farther than the reach. A 3-day story's one
-finale chapter both names the destination and lands on it. In a later finale chapter built on drawn activities, d47
-builds the stop closer to the destination from places found on the way to it, and the landing on the destination; where
-no place on the way is found, the chapter is not written.
-
-**Outside the bubble.** A story chapter that starts more than 500 light years from Sol
-(`StarPosition.Origin`) must end 100 to 300 light years nearer Sol than it started, so a Commander left far out by the
-beacon scan works back over several chapters. The writer is told how far you are from Sol and the band its last stop
-must fall in: a chapter starting 588 light years out has a last stop between 288 and 488. The last stop is the system
-of the chapter's last place objective, and a chapter with none counts as ending where it started. A chapter built on
-drawn activities is built inside this rule, the home leg and the base rule below, with its last stop drawn from places
-that meet them. The
-rule does not apply to a chapter that ends at the beacon, a finale chapter or a rewrite, or to a chapter
-that starts within 500 light years, or to a chapter in the black (below). The chapter also keeps one of its two place
-objectives for this stop.
-
-**Heading home from the black.** A chapter counts as changed when a detour interrupted it or it was written again. When the last two chapters were both changed and you are more than 1,000 light years from both Sol and Colonia, the story heads home: to the nearer of the two, or to Sol when you are within 1,000 light years of Colonia. Each chapter heading home uses the span reach R (`SpanReach.Of`: 100 times the best jump range in your fleet, at least 5,000 light years with a fleet carrier; 1,500 light years, or 5,000 with a fleet carrier, when no jump range is known), may have more than two place objectives, and is told where you are going and why it travels. Its last stop must be at least three quarters of the reach nearer the target than the chapter starts (2,250 light years at an R of 3,000, or 3,750 with a fleet carrier's 5,000), or within 1,000 light years of the target; a draft that misses is refused and goes back through the repair rounds. The chapter is offered the stations and landable bodies nearest a point on the way, found by a galaxy search around it, each with its distance from the target; when that search finds none or cannot be made, the chapter is not refused. The target is cleared by the first chapter written within 1,000 light years of it. Finale chapters and the chapter that ends at the beacon are not sent home. A chapter heading home is not held to the Sol band above. The changed chapters and the target are kept with the story across a restart.
-
-**Ending near your ships.** Without a fleet carrier, your base is the station holding the most of your stored ships, not counting ships in transit, with a tie going to the one nearest you; with no ship in storage it is the **Home system** setting (`Callouts.HomeSystem`); with neither there is no base (`ShipBases.Of`). When a story chapter's last stop is farther from the base than the near-here reach (the larger of 80 light years and three jumps), the last objective ends with one more step: dock at the base station, or arrive in the home system. The writer is told the base and the rule, and a draft whose last step is not that dock, by market id, or that arrival, by system address, is refused and goes back through the repair rounds, where a repair may add the step after the last one. The step may be longer than the reach, and the Sol band measures the stop before it. Where the galaxy search cannot place the base, the step is needed unless the last stop is in the base's system. A station known only by its market id is named from the galaxy search; where none matches, the step is an arrival in its system. The rule does not apply to the chapter that ends at the beacon, a finale chapter, a chapter in the black (below), however many of them a span holds, a chapter heading home from the black, or a place you asked to go to. When such a story chapter starts, or heads for a place the story or you named, farther from the base than the near-here reach, and you have no fleet carrier, and the base is a station holding your stored ships, the writer is told to say in the opening why the story stays away from the base and to tell you to transfer there the ships you will need; once they are moved, the base moves with them. Where the base is the **Home system** setting, with no stored ship, there is nothing to move and the writer is told nothing. No draft is refused for lacking it.
-
-**In the black.** A story's hidden entry may mark spans of its beat sheet as in the black. A chapter whose stage hands
-the writer a beat inside a span is held to neither rule above: it has no Sol band, keeps no place objective for one,
-is not sent home, and clears a home target already set. The writer is told the chapter takes place in the black and
-its stops may be far from the bubble. A chapter in the black travels far only in a span, at the span reach. Outside
-every span both rules apply.
-
-A span may name a destination with `"toward"`: Sol, Colonia, Sagittarius A* or Beagle Point, or any system as an object `{ "system": "...", "address": 123, "position": [x, y, z] }` (`address` optional; the position comes from the entry, so no network call places it). `"toward"` may also be an ordered list of names and objects: the span travels to each in turn, and the next becomes the destination once the Commander is within 1,000 light years of the current one; the span plays on as one with no destination after the last. The stop reached is kept with the story across a restart. A position has three numbers and a system name is not empty. From the beacon scan on, each chapter in such a span travels toward it by the rule for a chapter heading home: at the span reach R, with no sights, its last stop at least three quarters of R nearer the destination (2,250 light years a chapter for a fleet whose best jump range is 30 light years, so Colonia is about 10 chapters from the bubble, or 3,750 at a fleet carrier's 5,000, about 6) or within 1,000 light years of it, and the places listed on the way. A chapter that starts within 1,000 light years of the destination is told it has arrived, and the rest of the span plays as a span with no destination. A span with a destination may not reach the finale or, in a story that flies to a real beacon, start before `breakIntoTwo`. A span with a destination that covers the last stage before the finale holds the finale until the Commander arrives at the last destination in its list: with every clue given and the finale's day passed, chapters are still written in that stage and pulled toward the destination until the Commander is within 1,000 light years of it. With no known position the finale starts as usual.
-
-**Spans the draw opens.** A span in the black can also be opened by the activity draw (`DrawnSpans`). A chapter may open one only when it is a new chapter, not a rewrite or a replacement; the beacon has been scanned; it is not a finale chapter; no span of the hidden entry covers its stage; no drawn span is open; no home target and no heading you chose are set; your Exploration weight is above 0; your position is known; and `SpanReach.Of` gives a reach R, 100 times the best jump range in your fleet with a 5,000 light year floor when you own a fleet carrier. The chapter's activities are drawn twice with the same seed, the second time with one more place objective kept for the stop the span travels to. When the second draw holds an Exploration or Exobiology row, a roll seeded by `{storyId}|{chapter}|black` is made against a chance of min(0.5, 0.25 × Exploration weight / 50): 0 at a weight of 0, 0.25 at 50 and 0.5 at 100, and a quarter of that when the chapter before was the last of a drawn span. Under the chance the span opens and the second draw is used; otherwise the first.
-
-The span's shape is seeded with the roll: K chapters out and S chapters at the target.
-
-| Story length | K | S |
-| --- | --- | --- |
-| 3 days, 1 week, 2 weeks | 1 | 0 |
-| 1 month, 3 months | 1 (70%), 2 (30%) | 0 (50%), 1 (35%), 2 (15%) |
-| 6 months, 1 year | 1 (50%), 2 (35%), 3 (15%) | 0 (50%), 1 (35%), 2 (15%) |
-
-The target is a point, not a catalogued place: K × 0.75 × R light years from where you are, at your height, heading away from the nearer of Sol and Colonia and turned by a seeded angle from -60° to +60° in the galactic plane. Within 1 light year of either in the plane, the heading is the angle alone, measured from the +Z axis. You have arrived within 0.25 × R of it. The target is not a galaxy search, but the span opens only when the galaxy search lists a station or landable body around the first chapter's waypoint toward it (below); when the search is off or cannot be made, the span opens without that check.
-
-The span has three phases, settled from your position when each new chapter is written. Out becomes There once you are within 0.25 × R of the target, or Back when S is 0. There counts S down one per chapter and becomes Back at 0. Back closes the span once you are within 1,000 light years of where it opened. Out or There becomes Back when the last two chapters were both changed, by the rule for heading home, or when your Exploration weight is 0. While a drawn span is open, every chapter is in the black as above, the finale waits until it closes, a rewrite or replacement keeps it and never rolls, and each chapter after the first draws its first activity from Exploration and Exobiology rows only. The span and the number of the chapter the last one closed at are kept with the story across a restart.
-
-**How a drawn span's chapters travel.** In every chapter of a drawn span, the hops from where it starts through each place objective add up to no more than R. A chapter Out or Back also takes R as the longest one hop may be. A chapter Out travels toward the target by the rule for a chapter heading home: its last stop at least three quarters of R nearer the target, or within 0.25 × R of it. A chapter Back travels by the same rule toward where the span opened, arriving within 1,000 light years of it. A chapter There travels no leg and plans at the session reach from where you are. A chapter Out or Back is offered the stations and landable bodies around the waypoint, 85% of R along the line to where it is going, and the notable places nearest the waypoint, which are favoured and never required. When a chapter after the first Out is written and the galaxy search lists no station or landable body around its waypoint, the span turns Back. The writer is told R and, when the ship aboard is not the one that gives it, which ship does and where it is stored.
-
-**The comfort zone.** Every third chapter after the beacon scan, d47 picks the activity your
-`Statistics` show you have done least, and it is the first of the chapter's drawn activities:
-
-| Activity | Figure |
-| --- | --- |
-| bounty | `Combat.Bounties_Claimed` |
-| bond | `Combat.Combat_Bonds` |
-| mine | `Mining.Quantity_Mined` |
-| organic | `Exobiology.Organic_Data` |
-| rescue | `Search_And_Rescue.SearchRescue_Count` |
-| passenger mission (a `Mission_Passenger` mission) | `Passengers.Passengers_Missions_Delivered` |
-
-A tie goes to the earlier row, counting from a different row for each comfort-zone chapter: the first
-counts from bounty, the second from bond, and so on round the table. Before d47 has seen a `Statistics` event, no activity is picked. An
-activity refused in the story is never picked.
-
-A mission family you have never completed comes first. The activity ledger files each `MissionCompleted` under
-`mission:<family>`, the family in the draw table that the mission's `Name` starts with. If any family in the table has
-no such entry, passes the gates and is not refused in the story, the first slot is one of them, with that row's count
-range, and the table above is not used. Ties count from a different family for each comfort-zone chapter. The ledger only
-knows the journals on this PC, so a family it has not seen may have been completed before them.
-
-### Drawing a chapter's activities {#chapter-draw}
-
-`ChapterDraw.Draw` chooses three counted activities from a fixed table, `ChapterActivities.All`. The draw is seeded by
-`ChapterDraw.Seed`, an FNV-1a hash of the story id and the chapter number, plus the index of the objective being
-replaced in a rewrite, so the same inputs give the same activities.
-
-| Career | Kinds | Mission families |
-| --- | --- | --- |
-| Combat | bounty, bond, onfootbond, conflict | Massacre, Assassinate, OnFoot_Massacre, OnFoot_Onslaught, OnFoot_Assassination, OnFoot_Defence |
-| Trading | sell | Courier, Delivery, Collect, OnFoot_Delivery, OnFoot_Collect |
-| Mining | mine | Mining |
-| Exploration | map, signal, codex, newcodexpicture, codexpicture, wreck, uss, srv, datasale (cartographic) | none |
-| Exobiology | organic, datasale (organic) | none |
-| Passengers | none | PassengerBulk, PassengerVIP, Sightseeing, LongDistanceExpedition |
-| Search and rescue | rescue, salvage | Rescue, Salvage, OnFoot_Salvage, OnFoot_Reboot, OnFoot_RebootRestore |
-| Crime | none | Smuggle, OnFoot_Smuggle, Piracy, OnFoot_Heist, OnFoot_ProductionHeist, OnFoot_Sabotage, and every illegal family |
-
-Never drawn: Altruism, AltruismCredits, MassacreThargoid, every set-aside family, and the onfoot, collect, suitmod
-and faction kinds. An activity the story refuses is excluded.
-
-An activity is excluded unless the Commander and one ship they own pass its gate: the ship aboard, or a ship remembered from its last loadout wherever it is parked. One ship must pass every ship gate of the row; a mining laser on one ship and a cargo rack on another do not allow mining. A ship that has been sold does not count. When the ship aboard cannot do a drawn activity, its hand-off and "Now:" line name a ship that can, as "Your Type-8 has the passenger cabins for this.":
-
-| Gate | Applies to |
-| --- | --- |
-| A mining weapon (`hpt_mininglaser`, `hpt_mining_`, `hpt_miningtoolv2`) and `int_refinery` | mine, Mining missions |
-| `int_detailedsurfacescanner` | map |
-| `int_buggybay` | srv |
-| `int_passengercabin` or `int_mkii_passengercabin` | the Passengers families |
-| Cargo capacity above zero | sell, salvage, Delivery, Collect, Mining, Smuggle, Piracy |
-| Odyssey | every OnFoot family, onfootbond, organic, and the Exobiology data sale |
-| Combat rank 3 and three engineered modules on one owned ship | bond, conflict, Massacre, Assassinate |
-| Mercenary rank 2 | the OnFoot combat families |
-| A station within reach | bounty, bond, conflict, sell, both data sales, rescue, every Mission family |
-| A station with Frontline Solutions in a system at war, within reach | onfootbond |
-
-The station gate is checked once per chapter, before the draw. `StoryDirector` asks the galaxy search for fixed stations
-within the chapter's reach of the Commander's system (300 light years or more, or the span reach in a span) and counts one that
-needs no permit and has a pad for the ship aboard. With none, the rows in the last gate row are never drawn, and a comfort
-chapter's first slot can only be mine or organic. When the position is unknown or the query
-fails, the draw is not gated. A redrawn slot follows the same gate.
-
-A dock objective's station must have a pad for the ship the Commander will be flying at that point in the chapter: the ship named by the latest earlier board objective in the same draft, otherwise the ship aboard when the chapter is written. The list of candidate stations is filtered on the ship aboard.
-
-On each adventures tick, when the current dock objective of the running chapter names a station whose largest pad is smaller than the pad the ship aboard needs, d47 says so once per objective step and ship: the station, its largest pad, the ship, and what to do (say "mark this objective done"). The objective is not rewritten. A dock objective saved before this check has no recorded pad and is never warned about.
-
-The Frontline Solutions gate is checked beside it. `StoryDirector` asks the galaxy search for fixed stations within the same
-reach that list Frontline Solutions, and counts one that needs no permit, has a pad for the ship aboard and is in a system the
-galaxy search or the Commander's own reading puts at war or civil war. It is not skipped when the
-position is unknown or the query fails: with no station checked, onfootbond is never drawn. A drawn onfootbond slot is
-planned with a dock objective just before it, at a station with Frontline Solutions in a system at war.
-
-The front objective is drawn only while a campaign front is chosen. `StoryDirector` asks the campaign for the chosen front and the
-galaxy search for its distance from the Commander's system; the front counts when that distance is within the chapter's reach.
-With none in reach, when the distance cannot be told, or when d47 has not worked in the front's system and so holds no address for it, the Work for a faction row is never drawn. A drawn front objective is
-"Work for a faction" for the campaign faction in the front's system, one to three influence marks, and the chapter's brief tells the
-writer it is the Commander's own cause. A conflict front gets the same objective; the war row is not tied to the front.
-
-A row weighs its career's weight, and a quarter of that when the last three chapters asked for it. `CareerWeights.From`
-reads the ratings of 0 to 100; while every rating but Crime's is still 50, a career with activity in `Statistics`
-weighs 75, and Crime weighs its rating. A career rated 0 is never drawn. In a comfort-zone chapter the first slot is a mission family never completed, else the least-done activity that passes
-the gates. The rest are drawn without replacement, with no two slots in one career while another career has a row
-left. Conflict and every illegal family need a place objective just before them; at most two place objectives may
-be in a chapter, counting those the chapter already has. Tons for sell and mine are 10 to 40, capped at the cargo capacity of the ship aboard when it passes the row's gates, otherwise of the passing ship with the largest hold.
-
-### A chapter planned in code {#drawn-chapters}
-
-A story chapter from chapter two on is drawn three activities, and d47 builds its objectives from them; a chapter that ends at the beacon is drawn none. `StoryDirector`
-calls `ChapterDraw.Draw` with the Commander's ratings, ranks, ship and `Statistics` from the last loaded Commander's game
-state, the activities the last three chapters asked for, and the activities the story refuses. A last finale chapter
-already has a land objective, and a finale chapter after the first already has a stop nearer the destination, so each
-leaves room for one fewer place objective in the draw. Then:
-
-- `AdventureGenerator.ChapterPlacesAsync` gathers the places the chapter's activities need, and `ChapterPlanner.Plan`
-  builds every objective: one for each activity with its drawn count, the place before it where the activity needs one,
-  the sight, the Goals step, the last stop the Sol band, the home leg, the finale or the base holds the chapter to, and up
-  to two story stops, three to eight objectives in all. In act one, a chapter whose beacon is out of reach ends on the reach objective. Each objective's function (setup, complication, turn, setback,
-  resolution) is set by code; the turn is named midpoint or all is lost at those stages.
-- One model call writes the words against that plan: the chapter's title and spine, the opening, the reply, and for each
-  objective its title, a reason for each step, one to three lines, the task of an event step, and any boardings and leavings. It is told
-  each objective in plain words, the stage and its lines, both layers, the genre, the cast, how the previous chapter's spine
-  said it ends, and any mission held whose destination is a stop. Its answer has no field for a kind, a place or a count.
-- Code checks the words first: each objective has a title and a line, and each step a reason, an event step's task holds its
-  phrase, and every line has one of the story's speakers. Then the fidelity and plain-wording checks read them. A repair writes the lines again for the
-  objectives named, against the same plan, and a draft that still fails is written again with the same plan.
-- Where no plan stands, the write fails with the rule that stopped it and is not written again.
-
-The wording of every chapter D47 writes is checked before the chapter begins. The title, the premise and ending, the objectives' titles, reasons and lines, a choice's options and endings, and the opening are read against the plain-language rule, all together. A metaphor, or a thing given feelings or opinions, is rewritten in plain words where the check can do so, and the chapter is checked again. A feature the game does not have, or a rewrite that does not pass, is sent back to be written again. The check's own rewrite of a part is put in place once between the writer's rounds; a part it refuses again goes back to the writer, which is told every finding raised on that part. A repair writes only the lines of the objectives it names. A chapter that still fails the check after its rounds is thrown away, and its words are written again against the same objectives.
-
-Chapter one, and an act-one chapter that ends at the beacon, are planned in code with no drawn activity: one to four places
-the Commander arrives at, docks at, lands on or scans, a Guardian site within reach among them, and the beacon scan last. When only a
-stored ship can make the trip, boarding it comes first. Chapter one when the beacon is out of reach is planned the same way and ends on
-the reach objective. The chapter's activities are read back from its objectives, so
-nothing extra is stored.
-
-### A Goals story {#goals-stories}
-
-A stock story whose card sets `"goals": true` is a Goals story. Each of its chapters after the beacon scan and before the
-finale works two of your Goals arcs: the unfinished ones with the lowest share of their whole, so the arcs rise together.
-Powerplay runs to rank 100 and a career to Elite V, so at Powerplay rank 20 and Combat rank 6 the Powerplay arc is
-further behind and is worked first. An arc whose progress d47 cannot read counts as not started, and a tie goes to the
-arc first on the Goals page. While d47 knows you are not pledged to a Power, the pledge comes before every other arc.
-`GoalClimb.Steps` makes the choice and gives the chapter one step for each of the first two arcs that can give one, or
-for one arc when only one can. The arc furthest behind takes two of the chapter's three drawn activities and the
-second takes one; a lone arc takes all three. When only one activity can be drawn for the first arc, the second arc
-takes its other place. Each step is one of these:
-
-- A career or navy within a quarter of its next rank: an objective for that rank.
-- A career or navy further from it: the drawn activities are only ones that earn that rank. Combat: bounties, bonds,
-  conflicts, and massacre and assassination missions. Trade: selling cargo and trade missions. Exploration:
-  cartographic data sales, discoveries, mapping and first footfalls. Exobiology: organic samples and organic data
-  sales. Mercenary: kill bonds earned on foot, and on-foot massacre, onslaught, assassination and defence missions.
-  A navy: missions, and the writer is told they are for that superpower's factions.
-- Powerplay: a pledge objective while you are unpledged, otherwise an objective for the next Powerplay rank.
-- Engineers: an objective to reach the next stage with the first engineer on the unlock route. An engineer out at Colonia (more than 5,000 light years from Sol) more than 1,000 light years from the Commander is never carried plainly. In a story of three months or longer the chapter opens a span of kind Engineers toward their system, whatever the Exploration weight, arriving within 1,000 light years; the span stays There while the next engineer on the route is out at Colonia, each chapter there carrying this step, then turns Back as any span does. In a shorter story the step is not offered for such an engineer.
-- Ships: an objective to board the cheapest hull you do not own.
-
-An arc is passed over for the next one when it has no step to give now: a pledge while d47 has not read whether you
-are pledged, a hull your credits do not cover, no engineer on the route, or a career none of whose activities can be
-drawn, given your ranks, your ship and the activities the story has refused. An objective step takes the place of one drawn activity, and a chapter without that
-objective is refused like a chapter missing a drawn activity. With two steps the writer is told both goals and asked
-for one story line that gives you a reason for both. A rewritten chapter carries no Goals step.
-
-A Goals story's clues follow your Goals progress as well as their days. Overall progress is the mean share done of
-every built-in Goals arc, with an arc d47 cannot read counted as 0. Powerplay counts while you are unpledged, and so
-does an arc you removed from the Goals page. Each clue before the finale waits for
-its day and also for overall progress to reach an even step on the way from where it stood when you picked the story
-to 100%. With fourteen clues and 40% at the pick, the first clue waits for 44% and the fifth for 60%. Its finale waits
-for its day and for every built-in Goal to be done; once the finale has begun, it is not withdrawn. A drop in progress,
-such as the ship collection reading 0 before the fleet has been listed this session, holds the next clue and takes
-back none already given. The story's entry on the Goals page says what it is waiting for: "Clue 5 waits for Goals
-progress of 60%; you are at 37%", or "The finale waits for every Goal: 9 of 11 done". The Story Bench cannot jump a
-Goals story.
-
-A Goals story's card may also list `goalArcs`, the keys of the arcs it works, such as
-`["rank.combat", "rank.trade", "rank.explore", "rank.soldier", "rank.exobiologist"]` for Elite V in the five careers.
-Its chapters' steps, its overall progress, its finale and its Goals page entry then read only those arcs, and the
-pledge step is offered only when `powerplay` is listed. A card without the list works every arc.
 
 ### What you like doing {#career-ratings}
 
 The Stories settings hold eight ratings, one per career, each from 0 to 100 and 50 until you set it. They are kept per
-Commander, so two Commanders on one install keep separate values, and a Commander with none set reads 50 for each. They
-are the ratings `CareerWeights.From` reads when a chapter's activities are drawn. A value outside 0 to 100 is refused on the panel and by voice. A rating of 0 means that career is never asked for. Say "set my
+Commander, so two Commanders on one install keep separate values, and a Commander with none set reads 50 for each. When
+you ask for a system to make your home, they weigh the work each candidate offers. A value outside 0 to 100 is refused on the panel and by voice. Say "set my
 mining rating to 80" or "rate exploration 30", with the number in digits or words. The Commander sets a rating: it is
 not offered to the model, which is refused if it asks.
 
@@ -978,7 +654,7 @@ How much you like search and rescue.
 
 #### Crime {#rating-crime}
 
-How much you like crime. At 0 no chapter or detour asks you to commit a crime: an illegal mission, piracy, smuggling, or an event step on stolen cargo, items or goods. Above 0 the rating sets how often crime is drawn.
+How much you like crime.
 
 ### Marking an objective done
 
@@ -986,19 +662,15 @@ Only the journal completes an objective on its own. When you did the objective a
 done** under NEXT, beside the ship button, on a story chapter's page, in the
 window and on the VR big panel. It asks "Mark "The Anchorage" done? The story moves on as if the journal had shown it." (with
 the objective's title), and on **Mark it done** the objective fires: its lines are told, the story waits on the next one, and
-a chapter's last objective moves the story on to the next chapter. The button is left out while an objective is being
-written.
+a chapter's last objective moves the story on to the next chapter.
 
 Say "mark this objective done", "mark the objective done" or "this objective is done" to do the same without the question.
 The phrase marks the running story's chapter. While your story is paused it marks nothing and asks you to resume it
 or use the button. With no story under way it says so. A chapter is not marked while the game runs without
 Odyssey.
 
-The Guardian beacon objective can be marked done: d47 records the beacon scan on the story, so its Guardian cores come aboard on
-the next tick as they would from a real scan. A beacon objective with no beacon system is refused with "The beacon beat has no
-beacon system to scan." An objective to fit out a ship for the trip can be marked. A marked
-objective stays fired after a restart, and the logbook names it as marked done by the Commander. Marking does not bar
-the activity or count toward a bar. The model is refused this tool.
+Every objective can be marked. A marked objective
+stays fired after a restart, and the logbook names it as marked done by the Commander. The model is refused this tool.
 
 #### `mark_objective_done`
 
@@ -1034,42 +706,12 @@ Put the system of the objective the Commander's story is waiting on on the clipb
 {"type":"object","properties":{},"required":[],"additionalProperties":false}
 ```
 
-### Choices
-
-An objective can begin with a choice of two or three options. The ship or a character offers it in the line
-before, never the Narrator, and d47 then says the phrases as written: "Say choose option one to fight, or choose
-option two to flee." Say "choose option one", "choose option two" or "choose option three". The phrases work only
-while a choice is waiting and its offer has been said; at any other time they do nothing. A line that offers a
-choice and comes due in combat waits until the ship is out of danger and is then said in full. If the offer was
-never said, because d47 was closed or the story was off when it came due, it is said again.
-
-Then do what the option asks. Before you choose, completing or abandoning a mission an option refers to fails the
-chapter. After you choose, doing what only another option asks for, such as abandoning the mission you chose to
-complete, fails it too. An option either rejoins the chapter or ends it in a named ending of its own, which is
-said when its steps are done; the next chapter is written from the ending you reached.
-
-The choice is stored in `data/adventures.json` with its time, so a restart applies it again in order with your
-journal. While the story is on an objective that begins with a choice, Mark done works only once you have chosen. The model is refused this tool. The ship does not yet write
-choices into the stories it writes; a choice runs only in a story file that holds one.
-
-```csharp
-public static AdventureStanding Chose(AdventureStanding standing, int option, DateTimeOffset at)
-```
-
-#### `choose_story_option`
-
-Choose one of the options a story chapter offers, by the number the offer gave it, from one. The Commander must then do what the option asks. The Commander's choice alone.
-
-```json
-{"type":"object","properties":{"option":{"type":"integer","description":"The option\u0027s number in the offer, from one."}},"required":["option"],"additionalProperties":false}
-```
-
 ### Pausing the story
 
 Clear **Story on**, on the Stories page or on the chapter's page, or say "pause the story", and the
 running stock story goes quiet until you switch it on again. While it is off no objective is said and
 nothing from the story is posted.
-Narration and chatter work as they always do, and your Backstory goes back to your default, with your cores and persona unchanged. Switching the story on again brings back its own Backstory.
+Narration and chatter work as they always do, and your Backstory, cores and persona are unchanged.
 
 A place you visit while the story is off does not count. Its objective waits for the next visit. The
 switch is kept in `data/story.json`, so it lasts across restarts. Say "resume the story" or tick
@@ -1079,7 +721,7 @@ Both phrases are the model-free router's, and the model is refused them.
 
 #### `switch_story`
 
-Switch the Commander's story to a shelved one by title, as Switch to does on the Story bench: the running story is shelved and the named one comes back paused. The Commander's choice alone.
+Switch the Commander's story to a shelved one by title, as Switch to does on the Story bench: the running story is shelved and the named one goes on from where it was left. The Commander's choice alone.
 
 ```json
 {"type":"object","properties":{"title":{"type":"string","description":"The story\u0027s title."}},"required":["title"],"additionalProperties":false}
@@ -1167,13 +809,12 @@ be up to date the moment you open it.
 A stock story keeps only its current chapter and the one before it in `data/adventures.json`. When a
 chapter begins, every earlier chapter of the story moves to `data/story-chapters.jsonl`, one chapter
 per line, with when each of its objectives fired; when a story is abandoned or finished, all of
-its chapters move there. A shelved story keeps its last two chapters in `data/adventures.json`, so Resume can
-write the one under way again. Archived chapters leave the list on the Stories tab, the chapter writer still reads
-the last ten of them by name and premise, and your log still lists their objectives.
+its chapters move there. A shelved story keeps its last two chapters in `data/adventures.json`. Archived chapters leave the list on the Stories tab,
+and your log still lists their objectives.
 
 ### What it does not do yet
 
-- **Branching**, beyond a choice the Commander makes. One current objective, and only it can match; an objective
+- **Branching.** One current objective, and only it can match; an objective
   that would match out of order is ignored rather than banked.
 - **Importing** somebody else's story. The store file is already the format, so this is a copy
   and a validate when it comes.

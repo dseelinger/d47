@@ -172,10 +172,8 @@ public sealed class ACodexPictureObjectiveWaitsOnTheCommandersOwnPictureTests
     [Theory]
     [InlineData(TriggerKind.NewCodexPicture)]
     [InlineData(TriggerKind.CodexPicture)]
-    public void TheObjectivesHaveRefusalAndConfirmText(TriggerKind kind)
+    public void TheObjectivesAreInTheClosedVocabulary(TriggerKind kind)
     {
-        Assert.NotEqual(kind.ToString(), RefusedActivities.Phrase(kind, null));
-        Assert.NotNull(TriggerConfirms.Of(kind, story: false));
         Assert.Empty(AdventureValidation.CountedProblems("beat 1", Picture(kind)));
         Assert.Contains(kind.ToString().ToLowerInvariant(), AdventureValidation.Kinds);
     }

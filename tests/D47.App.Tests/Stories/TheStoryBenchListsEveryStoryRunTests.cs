@@ -28,12 +28,11 @@ public sealed class TheStoryBenchListsEveryStoryRunTests
         Id = id,
         Title = title,
         PublicLayer = "-",
-        Length = StoryPacing.OneMonth.Key,
         PickedAt = Now.AddDays(-day),
         State = state,
         StoppedAt = stopped,
         Chapters = ["one", "two"],
-        CluesGiven = 3,
+        Format = StoryCard.WrittenFormat,
     };
 
     private static Rig Build(Action<StoryStore> fill, Func<IFileSystem, string, StoryStore, StoryRunRecord?>? record = null)
@@ -42,20 +41,19 @@ public sealed class TheStoryBenchListsEveryStoryRunTests
         paths.EnsureCreated();
 
         var files = new DiskFileSystem();
-        var catalog = new StoryCatalog([StoryFixture.Story], () => [StoryFixture.Secret]);
+        var catalog = new StoryCatalog([StoryFixture.Story], [StoryFixture.Written]);
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), files, NullLogger<StoryStore>.Instance);
         var adventures = new AdventureStore(Path.Combine(paths.Data, "adventures.json"), files, NullLogger<AdventureStore>.Instance);
         var book = new AdventureBook(adventures, NullLogger<AdventureBook>.Instance);
         adventures.Changed += book.Reconcile;
 
-        var generator = AdventureFixture.Generator();
-        var director = new StoryDirector(stories, book, () => catalog, generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
+        var director = new StoryDirector(stories, book, () => catalog, (_, _) => { }, NullLogger.Instance);
 
         fill(stories);
         director.Records = record?.Invoke(files, Path.Combine(paths.Data, "story-runs"), stories);
 
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { }, () => true,
+            book, () => null, () => "F1", () => Now, _ => { },
             Stories: director);
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };
         panel.EnableAdventures(surface);
@@ -133,7 +131,7 @@ public sealed class TheStoryBenchListsEveryStoryRunTests
         Assert.Contains(drawn, text => text.StartsWith("Abandoned 20", StringComparison.Ordinal));
         Assert.Contains(drawn, text => text.StartsWith("Ended 20", StringComparison.Ordinal));
         Assert.Contains(drawn, text => text.StartsWith("Finished 20", StringComparison.Ordinal));
-        Assert.Contains("3 / " + StoryPacing.OneMonth.ClueDays.Count, drawn);
+        Assert.Contains("2", drawn);
         Assert.Contains(StoryBenchPage.NoLine, drawn);
         Assert.Contains(StoryBenchPage.NoStoryName, drawn);
         Assert.DoesNotContain(StoryBenchPage.BenchFlag, drawn);
@@ -162,7 +160,7 @@ public sealed class TheStoryBenchListsEveryStoryRunTests
     }
 
     [AvaloniaFact]
-    public void SwitchingFromThePageShelvesTheActiveRunAndPausesTheOther()
+    public void SwitchingFromThePageShelvesTheActiveRunAndRunsTheOther()
     {
         var rig = Build(stories =>
         {
@@ -180,7 +178,7 @@ public sealed class TheStoryBenchListsEveryStoryRunTests
         Settle(() => rig.Stories.Find("F1", StoryFixture.Story.Id)!.State != StoryState.Shelved);
 
         Assert.Equal(StoryState.Shelved, rig.Stories.Find("F1", "other")!.State);
-        Assert.Equal(StoryState.Paused, rig.Stories.Find("F1", StoryFixture.Story.Id)!.State);
+        Assert.Equal(StoryState.Running, rig.Stories.Find("F1", StoryFixture.Story.Id)!.State);
     }
 
     [AvaloniaFact]

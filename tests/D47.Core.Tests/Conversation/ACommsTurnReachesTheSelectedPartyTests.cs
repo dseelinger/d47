@@ -69,7 +69,7 @@ public class ACommsTurnReachesTheSelectedPartyTests
             chatter,
             new TargetLine(() => Target),
             new NarratorLine(),
-            new CastLine(castId => castId == Mara.Id ? Mara : null),
+            new CastLine(castId => castId == Mara.Id ? Mara : null, _ => []),
         ]);
 
         return (loop, provider);

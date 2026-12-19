@@ -12,8 +12,8 @@ public sealed partial class StoryBench
     /// <summary>The folder under the data folder that holds the checkpoints.</summary>
     public const string Folder = "story-bench";
 
-    /// <summary>The refusal while a chapter or a beat is being written.</summary>
-    public const string Writing = "A chapter is being written. Try again once it is done.";
+    /// <summary>The refusal while a chapter is being started.</summary>
+    public const string Writing = StoryDirector.Starting;
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -95,7 +95,7 @@ public sealed partial class StoryBench
         }
 
         var catalog = Director?.Catalog;
-        var running = _stories.Current(frontierId) is { IsWritten: true } story ? story : null;
+        var running = _stories.Current(frontierId);
         var before = running is null ? null : catalog?.Written(running.Id);
 
         if (_readFolder() is { } refusal)
@@ -200,21 +200,11 @@ public sealed partial class StoryBench
             return "There is no story director to step.";
         }
 
-        if (director.IsWriting(frontierId) || director.IsRewriting(frontierId))
+        if (director.IsWriting(frontierId))
         {
             return Writing;
         }
 
-        if (director.Book.Standing(frontierId, key)?.CurrentTrigger is not { Kind: TriggerKind.Beacon } beacon)
-        {
-            return director.Book.Step(frontierId, key, now);
-        }
-
-        if (beacon.SystemAddress is not { } address || !D47.Core.Persona.GuardianCores.Beacons.ContainsKey(address))
-        {
-            return "The beacon beat has no beacon system to scan.";
-        }
-
-        return director.Book.Step(frontierId, key, now) ?? director.RecordSteppedScan(frontierId, address, now);
+        return director.Book.Step(frontierId, key, now);
     }
 }

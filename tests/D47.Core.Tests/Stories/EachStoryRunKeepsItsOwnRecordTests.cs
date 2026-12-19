@@ -137,23 +137,6 @@ public sealed class EachStoryRunKeepsItsOwnRecordTests
     }
 
     [Fact]
-    public void AClipAttachedAfterThePostReachesTheRecordWithNoMessageClipFolder()
-    {
-        var run = Run(Picked, StoryState.Running, "chapter-one");
-        _stories.Save(Commander, run);
-        var record = Record();
-        var messages = Messages(record);
-
-        var posted = messages.Post("narrator", "Arrival", "Said later.", Picked.AddDays(1), "chapter-one");
-        messages.Attach(posted.Key, Spoken());
-
-        var line = Assert.Single(record.Read(Commander, run));
-        Assert.Equal(posted.Key + TaggingCompressor.Extension, line.Clip);
-        Assert.Equal(new MessageVoice("kokoro", "voice-a"), line.Voice);
-        Assert.Equal(TaggingCompressor.Tag, Encoding.ASCII.GetString(ClipBytes(run, line.Clip!)!, 0, TaggingCompressor.Tag.Length));
-    }
-
-    [Fact]
     public void AClipThatDoesNotCompressIsKeptAsAWav()
     {
         var run = Run(Picked, StoryState.Running, "chapter-one");
@@ -247,7 +230,7 @@ public sealed class EachStoryRunKeepsItsOwnRecordTests
     [Fact]
     public void AnEraseDeletesTheRecordFoldersOfTheRunsItRemoves()
     {
-        using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider([]));
+        using var fixtures = new StoryFixtures();
         var erased = Run(Picked, StoryState.Finished, "chapter-one");
         var later = Run(Picked.AddDays(10), StoryState.Running, "chapter-two");
         var stories = fixtures.Stories;

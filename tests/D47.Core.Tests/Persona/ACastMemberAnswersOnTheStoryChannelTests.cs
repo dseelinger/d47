@@ -38,6 +38,7 @@ public class ACastMemberAnswersOnTheStoryChannelTests
 
         var line = new CastLine(
             castId => world.Running && castId == Mara.Id ? Mara : null,
+            _ => [$"{Mara.Name}: {Line}"],
             () => world.Facts);
 
         var loop = new TurnLoop(
@@ -61,7 +62,7 @@ public class ACastMemberAnswersOnTheStoryChannelTests
         return (loop, line, world);
     }
 
-    private static void Speaks(TurnLoop loop) => loop.LineHeard<CastLine>(line => line.Heard(Mara.Id, Line));
+    private static void Speaks(TurnLoop loop) => loop.LineHeard<CastLine>(line => line.Heard(Mara.Id));
 
     [Fact]
     public async Task TheMemberAnswersInTheFirstPersonWithNoTools()

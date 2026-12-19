@@ -184,14 +184,6 @@ public sealed class SpeechClients : IDisposable
         }
     }
 
-    private IReadOnlyList<VoiceInfo>? _chatterboxCatalogue;
-
-    /// <summary>Every row of Chatterbox's catalogue beside the executable, with its gender; read once, and no clip or model is needed.</summary>
-    internal IReadOnlyList<VoiceInfo> ChatterboxCatalogue() =>
-        _chatterboxCatalogue ??= [.. ChatterboxCatalog.Load(
-                _files, ChatterboxVoicesFolder(), Path.Combine(_paths.Data, "voices", "chatterbox"), [], _logger)
-            .Select(voice => voice.Voice)];
-
     /// <summary>Starts fetching the Chatterbox clip a voice row picked, when it is not on this PC. Never waits.</summary>
     internal void FetchPickedVoice(string key)
     {
@@ -964,14 +956,9 @@ public sealed class SpeechClients : IDisposable
     /// <summary>Forgets why <paramref name="key"/>'s chosen voice last failed.</summary>
     internal void ForgetCastVoiceFailure(string key) => _castVoiceFailures.TryRemove(key, out _);
 
-    /// <summary>The voices <paramref name="providerId"/> lists, for a story character's voice picker; Kokoro's for <paramref name="language"/>.</summary>
-    internal async Task<VoiceCatalogue> CastVoicesAsync(string providerId, string? language, CancellationToken cancellationToken)
+    /// <summary>The voices <paramref name="providerId"/> lists, for a story character's voice picker.</summary>
+    internal async Task<VoiceCatalogue> CastVoicesAsync(string providerId, CancellationToken cancellationToken)
     {
-        if (string.Equals(providerId, TtsProviderCatalog.KokoroId, StringComparison.OrdinalIgnoreCase) && !SpokenLanguage.IsEnglish(language))
-        {
-            return KokoroTtsProvider.Catalogue(D47.Core.Speech.KokoroAssets.IsInstalled(_files, KokoroFolder()), language);
-        }
-
         if (VoicesOf(providerId) is { Count: > 0 } held)
         {
             return held;
@@ -998,16 +985,6 @@ public sealed class SpeechClients : IDisposable
             return released;
         }
     }
-
-    /// <summary>What is on this PC for a story's cast to speak with.</summary>
-    internal D47.Core.Stories.CastVoicesHere CastVoicesHere() => new(
-        D47.Core.Speech.KokoroAssets.IsInstalled(_files, KokoroFolder()),
-        D47.Core.Speech.ChatterboxAssets.IsInstalled(_files, ChatterboxFolder()),
-        _ownVoice.Exists)
-    {
-        ChatterboxJapanese = ChatterboxJapaneseInstalled(),
-        HasKey = id => TtsProviderCatalog.Selected(id).KeySecretName is not { } secret || _secrets.Names.Contains(secret),
-    };
 
     /// <summary>
     /// Whether a line written for this slot may carry delivery direction — asked of the client that

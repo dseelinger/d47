@@ -59,36 +59,25 @@ public sealed class VoicePairer
     /// <summary>The current story's cast to pair, or null when no story is current.</summary>
     internal Func<CastToPair?> CurrentStory { get; set; } = () => null;
 
-    /// <summary>The cast to pair of the story with the id given, or null when its hidden layer is not on disk.</summary>
-    internal Func<string, CastToPair?> StoryById { get; set; } = _ => null;
-
     /// <summary>
     /// A voice from the ship provider's list for each member of the current story that the story did not pin and that has
     /// none on that provider. Does nothing until the list has arrived.
     /// </summary>
     public Task PairStoryCastAsync(CancellationToken cancellationToken = default) =>
-        PairCastAsync(CurrentStory, cancellationToken);
+        PairCastAsync(cancellationToken);
 
-    /// <summary>
-    /// As <see cref="PairStoryCastAsync(CancellationToken)"/>, for the story with the id given, current or not; true when
-    /// a pairing was written.
-    /// </summary>
-    public Task<bool> PairStoryCastAsync(string storyId, CancellationToken cancellationToken = default) =>
-        PairCastAsync(() => StoryById(storyId), cancellationToken);
-
-    private async Task<bool> PairCastAsync(Func<CastToPair?> story, CancellationToken cancellationToken)
+    private async Task PairCastAsync(CancellationToken cancellationToken)
     {
         await _pairing.WaitAsync(cancellationToken).ConfigureAwait(false);
 
         try
         {
-            return await PairCastLockedAsync(story(), cancellationToken).ConfigureAwait(false);
+            await PairCastLockedAsync(CurrentStory(), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Until a pairing exists, the member speaks in the crew voice.
             _logger.LogWarning(ex, "Could not pair the story's cast");
-            return false;
         }
         finally
         {
@@ -96,11 +85,11 @@ public sealed class VoicePairer
         }
     }
 
-    private async Task<bool> PairCastLockedAsync(CastToPair? found, CancellationToken cancellationToken)
+    private async Task PairCastLockedAsync(CastToPair? found, CancellationToken cancellationToken)
     {
         if (found is not { } story)
         {
-            return false;
+            return;
         }
 
         var provider = VoiceGroups.ProviderFor(_settings.Current.Speech, VoiceGroup.Aboard);
@@ -108,17 +97,15 @@ public sealed class VoicePairer
 
         if (list.Count == 0)
         {
-            return false;
+            return;
         }
 
         var pairings = await StoryCastPairing.ChooseAsync(
             story,
-            _settings.Current.CommanderGender,
             provider,
             _settings.Current,
             _speech.ShipAndNarratorVoices(provider),
             list.Voices,
-            _speech.ChatterboxCatalogue(),
             Turns.Provider,
             Turns.BackgroundModel,
             _spend,
@@ -128,12 +115,11 @@ public sealed class VoicePairer
 
         if (pairings.Count == 0)
         {
-            return false;
+            return;
         }
 
         _settings.Replace("storyVoicePairings", current => StoryCastPairing.WithPairings(current, provider, pairings));
         _logger.LogInformation("Paired {Count} of {Title}'s cast on {Provider}", pairings.Count, story.Title, provider);
-        return true;
     }
 
     private TurnLoop Turns => _turns;

@@ -14,14 +14,7 @@ public sealed class AStuckCommanderIsToldHowToMoveTheStoryOnTests
     private static string Block(Adventure adventure) =>
         AdventureContext.Describe([AdventureFold.Start(adventure)], _ => null, Now)!;
 
-    private static Adventure Chapter(AdventureTrigger? first = null)
-    {
-        var route = LanternRoute(Accepted) with { StoryId = "a-stock-story" };
-
-        return first is null
-            ? route
-            : route with { Beats = [route.Beats[0] with { Trigger = first }, .. route.Beats.Skip(1)] };
-    }
+    private static Adventure Chapter() => LanternRoute(Accepted) with { StoryId = "a-stock-story" };
 
     [Fact]
     public void ARunningChapterNamesOnlyMarkDoneAndSaysTheModelCannotMoveIt()
@@ -33,16 +26,6 @@ public sealed class AStuckCommanderIsToldHowToMoveTheStoryOnTests
         Assert.DoesNotContain("Change objective", block);
         Assert.DoesNotContain("Never ask this", block);
         Assert.Contains("you cannot complete, skip or change one", block);
-    }
-
-    [Fact]
-    public void ABeaconScanNamesNoPhraseAndSaysTheScanIsNeeded()
-    {
-        var beacon = new AdventureTrigger { Kind = TriggerKind.Beacon, SystemAddress = GuardianCores.Beacons.Keys.First(), System = "A beacon" };
-        var block = Block(Chapter(beacon));
-
-        Assert.DoesNotContain(AdventureCapability.MarkDonePhrase, block);
-        Assert.Contains("the scan itself is the only way past it", block);
     }
 
     [Fact]

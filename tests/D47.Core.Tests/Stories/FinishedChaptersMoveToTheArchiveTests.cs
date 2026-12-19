@@ -1,8 +1,6 @@
 using D47.Core.Adventures;
-using D47.Core.Conversation;
 using D47.Core.Stories;
 using D47.Core.Tests.Adventures;
-using D47.Core.Tests.Conversation;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using static D47.Core.Tests.Stories.StoryFixtures;
@@ -15,35 +13,12 @@ namespace D47.Core.Tests.Stories;
 /// </summary>
 public sealed class FinishedChaptersMoveToTheArchiveTests
 {
-    private static string NamedLines(string name, string premise) =>
-        PlannedChapterWorld.Lines(
-            ChapterPlanner.MostObjectives,
-            whole: answer =>
-            {
-                answer["name"] = name;
-                answer["premise"] = premise;
-            });
-
-    /// <summary>
-    /// The rounds for chapters one to <paramref name="chapters"/>, each named "{prefix} n" with the premise
-    /// <paramref name="premise"/>, or "{prefix} premise n." without one.
-    /// </summary>
-    private static IEnumerable<IReadOnlyList<LlmStreamEvent>> Rounds(int chapters, string prefix = "Chapter", string? premise = null)
-    {
-        for (var number = 1; number <= chapters; number++)
-        {
-            yield return RoundScriptedLlmProvider.Saying(NamedLines($"{prefix} {number}", premise ?? $"{prefix} premise {number}."));
-            yield return RoundScriptedLlmProvider.Saying(NothingObjected);
-        }
-    }
-
-    private static StoryFixtures Fixtures(int chapters) => new(new RoundScriptedLlmProvider([.. Rounds(chapters)]));
-
     /// <summary>Picks the story at <see cref="StoryFixtures.Now"/> and flies it until chapter <paramref name="chapters"/> has begun, a day a chapter.</summary>
     private static async Task FlyTo(StoryFixtures fixtures, int chapters, DateTimeOffset? from = null, string id = Id)
     {
         var start = from ?? Now;
 
+        fixtures.Clock = start;
         Assert.Null(await fixtures.Director.PickAsync("F1", id, start, CancellationToken.None));
         await Continue(fixtures, 2, chapters, start);
     }
@@ -56,6 +31,8 @@ public sealed class FinishedChaptersMoveToTheArchiveTests
 
             fixtures.Finish("F1", fixtures.Stories.Current("F1")!.CurrentChapter!, day);
 
+            fixtures.Clock = day;
+
             var writing = fixtures.Director.Tick("F1", day.AddHours(1));
             Assert.NotNull(writing);
             Assert.Null(await writing);
@@ -67,18 +44,18 @@ public sealed class FinishedChaptersMoveToTheArchiveTests
         [.. fixtures.Book.Store.For("F1").Where(adventure => adventure.StoryId is not null).Select(adventure => adventure.Key)];
 
     [Fact]
-    public async Task WhenChapterFiveBeginsTheFileHoldsFourAndFive()
+    public async Task WhenChapterFourBeginsTheFileHoldsThreeAndFour()
     {
-        using var fixtures = Fixtures(5);
-        await FlyTo(fixtures, 5);
+        using var fixtures = new StoryFixtures();
+        await FlyTo(fixtures, 4);
 
         var chapters = fixtures.Stories.Current("F1")!.Chapters;
 
-        Assert.Equal([chapters[3], chapters[4]], StoryChaptersOnFile(fixtures));
+        Assert.Equal([chapters[2], chapters[3]], StoryChaptersOnFile(fixtures));
 
         var reread = StoryChapterArchive.Open(fixtures.Files, fixtures.ArchivePath, NullLogger<StoryChapterArchive>.Instance).For("F1");
 
-        Assert.Equal([chapters[0], chapters[1], chapters[2]], reread.Select(chapter => chapter.Adventure.Key));
+        Assert.Equal([chapters[0], chapters[1]], reread.Select(chapter => chapter.Adventure.Key));
         Assert.All(reread, chapter =>
         {
             Assert.Equal(Id, chapter.StoryId);
@@ -87,28 +64,13 @@ public sealed class FinishedChaptersMoveToTheArchiveTests
             Assert.Equal(chapter.Fired.Count, chapter.FiredBy.Count);
         });
 
-        Assert.Equal(fixtures.Book.Store.Find("F1", chapters[3])!.AcceptedAt, fixtures.Book.EarliestAcceptance());
-    }
-
-    [Fact]
-    public async Task TheBriefForChapterFifteenCountsTheChaptersBeforeTheLastAndNamesNone()
-    {
-        using var fixtures = Fixtures(15);
-        await FlyTo(fixtures, 15);
-
-        // A chapter makes three requests: its lines, the fidelity check and the plain check.
-        var prompt = fixtures.Provider.Requests[^3].Prompt.History[0].Text;
-
-        Assert.DoesNotContain("Title: Chapter 14", prompt);
-        Assert.DoesNotContain("Chapter premise", prompt);
-        Assert.DoesNotContain("- Chapter 4: ", prompt);
-        Assert.Contains("13 chapters came before it.", prompt);
+        Assert.Equal(fixtures.Book.Store.Find("F1", chapters[2])!.AcceptedAt, fixtures.Book.EarliestAcceptance());
     }
 
     [Fact]
     public async Task AbandoningLeavesNoChapterOnFile()
     {
-        using var fixtures = Fixtures(3);
+        using var fixtures = new StoryFixtures();
         await FlyTo(fixtures, 3);
 
         Assert.Null(fixtures.Director.Abandon("F1", Now.AddDays(5)));
@@ -118,15 +80,9 @@ public sealed class FinishedChaptersMoveToTheArchiveTests
     }
 
     [Fact]
-    public async Task AStoryPickedAgainDoesNotReadTheEarlierRunsChapters()
+    public async Task AStoryPickedAgainKeepsItsChaptersApartFromTheEarlierRuns()
     {
-        using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(
-        [
-            .. Rounds(3, "Old"),
-            RoundScriptedLlmProvider.Saying(Lines()),
-            RoundScriptedLlmProvider.Saying(NothingObjected),
-            .. Rounds(4, "Old", "A new premise."),
-        ]));
+        using var fixtures = new StoryFixtures();
 
         await FlyTo(fixtures, 3);
 
@@ -136,12 +92,11 @@ public sealed class FinishedChaptersMoveToTheArchiveTests
 
         var again = Now.AddDays(20);
 
+        fixtures.Clock = again;
         Assert.Null(await fixtures.Director.SwitchAsync("F1", Id, again, CancellationToken.None));
         await Continue(fixtures, 2, 4, again);
 
-        // The rerun's chapters carry the earlier run's names, and so its keys.
         var story = fixtures.Stories.Current("F1")!;
-        var prompt = fixtures.Provider.Requests[^3].Prompt.History[0].Text;
 
         var onFile = StoryChaptersOnFile(fixtures)
             .GroupBy(key => fixtures.Book.Store.Find("F1", key)!.StoryId!)
@@ -150,16 +105,12 @@ public sealed class FinishedChaptersMoveToTheArchiveTests
         Assert.Equal(new[] { Id, Other.Id }.Order(), onFile.Keys.Order());
         Assert.Equal(story.Chapters.TakeLast(2), onFile[Id]);
         Assert.Equal(fixtures.Stories.Find("F1", Other.Id)!.Chapters, onFile[Other.Id]);
-        Assert.Contains("2 chapters came before it.", prompt);
-        Assert.DoesNotContain("Old 1", prompt);
-        Assert.DoesNotContain("A new premise.", prompt);
-        Assert.DoesNotContain("Old premise", prompt);
     }
 
     [Fact]
     public async Task ALineThatDoesNotParseIsSkipped()
     {
-        using var fixtures = Fixtures(4);
+        using var fixtures = new StoryFixtures();
         await FlyTo(fixtures, 4);
 
         var lines = fixtures.Files.ReadText(fixtures.ArchivePath)!.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -175,7 +126,7 @@ public sealed class FinishedChaptersMoveToTheArchiveTests
     [Fact]
     public void ChaptersOfAnEndedStoryLeftOnFileAreMovedAtStartup()
     {
-        using var fixtures = Fixtures(0);
+        using var fixtures = new StoryFixtures();
 
         for (var number = 1; number <= 4; number++)
         {

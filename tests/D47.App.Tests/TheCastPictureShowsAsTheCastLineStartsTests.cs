@@ -173,7 +173,7 @@ public sealed class TheCastPictureShowsAsTheCastLineStartsTests : IDisposable
             Voice = VoiceRole.Crew,
             Speaker = "Ren",
             Cast = "ren",
-            Pinned = new PinnedVoice(StorySpeaker.Kokoro, "bm_george"),
+            Pinned = new PinnedVoice(TtsProviderCatalog.KokoroId, "bm_george"),
             Picture = Member,
         };
 

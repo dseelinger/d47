@@ -28,16 +28,15 @@ public class ASubPageOpensBeforeItsRootWasEverDrawnTests
         paths.EnsureCreated();
 
         var cards = new List<StoryCard> { StoryFixture.Story };
-        var catalog = new StoryCatalog(cards, () => [StoryFixture.Secret]);
+        var catalog = new StoryCatalog(cards, [StoryFixture.Written]);
         var book = new AdventureBook(
             new AdventureStore(Path.Combine(paths.Data, "adventures.json"), new DiskFileSystem(), NullLogger<AdventureStore>.Instance),
             NullLogger<AdventureBook>.Instance);
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), new DiskFileSystem(), NullLogger<StoryStore>.Instance);
-        var generator = AdventureFixture.Generator();
         var director = new StoryDirector(
-            stories, book, () => catalog, generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
+            stories, book, () => catalog, (_, _) => { }, NullLogger.Instance);
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { }, () => true,
+            book, () => null, () => "F1", () => Now, _ => { },
             Stories: director);
 
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };

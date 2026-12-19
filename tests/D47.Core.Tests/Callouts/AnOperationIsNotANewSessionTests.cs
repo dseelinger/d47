@@ -132,8 +132,7 @@ public class AnOperationIsNotANewSessionTests
     [Fact]
     public async Task AStoryCountsOneSessionNotThree()
     {
-        using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(
-            RoundScriptedLlmProvider.Saying(Lines())));
+        using var fixtures = new StoryFixtures();
 
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Start.AddHours(-1), CancellationToken.None));
 

@@ -65,20 +65,4 @@ public class TheEgressListSaysWhatTalkingToAStorysCharacterSendsTests
         Assert.Contains("A story character you have not chosen a voice for answers you through the ship's provider", what, StringComparison.Ordinal);
         Assert.DoesNotContain("sealed text", what, StringComparison.Ordinal);
     }
-
-    [Trait("Category", "Integration")]
-    [Fact]
-    public void NoHiddenTextIsQuoted()
-    {
-        foreach (var what in new[] { What(), What("http://localhost:11434") })
-        {
-            foreach (var secret in StoryFixtures.Catalog.Secrets)
-            {
-                foreach (var (_, field) in secret.Texts().Where(text => text.Text.Length > 0))
-                {
-                    Assert.True(!what.Contains(field, StringComparison.OrdinalIgnoreCase), $"The entry quotes hidden text from {secret.Id}.");
-                }
-            }
-        }
-    }
 }

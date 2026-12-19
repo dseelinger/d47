@@ -934,19 +934,10 @@ public sealed record StationQuery
         FixedOnly = true,
     };
 
-    /// <summary>The fixed, finished stations nearest a system, for proposing real places a story may dock at (Phase 47).</summary>
+    /// <summary>The fixed, finished stations nearest a system.</summary>
     public static StationQuery Near(string referenceSystem, double maxDistance, int size) => new()
     {
         ReferenceSystem = referenceSystem.Trim(),
-        MaxDistance = Math.Clamp(maxDistance, 1, 500),
-        Size = Math.Clamp(size, 1, 20),
-        FixedOnly = true,
-    };
-
-    /// <summary>The fixed, finished stations nearest a point, for proposing real places a story may dock at.</summary>
-    public static StationQuery Near(StarPosition referencePosition, double maxDistance, int size) => new()
-    {
-        ReferencePosition = referencePosition,
         MaxDistance = Math.Clamp(maxDistance, 1, 500),
         Size = Math.Clamp(size, 1, 20),
         FixedOnly = true,

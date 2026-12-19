@@ -134,7 +134,7 @@ public sealed class ALineWithNoClipIsSpokenAgainOnceTests
     [Fact]
     public async Task ALineWhoseSpeakerIsInAForgottenCustomVoiceIsHeldNotSynthesised()
     {
-        var rig = Build(pinned: new PinnedVoice(StorySpeaker.Chatterbox, ForgottenId));
+        var rig = Build(pinned: new PinnedVoice(TtsProviderCatalog.ChatterboxId, ForgottenId));
 
         var spoken = await rig.Voicing.SpeakAsync(Run, Line);
 
@@ -161,7 +161,7 @@ public sealed class ALineWithNoClipIsSpokenAgainOnceTests
     [Fact]
     public async Task AClipInTheCommandersOwnVoiceIsKeptProtected()
     {
-        var rig = Build(pinned: new PinnedVoice(StorySpeaker.Chatterbox, OwnVoice.VoiceId));
+        var rig = Build(pinned: new PinnedVoice(TtsProviderCatalog.ChatterboxId, OwnVoice.VoiceId));
 
         var spoken = await rig.Voicing.SpeakAsync(Run, Line);
 
@@ -174,7 +174,7 @@ public sealed class ALineWithNoClipIsSpokenAgainOnceTests
     public async Task AClipMadeInYourOwnVoiceIsNotPlayedOnceThatVoiceIsDeleted()
     {
         var deleted = false;
-        var rig = Build(pinned: new PinnedVoice(StorySpeaker.Chatterbox, OwnVoice.VoiceId), forgotten: id => deleted && id == OwnVoice.VoiceId);
+        var rig = Build(pinned: new PinnedVoice(TtsProviderCatalog.ChatterboxId, OwnVoice.VoiceId), forgotten: id => deleted && id == OwnVoice.VoiceId);
 
         Assert.NotNull((await rig.Voicing.SpeakAsync(Run, Line)).Clip);
 

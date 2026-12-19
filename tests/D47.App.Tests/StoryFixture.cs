@@ -1,23 +1,20 @@
+using D47.Core.Adventures;
 using D47.Core.Stories;
 
 namespace D47.App.Tests;
 
-/// <summary>Invented stock stories, two of them, each with a hidden layer.</summary>
+/// <summary>Invented stock stories, two of them, each with its text.</summary>
 internal static class StoryFixture
 {
     public static readonly StoryCard Story = new()
     {
+        Format = StoryCard.WrittenFormat,
         Id = "the-test-story",
         Number = 1,
         Title = "The Test Story",
         Genre = "Whydunit",
-        Level = "new",
-        Length = "1-year",
-        Tone = "Quiet test",
         Core = "archivist",
         Blurb = "A voice in the cockpit knows a song it should not.",
-        InYourWords = "I bought a Sidewinder with the last of my credits.",
-        Beacon = "The beacon calls.",
     };
 
     public static readonly StoryCard Other = Story with
@@ -27,47 +24,33 @@ internal static class StoryFixture
         Title = "The Other Story",
         Genre = "Buddy Love",
         Blurb = "Two pilots, one hull, and a debt neither will name.",
-        InYourWords = "I was somebody else.",
     };
 
-    public static readonly StorySecret Secret = new()
+    /// <summary>The test story's text: one chapter that waits on a bounty.</summary>
+    public static readonly WrittenStory Written = new()
     {
         Id = Story.Id,
-        Secret = "The ship's voice is the Commander's sister.",
-        End = "Keep her or let her go.",
-        Beats = new StoryBeats { Midpoint = "She remembers the old address on the far side of the Bubble." },
-        Clues =
+        Title = Story.Title,
+        Genre = Story.Genre,
+        Blurb = Story.Blurb,
+        Chapters =
         [
-            new("She hums a song from home.", StorySpeaker.Ship),
-            new("She knows the old address.", StorySpeaker.Narrator),
+            new WrittenChapter
+            {
+                Title = "C1",
+                Objectives =
+                [
+                    new WrittenObjective
+                    {
+                        Title = "O1",
+                        Steps = [new WrittenStep { Trigger = new AdventureTrigger { Kind = TriggerKind.Bounty, Count = 1 }, Reason = "O1 why" }],
+                    },
+                ],
+            },
         ],
-        Finale = [new("She says the name.", StorySpeaker.Ship)],
-        Options = [new StoryOption { Id = "keep", Label = "Keep her", After = "She stays aboard for good." }],
     };
 
-    /// <summary>The test story with a cast member, cray, in two versions.</summary>
-    public static readonly StoryCatalog Versioned = new([Story], () =>
-    [
-        Secret with
-        {
-            Cast =
-            [
-                new StorySpeaker
-                {
-                    Id = "cray",
-                    Who = "A test engineer.",
-                    Provider = StorySpeaker.Kokoro,
-                    Versions = new StorySpeakerVersions
-                    {
-                        ForMan = new StorySpeakerVersion { Name = "Ellie", Voice = "af_heart" },
-                        ForWoman = new StorySpeakerVersion { Name = "Ellis", Voice = "am_michael" },
-                    },
-                },
-            ],
-        },
-    ]);
+    public static readonly StoryCatalog Catalog = new([Story, Other], [Written, Written with { Id = Other.Id, Title = Other.Title }]);
 
-    public static readonly StoryCatalog Catalog = new([Story, Other], () => [Secret, Secret with { Id = Other.Id }]);
-
-    public static readonly StoryCatalog Empty = new([], () => []);
+    public static readonly StoryCatalog Empty = new([]);
 }

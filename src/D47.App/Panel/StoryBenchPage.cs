@@ -18,8 +18,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
 {
     public const string RootKey = "stories.bench";
     public const string PageName = "Story bench";
-    public const string FinaleLabel = "Finale";
-    public const string WritingNotice = "A chapter is being written. These buttons return once it is done.";
+    public const string WritingNotice = "A chapter is being started. These buttons return once it has.";
     public const double ContentWidth = 1224;
 
     public static NavCrumb Crumb => new(RootKey, PageName);
@@ -95,7 +94,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
 
     private void OnChanged() => Dispatcher.UIThread.Post(Rebuild);
 
-    private bool Writing(string? commander) => _director.IsWriting(commander) || _director.IsRewriting(commander);
+    private bool Writing(string? commander) => _director.IsWriting(commander);
 
     private void Rebuild()
     {
@@ -107,15 +106,10 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
 
         if (Writing(commander))
         {
-            _body.Children.Add(WritingBlock(commander));
+            _body.Children.Add(Slab(WritingNotice));
         }
 
         _body.Children.Add(RunList(commander, busy));
-
-        if (_director.Stories.Current(commander) is { IsWritten: false } running)
-        {
-            _body.Children.Add(BeatSheetSection(running));
-        }
 
         if (_bench is null)
         {
@@ -138,45 +132,26 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
             return;
         }
 
-        _body.Children.Add(story is { IsWritten: true }
-            ? Section("Jump", ChapterJumpNote, null, ChapterJumpSection(commander, story, busy))
-            : Section("Jump", JumpNote, null, JumpSection(commander, story, busy)));
+        _body.Children.Add(Section("Jump", JumpNote, null, JumpSection(commander, story, busy)));
 
         _body.Children.Add(Section("Objectives", BeatsNote, null, BeatSection(commander, active, busy)));
         _body.Children.Add(Section("Checkpoints", CheckpointsNote, null, CheckpointSection(commander, story, busy)));
     }
-
-    internal const string BeatSheetHead = "Beat sheet";
-    internal const string BeatSheetColumns = "*,*,*,*,*";
-
-    internal static string BeatSheetNote(Story story) =>
-        $"{story.Title} · {story.Pacing.Name}. A beat is reached once its stage has passed.";
-
-    internal static string BeatSheetCount(IReadOnlyList<StoryBeatStanding> sheet) =>
-        $"{sheet.Count(beat => beat.State == StoryBeatState.Reached).ToString(CultureInfo.InvariantCulture)} / {sheet.Count.ToString(CultureInfo.InvariantCulture)} reached";
-
-    internal static string BeatStateWord(StoryBeatState state) => state switch
-    {
-        StoryBeatState.Reached => "✓ Reached",
-        StoryBeatState.Current => "Current",
-        _ => "Later",
-    };
 
     internal const string MaintainerHead = "Testing tools";
     internal const string BenchFlag = "D47_STORY_BENCH=1";
     internal const string NoRuns = "No stories yet. Pick one in the Catalogue, and every line it speaks is kept here to play back.";
     internal const string OpenCatalogue = "Open the Catalogue";
     internal const string NoStoryName = "No story";
-    internal const string NoStoryLine = "Every story shelved, your own Backstory back.";
+    internal const string NoStoryLine = "Every story shelved.";
     internal const string SwitchLabel = "Switch to";
     internal const string OpenLabel = "Open";
     internal const string NoLine = "—";
     internal const string FolderHead = "Story folder";
     internal const string FolderNote = "The story built from D47_STORY_FOLDER is in the Catalogue as Unpublished. Reload reads it again after a rebuild.";
     internal const string ReloadLabel = "Reload";
-    internal const string ChapterJumpNote = "Starts the chosen chapter at once. The chapters before it count as skipped.";
+    internal const string JumpNote = "Starts the chosen chapter at once. The chapters before it count as skipped.";
     internal const string NoChaptersNotice = "This story's text is not on this PC.";
-    internal const string JumpNote = "Moves the story so the chosen clue, or the finale, is due now, and writes its chapter.";
     internal const string BeatsNote = "Next objective fires the waiting objective without its journal event.";
     internal const string CheckpointsNote = "One is taken as each chapter begins. Rewind restores it and pauses the story.";
     internal const string UnderWayHead = "Jump · Beats · Checkpoints";
@@ -186,47 +161,6 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
     internal const string StirringNotice = "Next objective returns once D47 has said the last one.";
 
     internal const string NothingUnderWay = "No story is running. Jump, objectives and checkpoints show here once one starts.";
-
-    private static StackPanel BeatSheetSection(Story story)
-    {
-        var sheet = StoryClues.BeatSheet(story);
-        var head = StarSystemPage.GroupHead(BeatSheetHead, BeatSheetNote(story), BeatSheetCount(sheet));
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions(BeatSheetColumns), ColumnSpacing = 2, RowSpacing = 2 };
-        var rows = (sheet.Count + 4) / 5;
-
-        for (var row = 0; row < rows; row++)
-        {
-            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        }
-
-        for (var index = 0; index < sheet.Count; index++)
-        {
-            var cell = BeatCell(sheet[index]);
-            Grid.SetColumn(cell, index % 5);
-            Grid.SetRow(cell, index / 5);
-            grid.Children.Add(cell);
-        }
-
-        return new StackPanel { Spacing = 8, Children = { head, grid } };
-    }
-
-    private static Border BeatCell(StoryBeatStanding beat)
-    {
-        var current = beat.State == StoryBeatState.Current;
-        var later = beat.State == StoryBeatState.Later;
-        var stateKey = current ? ThemeManager.CyanKey : later ? ThemeManager.GreyKey : ThemeManager.BlueKey;
-        var numberKey = current ? ThemeManager.CyanKey : ThemeManager.GreyKey;
-
-        var top = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        top.Children.Add(Mono(beat.Number.ToString("00", CultureInfo.InvariantCulture), TypeScale.Meta, numberKey));
-        top.Children.Add(Chrome(BeatStateWord(beat.State), 11, stateKey, FontWeight.SemiBold));
-
-        var name = AdventuresPage.Text(beat.Name, 15, later ? ThemeManager.GreyKey : ThemeManager.WhiteKey);
-        var content = new StackPanel { Spacing = 4, Margin = new Thickness(9, 10, 12, 10), MinHeight = 44, Children = { top, name } };
-        var cell = Row(content, first: true, barKey: current ? ThemeManager.CyanKey : null, groundKey: current ? ThemeManager.CyanGroundKey : ThemeManager.SlabKey, ruleKey: null);
-        cell.Name = $"Beat_{beat.Key}";
-        return cell;
-    }
 
     private static StackPanel Section(string name, string? note, Control? end, Control body)
     {
@@ -238,24 +172,6 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
     {
         var prose = AdventuresPage.Text(text, TypeScale.ControlLarge);
         var slab = new Border { Padding = new Thickness(14), Child = prose };
-        ThemeInk.Bind(slab, Border.BackgroundProperty, ThemeManager.SlabKey);
-        return slab;
-    }
-
-    private Border WritingBlock(string? commander)
-    {
-        var stack = new StackPanel { Spacing = 8 };
-
-        if (_director.Progress(commander) is { } writing)
-        {
-            var progress = new WriteProgressBar("Writing the chapter", () => _director.Progress(commander));
-            progress.Show(writing);
-            stack.Children.Add(progress);
-        }
-
-        stack.Children.Add(AdventuresPage.Text(WritingNotice, TypeScale.ControlLarge));
-
-        var slab = new Border { Padding = new Thickness(14, 12), Child = stack };
         ThemeInk.Bind(slab, Border.BackgroundProperty, ThemeManager.SlabKey);
         return slab;
     }
@@ -316,18 +232,18 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
 
     // ---- runs --------------------------------------------------------------------------------
 
-    private const string ColumnSpec = "*,96,84,84,108,150,Auto";
-    private const string CompactColumnSpec = "*,96,84,150,Auto";
+    private const string ColumnSpec = "*,84,108,150,Auto";
+    private const string CompactColumnSpec = "*,84,150,Auto";
     private const double StoryColumnMin = 160;
-    private const double FullListWidth = 1130;
+    private const double FullListWidth = 918;
 
     private bool _compact;
 
     private string Spec => _compact ? CompactColumnSpec : ColumnSpec;
 
-    private int EndColumn => _compact ? 4 : 6;
+    private int EndColumn => _compact ? 3 : 4;
 
-    private T[] Visible<T>(T[] full) => _compact ? [full[0], full[1], full[3], full[5]] : full;
+    private T[] Visible<T>(T[] full) => _compact ? [full[0], full[1], full[3]] : full;
 
     private ColumnDefinitions Columns()
     {
@@ -357,8 +273,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
     {
         StoryState.Running => "Running",
         StoryState.Paused => "Paused",
-        StoryState.Shelved => $"Shelved {Day(run.OffSpans.Count > 0 ? run.OffSpans[^1].From : run.PickedAt)}"
-            + (run.Backstory is null ? string.Empty : " · Backstory saved"),
+        StoryState.Shelved => $"Shelved {Day(run.OffSpans.Count > 0 ? run.OffSpans[^1].From : run.PickedAt)}",
         StoryState.Finished => $"Finished {Day(run.StoppedAt ?? run.PickedAt)}",
         StoryState.Abandoned => $"Abandoned {Day(run.StoppedAt ?? run.PickedAt)}",
         _ => $"Ended {Day(run.StoppedAt ?? run.PickedAt)}",
@@ -431,7 +346,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
 
     private Grid ColumnHeads()
     {
-        var heads = Visible(["Story", "Length", "Chapters", "Clues", "Picked", "Last line"]);
+        var heads = Visible(["Story", "Chapters", "Picked", "Last line"]);
         var grid = new Grid { ColumnDefinitions = Columns(), ColumnSpacing = 16, Margin = new Thickness(14, 0, 0, 0) };
 
         for (var index = 0; index < heads.Length; index++)
@@ -444,9 +359,6 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
         return grid;
     }
 
-    /// <summary>The length and clues of a written story, which has neither.</summary>
-    private const string NotUsed = "—";
-
     private Border RunRow(string? commander, Story run, bool busy, bool active)
     {
         var name = AdventuresPage.Text(run.Title, TypeScale.ControlLarge, ThemeManager.WhiteKey);
@@ -456,10 +368,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
         var cells = Visible(new Control[]
         {
             title,
-            Mono(run.IsWritten ? NotUsed : run.Pacing.Name, ListRow.AsideSize, ThemeManager.AKey),
             Mono(run.Chapters.Count.ToString(CultureInfo.InvariantCulture), ListRow.AsideSize, ThemeManager.AKey),
-            Mono(
-                run.IsWritten ? NotUsed : $"{run.CluesGiven.ToString(CultureInfo.InvariantCulture)} / {run.Pacing.ClueDays.Count.ToString(CultureInfo.InvariantCulture)}", ListRow.AsideSize, ThemeManager.AKey),
             Mono(Day(run.PickedAt), ListRow.AsideSize, ThemeManager.AKey),
             Mono(LastLine(commander, run), ListRow.AsideSize, ThemeManager.AKey),
         });
@@ -544,10 +453,10 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
             "\n",
             new[]
             {
-                from is null ? null : $"{from.Title} is shelved: its chapter under way is dropped and its clock stops. Its Backstory is kept with it.",
+                from is null ? null : $"{from.Title} is shelved, and it waits, switched off, until you switch back to it.",
                 to is null
-                    ? "No story runs, and your own Backstory comes back."
-                    : $"{to.Title} comes back paused, with the Backstory you left it with. Resume writes its chapter again from where you are.",
+                    ? "No story runs."
+                    : $"{to.Title} goes on from where you left it.",
             }.Where(text => text is not null));
 
     private void AskSwitch(string? drawnFor, Story? to)
@@ -587,7 +496,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
                     Act(
                         $"Switching to {to.Title}…",
                         () => _director.SwitchAsync(drawnFor, to.Id, now, CancellationToken.None),
-                        $"{to.Title} is your story again. Resume it to write its chapter.");
+                        $"{to.Title} is your story again.");
                 }
             });
     }
@@ -596,8 +505,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
 
     internal static string Time(DateTimeOffset at) => at.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
 
-    internal static string HeaderText(string kind, string? stage, string? step) =>
-        string.Join(" · ", new[] { kind, stage, step }.Where(part => part is not null));
+    internal static string HeaderText(string kind, string? step) => step is null ? kind : $"{kind} · {step}";
 
     private StackPanel BeatSection(string? commander, IReadOnlyList<AdventureStanding> active, bool busy)
     {
@@ -611,7 +519,6 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
 
         var current = _director.Stories.Current(commander);
         var chapters = current?.Chapters ?? [];
-        var stage = current is null ? null : StoryClues.StageName(StoryClues.Stage(current));
 
         foreach (var standing in active)
         {
@@ -622,7 +529,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
             var heading = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(0, 6, 0, 8) };
             Inks(heading, ThemeManager.WhiteKey, ThemeManager.GreyKey);
             heading.Children.Add(ListRow.Name(new TextBlock { Text = adventure.Name, TextWrapping = TextWrapping.Wrap }));
-            heading.Children.Add(Chrome(HeaderText(kind, number >= 0 ? stage : null, standing.Step()), ListRow.AsideSize, ThemeManager.AKey));
+            heading.Children.Add(Chrome(HeaderText(kind, standing.Step()), ListRow.AsideSize, ThemeManager.AKey));
 
             var ladder = new StackPanel { Spacing = 2 };
             var stirring = _surface.Book.IsStirring(commander, adventure.Key);
@@ -774,33 +681,12 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
 
     // ---- jump --------------------------------------------------------------------------------
 
-    /// <summary>The jump choices for a story: each clue not yet given, by number and day, then the finale; empty once the story is in its finale, and for a Goals story.</summary>
-    internal static IReadOnlyList<(string Label, StoryJumpTarget Target)> JumpChoices(Story story)
-    {
-        var choices = new List<(string, StoryJumpTarget)>();
-
-        if (!story.IsCurrent || story.FinaleFrom is not null || story.GoalsAtPick is not null)
-        {
-            return choices;
-        }
-
-        for (var clue = story.CluesGiven; clue < story.Pacing.ClueDays.Count; clue++)
-        {
-            choices.Add((
-                $"Clue {(clue + 1).ToString(CultureInfo.InvariantCulture)} · day {story.Pacing.ClueDays[clue].ToString(CultureInfo.InvariantCulture)}",
-                StoryJumpTarget.AtClue(clue)));
-        }
-
-        choices.Add((FinaleLabel, StoryJumpTarget.Finale));
-        return choices;
-    }
-
-    /// <summary>The chapter choices for a written story, one per chapter: number, title and the beat it is in.</summary>
+    /// <summary>The jump choices for a story, one per chapter: number, title and the beat it is in.</summary>
     internal static IReadOnlyList<string> ChapterChoices(WrittenStory written) =>
     [
         .. written.Chapters.Select((chapter, index) => string.Join(
             " · ",
-            new[] { $"Chapter {(index + 1).ToString(CultureInfo.InvariantCulture)}", chapter.Title, chapter.Beat.Length > 0 ? StoryClues.BeatName(chapter.Beat) : null }
+            new[] { $"Chapter {(index + 1).ToString(CultureInfo.InvariantCulture)}", chapter.Title, chapter.Beat.Length > 0 ? StoryBeats.NameOf(chapter.Beat) : null }
                 .Where(part => part is not null))),
     ];
 
@@ -816,9 +702,15 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
         return new StackPanel { Children = { reload } };
     }
 
-    private StackPanel ChapterJumpSection(string? commander, Story story, bool busy)
+    private StackPanel JumpSection(string? commander, Story? story, bool busy)
     {
         var holder = new StackPanel { Spacing = 2 };
+
+        if (story is null)
+        {
+            holder.Children.Add(AdventuresPage.Muted(NoStoryNotice));
+            return holder;
+        }
 
         if (_director.Catalog.Written(story.Id) is not { } written)
         {
@@ -857,61 +749,6 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
                 $"Jumping to {labels[index]}…",
                 () => _director.JumpToChapterAsync(commander, index, _surface.Now(), CancellationToken.None),
                 $"Jumped to {labels[index]}.");
-        };
-
-        DockPanel.SetDock(jump, Dock.Right);
-        holder.Children.Add(new DockPanel { Margin = new Thickness(0, 4, 0, 0), Children = { jump, view } });
-        return holder;
-    }
-
-    private StackPanel JumpSection(string? commander, Story? story, bool busy)
-    {
-        var holder = new StackPanel { Spacing = 2 };
-
-        if (story is null)
-        {
-            holder.Children.Add(AdventuresPage.Muted(NoStoryNotice));
-            return holder;
-        }
-
-        var count = $"{story.CluesGiven.ToString(CultureInfo.InvariantCulture)} / {story.Pacing.ClueDays.Count.ToString(CultureInfo.InvariantCulture)}";
-        holder.Children.Add(StatTile.Grid(
-            [
-                StatTile.Build("Story", story.Title, StatInk.Name),
-                StatTile.Build("Length", story.Pacing.Name),
-                StatTile.Build("Clues given", count, StatInk.Number),
-                StatTile.Build("Stage", StoryClues.StageName(StoryClues.Stage(story))),
-            ]));
-
-        if (JumpChoices(story) is not { Count: > 0 } choices)
-        {
-            var why = StoryJump.Refusal(story, StoryJumpTarget.Finale) ?? "The story is already in its finale.";
-            holder.Children.Add(new Border { Margin = new Thickness(0, 6, 0, 0), Child = AdventuresPage.Muted(why) });
-            return holder;
-        }
-
-        var labels = choices.Select(choice => choice.Label).ToList();
-        var (view, choice) = Choice.Build(labels, Math.Max(0, labels.IndexOf(_jumpLabel ?? string.Empty)), alwaysStepper: true);
-        view.MaxWidth = double.PositiveInfinity;
-        view.HorizontalAlignment = HorizontalAlignment.Stretch;
-        view.IsEnabled = !busy;
-        choice.SelectionChanged += (_, _) => _jumpLabel = choice.SelectedItem;
-
-        var jump = Tile("Jump", "Jump", ButtonWidth, !busy);
-        jump.Margin = new Thickness(2, 0, 0, 0);
-        jump.Click += (_, _) =>
-        {
-            var picked = choices.FirstOrDefault(entry => entry.Label == choice.SelectedItem);
-
-            if (picked.Label is null)
-            {
-                return;
-            }
-
-            Act(
-                $"Jumping to {picked.Label}…",
-                () => _director.JumpAsync(commander, picked.Target, _surface.Now(), CancellationToken.None),
-                $"Jumped to {picked.Label}.");
         };
 
         DockPanel.SetDock(jump, Dock.Right);

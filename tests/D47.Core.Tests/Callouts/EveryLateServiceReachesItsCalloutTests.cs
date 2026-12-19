@@ -67,9 +67,8 @@ public sealed class EveryLateServiceReachesItsCalloutTests
         var services = new ShippedCallouts.Services
         {
             Settings = settings,
-            Galaxy = new AdventureGeneratorTests.Galaxy(),
+            Galaxy = new StoryGalaxy(),
             Trade = new FakeTrade(),
-            StoryRunning = () => true,
             StockCoreAboard = () => wired!.StockCore,
             BgsLastTick = () => wired!.BgsTick,
             GalNetArrived = () => wired!.GalNetArrived,
@@ -161,14 +160,6 @@ public sealed class EveryLateServiceReachesItsCalloutTests
         wired.WatchesReady = [new D47.Core.Watches.WatchNotice(Guid.NewGuid(), "Gold: 1 in stock.")];
 
         Assert.Single(wired.Shipped<WatchCallout>().Ready());
-    }
-
-    [Fact]
-    public void TheNarratorIsToldWhetherAStoryIsRunning()
-    {
-        var wired = Connected();
-
-        Assert.Same(wired.Services.StoryRunning, wired.Shipped<NarratorCallout>().StoryRunning);
     }
 
     [Fact]

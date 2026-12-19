@@ -91,14 +91,4 @@ public class InfluenceIsComparedAcrossTheTickTests
         Assert.Null(standings.InfluenceAcross("Alpha", "Alpha Mining", At("2026-10-03T00:00:00Z")));
         Assert.Equal(0.21, standings.InfluenceAcross("Alpha", "Alpha Mining", At("2026-10-06T00:00:00Z"))!.Value.Before);
     }
-
-    [Fact]
-    public void TheLatestAndEarlierReadingsAndTheChangeAreWhatTheyWere()
-    {
-        var standings = Fold(Jump("2026-10-09T10:00:00Z", 0.2), Jump("2026-10-10T10:00:00Z", 0.25), Jump("2026-10-10T18:00:00Z", 0.3));
-
-        Assert.Equal(0.3, standings.Latest("Alpha")!.InfluenceOf("Alpha Mining"));
-        Assert.Equal(0.2, standings.Earlier("Alpha")!.InfluenceOf("Alpha Mining"));
-        Assert.Equal(0.1, standings.InfluenceChange("Alpha", "Alpha Mining")!.Value, 6);
-    }
 }

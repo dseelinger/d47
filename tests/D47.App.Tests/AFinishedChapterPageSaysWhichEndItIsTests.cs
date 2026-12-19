@@ -63,18 +63,17 @@ public class AFinishedChapterPageSaysWhichEndItIsTests
         {
             Id = card.Id,
             Title = card.Title,
-            PublicLayer = card.Describe(),
+            PublicLayer = "-",
+            Format = StoryCard.WrittenFormat,
             Chapters = ["the-first-light"],
             PickedAt = Now.AddHours(-1),
         });
 
-        var generator = AdventureFixture.Generator();
-
         var director = new StoryDirector(
-            stories, book, () => StoryFixture.Catalog, generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
+            stories, book, () => StoryFixture.Catalog, (_, _) => { }, NullLogger.Instance);
 
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { }, () => true,
+            book, () => null, () => "F1", () => Now, _ => { },
             Stories: director);
 
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };

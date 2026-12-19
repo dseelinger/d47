@@ -14,45 +14,23 @@ public sealed class TheCommanderCanSetCourseForTheNextObjectiveTests
 {
     private const string Clipboard = "clipboard";
 
-    private static StoryFixtures Fixtures(params string[] answers) =>
-        StoryFixtures.ScriptedWith(answers);
-
     private static Adventure ShortStory(string key, string name) => LanternRoute() with { Key = key, Name = name, StoryId = null };
 
-    private static void Settle(StoryFixtures fixtures, DateTimeOffset at)
-    {
-        foreach (var moment in fixtures.Book.Drain())
-        {
-            fixtures.Book.Told("F1", moment.Adventure.Key, new AdventureTold
-            {
-                Kind = AdventureToldKind.Beat,
-                Text = "Told.",
-                At = at,
-                Beat = moment.Beat,
-            });
-        }
-    }
-
     [Fact]
-    public async Task AStockStoryChaptersObjectiveNamesItsSystem()
+    public void AStockStoryChaptersObjectiveNamesItsSystem()
     {
-        using var fixtures = Fixtures(Lines());
-        Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, TestContext.Current.CancellationToken));
-        Settle(fixtures, Now);
-        fixtures.Book.Observe(Jump(Lantern, Now.AddMinutes(1)), "F1");
-        Settle(fixtures, Now.AddMinutes(1));
+        using var fixtures = new StoryFixtures();
+        fixtures.SaveRunning(["the-lantern-route"]);
+        Assert.Null(fixtures.Book.Write("F1", LanternRoute() with { StoryId = Id }));
+        Assert.Null(fixtures.Book.Begin("F1", "the-lantern-route", Accepted));
 
-        var key = Assert.Single(fixtures.Stories.Current("F1")!.Chapters);
-        var expected = fixtures.Book.Standing("F1", key)!.CurrentTrigger!.System;
-
-        Assert.False(string.IsNullOrEmpty(expected));
-        Assert.Equal((expected, (string?)null), fixtures.Director.ObjectiveSystem("F1"));
+        Assert.Equal(("Ossen's Lantern", (string?)null), fixtures.Director.ObjectiveSystem("F1"));
     }
 
     [Fact]
     public void AnAdventureOutsideAStoryIsNotAStoryUnderWay()
     {
-        using var fixtures = Fixtures();
+        using var fixtures = new StoryFixtures();
 
         Assert.Null(fixtures.Book.Write("F1", ShortStory("the-anchorage-run", "The Anchorage Run")));
         Assert.Null(fixtures.Book.Begin("F1", "the-anchorage-run", Accepted));
@@ -63,7 +41,7 @@ public sealed class TheCommanderCanSetCourseForTheNextObjectiveTests
     [Fact]
     public void AnObjectiveWithNoSystemIsRefused()
     {
-        using var fixtures = Fixtures();
+        using var fixtures = new StoryFixtures();
         fixtures.SaveRunning(["the-rank-run"]);
 
         Assert.Null(fixtures.Book.Write("F1", LanternRoute() with
@@ -81,7 +59,7 @@ public sealed class TheCommanderCanSetCourseForTheNextObjectiveTests
     [Fact]
     public void WithNoStoryUnderWayItSaysSo()
     {
-        using var fixtures = Fixtures();
+        using var fixtures = new StoryFixtures();
 
         Assert.Equal((null, "No story is under way."), fixtures.Director.ObjectiveSystem("F1"));
     }
@@ -89,7 +67,7 @@ public sealed class TheCommanderCanSetCourseForTheNextObjectiveTests
     [Fact]
     public async Task APausedStockStoryIsToldToResume()
     {
-        using var fixtures = Fixtures(Lines());
+        using var fixtures = new StoryFixtures();
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, TestContext.Current.CancellationToken));
         Assert.Null(fixtures.Director.SetOn("F1", false, Now.AddMinutes(3)));
 

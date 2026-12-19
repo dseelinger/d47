@@ -1,5 +1,4 @@
 using D47.Core.Adventures;
-using D47.Core.Capabilities;
 using D47.Core.Journal;
 using D47.Core.Messages;
 
@@ -7,7 +6,7 @@ namespace D47.App.Panel;
 
 /// <summary>
 /// Everything the Stories tab reads and the few things it may do (Phase 47). <see cref="Recap"/> plays the last lines
-/// heard of the story under way again, returning a refusal or null. <see cref="Choose"/> runs the protected choose tool as the Commander for the option at the position given, from zero.
+/// heard of the story under way again, returning a refusal or null.
 /// </summary>
 public sealed record AdventureSurface(
     AdventureBook Book,
@@ -15,7 +14,6 @@ public sealed record AdventureSurface(
     Func<string?> Commander,
     Func<DateTimeOffset> Now,
     Action<string> Say,
-    Func<bool> ModelAvailable,
     MessageStore? Messages = null,
     D47.Core.Stories.StoryDirector? Stories = null,
     StoryDownloader? Downloads = null,
@@ -29,7 +27,6 @@ public sealed record AdventureSurface(
     D47.Core.Stories.StoryBench? Bench = null,
     Func<IReadOnlyList<D47.Core.Ships.FleetEntry>>? Fleet = null,
     Func<string, D47.Core.Ships.ShipBuild?>? Intend = null,
-    Func<int, Task<ToolResult>>? Choose = null,
     Func<string?>? ShipPicture = null,
     D47.App.Voice.StoryRunPlayer? RunPlayer = null,
     D47.App.Voice.StoryRunVoicing? RunVoicing = null)

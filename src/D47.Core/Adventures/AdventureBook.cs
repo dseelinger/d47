@@ -9,17 +9,13 @@ namespace D47.Core.Adventures;
 /// One beat reached, one step of a beat done, or an opening spoken, waiting to be said (Phase 47, "The ship's AI tells it, and
 /// the authored beat is the floor").
 /// </summary>
-/// <param name="Beat">The beat index, <c>-1</c> for the opening, <see cref="FailedBeat"/> or <see cref="EndingBeat"/>.</param>
-/// <param name="Reason">Why a chapter failed, for a <see cref="FailedBeat"/> moment; the ending's line, for an <see cref="EndingBeat"/> one.</param>
+/// <param name="Beat">The beat index, <c>-1</c> for the opening or <see cref="FailedBeat"/>.</param>
+/// <param name="Reason">Why a chapter failed, for a <see cref="FailedBeat"/> moment.</param>
 /// <param name="Step">The step of <paramref name="Beat"/> that was done, for a moment that is a step and not the whole beat.</param>
-/// <param name="Chosen">The option chosen in <paramref name="Beat"/>, which decides the step after <paramref name="Step"/>.</param>
-public sealed record AdventureMoment(string FrontierId, Adventure Adventure, int Beat, DateTimeOffset At, string? Reason = null, int? Step = null, int? Chosen = null, int? Counted = null)
+public sealed record AdventureMoment(string FrontierId, Adventure Adventure, int Beat, DateTimeOffset At, string? Reason = null, int? Step = null, int? Counted = null)
 {
     /// <summary>The <see cref="Beat"/> of the line said when a chapter fails.</summary>
     public const int FailedBeat = -2;
-
-    /// <summary>The <see cref="Beat"/> of the line said when a chapter ends in an option's ending.</summary>
-    public const int EndingBeat = -3;
 
     /// <summary>The <see cref="Beat"/> of the line said when a counted objective's total rises without completing; <see cref="Reason"/> is the line and <see cref="Counted"/> the total.</summary>
     public const int ProgressBeat = -4;
@@ -28,12 +24,7 @@ public sealed record AdventureMoment(string FrontierId, Adventure Adventure, int
 
     public bool IsFailure => Beat == FailedBeat;
 
-    public bool IsEnding => Beat == EndingBeat;
-
     public bool IsProgress => Beat == ProgressBeat;
-
-    /// <summary>Whether the beat this one hands over to begins with a choice, which this moment's lines offer.</summary>
-    public bool OffersChoice => Next is { OpensWithChoice: true };
 
     /// <summary>A step that is not its beat's last: it has no lines, only the hand-off to the next step.</summary>
     public bool IsStep => Step is not null;
@@ -44,7 +35,7 @@ public sealed record AdventureMoment(string FrontierId, Adventure Adventure, int
     /// <summary>What is said, in order: the opening's lines, or the beat's.</summary>
     public IReadOnlyList<AdventureLine> Lines => IsStep
         ? []
-        : IsFailure || IsEnding || IsProgress
+        : IsFailure || IsProgress
         ? [new AdventureLine { Text = Reason ?? string.Empty }]
         : IsOpening
             ? Adventure.OpeningLines.Count > 0 || Adventure.Scripted ? Adventure.OpeningLines : [new AdventureLine { Text = $"{Adventure.Name} begins." }]
@@ -54,10 +45,10 @@ public sealed record AdventureMoment(string FrontierId, Adventure Adventure, int
     public string Line => Lines.Count > 0 ? Lines[0].Text : string.Empty;
 
     /// <summary>The step this one hands over to, after a step that is not its beat's last.</summary>
-    public BeatStep? NextStep => IsStep ? Adventure.Beats[Beat].StepsWith(Chosen).ElementAtOrDefault(Step!.Value + 1) : null;
+    public BeatStep? NextStep => IsStep ? Adventure.Beats[Beat].Steps.ElementAtOrDefault(Step!.Value + 1) : null;
 
     /// <summary>The beat this one hands over to — the first, after the opening — or null after the last.</summary>
-    public AdventureBeat? Next => IsFailure || IsEnding || IsProgress || IsStep ? null : Adventure.Beats.ElementAtOrDefault(Beat + 1);
+    public AdventureBeat? Next => IsFailure || IsProgress || IsStep ? null : Adventure.Beats.ElementAtOrDefault(Beat + 1);
 
     /// <summary>Where the Commander goes next, said with the line rather than waited for; after a step, the next step.</summary>
     public string? HandOff => IsStep ? NextStep?.HandOff() : Next?.HandOff();
@@ -74,8 +65,6 @@ public sealed record AdventureMoment(string FrontierId, Adventure Adventure, int
         ? CalloutKey.Join(AdventureCallout.StepPrefix, Adventure.Key, Beat, Step!.Value)
         : IsFailure
         ? $"{AdventureCallout.FailedPrefix}{Adventure.Key}"
-        : IsEnding
-        ? $"{AdventureCallout.EndedPrefix}{Adventure.Key}"
         : IsProgress
         ? CalloutKey.Join(AdventureCallout.ProgressPrefix, Adventure.Key, Counted ?? 0)
         : IsOpening
@@ -284,16 +273,6 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
         }
     }
 
-    /// <summary>The chapter ending at <paramref name="key"/> with the conflicts and notable events its standing shows; null when the key is not on file.</summary>
-    public AdventureChapter? ChapterOf(string? frontierId, string key)
-    {
-        var commander = frontierId ?? AdventureStore.NoCommander;
-
-        return AdventureChapter.Of(store.For(commander), key) is { } chapter
-            ? chapter with { Conflicts = Standing(frontierId, key)?.Parts ?? [], Notables = Standing(frontierId, key)?.Notables ?? [] }
-            : null;
-    }
-
     /// <summary>The adventures under way for this Commander — begun, not abandoned, not finished.</summary>
     public IReadOnlyList<AdventureStanding> Active(string? frontierId) =>
         [.. Standings(frontierId).Where(standing => standing.Adventure.IsActive && !standing.IsDone && !standing.IsFailed)];
@@ -436,7 +415,7 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
 
         foreach (var known in store.Commanders)
         {
-            foreach (var adventure in store.For(known).Where(adventure => adventure.Stepped.Count > 0 || adventure.Choices.Count > 0 || adventure.Events.Count > 0))
+            foreach (var adventure in store.For(known).Where(adventure => adventure.Stepped.Count > 0 || adventure.Events.Count > 0))
             {
                 var standing = StandingOf(state, known, adventure);
 
@@ -527,7 +506,7 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
 
                 // Told is cleared with the stamp: a story begun again is being told again, and the feed the Commander
                 // reads is what happened this time round rather than a splice of two runs.
-                var begun = adventure with { AcceptedAt = now, AbandonedAt = null, Ending = null, RewrittenAt = null, RewrittenFrom = null, RewrittenStep = 0, Previous = null, Told = [], Said = null, Stepped = [], Choices = [], Events = [], Offered = null };
+                var begun = adventure with { AcceptedAt = now, AbandonedAt = null, Ending = null, RewrittenAt = null, RewrittenFrom = null, RewrittenStep = 0, Told = [], Said = null, Stepped = [], Events = [] };
 
                 if (store.Save(commander, begun) is { } refusal)
                 {
@@ -558,116 +537,6 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
             {
                 StirringChanged?.Invoke();
             }
-        }
-    }
-
-    /// <summary>
-    /// Replaces the beats from <paramref name="from"/> on in an adventure that is waiting on that beat. Events before
-    /// <paramref name="at"/> do not count toward the new beats. With <paramref name="setSight"/>, the chapter's sight becomes <paramref name="sight"/>. Returns a refusal or null.
-    /// </summary>
-    public string? ReplaceBeats(string? frontierId, string key, int from, IReadOnlyList<AdventureBeat> beats, DateTimeOffset at, string? sight = null, bool setSight = false)
-    {
-        ArgumentNullException.ThrowIfNull(beats);
-
-        return Rewrite(frontierId, key, from, null, adventure => adventure with
-        {
-            Sight = setSight ? sight : adventure.Sight,
-            Beats = [.. adventure.Beats.Take(from), .. beats],
-            RewrittenAt = at,
-            RewrittenFrom = from,
-            RewrittenStep = 0,
-            Choices = [.. adventure.Choices.Where(choice => choice.Beat < from)],
-            Offered = adventure.Offered is { } offered && offered.Beat < from ? offered : null,
-        });
-    }
-
-    /// <summary>
-    /// Replaces step <paramref name="step"/> of beat <paramref name="beat"/> in an adventure that is waiting on that step, and
-    /// nothing else. Events before <paramref name="at"/> do not count toward it. With <paramref name="setSight"/>, the chapter's sight becomes <paramref name="sight"/>. Returns a refusal or null.
-    /// </summary>
-    public string? ReplaceStep(string? frontierId, string key, int beat, int step, BeatStep replacement, DateTimeOffset at, string? sight = null, bool setSight = false)
-    {
-        ArgumentNullException.ThrowIfNull(replacement);
-
-        return Rewrite(frontierId, key, beat, step, adventure => adventure with
-        {
-            Sight = setSight ? sight : adventure.Sight,
-            Beats = [.. adventure.Beats.Select((known, index) => index == beat
-                ? known with { Steps = [.. known.Steps.Select((existing, position) => position == step ? replacement : existing)] }
-                : known)],
-            RewrittenAt = at,
-            RewrittenFrom = beat,
-            RewrittenStep = step,
-        });
-    }
-
-    private string? Rewrite(string? frontierId, string key, int from, int? step, Func<Adventure, Adventure> build)
-    {
-        var commander = frontierId ?? AdventureStore.NoCommander;
-
-        // Rewrites run one at a time, so each builds on the adventure the last one saved.
-        lock (_rewriteGate)
-        {
-            Adventure rewritten;
-
-            lock (_gate)
-            {
-                if (store.Find(commander, key) is not { IsActive: true } adventure
-                    || StandingOf(_fold, commander, adventure) is not { IsDone: false } standing
-                    || standing.Current != from
-                    || (step is { } wanted && standing.CurrentStep != wanted))
-                {
-                    return "The story has moved on from that objective.";
-                }
-
-                if (standing.InChoice)
-                {
-                    return AdventureStanding.ChoiceRefusal;
-                }
-
-                rewritten = build(adventure);
-            }
-
-            if (AdventureValidation.Problems(rewritten) is { Count: > 0 } problems)
-            {
-                return string.Join(" ", problems);
-            }
-
-            // Outside the gate: the save writes the file and runs the store's change handlers.
-            if (store.Save(commander, rewritten) is { } refusal)
-            {
-                return refusal;
-            }
-
-            lock (_gate)
-            {
-                var before = StandingOf(_fold, commander, rewritten);
-
-                _fold.Standings[StandingKey(commander, key)] = before with
-                {
-                    Adventure = rewritten,
-                    Counted = 0,
-                    Chosen = before.Chosen.Where(pair => pair.Key < from).ToDictionary(pair => pair.Key, pair => pair.Value),
-                };
-
-                // A walk under way would bring back the count this just reset.
-                if (_walking)
-                {
-                    _generation++;
-                    _needsCatchUp = true;
-                }
-
-                // A line waiting out its settle window hands off to the beat that was refused.
-                var queued = _moments.Select(moment => SameStory(moment, commander, key) ? moment with { Adventure = rewritten } : moment).ToList();
-                _moments.Clear();
-
-                foreach (var moment in queued)
-                {
-                    _moments.Enqueue(moment);
-                }
-            }
-
-            return null;
         }
     }
 
@@ -714,11 +583,6 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
                     if (_stirring.Contains(StandingKey(commander, key)))
                     {
                         return $"{adventure.Name} is still being told.";
-                    }
-
-                    if (standing.CurrentObjective is { IsChoice: true } choice)
-                    {
-                        return $"{adventure.Name} is waiting on a choice. {choice.HandOff()}";
                     }
                 }
 
@@ -845,141 +709,6 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
         }
     }
 
-    /// <summary>
-    /// Records that the offer of the choice beginning beat <paramref name="beat"/> was said at <paramref name="at"/>, when the story is
-    /// waiting on that choice; from then the choice can be made.
-    /// </summary>
-    public void Offered(string? frontierId, string key, int beat, DateTimeOffset at)
-    {
-        lock (_rewriteGate)
-        {
-            var commander = frontierId ?? AdventureStore.NoCommander;
-
-            if (store.Find(commander, key) is not { IsActive: true } adventure)
-            {
-                return;
-            }
-
-            lock (_gate)
-            {
-                if (StandingOf(_fold, commander, adventure) is not { InChoice: true, CurrentStep: 0 } standing || standing.Current != beat)
-                {
-                    return;
-                }
-            }
-
-            if (store.Save(commander, adventure with { Offered = new AdventureOffer(beat, at) }) is { } refusal)
-            {
-                logger.LogWarning("Could not record that the choice in {Name} was offered: {Refusal}", adventure.Name, refusal);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Makes the d47 event <see cref="AdventureChoice.EventName"/>: the Commander chose <paramref name="option"/>, from zero, of the open
-    /// choice in story <paramref name="key"/>. Stores it so a walk applies it again in order with the journal.
-    /// </summary>
-    public AdventureChoiceOutcome Choose(string? frontierId, string key, int option, DateTimeOffset now)
-    {
-        var stirred = false;
-
-        try
-        {
-            lock (_rewriteGate)
-            {
-                var commander = frontierId ?? AdventureStore.NoCommander;
-
-                if (store.Find(commander, key) is not { IsActive: true } adventure)
-                {
-                    return AdventureChoiceOutcome.Refused(AdventureChoiceOutcome.NoChoice);
-                }
-
-                BeatStep choice;
-                int beat;
-
-                lock (_gate)
-                {
-                    if (StandingOf(_fold, commander, adventure) is not { OpenChoice: { } open } standing)
-                    {
-                        return AdventureChoiceOutcome.Refused(AdventureChoiceOutcome.NoChoice);
-                    }
-
-                    choice = open;
-                    beat = standing.Current;
-                }
-
-                if (option < 0 || option >= choice.Options.Count)
-                {
-                    return AdventureChoiceOutcome.Refused($"There is no option {(option + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)}. {choice.HandOff()}");
-                }
-
-                var made = new AdventureChoice(beat, option, now);
-                var chosen = adventure with { Choices = [.. adventure.Choices.Where(known => known.Beat != beat), made] };
-
-                if (store.Save(commander, chosen) is { } refusal)
-                {
-                    return AdventureChoiceOutcome.Refused(refusal);
-                }
-
-                chosen = store.Find(commander, key) ?? chosen;
-                BeatStep? next = null;
-
-                lock (_gate)
-                {
-                    var current = StandingOf(_fold, commander, adventure);
-
-                    if (current.OpenChoice is null || current.Current != beat)
-                    {
-                        return AdventureChoiceOutcome.Refused($"{adventure.Name} has moved on from that choice.");
-                    }
-
-                    var after = AdventureFold.Chose(current, option, now) with { Adventure = chosen };
-                    _fold.Standings[StandingKey(commander, key)] = after;
-
-                    // The next step's hand-off is the reply; a beat or an ending the choice itself reaches is said as usual.
-                    if (after.Fired.Count != current.Fired.Count || after.Reached is not null)
-                    {
-                        Announce(commander, current, after, now);
-                    }
-                    else
-                    {
-                        next = after.CurrentObjective;
-                        Logged(current, after, now);
-                    }
-
-                    if (_walking)
-                    {
-                        _generation++;
-                        _needsCatchUp = true;
-                    }
-                }
-
-                logger.LogInformation(
-                    "d47 event {Event}: {Story} beat {Beat} option {Option} ({Label}) at {At}",
-                    AdventureChoice.EventName,
-                    key,
-                    beat + 1,
-                    option + 1,
-                    choice.Options[option].Label,
-                    now);
-
-                stirred = true;
-
-                var reply = $"You chose to {choice.Options[option].Label.Trim()}.";
-
-                return new AdventureChoiceOutcome(null, next is null ? reply : $"{reply} {next.HandOff()}");
-            }
-        }
-        finally
-        {
-            // Outside the gate: the handlers redraw panels.
-            if (stirred)
-            {
-                StirringChanged?.Invoke();
-            }
-        }
-    }
-
     /// <summary>Stores <paramref name="made"/> on each active adventure of this Commander with a step or <c>failsOn</c> waiting on it, and folds it in.</summary>
     public void Record(string? frontierId, D47Event made)
     {
@@ -1047,8 +776,8 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
     }
 
     /// <summary>
-    /// Stores the ending of a chapter whose standing a <c>failsOn</c> trigger failed, or whose chosen option reached its own ending. Saves
-    /// outside the gate, then updates the standing. Returns a refusal or null.
+    /// Stores the ending of a chapter whose standing a <c>failsOn</c> trigger failed. Saves outside the gate, then updates the
+    /// standing. Returns a refusal or null.
     /// </summary>
     public string? StoreEnding(string? frontierId, string key)
     {
@@ -1070,20 +799,12 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
 
             lock (_gate)
             {
-                var standing = StandingOf(_fold, commander, adventure);
-
-                if (standing.Failure is { } failure)
-                {
-                    ending = new AdventureEnding(AdventureEnding.Failed, failure.At, failure.Reason);
-                }
-                else if (standing.Reached is { } reached)
-                {
-                    ending = reached;
-                }
-                else
+                if (StandingOf(_fold, commander, adventure).Failure is not { } failure)
                 {
                     return $"{adventure.Name} has not ended.";
                 }
+
+                ending = new AdventureEnding(AdventureEnding.Failed, failure.At, failure.Reason);
             }
 
             var ended = adventure with { Ending = ending };
@@ -1105,9 +826,9 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
         }
     }
 
-    /// <summary>The standings of this Commander that failed or reached an option's ending and whose ending is not stored yet.</summary>
+    /// <summary>The standings of this Commander that failed and whose ending is not stored yet.</summary>
     public IReadOnlyList<AdventureStanding> Unstored(string? frontierId) =>
-        [.. Standings(frontierId).Where(standing => (standing.Failure is not null || standing.Reached is not null) && standing.Adventure is { IsActive: true })];
+        [.. Standings(frontierId).Where(standing => standing.Failure is not null && standing.Adventure is { IsActive: true })];
 
     /// <summary>I do not want this record.</summary>
     public bool Remove(string? frontierId, string key)
@@ -1275,18 +996,12 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
         }
     }
 
-    /// <summary>Queues and logs what <paramref name="after"/> reached beyond <paramref name="before"/>: an option's ending, a beat, or a step's hand-off. Under the gate.</summary>
+    /// <summary>Queues and logs what <paramref name="after"/> reached beyond <paramref name="before"/>: a beat, or a step's hand-off. Under the gate.</summary>
     private void Announce(string commander, AdventureStanding before, AdventureStanding after, DateTimeOffset at)
     {
         var adventure = after.Adventure;
 
-        if (after.Reached is not null && before.Reached is null)
-        {
-            DropMoments(commander, adventure.Key);
-            _moments.Enqueue(new AdventureMoment(commander, adventure, AdventureMoment.EndingBeat, at, EndingLine(after)));
-            _stirring.Remove(StandingKey(commander, adventure.Key));
-        }
-        else if (after.StepFires.Count == before.StepFires.Count)
+        if (after.StepFires.Count == before.StepFires.Count)
         {
             if (after.CurrentTrigger is { } trigger && trigger.SpeaksAt(before.Counted, after.Counted))
             {
@@ -1298,8 +1013,7 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
         else if (after.Fired.Count == before.Fired.Count)
         {
             // Nothing records a step hand-off as told, so it does not hold the story as being told.
-            _moments.Enqueue(new AdventureMoment(
-                commander, adventure, before.Current, at, Step: after.StepFires[^1].Step, Chosen: after.Chosen.TryGetValue(before.Current, out var chosen) ? chosen : null));
+            _moments.Enqueue(new AdventureMoment(commander, adventure, before.Current, at, Step: after.StepFires[^1].Step));
         }
         else
         {
@@ -1319,11 +1033,7 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
     {
         var adventure = after.Adventure;
 
-        if (after.Reached is { } reached && before.Reached is null)
-        {
-            logger.LogInformation("Adventure {Name} ended in {Ending} at beat {Beat}", adventure.Name, reached.Name, after.Current + 1);
-        }
-        else if (after.StepFires.Count == before.StepFires.Count)
+        if (after.StepFires.Count == before.StepFires.Count)
         {
             return;
         }
@@ -1341,12 +1051,6 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
                 at);
         }
     }
-
-    /// <summary>The line of the option whose ending <paramref name="standing"/> reached.</summary>
-    private static string? EndingLine(AdventureStanding standing) =>
-        standing.Adventure.Beats.ElementAtOrDefault(standing.Current) is { OpensWithChoice: true } beat && standing.Chosen.TryGetValue(standing.Current, out var chosen)
-            ? beat.Steps[0].Options.ElementAtOrDefault(chosen)?.EndingLine
-            : null;
 
     /// <summary>Drops the lines of a story that are waiting out their settle window. Under the gate.</summary>
     private void DropMoments(string commander, string key)

@@ -62,7 +62,7 @@ public sealed class AnUnpublishedStoryPlaysFromItsFolderTests
 
         Assert.Null(read.Refusal);
         Assert.True(read.Story!.Card.Unpublished);
-        Assert.True(read.Story.Card.IsWritten);
+        Assert.Equal(StoryCard.WrittenFormat, read.Story.Card.Format);
         Assert.Equal("sample-title", read.Story.Card.Id);
         Assert.Equal(["sample-title.pat"], read.Story.Card.CastPictures);
         Assert.Equal(4, read.Story.Story.Chapters.Count);
@@ -96,7 +96,7 @@ public sealed class AnUnpublishedStoryPlaysFromItsFolderTests
     [Fact]
     public void TheCatalogListsItMarkedUnpublishedAndHoldsItWithNoMediaFile()
     {
-        var catalog = new StoryCatalog(OtherCards(), () => []).With(Read());
+        var catalog = new StoryCatalog(OtherCards()).With(Read());
 
         Assert.Equal(["other", "sample-title"], catalog.Cards.Select(card => card.Id));
         Assert.True(catalog.Find("sample-title")!.Unpublished);
@@ -110,7 +110,7 @@ public sealed class AnUnpublishedStoryPlaysFromItsFolderTests
     public void ItReplacesAPublishedStoryOfTheSameId()
     {
         var old = OtherCards()[0] with { Id = "sample-title", Title = "Published" };
-        var catalog = new StoryCatalog([old], () => []).With(Read());
+        var catalog = new StoryCatalog([old]).With(Read());
 
         Assert.Equal("Sample Title", Assert.Single(catalog.Cards).Title);
         Assert.True(catalog.Cards[0].Unpublished);
@@ -120,7 +120,7 @@ public sealed class AnUnpublishedStoryPlaysFromItsFolderTests
     public void ItsPicturesAreFoundInTheBuildFolderAndNowhereElse()
     {
         var files = new MemoryFileSystem();
-        var catalog = new StoryCatalog([], () => []).With(Read());
+        var catalog = new StoryCatalog([]).With(Read());
         var pictures = new SpeakerPictures(files, Path.Combine(Folder, "chosen"), Path.Combine(Folder, "shipped"), Path.Combine(Folder, "stories"))
         {
             UnpublishedFiles = catalog.UnpublishedPictureFiles,
@@ -166,7 +166,7 @@ public sealed class AnUnpublishedStoryPlaysFromItsFolderTests
         Assert.Equal(0, world.Director.EndUnlisted(["another"], world.Now));
         Assert.Equal(StoryState.Running, world.Current!.State);
 
-        world.Catalog = new StoryCatalog([WrittenStoryWorld.CardOf(world.Written)], () => [], [world.Written]);
+        world.Catalog = new StoryCatalog([WrittenStoryWorld.CardOf(world.Written)], [world.Written]);
 
         Assert.Equal(1, world.Director.EndUnlisted(["another"], world.Now));
     }
@@ -233,7 +233,7 @@ public sealed class AnUnpublishedStoryPlaysFromItsFolderTests
     {
         var world = new WrittenStoryWorld();
         await world.PickAsync();
-        world.Stories.Update(Commander, world.Written.Id, story => story.Paused(world.Now));
+        world.Stories.Update(Commander, world.Written.Id, story => story.Paused());
 
         Assert.Null(await world.Director.JumpToChapterAsync(Commander, 1, world.Now, CancellationToken.None));
 

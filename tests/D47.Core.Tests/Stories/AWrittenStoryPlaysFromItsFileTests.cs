@@ -178,7 +178,7 @@ public sealed class AWrittenStoryPlaysFromItsFileTests
     [Fact]
     public async Task AFailedStationSearchStopsTheChapterSaysWhyAndIsTriedAgainOnRequest()
     {
-        var galaxy = new AdventureGeneratorTests.Galaxy { Positioned = true, WideStationsUnavailable = true };
+        var galaxy = new StoryGalaxy { Positioned = true, WideStationsUnavailable = true };
         var world = new WrittenStoryWorld { Galaxy = galaxy };
         await world.PickAsync();
         await world.MarkDoneAsync();
@@ -191,7 +191,7 @@ public sealed class AWrittenStoryPlaysFromItsFileTests
         Assert.Single(galaxy.StationQueries);
 
         galaxy.WideStationsUnavailable = false;
-        Assert.Null(await world.Director.WriteNextAsync(Commander, world.Now, CancellationToken.None));
+        Assert.Null(await world.Director.WriteNextAsync(Commander, CancellationToken.None));
 
         Assert.Equal("C2", world.Chapter.Adventure.Name);
         Assert.Null(world.Director.NotStarted(Commander));
@@ -215,7 +215,7 @@ public sealed class AWrittenStoryPlaysFromItsFileTests
         var world = new WrittenStoryWorld();
         await world.PickAsync();
         var whole = world.Catalog;
-        world.Catalog = new StoryCatalog([world.Card], () => []);
+        world.Catalog = new StoryCatalog([world.Card]);
         await world.MarkDoneAsync();
         await world.MarkDoneAsync();
 
@@ -231,14 +231,14 @@ public sealed class AWrittenStoryPlaysFromItsFileTests
     public async Task AStoryWithNoFileCannotBePicked()
     {
         var world = new WrittenStoryWorld();
-        world.Catalog = new StoryCatalog([world.Card], () => []);
+        world.Catalog = new StoryCatalog([world.Card]);
 
         Assert.Equal(StoryDirector.NoStoryFile, await world.PickAsync());
         Assert.Null(world.Current);
     }
 
     [Fact]
-    public async Task TheBackstoryIsNeitherReadNorWritten()
+    public async Task TheBackstoryIsNeverWritten()
     {
         var world = new WrittenStoryWorld();
         await world.PickAsync();
@@ -251,7 +251,6 @@ public sealed class AWrittenStoryPlaysFromItsFileTests
         Assert.Null(await world.PickAsync());
         await world.PlayOutAsync();
 
-        Assert.Equal(0, world.BackstoryReads);
         Assert.Empty(world.BackstoryWrites);
     }
 
@@ -273,38 +272,6 @@ public sealed class AWrittenStoryPlaysFromItsFileTests
         Assert.Equal(StoryState.Running, world.Current!.State);
         Assert.Equal("O2", world.Chapter.CurrentBeat!.Title);
         Assert.Equal(said, world.Said.Count);
-    }
-
-    [Fact]
-    public async Task AVoiceThatIsNotReadyNeverStopsItBeingPickedOrResumed()
-    {
-        var world = new WrittenStoryWorld();
-        world.Director.VoicesHere = () => new CastVoicesHere(Kokoro: false, Chatterbox: false, OwnRecording: false) { HasKey = _ => false };
-        world.Director.Ship = () => new ShipSpeech("edge");
-        world.Director.VoicesNotReady += (_, message) => Assert.Fail(message);
-
-        Assert.Empty(world.Director.VoicesMissing(world.Written.Id));
-        Assert.Null(await world.PickAsync());
-        await world.TickAsync(TimeSpan.FromMinutes(5));
-        Assert.Equal(StoryState.Running, world.Current!.State);
-
-        Assert.Null(world.Director.ShelveCurrent(Commander, world.Now));
-        Assert.Null(await world.PickAsync());
-        await world.TickAsync(TimeSpan.FromMinutes(5));
-        Assert.Equal(StoryState.Running, world.Current!.State);
-    }
-
-    [Fact]
-    public async Task NoGuardianCoreIsKeptFromTheCommander()
-    {
-        var world = new WrittenStoryWorld();
-        await world.PickAsync();
-
-        while (world.Current is { } story)
-        {
-            Assert.Equal(HeldCores.None, story.HeldCores);
-            await (world.Chapter.IsDone ? world.TickAsync() : world.MarkDoneAsync());
-        }
     }
 
     [Fact]

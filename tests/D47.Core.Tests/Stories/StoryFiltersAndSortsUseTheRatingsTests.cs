@@ -11,11 +11,8 @@ public sealed class StoryFiltersAndSortsUseTheRatingsTests
         Id = id,
         Title = id,
         Genre = "drama",
-        Level = "endgame",
-        Length = "1-week",
         Core = "covas",
         Blurb = "-",
-        InYourWords = "-",
     };
 
     private static readonly StoryRatings Ratings = StoryRatings.Empty
@@ -77,7 +74,6 @@ public sealed class StoryFiltersAndSortsUseTheRatingsTests
     public void TheDefaultFilterKeepsEveryCard()
     {
         Assert.Equal(Catalogue.Length, Kept(new StoryFilter()).Length);
-        Assert.Equal(Catalogue.Length, Catalogue.Count(new StoryFilter().Matches));
     }
 
     [Fact]

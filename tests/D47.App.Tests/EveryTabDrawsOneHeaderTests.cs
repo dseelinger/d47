@@ -66,12 +66,8 @@ public class EveryTabDrawsOneHeaderTests
             new AdventureStore(Path.Combine(root, "adventures.json"), new DiskFileSystem(), NullLogger<AdventureStore>.Instance),
             NullLogger<AdventureBook>.Instance);
 
-        var generator = new AdventureGenerator(
-            () => null, () => null, () => null, () => null, () => null, () => state,
-            () => null, () => null, null, null, NullLogger.Instance);
-
         panel.EnableAdventures(new AdventureSurface(
-            book, () => state, () => "F1", () => Now, _ => { }, () => false));
+            book, () => state, () => "F1", () => Now, _ => { }));
     }
 
     /// <summary>The desktop panel, 1280 wide unless told otherwise, with every tab furnished from real pages.</summary>

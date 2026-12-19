@@ -13,13 +13,13 @@ public sealed class AMannerOfSpeakingIsNotAPrefixTests
     [Fact]
     public async Task TheReplyToTheCommandersAnswerCarriesTheRule()
     {
-        var line = new CastLine(_ => new AdventureSpeaker("rowan", "Rowan", Who));
+        var line = new CastLine(_ => new AdventureSpeaker("rowan", "Rowan", Who), _ => []);
 
-        line.Heard("rowan", "For the file.");
+        line.Heard("rowan");
         var decision = await line.RouteAsync(D47.Core.Tests.Conversation.OnComms.Cast("rowan", "Rowan"), "Who are you?", CancellationToken.None);
 
         var taken = Assert.IsType<LineDecision.Taken>(decision);
         Assert.Contains(Who, taken.Speaker.Brief);
-        Assert.Contains(StorySpeaker.MannerRule, taken.Speaker.Brief);
+        Assert.Contains("is how they talk, not a label or a set phrase", taken.Speaker.Brief);
     }
 }

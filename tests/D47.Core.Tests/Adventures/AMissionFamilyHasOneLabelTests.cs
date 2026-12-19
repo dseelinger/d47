@@ -6,19 +6,6 @@ namespace D47.Core.Tests.Adventures;
 
 public sealed class AMissionFamilyHasOneLabelTests
 {
-    [Fact]
-    public void EveryDrawableFamilyLabelOpensItsHowToLine()
-    {
-        var mismatched = ChapterActivities.All
-            .Where(row => row.Kind == TriggerKind.Mission && row.Family is not null)
-            .Select(row => (row.Family, Opening: MissionFamilies.Word(row.Family) + " missions", Line: MissionHowTo.For(row.Family)))
-            .Where(entry => entry.Line is null || !entry.Line.StartsWith(entry.Opening, StringComparison.OrdinalIgnoreCase))
-            .Select(entry => entry.Family)
-            .ToList();
-
-        Assert.Empty(mismatched);
-    }
-
     [Theory]
     [InlineData("Mission_Rescue", "liberate or surface recovery")]
     [InlineData("Mission_Assassinate", "assassination")]
@@ -48,7 +35,6 @@ public sealed class AMissionFamilyHasOneLabelTests
         Assert.Equal("Liberate or surface recovery missions: 0 of 3", counted.Progress(0));
         Assert.Contains("complete 3 liberate or surface recovery missions", counted.Describe(), StringComparison.Ordinal);
         Assert.StartsWith("take one liberate or surface recovery mission", taken.Describe(), StringComparison.Ordinal);
-        Assert.Equal("complete liberate or surface recovery missions", RefusedActivities.Phrase("mission:Mission_Rescue"));
     }
 
     [Fact]

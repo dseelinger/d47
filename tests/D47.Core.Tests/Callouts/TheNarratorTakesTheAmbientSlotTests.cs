@@ -1,7 +1,9 @@
+using D47.Core.Adventures;
 using D47.Core.Audio;
 using D47.Core.Callouts;
 using D47.Core.Conversation;
 using D47.Core.Journal;
+using D47.Core.Tests.Adventures;
 using Xunit;
 
 namespace D47.Core.Tests.Callouts;
@@ -20,7 +22,7 @@ public class TheNarratorTakesTheAmbientSlotTests
         {
             Interval = OwnGap,
             Longest = OwnGap,
-            StoryRunning = () => story,
+            Adventures = () => story ? [AdventureFold.Start(AdventureFixtures.LanternRoute(T0))] : [],
             StockCoreAboard = stock,
         };
 

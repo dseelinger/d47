@@ -45,19 +45,18 @@ public class TheStoriesPageFiltersItsListTests
             })
             .ToList();
 
-        var catalog = new StoryCatalog(cards, () => [.. cards.Select(card => StoryFixture.Secret with { Id = card.Id })]);
+        var catalog = new StoryCatalog(cards, [.. cards.Select(card => StoryFixture.Written with { Id = card.Id })]);
 
         var book = new AdventureBook(
             new AdventureStore(Path.Combine(paths.Data, "adventures.json"), new DiskFileSystem(), NullLogger<AdventureStore>.Instance),
             NullLogger<AdventureBook>.Instance);
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), new DiskFileSystem(), NullLogger<StoryStore>.Instance);
-        var generator = AdventureFixture.Generator();
         var director = new StoryDirector(
-            stories, book, () => catalog, generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
+            stories, book, () => catalog, (_, _) => { }, NullLogger.Instance);
 
         var store = new ViewStateStore(paths, new DiskFileSystem(), NullLogger<ViewStateStore>.Instance);
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { }, () => true,
+            book, () => null, () => "F1", () => Now, _ => { },
             Stories: director, StoryFilters: new StoryFilterMemory(store));
 
         return (surface, store);

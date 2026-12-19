@@ -44,7 +44,7 @@ public sealed class ADownloadedStoryIsOfferedTests
     public void ACardOfAnyOtherFormatIsIgnored()
     {
         var folder = new DownloadedStoryFolder();
-        folder.WriteIndex(StoryFixtures.Card, Card, Card with { Id = "later-format", Format = 3 });
+        folder.WriteIndex(Card with { Id = "old-format", Format = 0 }, Card, Card with { Id = "later-format", Format = 3 });
 
         Assert.Equal([Card.Id], folder.Load().Cards.Select(card => card.Id));
     }

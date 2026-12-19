@@ -127,7 +127,7 @@ public sealed class AWrittenLinePlaysItsRecordingTests
         var paths = new AppPaths(TestSurface.MemoryFolder("d47-recorded-lines"));
         var files = TestSurface.FilesFor(paths);
         var surface = AdventureFixture.Surface(paths);
-        var catalog = new StoryCatalog([StoryReleaseFixture.Card], () => [], [Written]);
+        var catalog = new StoryCatalog([StoryReleaseFixture.Card], [Written]);
         var folder = unpublished ? FolderOf(files, paths, without, picture) : null;
         catalog = folder is null ? catalog : catalog.With(folder);
         var personas = new PersonaHost(PersonaCatalog.Resolve(aboard));
@@ -135,9 +135,7 @@ public sealed class AWrittenLinePlaysItsRecordingTests
             StoryStore.Open(Path.Combine(paths.Data, "story.json"), files, NullLogger<StoryStore>.Instance),
             surface.Book,
             () => catalog,
-            AdventureFixture.Generator().GenerateAsync,
-            () => null,
-            _ => { },
+            (_, _) => { },
             NullLogger.Instance)
         {
             Aboard = () => personas.Current,
@@ -219,7 +217,7 @@ public sealed class AWrittenLinePlaysItsRecordingTests
         var rig = new Rig(
             announcer,
             writer,
-            new StoryNarration(announcer, writer, records, null!, director, messages, personas, gameState, settings, pictures, log),
+            new StoryNarration(announcer, writer, director, gameState, log),
             messages,
             surface.Book,
             director,

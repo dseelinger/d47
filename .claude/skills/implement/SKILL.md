@@ -255,27 +255,6 @@ constraint is subtle enough to need a paragraph, write a test that fails when it
 Tests are named as behavioural sentences — `ACancelledTurnIsNotAFailureTests`,
 `AStaleBuildSaysSoTests` — not `MethodName_Condition_Result`.
 
-## The chapter comparison
-
-When the commit changes `AdventureGenerator.cs`, `AdventureResolver.cs`, `AdventureValidation.cs`,
-`TriggerConfirms.cs` or `StoryAnswer.cs` under `src/D47.Core/Adventures/`, write six real chapters
-before committing, three on each model, all at the same time, each model at the story effort the
-catalog gives it. This spends money; it is the only step that sets `D47_COMPARE=1`, and it is never
-part of a build or a `dotnet test` run. The keys come from the installed app's encrypted store.
-
-```bash
-D47_COMPARE=1 D47_COMPARE_PARALLEL=1 D47_COMPARE_STORY_MODELS=claude-sonnet-5-5,gpt-6.1-sol D47_COMPARE_STORY_EFFORTS=Catalog D47_COMPARE_RUNS=3 D47_COMPARE_CAP=6.00 D47_COMPARE_OUT=<scratchpad>/compare D47_COMPARE_JOURNALS=<journals folder> D47_COMPARE_SECRETS_FROM="$LOCALAPPDATA/Programs/d47"   dotnet test tests/D47.Scenarios.Tests --filter "FullyQualifiedName~StoryChaptersAgainstEachModelAndEffort"
-```
-
-A chapter whose write ends on a transient provider failure (a 5xx, a 408, a 429, or a request that never
-reached the server) is started again up to twice, 30 seconds apart. One that still ends that way is
-recorded as `"provider failed"` and is left out of the count.
-
-The pass mark is every chapter that is not `"provider failed"` written (`"outcome":"written"` in
-`chapters.jsonl`); `"over limit"` and `"not written"` are failures. Below it, do not commit: stop and report the
-refusals from the files in `drafts`. A run where any chapter is `"provider failed"` is reported with how many, and
-the commit message gives the number written out of the number counted for each model and the run's wall time.
-
 ## The changelog
 
 A change that alters what a user sees, hears or can do gets a `CHANGELOG.md` entry **in the same

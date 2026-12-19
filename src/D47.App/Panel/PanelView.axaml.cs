@@ -1098,28 +1098,6 @@ public partial class PanelView : UserControl, IPanelTabHost, IFullScreenHost
     /// <summary>Beats every wait mark shown on this surface, on any tab, from the host's tick; true when one moved, appeared or went.</summary>
     public bool TickWaiting() => (_waits ??= new Controls.WaitTicker(this)).Tick();
 
-    /// <summary>Refreshes the write bars on the Stories tab and Commander › Assets, from the host's tick; true when either drew something new.</summary>
-    public bool TickAdventures()
-    {
-        if (Tab is not PanelTab.Stories && (Tab is not PanelTab.Commander || Nav.RootKeyOf(Tab) != PanelTabNames.AssetsRoot))
-        {
-            return false;
-        }
-
-        var moved = false;
-
-        foreach (var bar in this.GetVisualDescendants().OfType<WriteProgressBar>())
-        {
-            if (ShownHere(bar))
-            {
-                bar.Refresh();
-                moved |= bar.TakeMoved();
-            }
-        }
-
-        return moved;
-    }
-
     /// <summary>Whether the control and every parent up to this view is visible; unlike <see cref="Visual.IsEffectivelyVisible"/>, true in the headset's hidden offscreen window.</summary>
     private bool ShownHere(Visual control)
     {

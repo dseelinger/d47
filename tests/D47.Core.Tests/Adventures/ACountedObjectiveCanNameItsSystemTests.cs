@@ -66,15 +66,6 @@ public sealed class ACountedObjectiveCanNameItsSystemTests
     }
 
     [Fact]
-    public void TheConfirmationSaysWhereWhenTheObjectiveNamesASystem()
-    {
-        Assert.Contains("in Epsilon Indi", TriggerConfirms.Of(TriggerKind.Map, null, false, "Epsilon Indi"));
-        Assert.Contains("in Epsilon Indi", TriggerConfirms.Of(TriggerKind.Signal, null, false, "Epsilon Indi"));
-        Assert.Contains("in Epsilon Indi", TriggerConfirms.Of(TriggerKind.Organic, null, false, "Epsilon Indi"));
-        Assert.Equal(TriggerConfirms.Of(TriggerKind.Map), TriggerConfirms.Of(TriggerKind.Map, null, false, null));
-    }
-
-    [Fact]
     public void TheHandOffSaysWhereToCount()
     {
         Assert.Equal("map 2 bodies in Epsilon Indi with the surface mapper", new AdventureTrigger { Kind = TriggerKind.Map, Count = 2, System = "Epsilon Indi" }.Describe());

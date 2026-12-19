@@ -45,7 +45,6 @@ internal sealed class AddressedVoices(
         {
             pipeline.Voice = voice;
             pipeline.Pinned = null;
-            pipeline.SpeakingLanguage = null;
             pipeline.Picture = null;
             pipeline.CaptionSpeaker = captionSpeaker;
             pipeline.SpeakingAs = VoiceRole.ShipAi;
@@ -69,7 +68,6 @@ internal sealed class AddressedVoices(
 
             pipeline.Voice = SpeakerAccent.VoiceOf(CastFor(line), line);
             pipeline.Pinned = pinned;
-            pipeline.SpeakingLanguage = cast.Language;
             pipeline.Picture = pictures().For(cast.Cast);
             pipeline.SpeakingAs = VoiceRole.Crew;
             pipeline.CaptionSpeaker = addressed.Name;
@@ -177,7 +175,7 @@ internal sealed class AddressedVoices(
                 Pinned = member.Speaks,
             };
 
-            return new StoryLineSpeech(VoiceRole.Crew, SpeakerAccent.VoiceOf(CastFor(spoken), spoken) with { Language = member.Language }, member.Speaks);
+            return new StoryLineSpeech(VoiceRole.Crew, SpeakerAccent.VoiceOf(CastFor(spoken), spoken), member.Speaks);
         }
 
         var role = line.From == D47.Core.Messages.MessageStore.Narrator ? VoiceRole.Narrator : VoiceRole.ShipAi;
@@ -188,7 +186,7 @@ internal sealed class AddressedVoices(
 
     /// <summary>The voice of the running story's cast member answering a turn, or null for any other speaker.</summary>
     private StoryLineVoice? CastVoice(TurnEvent.Addressed addressed) =>
-        addressed.Cast is { } castId && stories()?.LineVoice(gameState.Active?.Identity.FrontierId, castId) is { Cast: not null } cast
+        addressed.Cast is { } castId && stories()?.ReplyVoice(gameState.Active?.Identity.FrontierId, castId) is { Cast: not null } cast
             ? cast
             : null;
 }

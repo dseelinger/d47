@@ -5,7 +5,7 @@ namespace D47.Core.Conversation;
 /// <see cref="LlmStreamEvent.Failed.Away"/> failure while <c>stopped</c> is true and the provider is not on this
 /// machine, and forwards everything else unchanged.
 /// </summary>
-public class AwayGate : ILlmProvider
+public sealed class AwayGate : ILlmProvider
 {
     private readonly ILlmProvider _inner;
     private readonly Func<bool> _stopped;
@@ -22,13 +22,13 @@ public class AwayGate : ILlmProvider
 
     public string DefaultModel => _inner.DefaultModel;
 
-    /// <summary>Wraps <paramref name="inner"/>; the result is an <see cref="IModelLoader"/> exactly when it is.</summary>
+    /// <summary>Wraps <paramref name="inner"/>.</summary>
     public static AwayGate Wrap(ILlmProvider inner, Func<bool> stopped)
     {
         ArgumentNullException.ThrowIfNull(inner);
         ArgumentNullException.ThrowIfNull(stopped);
 
-        return inner is IModelLoader loader ? new Loading(inner, loader, stopped) : new AwayGate(inner, stopped);
+        return new AwayGate(inner, stopped);
     }
 
     public LlmProviderCapabilities CapabilitiesFor(string model) => _inner.CapabilitiesFor(model);
@@ -47,14 +47,5 @@ public class AwayGate : ILlmProvider
         await Task.CompletedTask.ConfigureAwait(false);
 
         yield return new LlmStreamEvent.Failed("not sent: the Commander is away", Transient: true) { Away = true };
-    }
-
-    private sealed class Loading(ILlmProvider inner, IModelLoader loader, Func<bool> stopped) : AwayGate(inner, stopped), IModelLoader
-    {
-        public Task<LoadedContext?> LoadedContextAsync(string model, CancellationToken cancellationToken) =>
-            loader.LoadedContextAsync(model, cancellationToken);
-
-        public Task<ContextReload> ReloadAsync(string model, int tokens, CancellationToken cancellationToken) =>
-            loader.ReloadAsync(model, tokens, cancellationToken);
     }
 }

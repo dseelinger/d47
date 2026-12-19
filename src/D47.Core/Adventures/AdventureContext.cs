@@ -187,20 +187,7 @@ public static class AdventureContext
             _ => string.Empty,
         };
 
-        var ship = step.Trigger.ShipSaid() is { } aboard ? $" {aboard}" : string.Empty;
-
-        return $"Now: {current.Title}{function}{place}: waiting to {step.Trigger.Describe()}.{how}{ship}{reason}".Trim();
-    }
-
-    /// <summary>The "Now:" line of the running story's chapter among <paramref name="standings"/>, or null.</summary>
-    public static string? StoryNowLine(IReadOnlyList<AdventureStanding> standings)
-    {
-        ArgumentNullException.ThrowIfNull(standings);
-
-        return standings
-            .Where(standing => standing.Adventure is { IsActive: true, StoryId: not null } && !standing.IsDone && !standing.IsFailed)
-            .Select(NowLine)
-            .FirstOrDefault(line => line is not null);
+        return $"Now: {current.Title}{function}{place}: waiting to {step.Trigger.Describe()}.{how}{reason}".Trim();
     }
 
     /// <summary>What the Commander can do when the objective will not complete, or null when the story has no objective.</summary>
@@ -212,14 +199,9 @@ public static class AdventureContext
                 + "under NEXT on the story's page. Nothing changes this objective to another.";
         }
 
-        if (standing.IsRefusable)
-        {
-            return $"if they did it and the story has not moved, say \"{AdventureCapability.MarkDonePhrase}\" or press Mark done under NEXT on the story's page.";
-        }
-
         return standing.CurrentBeat is null
             ? null
-            : "no phrase changes this objective or marks it done; the scan itself is the only way past it.";
+            : $"if they did it and the story has not moved, say \"{AdventureCapability.MarkDonePhrase}\" or press Mark done under NEXT on the story's page.";
     }
 
     private static void Line(StringBuilder block, string label, string? text)

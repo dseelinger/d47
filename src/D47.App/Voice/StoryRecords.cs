@@ -16,15 +16,6 @@ internal sealed class StoryRecords(
     GameStateStore gameState,
     Func<StorySpeakerShown?, string?> pictureOf)
 {
-    /// <summary>Keeps a spoken clip on the message posted for it. Called on the pool once synthesis has finished.</summary>
-    internal void Keep(D47Message? posted, SpokenClip? spoken)
-    {
-        if (posted is not null && spoken is not null)
-        {
-            messages.Attach(posted.Key, spoken);
-        }
-    }
-
     /// <summary>A cast member's answer to the Commander, posted to Messages from the member with what the Commander said above it.</summary>
     internal void RecordCastReply(string castId, string asked, string answer, SpokenClip? spoken)
     {
@@ -32,7 +23,7 @@ internal sealed class StoryRecords(
 
         if (string.IsNullOrWhiteSpace(answer)
             || stories.Stories.Current(commander) is not { } story
-            || stories.LineVoice(commander, castId) is not { Cast: { } cast } voice)
+            || stories.ReplyVoice(commander, castId) is not { Cast: { } cast } voice)
         {
             return;
         }
@@ -97,15 +88,6 @@ internal sealed class StoryRecords(
             // re-describe what the Commander did with the trigger it has now.
             Trigger = reached?.Steps[^1].Trigger.Describe(),
         });
-    }
-
-    /// <summary>The offer of a story's choice, once said: from then the Commander can choose.</summary>
-    internal void RecordOffer(Announcement announcement)
-    {
-        if (D47.Core.Adventures.AdventureCallout.Offer(announcement.Key) is var (key, beat))
-        {
-            adventures.Offered(gameState.Active?.Identity.FrontierId, key, beat, DateTimeOffset.Now);
-        }
     }
 
     /// <summary>A spoken nudge, posted to Messages from the narrator and kept on the story's feed.</summary>

@@ -98,7 +98,7 @@ public sealed class SeveralSpeakersCanReplyWithinOneTurnTests
             {
                 if (turnEvent is TurnEvent.Addressed addressed)
                 {
-                    voice.Pinned = new PinnedVoice(StorySpeaker.Kokoro, voices[addressed.Name]);
+                    voice.Pinned = new PinnedVoice(TtsProviderCatalog.KokoroId, voices[addressed.Name]);
                     voice.SpeakingAs = VoiceRole.Crew;
                     voice.CaptionSpeaker = addressed.Name;
                 }

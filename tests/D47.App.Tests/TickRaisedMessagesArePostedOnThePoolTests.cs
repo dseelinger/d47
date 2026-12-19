@@ -11,7 +11,6 @@ namespace D47.App.Tests;
 public sealed class TickRaisedMessagesArePostedOnThePoolTests
 {
     [Theory]
-    [InlineData("OnCoresWoke")]
     [InlineData("PostStoryMessage")]
     public void APostFromATickHandlerRunsInsideTaskRun(string method)
     {

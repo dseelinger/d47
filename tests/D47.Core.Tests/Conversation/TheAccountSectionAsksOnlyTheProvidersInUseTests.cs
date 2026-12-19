@@ -19,8 +19,8 @@ public sealed class TheAccountSectionAsksOnlyTheProvidersInUseTests
     private static D47Settings Hearing(D47Settings settings, string provider) =>
         settings with { Listening = settings.Listening with { Provider = provider } };
 
-    private static IReadOnlyList<AccountProvider> InUse(D47Settings settings, params RunningStoryVoice[] running) =>
-        AccountTargets.InUse(settings, running);
+    private static IReadOnlyList<AccountProvider> InUse(D47Settings settings) =>
+        AccountTargets.InUse(settings);
 
     [Fact]
     public void NoHostedVoiceOrHearingAsksNobody()
@@ -62,28 +62,6 @@ public sealed class TheAccountSectionAsksOnlyTheProvidersInUseTests
         };
 
         Assert.Equal([AccountProvider.ElevenLabs], InUse(settings));
-    }
-
-    [Fact]
-    public void ARunningStorysPinOnElevenLabsAsksElevenLabs()
-    {
-        Assert.Equal(
-            [AccountProvider.ElevenLabs],
-            InUse(Edge, new RunningStoryVoice("ride-along.juno", "Ride Along", "Juno", TtsProviderCatalog.ElevenLabsId)));
-    }
-
-    [Fact]
-    public void AChoiceThatReplacesAnElevenLabsPinAsksNobody()
-    {
-        var settings = Edge with
-        {
-            StoryVoices = new Dictionary<string, StoryVoiceChoice>(StringComparer.Ordinal)
-            {
-                ["ride-along.juno"] = new StoryVoiceChoice(TtsProviderCatalog.KokoroId, "af_river"),
-            },
-        };
-
-        Assert.Empty(InUse(settings, new RunningStoryVoice("ride-along.juno", "Ride Along", "Juno", TtsProviderCatalog.ElevenLabsId)));
     }
 
     [Fact]

@@ -179,32 +179,4 @@ public sealed class ABeaconBeatFiresOnTheScanTests
         Assert.True(AdventureValidation.TryKind("beacon", out var kind));
         Assert.Equal(TriggerKind.Beacon, kind);
     }
-
-    [Trait("Category", "Gate")]
-    [Fact]
-    public void TheStoryAndTheBeatShareOneRuleForABeaconScan()
-    {
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "d47.slnx")))
-        {
-            root = root.Parent;
-        }
-
-        Assert.NotNull(root);
-
-        foreach (var file in new[] { "Stories/StoryDirector.cs", "Adventures/AdventureFold.cs" })
-        {
-            var source = File.ReadAllText(Path.Combine(root.FullName, "src", "D47.Core", file));
-
-            Assert.Contains("GuardianCores.IsBeaconScan(journalEvent,", source);
-            Assert.DoesNotContain("\"DataScanned\"", source);
-        }
-
-        Assert.True(GuardianCores.IsBeaconScan(AncientKey(Accepted), Beacon));
-        Assert.False(GuardianCores.IsBeaconScan(AncientKey(Accepted), Lantern));
-        Assert.False(GuardianCores.IsBeaconScan(AncientKey(Accepted), null));
-        Assert.False(GuardianCores.IsBeaconScan(DataScanned(Accepted), Beacon));
-        Assert.False(GuardianCores.IsBeaconScan(Jump(Beacon, Accepted), Beacon));
-    }
 }

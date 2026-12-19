@@ -15,7 +15,7 @@ public sealed class AFinishedStorysMemberIsFoundByItsStoryTests
 
         fixtures.Stories.Update("F1", Id, story => story with { State = StoryState.Finished });
 
-        var member = fixtures.Director.Speaker("F1", Id, "dock-hand");
+        var member = fixtures.Director.Speaker(Id, "dock-hand");
 
         Assert.NotNull(member);
         Assert.Equal("Ren", member.Name);
@@ -26,7 +26,7 @@ public sealed class AFinishedStorysMemberIsFoundByItsStoryTests
     {
         using var fixtures = PauseSupport.Picked(out _);
 
-        Assert.Null(fixtures.Director.Speaker("F1", "no-such-story", "dock-hand"));
-        Assert.Null(fixtures.Director.Speaker("F1", Id, "nobody"));
+        Assert.Null(fixtures.Director.Speaker("no-such-story", "dock-hand"));
+        Assert.Null(fixtures.Director.Speaker(Id, "nobody"));
     }
 }

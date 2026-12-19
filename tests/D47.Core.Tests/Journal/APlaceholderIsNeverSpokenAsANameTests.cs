@@ -162,9 +162,6 @@ public sealed class APlaceholderIsNeverSpokenAsANameTests
             var line = $$"""{"timestamp":"2026-10-01T10:00:00Z","event":"Bounty","Target":"{{target}}","Target_Localised":"$AssaultSuitAI_Class1_Name;","TotalReward":5000}""";
 
             Assert.Equal("Bounty claimed on a soldier — 5,000 Cr", Say(line));
-            Assert.Equal(
-                "Their largest bounty was 5,000 credits for a soldier.",
-                ChapterNotables.Of(Event(line))!.Text);
         }
     }
 

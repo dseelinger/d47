@@ -229,7 +229,7 @@ public class ModelChoiceTests
         string[] always =
         [
             EgressDisclosure.Donation, EgressDisclosure.RareIndex, EgressDisclosure.Books, EgressDisclosure.GalaxySearch, EgressDisclosure.ShipyardStock,
-            EgressDisclosure.ColonisationPlanner, EgressDisclosure.NotablePlaces, EgressDisclosure.CommunityBiology,
+            EgressDisclosure.ColonisationPlanner, EgressDisclosure.CommunityBiology,
             EgressDisclosure.BgsTick, EgressDisclosure.GalNet, EgressDisclosure.ServerStatus,
             EgressDisclosure.SignalIndex, EgressDisclosure.StockStories,
 

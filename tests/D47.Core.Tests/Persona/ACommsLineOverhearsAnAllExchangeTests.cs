@@ -33,7 +33,7 @@ public class ACommsLineOverhearsAnAllExchangeTests
 
     private static CharacterLine Characters() => new(() => [Mara], () => "Sol");
 
-    private static CastLine Cast() => new(id => id == Quell.Id ? Quell : null);
+    private static CastLine Cast() => new(id => id == Quell.Id ? Quell : null, _ => []);
 
     private static async Task<string> BriefAsync(ILine line, CommsSelection party, string input = "hello")
     {

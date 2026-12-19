@@ -17,7 +17,7 @@ namespace D47.App.Tests;
 
 /// <summary>
 /// The Stories mini draws the title line, then what to do next or why there is nothing to do, then the told log
-/// newest first; it follows a chapter write without being reattached.
+/// newest first; it follows a chapter being started without being reattached.
 /// </summary>
 [Trait("Category", "Integration")]
 public class TheStoriesMiniShowsWhatToDoThenWhatWasToldTests
@@ -31,10 +31,9 @@ public class TheStoriesMiniShowsWhatToDoThenWhatWasToldTests
 
     private const string Title = "THE FIRST LIGHT ·\u00A0Objective\u00A01\u00A0of\u00A01";
 
-    private static Mini Open(
-        Func<AdventureAsk, DateTimeOffset, CancellationToken, Task<AdventureOutcome>>? write = null, SpeakerPortraits? portraits = null)
+    private static Mini Open(SpeakerPortraits? portraits = null, StoryCatalog? catalog = null)
     {
-        var surface = NotForMeGroupFixture.Build(TriggerKind.Arrive, write: write);
+        var surface = NotForMeGroupFixture.Build(TriggerKind.Arrive, catalog: catalog);
 
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Mini };
 
@@ -78,8 +77,6 @@ public class TheStoriesMiniShowsWhatToDoThenWhatWasToldTests
 
     private static bool Shows(Mini mini, string text) => Block(mini, said => said == text) is not null;
 
-    private static bool HasBar(Mini mini) => Pane(mini).GetVisualDescendants().OfType<WriteProgressBar>().Any();
-
     private static bool Until(Func<bool> done)
     {
         var deadline = DateTime.UtcNow.AddSeconds(5);
@@ -99,6 +96,17 @@ public class TheStoriesMiniShowsWhatToDoThenWhatWasToldTests
 
         using var frame = mini.Window.CaptureRenderedFrame()!;
         frame.SaveCapture(name);
+    }
+
+    /// <summary>Jumps to the place chapter one waits on.</summary>
+    private static void FinishChapterOne(Mini mini)
+    {
+        Assert.True(JournalEvent.TryParse(
+            """{ "timestamp":"2026-10-14T20:05:00Z", "event":"FSDJump", "StarSystem":"IC 2391 Sector MX-T b3-6", "SystemAddress":13872878396833 }""",
+            NullLogger.Instance,
+            out var jump));
+
+        mini.Surface.Book.Observe(jump!, "F1");
     }
 
     [AvaloniaFact]
@@ -161,24 +169,31 @@ public class TheStoriesMiniShowsWhatToDoThenWhatWasToldTests
     }
 
     [AvaloniaFact]
-    public void AChapterBeingWrittenShowsTheBarAndItsFailureWithoutAReattach()
+    public void AChapterBeingStartedAndOneThatDidNotStartAreSaidWithoutAReattach()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
-        var written = new TaskCompletionSource<AdventureOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var mini = Open((_, _, _) => written.Task);
+        using var gate = new ManualResetEventSlim();
+        var step = new WrittenStep { Trigger = new AdventureTrigger { Kind = TriggerKind.Dock }, Find = WrittenStep.FindStation };
+        var second = new WrittenChapter { Title = "C2", Objectives = [new WrittenObjective { Title = "O2", Steps = [step] }] };
+        var catalog = new StoryCatalog([StoryFixture.Story], [StoryFixture.Written with { Chapters = [.. StoryFixture.Written.Chapters, second] }]);
+        var mini = Open(catalog: catalog);
 
-        Assert.False(HasBar(mini));
+        mini.Director.Galaxy = () =>
+        {
+            gate.Wait(TestContext.Current.CancellationToken);
+            return null;
+        };
+        FinishChapterOne(mini);
 
-        _ = mini.Director.WriteNextAsync("F1", Now, CancellationToken.None);
+        var starting = Task.Run(() => mini.Director.WriteNextAsync("F1", CancellationToken.None));
 
-        Assert.True(Until(() => mini.Director.IsWriting("F1") && HasBar(mini)));
+        Assert.True(Until(() => Shows(mini, "Starting chapter 2…")));
         Assert.Null(Block(mini, said => said.StartsWith("Next: ", StringComparison.Ordinal)));
+        Save(mini, "stories-mini-starting.png");
 
-        Save(mini, "stories-mini-writing.png");
+        gate.Set();
 
-        written.SetResult(new AdventureOutcome(null, null, AdventureOutcome.NotWritten, []));
-
-        Assert.True(Until(() => !mini.Director.IsWriting("F1") && !HasBar(mini) && Shows(mini, "Chapter 2 could not be written.")));
+        Assert.True(Until(() => starting.IsCompleted && Shows(mini, $"Chapter 2 did not start. {StoryDirector.NoStationSearch}")));
 
         mini.Window.Close();
     }
@@ -206,7 +221,7 @@ public class TheStoriesMiniShowsWhatToDoThenWhatWasToldTests
 
         mini.Director.Stories.Save("F1", story.SwitchedOff(Now));
 
-        Assert.True(Until(() => Shows(mini, "Switched off. No objectives or nudges until you switch it on.")));
+        Assert.True(Until(() => Shows(mini, "Switched off. No objectives or lines until you switch it on.")));
         Assert.Null(Block(mini, said => said.StartsWith("Next: ", StringComparison.Ordinal)));
 
         mini.Window.Close();
@@ -217,48 +232,11 @@ public class TheStoriesMiniShowsWhatToDoThenWhatWasToldTests
     {
         var mini = Open();
 
-        Assert.True(JournalEvent.TryParse(
-            """{ "timestamp":"2026-10-14T20:05:00Z", "event":"FSDJump", "StarSystem":"IC 2391 Sector MX-T b3-6", "SystemAddress":13872878396833 }""",
-            NullLogger.Instance,
-            out var jump));
-
-        mini.Surface.Book.Observe(jump!, "F1");
+        FinishChapterOne(mini);
 
         Assert.True(Until(() => Shows(mini, "End of chapter.")));
         Assert.False(Shows(mini, "The end."));
         Assert.Null(Block(mini, said => said.StartsWith("Next: ", StringComparison.Ordinal)));
-
-        mini.Window.Close();
-    }
-
-    [AvaloniaFact]
-    public void ADetourReplacesThePausedChapterInTheMini()
-    {
-        var mini = Open();
-        var trigger = new AdventureTrigger { Kind = TriggerKind.Arrive, System = "Anlave", SystemAddress = 1 };
-
-        var story = mini.Director.Stories.Current("F1")!;
-        var chapter = mini.Surface.Book.Store.Find("F1", story.CurrentChapter!)!;
-
-        Assert.Null(mini.Surface.Book.Write("F1", new Adventure
-        {
-            Key = "detour",
-            Name = "Travel to Anlave",
-            Source = AdventureSource.Generated,
-            StoryId = story.Id,
-            Detour = true,
-            Beats = [new AdventureBeat { Title = "Travel to Anlave", Steps = [new BeatStep { Trigger = trigger, Reason = "Somewhere else first." }] }],
-        }));
-        Assert.Null(mini.Surface.Book.Begin("F1", "detour", Now));
-        Assert.Null(mini.Surface.Book.Store.Save("F1", chapter with { Ending = new AdventureEnding(AdventureEnding.SetAside, Now, "Somewhere else first.") }));
-        mini.Director.Stories.Save("F1", story with { Detour = new StoryDetour("detour", chapter.Key, "Somewhere else first.", Now, []) });
-
-        Assert.True(Until(() => Block(mini, said => said.StartsWith("TRAVEL TO ANLAVE", StringComparison.OrdinalIgnoreCase)) is not null));
-
-        var title = Said(Block(mini, said => said.StartsWith("TRAVEL TO ANLAVE", StringComparison.OrdinalIgnoreCase))!);
-        Assert.EndsWith("Objective 1 of 1", title);
-        Assert.Null(Block(mini, said => said.StartsWith("THE FIRST LIGHT", StringComparison.Ordinal)));
-        Assert.NotNull(Block(mini, said => said.StartsWith("Next: ", StringComparison.Ordinal) && said.Contains("Anlave", StringComparison.Ordinal)));
 
         mini.Window.Close();
     }

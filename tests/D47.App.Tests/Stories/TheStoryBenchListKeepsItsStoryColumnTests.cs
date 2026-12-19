@@ -25,7 +25,6 @@ public sealed class TheStoryBenchListKeepsItsStoryColumnTests
         Id = id,
         Title = title,
         PublicLayer = "-",
-        Length = StoryPacing.OneMonth.Key,
         PickedAt = Now.AddDays(-day),
         State = state,
         StoppedAt = state is StoryState.Running or StoryState.Paused or StoryState.Shelved ? null : Now.AddDays(-day + 1),
@@ -38,14 +37,13 @@ public sealed class TheStoryBenchListKeepsItsStoryColumnTests
         paths.EnsureCreated();
 
         var files = new DiskFileSystem();
-        var catalog = new StoryCatalog([StoryFixture.Story], () => [StoryFixture.Secret]);
+        var catalog = new StoryCatalog([StoryFixture.Story], [StoryFixture.Written]);
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), files, NullLogger<StoryStore>.Instance);
         var adventures = new AdventureStore(Path.Combine(paths.Data, "adventures.json"), files, NullLogger<AdventureStore>.Instance);
         var book = new AdventureBook(adventures, NullLogger<AdventureBook>.Instance);
         adventures.Changed += book.Reconcile;
 
-        var generator = AdventureFixture.Generator();
-        var director = new StoryDirector(stories, book, () => catalog, generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance)
+        var director = new StoryDirector(stories, book, () => catalog, (_, _) => { }, NullLogger.Instance)
         {
             Archive = StoryChapterArchive.Open(files, Path.Combine(paths.Data, "story-chapters.jsonl"), NullLogger<StoryChapterArchive>.Instance),
         };
@@ -57,7 +55,7 @@ public sealed class TheStoryBenchListKeepsItsStoryColumnTests
         director.Records = new StoryRunRecord(files, Path.Combine(paths.Data, "story-runs"), stories, () => "F1", null, new NoopProtector(), NullLogger.Instance);
 
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { }, () => true,
+            book, () => null, () => "F1", () => Now, _ => { },
             Stories: director);
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };
         panel.EnableAdventures(surface);
@@ -74,13 +72,13 @@ public sealed class TheStoryBenchListKeepsItsStoryColumnTests
         [.. panel.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text ?? string.Empty)];
 
     [AvaloniaFact]
-    public void ANarrowPaneLeavesOutPickedAndChaptersAndKeepsTheTitleReadable()
+    public void ANarrowPaneLeavesOutPickedAndKeepsTheTitleReadable()
     {
         var panel = Build(640);
         var texts = Texts(panel);
 
         Assert.DoesNotContain("PICKED", texts);
-        Assert.DoesNotContain("CHAPTERS", texts);
+        Assert.Contains("CHAPTERS", texts);
         Assert.Contains("LAST LINE", texts);
 
         var title = panel.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == "Active Story");
@@ -92,11 +90,11 @@ public sealed class TheStoryBenchListKeepsItsStoryColumnTests
     }
 
     [AvaloniaFact]
-    public void TheFullWidthShowsAllSixHeads()
+    public void TheFullWidthShowsEveryHead()
     {
         var texts = Texts(Build(1400));
 
-        foreach (var head in new[] { "STORY", "LENGTH", "CHAPTERS", "CLUES", "PICKED", "LAST LINE" })
+        foreach (var head in new[] { "STORY", "CHAPTERS", "PICKED", "LAST LINE" })
         {
             Assert.Contains(head, texts);
         }

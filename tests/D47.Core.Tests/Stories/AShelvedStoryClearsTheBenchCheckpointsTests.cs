@@ -29,7 +29,7 @@ public sealed class AShelvedStoryClearsTheBenchCheckpointsTests
 
         book.CatchUp([]);
         _director = new StoryDirector(
-            _stories, book, () => StoryFixtures.Catalog, (_, _, _) => new TaskCompletionSource<AdventureOutcome>().Task, () => null, _ => { }, NullLogger.Instance)
+            _stories, book, () => StoryFixtures.Catalog, (_, _) => { }, NullLogger.Instance)
         {
             Archive = archive,
             Clock = () => Now,
@@ -44,7 +44,7 @@ public sealed class AShelvedStoryClearsTheBenchCheckpointsTests
     {
         _adventures.Save("F1", AdventureFixtures.LanternRoute(Now) with { Key = $"chapter-{number}", StoryId = Id });
 
-        var story = _stories.Current("F1") ?? new Story { Id = Id, Title = Card.Title, PublicLayer = "-", PickedAt = Now, BeaconScanAt = Now };
+        var story = _stories.Current("F1") ?? new Story { Id = Id, Title = Card.Title, PublicLayer = "-", Format = StoryCard.WrittenFormat, PickedAt = Now };
 
         _stories.Save("F1", story with { Chapters = [.. story.Chapters, $"chapter-{number}"] });
         await Wait.Until(() => _bench.Checkpoints("F1").Any(checkpoint => checkpoint.Chapter == number), $"chapter {number} never got a checkpoint");

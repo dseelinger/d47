@@ -91,45 +91,6 @@ public sealed class MessageStore(string path, IFileSystem files, ILogger<Message
         return message;
     }
 
-    /// <summary>
-    /// Keeps <paramref name="spoken"/> as the clip of a message already posted; false when the message has gone.
-    /// Writes files, so never call it on the tick.
-    /// </summary>
-    public bool Attach(string key, SpokenClip spoken)
-    {
-        ArgumentNullException.ThrowIfNull(spoken);
-
-        Record?.Attached(key, spoken);
-
-        if (SaveClip(key, spoken) is not { } file)
-        {
-            return false;
-        }
-
-        lock (_gate)
-        {
-            var messages = Loaded();
-            var index = messages.FindIndex(message => message.Key == key);
-
-            if (index < 0)
-            {
-                clips?.Delete(file);
-                return false;
-            }
-
-            if (messages[index].Clip is { } earlier && earlier != file)
-            {
-                clips?.Delete(earlier);
-            }
-
-            messages[index] = messages[index] with { Clip = file, Voice = new MessageVoice(spoken.Provider, spoken.VoiceId) };
-            Write(messages);
-        }
-
-        Changed?.Invoke();
-        return true;
-    }
-
     /// <summary>The message's clip, read and decrypted into memory, or null when it has none or it cannot be read.</summary>
     public AudioClip? ClipOf(D47Message message)
     {

@@ -18,7 +18,6 @@ public static class CommanderScope
 
         return stored with
         {
-            CommanderGender = Read(overlay.CommanderGender, defaults.CommanderGender),
             Llm = stored.Llm with
             {
                 AboutMe = Read(overlay.AboutMe, defaults.Llm.AboutMe),
@@ -61,7 +60,6 @@ public static class CommanderScope
     {
         var install = next with
         {
-            CommanderGender = stored.CommanderGender,
             Llm = next.Llm with
             {
                 AboutMe = stored.Llm.AboutMe,
@@ -129,7 +127,6 @@ public static class CommanderScope
             ScenarioAudience = overlay.ScenarioAudience ?? pending.ScenarioAudience,
             ShipCoreShip = overlay.ShipCoreShip ?? pending.ShipCoreShip,
             HomeSystem = overlay.HomeSystem ?? pending.HomeSystem,
-            CommanderGender = overlay.CommanderGender ?? pending.CommanderGender,
             CombatRating = overlay.CombatRating ?? pending.CombatRating,
             TradingRating = overlay.TradingRating ?? pending.TradingRating,
             MiningRating = overlay.MiningRating ?? pending.MiningRating,
@@ -151,6 +148,24 @@ public static class CommanderScope
         {
             Commanders = [.. stored.Commanders.Where(entry => !IsFor(entry, fid)), updated],
         };
+    }
+
+    /// <summary>
+    /// The document with this Commander's Backstory set. Returns <paramref name="stored"/> when it already was, or when
+    /// <paramref name="fid"/> names nobody.
+    /// </summary>
+    public static D47Settings WithAboutMe(D47Settings stored, string fid, string aboutMe)
+    {
+        if (fid.Length == 0)
+        {
+            return stored;
+        }
+
+        var overlay = OverlayFor(stored, fid) ?? new CommanderSettings { CommanderFid = fid };
+
+        return string.Equals(overlay.AboutMe, aboutMe, StringComparison.Ordinal)
+            ? stored
+            : stored with { Commanders = [.. stored.Commanders.Where(entry => !IsFor(entry, fid)), overlay with { AboutMe = aboutMe }] };
     }
 
     /// <summary>The overlay with every per-Commander field the change moved written into it.</summary>
@@ -186,11 +201,6 @@ public static class CommanderScope
         if (!string.Equals(next.Callouts.HomeSystem, effective.Callouts.HomeSystem, StringComparison.Ordinal))
         {
             updated = updated with { HomeSystem = Written(next.Callouts.HomeSystem) };
-        }
-
-        if (!string.Equals(next.CommanderGender, effective.CommanderGender, StringComparison.Ordinal))
-        {
-            updated = updated with { CommanderGender = Written(next.CommanderGender) };
         }
 
         if (next.CareerRatings.Combat != effective.CareerRatings.Combat)
@@ -255,7 +265,6 @@ public static class CommanderScope
             Without(stored, fid, overlay with { ScenarioAudience = null }),
             Without(stored, fid, overlay with { ShipCoreShip = null }),
             Without(stored, fid, overlay with { HomeSystem = null }),
-            Without(stored, fid, overlay with { CommanderGender = null }),
             Without(stored, fid, overlay with { CombatRating = null }),
             Without(stored, fid, overlay with { TradingRating = null }),
             Without(stored, fid, overlay with { MiningRating = null }),
@@ -282,7 +291,6 @@ public static class CommanderScope
                     && updated.ScenarioAudience is null
                     && updated.ShipCoreShip is null
                     && updated.HomeSystem is null
-                    && updated.CommanderGender is null
                     && updated.CombatRating is null
                     && updated.TradingRating is null
                     && updated.MiningRating is null

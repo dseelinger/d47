@@ -9,19 +9,16 @@ namespace D47.App.Panel;
 
 /// <summary>
 /// What the panel may read and do about a story character's voice. Panel controls only; no tool reaches it.
-/// <see cref="Voices"/> lists a provider's voices for a member's language, null for English.
-/// <see cref="PairStory"/> pairs a story's unpinned cast on the ship's provider by story id, true when a pairing was written.
 /// </summary>
 public sealed record CastVoiceSurface(
     Func<string, StoryCastMember?> Member,
     Action<string, string?, string?, string?> Choose,
-    Func<string, string?, CancellationToken, Task<VoiceCatalogue>> Voices,
+    Func<string, CancellationToken, Task<VoiceCatalogue>> Voices,
     Action<StorySpeakerShown, PinnedVoice> PlaySample,
     Func<string, string?> Failure,
     Func<D47Settings>? Settings = null,
     Func<string, bool>? KeyStored = null,
-    Func<string, string, CancellationToken, Task>? Preview = null,
-    Func<string, CancellationToken, Task<bool>>? PairStory = null);
+    Func<string, string, CancellationToken, Task>? Preview = null);
 
 /// <summary>Change voice: a provider, then one of the voices it lists, for one story character.</summary>
 public static class CastVoiceChooser
@@ -57,8 +54,7 @@ public static class CastVoiceChooser
             return;
         }
 
-        var providers = TtsProviderCatalog.All.Where(provider => provider.Speaks && provider.CanSpeak(member.Language)).ToList();
-        var language = SpokenLanguage.IsEnglish(member.Language) ? null : SpokenLanguage.NameOf(member.Language);
+        var providers = TtsProviderCatalog.All.Where(provider => provider.Speaks && provider.CanSpeak(null)).ToList();
 
         prompts.Pick(
             $"story.voice.{key}.provider",
@@ -66,11 +62,8 @@ public static class CastVoiceChooser
             new PickerRequest
             {
                 Prompt = $"Who speaks for {member.Shown.Name}",
-                Help = language is null
-                    ? "Any provider, and next any voice it lists. The voice is for talking to them; their lines in the story are recordings."
-                    : $"Providers that speak {language}, and next the voices that do. The voice is for talking to them; their lines in the story are recordings.",
+                Help = "Any provider, and next any voice it lists. The voice is for talking to them; their lines in the story are recordings.",
                 Choices = [.. providers.Select(provider => provider.Id)],
-                WhyEmpty = language is null ? null : $"No voice provider on this PC speaks {language}.",
                 Describe = id => TtsProviderCatalog.Selected(id) is var provider && provider.Id == member.Pinned.ProviderId
                     ? $"{provider.Name} (the default)"
                     : TtsProviderCatalog.Selected(id).Name,
@@ -100,16 +93,11 @@ public static class CastVoiceChooser
 
         try
         {
-            listed = await Task.Run(() => surface.Voices(providerId, member.Language, CancellationToken.None)).ConfigureAwait(true);
+            listed = await Task.Run(() => surface.Voices(providerId, CancellationToken.None)).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is TtsException or HttpRequestException or IOException)
         {
             listed = VoiceCatalogue.Unreachable(ex.Message);
-        }
-
-        if (!SpokenLanguage.IsEnglish(member.Language) && provider.LanguageFollowsVoice)
-        {
-            listed = listed with { Voices = [.. listed.Voices.Where(voice => provider.SpeaksIn(member.Language, voice.Id))] };
         }
 
         var pinnedHere = string.Equals(providerId, member.Pinned.ProviderId, StringComparison.OrdinalIgnoreCase);
@@ -136,8 +124,7 @@ public static class CastVoiceChooser
                 },
                 Current = string.Equals(member.Speaks.ProviderId, providerId, StringComparison.OrdinalIgnoreCase) ? member.Speaks.VoiceId : null,
                 DefaultDisplay = DefaultDisplay(member),
-                WhyEmpty = listed.WhyEmpty(provider.Name)
-                    ?? (SpokenLanguage.IsEnglish(member.Language) ? null : $"{provider.Name} lists no {SpokenLanguage.NameOf(member.Language)} voices."),
+                WhyEmpty = listed.WhyEmpty(provider.Name),
                 Facet = SpeechCapability.GenderFacet(listed),
                 Sorts = [PickerSort.Name],
                 Audition = AuditionOf(surface, member, provider, providerId, listed),

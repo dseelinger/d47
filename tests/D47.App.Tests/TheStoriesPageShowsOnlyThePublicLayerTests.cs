@@ -32,7 +32,6 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
     private static Surface Open(
         bool running,
         StoryCatalog? catalog = null,
-        Func<string?>? gender = null,
         SpeakerPictures? pictures = null,
         Func<StoryCatalog>? catalogs = null,
         StoryDownloader? downloads = null,
@@ -73,7 +72,8 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
             {
                 Id = card.Id,
                 Title = card.Title,
-                PublicLayer = card.Describe(),
+                PublicLayer = "-",
+                Format = StoryCard.WrittenFormat,
                 Chapters = ["the-first-light"],
                 PickedAt = Now.AddHours(-1),
             });
@@ -84,16 +84,11 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
             stories.Save("F1", onRecord);
         }
 
-        var generator = AdventureFixture.Generator();
-
         var director = new StoryDirector(
-            stories, book, catalogs ?? (() => catalog ?? StoryFixture.Catalog), generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance)
-        {
-            Gender = gender ?? (() => null),
-        };
+            stories, book, catalogs ?? (() => catalog ?? StoryFixture.Catalog), (_, _) => { }, NullLogger.Instance);
 
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { }, () => true,
+            book, () => null, () => "F1", () => Now, _ => { },
             Stories: director,
             Pictures: pictures,
             Downloads: downloads);
@@ -131,12 +126,9 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
     {
         var drawn = string.Join("\n", Drawn(panel));
 
-        foreach (var secret in StoryFixture.Catalog.Secrets)
+        foreach (var reason in StoryFixture.Written.Chapters.SelectMany(chapter => chapter.Objectives).SelectMany(objective => objective.Steps).Select(step => step.Reason!))
         {
-            foreach (var (_, field) in secret.Texts().Where(text => text.Text.Length > 0))
-            {
-                Assert.True(!drawn.Contains(field, StringComparison.OrdinalIgnoreCase), $"The page draws hidden text from {secret.Id}.");
-            }
+            Assert.DoesNotContain(reason, drawn, StringComparison.OrdinalIgnoreCase);
         }
     }
 
@@ -150,9 +142,7 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         Assert.True(Shows(panel, "The Test Story"));
         Assert.True(Shows(panel, "The Other Story"));
         Assert.True(Shows(panel, "Whydunit · Archivist"));
-        Assert.False(Shows(panel, "1 year"));
         Assert.True(Shows(panel, StoryFixture.Story.Blurb));
-        Assert.False(Shows(panel, StoryFixture.Story.InYourWords));
         NoHiddenSentence(panel);
         Save(surface.Window, "stories-root.png");
 
@@ -161,10 +151,7 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
 
         Assert.Contains("Begin story", Buttons(panel));
         Assert.True(Shows(panel, "Buddy Love · Archivist"));
-        Assert.False(Shows(panel, "1 year · For a new commander: no engineering done yet."));
         Assert.True(Shows(panel, StoryFixture.Other.Blurb));
-        Assert.False(Shows(panel, "In your words"));
-        Assert.True(Shows(panel, "The beacon"));
         NoHiddenSentence(panel);
         Save(surface.Window, "stories-card.png");
 
@@ -201,9 +188,9 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         WriteSquare(pictures.Files, pictures.Default($"{id}.cover"));
 
         var card = StoryFixture.Story with { Cover = $"{id}.cover", CastPictures = [$"{id}.cast"] };
-        var catalog = new StoryCatalog([card, StoryFixture.Other with { Cover = "the-other-story.cover" }], () => [StoryFixture.Secret]);
+        var catalog = new StoryCatalog([card, StoryFixture.Other with { Cover = "the-other-story.cover" }], [StoryFixture.Written]);
 
-        var shown = Open(running: false, catalog, () => CommanderGender.Woman, pictures);
+        var shown = Open(running: false, catalog, pictures);
         var covers = Covers(shown.Panel);
 
         var cover = Assert.Single(covers);
@@ -260,8 +247,8 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
             StoryFixture.Story with { Cover = $"{id}.cover", Tagline = "A short sentence that sells the story.", Blurb = LongBlurb, CastPictures = [$"{id}.ren"] },
             StoryFixture.Other with { Cover = "the-other-story.cover", Tagline = "Another sentence.", Blurb = LongBlurb, Title = "A Title Long Enough To Wrap Onto A Second Line At Four Hundred And Eighty Pixels Wide Or Narrower" },
         };
-        var catalog = new StoryCatalog(cards, () => [StoryFixture.Secret]);
-        var shown = Open(running: false, catalog, () => CommanderGender.Woman, pictures);
+        var catalog = new StoryCatalog(cards, [StoryFixture.Written]);
+        var shown = Open(running: false, catalog, pictures);
 
         shown.Window.Width = width;
         shown.Window.Height = height;
@@ -305,7 +292,8 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         {
             Id = card.Id,
             Title = card.Title,
-            PublicLayer = card.Describe(),
+            PublicLayer = "-",
+            Format = StoryCard.WrittenFormat,
             State = StoryState.Shelved,
             PickedAt = Now.AddHours(-1),
         });
@@ -319,39 +307,6 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         Assert.DoesNotContain("Begin story", Buttons(panel));
         Assert.DoesNotContain("Pick", Buttons(panel));
         Assert.True(Shows(panel, StoriesView.ShelvedLine));
-    }
-
-    [AvaloniaFact]
-    public void PickWaitsForTheCommandersGender()
-    {
-        using var look = AppLook.Put(ThemeCatalog.Elite, null);
-
-        string? gender = null;
-        var surface = Open(running: false, StoryFixture.Versioned, () => gender);
-        var panel = surface.Panel;
-        surface.Director.SetGender = chosen => gender = chosen;
-
-        panel.Nav.SelectRoot(AdventuresPage.RootKey);
-        panel.Nav.GoTo(new NavCrumb(StoriesView.ReadPrefix + StoryFixture.Story.Id, StoryFixture.Story.Title));
-        Dispatcher.UIThread.RunJobs();
-
-        Button Pick() => panel.GetVisualDescendants().OfType<Button>().Single(button => button.Content as string == "Begin story");
-
-        Assert.True(Shows(panel, "Your Commander is"));
-        Assert.True(Shows(panel, StoryDirector.NeedsGender));
-        Assert.False(Pick().IsEnabled);
-        Save(surface.Window, "stories-card-gender-unset.png");
-
-        var segment = panel.GetVisualDescendants().OfType<D47.App.Controls.Segment>().Single();
-        segment.GetVisualDescendants().OfType<RadioButton>().Last().IsChecked = true;
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.Equal(CommanderGender.Woman, gender);
-        Assert.True(Pick().IsEnabled);
-        Assert.False(panel.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Text == StoryDirector.NeedsGender).IsEffectivelyVisible);
-        Save(surface.Window, "stories-card-gender-set.png");
-
-        surface.Window.Close();
     }
 
     /// <summary>Pumps the dispatcher until <paramref name="done"/> holds or five seconds pass.</summary>
@@ -368,13 +323,20 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         return done();
     }
 
-    private static readonly StorySecret PrimaryRen = StoryReleaseFixture.Secret with
+    private static readonly WrittenStory WithRen = StoryFixture.Written with { Cast = [new WrittenMember { Id = "ren", Name = "Ren", Who = "A dock hand.", Role = "the dock hand who knows the old address" }] };
+
+    private static Story RunningWith(params string[] introduced) => new()
     {
-        Cast = [.. StoryReleaseFixture.Secret.Cast.Select(member => member.Id == "ren" ? member with { Primary = true } : member)],
+        Id = StoryFixture.Story.Id,
+        Title = StoryFixture.Story.Title,
+        PublicLayer = "-",
+        Format = StoryCard.WrittenFormat,
+        PickedAt = Now.AddHours(-1),
+        Introduced = introduced,
     };
 
     [AvaloniaFact]
-    public void OpeningAStorysPageFetchesItsHiddenLayerAndThenDrawsItsCast()
+    public void OpeningTheRunningStorysPageFetchesItsFilesAndThenDrawsItsCast()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
         using var release = new StoryRelease();
@@ -384,16 +346,16 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
 
         var downloads = release.Downloader();
         var id = StoryReleaseFixture.Id;
-        var catalog = new StoryCatalog([StoryFixture.Story, StoryFixture.Other], () => []);
+        var catalog = new StoryCatalog([StoryFixture.Story, StoryFixture.Other]);
         downloads.Landed += () =>
         {
             if (downloads.IsOnDisk(id))
             {
-                catalog = new StoryCatalog([StoryFixture.Story, StoryFixture.Other], () => [PrimaryRen]);
+                catalog = new StoryCatalog([StoryFixture.Story, StoryFixture.Other], [WithRen]);
             }
         };
 
-        var surface = Open(running: false, gender: () => CommanderGender.Woman, catalogs: () => catalog, downloads: downloads);
+        var surface = Open(running: false, catalogs: () => catalog, downloads: downloads, onRecord: RunningWith("ren"));
         var panel = surface.Panel;
 
         panel.Nav.GoTo(new NavCrumb(StoriesView.ReadPrefix + id, StoryFixture.Story.Title));
@@ -410,7 +372,6 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         Assert.True(Until(() => Shows(panel, "Ren")));
         Assert.True(Until(() => !Progress().IsVisible));
         Assert.True(Shows(panel, "Cast"));
-        Assert.Contains("Begin story", Buttons(panel));
         Assert.Equal(1, release.Asked.Count(file => file == id + StoryCatalog.SealedExtension));
         NoHiddenSentence(panel);
         Save(surface.Window, "stories-card-cast-fetched.png");
@@ -432,12 +393,8 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
-        var withRole = PrimaryRen with
-        {
-            Cast = [.. PrimaryRen.Cast.Select(member => member.Id == "ren" ? member with { Role = "the dock hand who knows the old address" } : member)],
-        };
-        var catalog = new StoryCatalog([StoryFixture.Story, StoryFixture.Other], () => [withRole]);
-        var surface = Open(running: false, catalogs: () => catalog, gender: () => CommanderGender.Woman);
+        var catalog = new StoryCatalog([StoryFixture.Story, StoryFixture.Other], [WithRen]);
+        var surface = Open(running: false, catalog, onRecord: RunningWith("ren"));
         var panel = surface.Panel;
 
         panel.Nav.GoTo(new NavCrumb(StoriesView.ReadPrefix + StoryReleaseFixture.Id, StoryFixture.Story.Title));
@@ -496,32 +453,27 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         surface.Window.Close();
     }
 
+    private static readonly StoryCatalog ThreeInTheCast = new(
+        [StoryFixture.Story, StoryFixture.Other],
+        [
+            StoryFixture.Written with
+            {
+                Cast =
+                [
+                    new WrittenMember { Id = "ren", Name = "Ren", Who = "A dock hand.", Role = "a dock hand" },
+                    new WrittenMember { Id = "dane", Name = "Dane", Who = "A broker.", Role = "a broker" },
+                    new WrittenMember { Id = "vex", Name = "Vex", Who = "A rival.", Role = "a rival" },
+                ],
+            },
+        ]);
+
     [AvaloniaFact]
-    public void ARunningStorysCardListsItsIntroducedCastAfterThePrimaryCast()
+    public void ARunningStorysPageListsTheCastIntroducedSoFarAndAnUnbegunOnesListsNone()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
-        var secret = StoryFixture.Secret with
-        {
-            Cast =
-            [
-                new StorySpeaker { Id = "ren", Name = "Ren", Who = "A dock hand.", Provider = StorySpeaker.Kokoro, Voice = "bm_george", Primary = true },
-                new StorySpeaker { Id = "dane", Name = "Dane", Who = "A broker.", Provider = StorySpeaker.Kokoro, Voice = "bm_lewis" },
-                new StorySpeaker { Id = "vex", Name = "Vex", Who = "A rival.", Provider = StorySpeaker.Kokoro, Voice = "bm_fable" },
-            ],
-        };
-        var catalog = new StoryCatalog([StoryFixture.Story, StoryFixture.Other], () => [secret]);
-        var crumb = new NavCrumb(StoriesView.ReadPrefix + StoryFixture.Story.Id, StoryFixture.Story.Title);
-
-        var running = Open(running: false, catalog, onRecord: new Story
-        {
-            Id = StoryFixture.Story.Id,
-            Title = StoryFixture.Story.Title,
-            PublicLayer = StoryFixture.Story.Describe(),
-            PickedAt = Now.AddHours(-1),
-            Introduced = ["dane"],
-        });
-        running.Panel.Nav.GoTo(crumb);
+        var running = Open(running: false, ThreeInTheCast, onRecord: RunningWith("ren", "dane"));
+        running.Panel.Nav.GoTo(StoriesView.PageCrumb(StoryFixture.Story.Id, StoryFixture.Story.Title));
         Dispatcher.UIThread.RunJobs();
 
         var drawn = Drawn(running.Panel);
@@ -529,13 +481,11 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         Assert.DoesNotContain("Vex", drawn);
         running.Window.Close();
 
-        var unpicked = Open(running: false, catalog);
-        unpicked.Panel.Nav.GoTo(crumb);
+        var unpicked = Open(running: false, ThreeInTheCast);
+        unpicked.Panel.Nav.GoTo(StoriesView.PageCrumb(StoryFixture.Story.Id, StoryFixture.Story.Title));
         Dispatcher.UIThread.RunJobs();
 
-        drawn = Drawn(unpicked.Panel);
-        Assert.Contains("Ren", drawn);
-        Assert.DoesNotContain("Dane", drawn);
+        Assert.DoesNotContain("Ren", Drawn(unpicked.Panel));
         unpicked.Window.Close();
     }
 
@@ -544,24 +494,8 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
-        var secret = StoryFixture.Secret with
-        {
-            Cast =
-            [
-                new StorySpeaker { Id = "ren", Name = "Ren", Who = "A dock hand.", Provider = StorySpeaker.Kokoro, Voice = "bm_george", Primary = true },
-                new StorySpeaker { Id = "dane", Name = "Dane", Who = "A broker.", Provider = StorySpeaker.Kokoro, Voice = "bm_lewis" },
-            ],
-        };
-        var catalog = new StoryCatalog([StoryFixture.Story, StoryFixture.Other], () => [secret]);
-        var surface = Open(running: false, catalog, onRecord: new Story
-        {
-            Id = StoryFixture.Story.Id,
-            Title = StoryFixture.Story.Title,
-            PublicLayer = StoryFixture.Story.Describe(),
-            PickedAt = Now.AddHours(-1),
-        });
-
-        surface.Panel.Nav.GoTo(new NavCrumb(StoriesView.ReadPrefix + StoryFixture.Story.Id, StoryFixture.Story.Title));
+        var surface = Open(running: false, ThreeInTheCast, onRecord: RunningWith("ren"));
+        surface.Panel.Nav.GoTo(StoriesView.PageCrumb(StoryFixture.Story.Id, StoryFixture.Story.Title));
         Dispatcher.UIThread.RunJobs();
 
         Assert.Contains("Ren", Drawn(surface.Panel));
@@ -576,27 +510,29 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
     }
 
     [AvaloniaFact]
-    public void APickedStoryLosesPickAndOffersWriteItAgainOnceItsChapterFails()
+    public void APickedStoryLosesBeginAndOffersTryAgainOnceItsChapterDoesNotStart()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
-        // The generator has no model, so chapter one is refused.
-        var surface = Open(running: false, gender: () => CommanderGender.Woman);
+        // Chapter one needs a station found, and the director has no station search.
+        var step = new WrittenStep { Trigger = new AdventureTrigger { Kind = TriggerKind.Dock }, Find = WrittenStep.FindStation };
+        var chapter = new WrittenChapter { Title = "C1", Objectives = [new WrittenObjective { Title = "O1", Steps = [step] }] };
+        var surface = Open(running: false, new StoryCatalog([StoryFixture.Story, StoryFixture.Other], [StoryFixture.Written with { Id = StoryFixture.Other.Id, Chapters = [chapter] }]));
         var panel = surface.Panel;
 
         panel.Nav.GoTo(new NavCrumb(StoriesView.ReadPrefix + StoryFixture.Other.Id, StoryFixture.Other.Title));
         Dispatcher.UIThread.RunJobs();
 
         Assert.Contains("Begin story", Buttons(panel));
-        Assert.DoesNotContain("Write it again", Buttons(panel));
+        Assert.DoesNotContain("Try again", Buttons(panel));
 
         panel.GetVisualDescendants().OfType<Button>().Single(button => button.Content as string == "Begin story")
             .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 
-        Assert.True(Until(() => surface.Director.WriteFailed("F1") && Buttons(panel).Contains("Write it again")));
+        Assert.True(Until(() => surface.Director.WriteFailed("F1") && Buttons(panel).Contains("Try again")));
         Assert.DoesNotContain("Begin story", Buttons(panel));
         Assert.True(Shows(panel, "This is your story."));
-        Save(surface.Window, "stories-card-write-again.png");
+        Save(surface.Window, "stories-card-try-again.png");
 
         surface.Window.Close();
     }

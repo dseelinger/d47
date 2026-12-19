@@ -153,6 +153,24 @@ public sealed class SettingsService
         }
     }
 
+    /// <summary>Sets the Backstory of the Commander with <paramref name="fid"/>, whoever is flying.</summary>
+    public void SetBackstory(string fid, string backstory)
+    {
+        if (string.Equals(fid, _commanderFid, StringComparison.Ordinal))
+        {
+            Apply("llm.aboutMe", backstory, SettingsCaller.Panel);
+            return;
+        }
+
+        var stored = CommanderScope.WithAboutMe(_stored, fid, backstory);
+
+        if (!ReferenceEquals(stored, _stored))
+        {
+            SaveUnlessTheFileRefusedToLoad(stored);
+            _stored = stored;
+        }
+    }
+
     /// <summary>
     /// The rows declared per Commander, or none before <see cref="Bind"/> — a service with no row table
     /// has nobody to announce to.

@@ -40,14 +40,15 @@ public sealed class StorySoFarIsOnThePageOfTheStoryUnderWayTests
             {
                 Id = StoryFixture.Story.Id,
                 Title = StoryFixture.Story.Title,
-                PublicLayer = StoryFixture.Story.Describe(),
+                PublicLayer = "-",
+                Format = StoryCard.WrittenFormat,
                 Chapters = [chapter.Key],
                 PickedAt = Now.AddHours(-1),
             });
         }
 
         var director = new StoryDirector(
-            stories, surface.Book, () => StoryFixture.Catalog, AdventureFixture.Generator().GenerateAsync, () => null, _ => { }, NullLogger.Instance);
+            stories, surface.Book, () => StoryFixture.Catalog, (_, _) => { }, NullLogger.Instance);
 
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };
         panel.EnableAdventures(surface with

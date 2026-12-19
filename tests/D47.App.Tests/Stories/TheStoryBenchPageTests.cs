@@ -21,6 +21,18 @@ public sealed class TheStoryBenchPageTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 13, 20, 0, 0, TimeSpan.Zero);
 
+    private static WrittenChapter Chapter(string title, string beat) => new()
+    {
+        Title = title,
+        Beat = beat,
+        Objectives = [new WrittenObjective { Title = "O1", Steps = [new WrittenStep { Trigger = new AdventureTrigger { Kind = TriggerKind.Bounty, Count = 1 } }] }],
+    };
+
+    private static readonly WrittenStory Written = StoryFixture.Written with
+    {
+        Chapters = [Chapter("C1", "setUp"), Chapter("C2", "catalyst"), Chapter("C3", "funAndGames"), Chapter("C4", string.Empty)],
+    };
+
     private sealed record Rig(PanelView Panel, StoryBench? Bench, StoryStore Stories, StoryDirector Director, AdventureBook Book);
 
     private static Rig Build(bool benchOn)
@@ -29,7 +41,7 @@ public sealed class TheStoryBenchPageTests
         paths.EnsureCreated();
 
         var files = new DiskFileSystem();
-        var catalog = new StoryCatalog([StoryFixture.Story], () => [StoryFixture.Secret]);
+        var catalog = new StoryCatalog([StoryFixture.Story], [Written]);
         var mine = (Stories: Path.Combine(paths.Data, "story.json"), Adventures: Path.Combine(paths.Data, "adventures.json"), Chapters: Path.Combine(paths.Data, "story-chapters.jsonl"));
         var stories = StoryStore.Open(mine.Stories, files, NullLogger<StoryStore>.Instance);
         var adventures = new AdventureStore(mine.Adventures, files, NullLogger<AdventureStore>.Instance);
@@ -37,8 +49,7 @@ public sealed class TheStoryBenchPageTests
         var book = new AdventureBook(adventures, NullLogger<AdventureBook>.Instance);
         adventures.Changed += book.Reconcile;
 
-        var generator = AdventureFixture.Generator();
-        var director = new StoryDirector(stories, book, () => catalog, generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance)
+        var director = new StoryDirector(stories, book, () => catalog, (_, _) => { }, NullLogger.Instance)
         {
             Archive = archive,
         };
@@ -48,9 +59,8 @@ public sealed class TheStoryBenchPageTests
             Id = StoryFixture.Story.Id,
             Title = StoryFixture.Story.Title,
             PublicLayer = "-",
-            Length = StoryPacing.OneMonth.Key,
+            Format = StoryCard.WrittenFormat,
             PickedAt = Now,
-            BeaconScanAt = Now,
             Chapters = ["one"],
         });
 
@@ -59,7 +69,7 @@ public sealed class TheStoryBenchPageTests
             : null;
 
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { }, () => true,
+            book, () => null, () => "F1", () => Now, _ => { },
             Stories: director, Bench: bench);
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };
         panel.EnableAdventures(surface);
@@ -113,15 +123,8 @@ public sealed class TheStoryBenchPageTests
         Assert.Null(Find(rig.Panel, "NextBeat"));
     }
 
-    [Fact]
-    public void AChapterHeaderNamesTheStoryStageBetweenChapterAndObjective()
-    {
-        Assert.Equal("Story chapter 2 · Fun and Games · Objective 3 of 5", StoryBenchPage.HeaderText("Story chapter 2", "Fun and Games", "Objective 3 of 5"));
-        Assert.Equal("Story chapter 2 · Objective 1 of 3", StoryBenchPage.HeaderText("Story chapter 2", null, "Objective 1 of 3"));
-    }
-
     [AvaloniaFact]
-    public void AStoryChapterHeaderNamesTheStoryStage()
+    public void AStoryChapterHeaderNamesTheChapterAndTheObjective()
     {
         var rig = Build(benchOn: true);
         rig.Book.Write("F1", new Adventure
@@ -139,8 +142,7 @@ public sealed class TheStoryBenchPageTests
         rig.Panel.Nav.SelectRoot(StoryBenchPage.RootKey);
         Dispatcher.UIThread.RunJobs();
 
-        var stage = StoryClues.StageName(StoryClues.Stage(rig.Stories.Current("F1")!));
-        Assert.Contains($"Story chapter 1 · {stage} · Objective 1 of 3", Drawn(rig.Panel), StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("Story chapter 1 · Objective 1 of 3", Drawn(rig.Panel), StringComparer.OrdinalIgnoreCase);
     }
 
     [AvaloniaFact]
@@ -183,6 +185,13 @@ public sealed class TheStoryBenchPageTests
     private static List<string> Drawn(PanelView panel) =>
         [.. panel.GetVisualDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible)
             .Select(block => block.Inlines is { Count: > 0 } inlines ? inlines.Text ?? string.Empty : block.Text ?? string.Empty)];
+
+    /// <summary>Changes the running story, which takes the checkpoint of its chapter.</summary>
+    private static void TakeACheckpoint(Rig rig)
+    {
+        rig.Stories.Update("F1", StoryFixture.Story.Id, story => story with { Introduced = ["ren"] });
+        Settle(() => rig.Bench!.Checkpoints("F1").Count == 1);
+    }
 
     private static void Press(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
@@ -235,16 +244,18 @@ public sealed class TheStoryBenchPageTests
 
         rig.Panel.Nav.SelectRoot(StoryBenchPage.RootKey);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(0, rig.Stories.Current("F1")!.CluesGiven);
+        Assert.Single(rig.Stories.Current("F1")!.Chapters);
 
         var stepper = rig.Panel.GetVisualDescendants().OfType<Control>().Last(control => control is D47.App.Controls.IChoiceControl && control.IsEffectivelyVisible);
         ((D47.App.Controls.IChoiceControl)stepper).SelectedIndex = 2;
 
         Press(Find(rig.Panel, "Jump")!);
-        Settle(() => rig.Stories.Current("F1")!.CluesGiven == 2);
+        Settle(() => rig.Stories.Current("F1")!.Chapters.Count == 3);
 
-        Assert.True(rig.Stories.Current("F1")!.CluesGiven == 2, string.Join(" | ", Drawn(rig.Panel)));
-        Assert.Equal($"Clue 3 · day {StoryPacing.OneMonth.ClueDays[2]}", StoryBenchPage.JumpChoices(rig.Stories.Current("F1")!)[0].Label);
+        var drawn = Drawn(rig.Panel);
+        Assert.True(rig.Stories.Current("F1")!.Chapters.Count == 3, string.Join(" | ", drawn));
+        Assert.Equal("C3", rig.Book.Standing("F1", rig.Stories.Current("F1")!.CurrentChapter!)!.Adventure.Name);
+        Assert.Contains("3 / 4", drawn);
     }
 
     [AvaloniaFact]
@@ -253,9 +264,8 @@ public sealed class TheStoryBenchPageTests
         var rig = Build(benchOn: true);
         var id = StoryFixture.Story.Id;
 
-        rig.Stories.Update("F1", id, story => story with { CluesGiven = 1 });
-        Settle(() => rig.Bench!.Checkpoints("F1").Count == 1);
-        rig.Stories.Update("F1", id, story => story with { CluesGiven = 2 });
+        TakeACheckpoint(rig);
+        rig.Stories.Update("F1", id, story => story with { Introduced = ["ren", "dane"] });
 
         rig.Panel.Nav.SelectRoot(StoryBenchPage.RootKey);
         Dispatcher.UIThread.RunJobs();
@@ -265,7 +275,7 @@ public sealed class TheStoryBenchPageTests
         Settle(() => rig.Stories.Current("F1")!.State == StoryState.Paused);
 
         Assert.Equal(StoryState.Paused, rig.Stories.Current("F1")!.State);
-        Assert.Equal(1, rig.Stories.Current("F1")!.CluesGiven);
+        Assert.Equal(["ren"], rig.Stories.Current("F1")!.Introduced);
     }
 
     [AvaloniaFact]
@@ -284,8 +294,7 @@ public sealed class TheStoryBenchPageTests
         frame.SaveCapture("story-bench-beats.png");
 
         rig.Panel.Nav.SelectRoot(StoryBenchPage.RootKey);
-        rig.Stories.Update("F1", StoryFixture.Story.Id, story => story with { CluesGiven = 1 });
-        Settle(() => rig.Bench!.Checkpoints("F1").Count == 1);
+        TakeACheckpoint(rig);
         Dispatcher.UIThread.RunJobs();
         using var slots = ((Window)TopLevel.GetTopLevel(rig.Panel)!).CaptureRenderedFrame()!;
         slots.SaveCapture("story-bench-checkpoints.png");
@@ -304,33 +313,7 @@ public sealed class TheStoryBenchPageTests
     }
 
     [AvaloniaFact]
-    public void TheBeatSheetShowsBeatNamesWithoutTheBenchFlagAndNotWithoutAStory()
-    {
-        var rig = Build(benchOn: false);
-
-        rig.Panel.Nav.SelectRoot(StoryBenchPage.RootKey);
-        Dispatcher.UIThread.RunJobs();
-
-        var sheet = StoryClues.BeatSheet(rig.Stories.Current("F1")!);
-        var drawn = Drawn(rig.Panel);
-
-        Assert.Contains(drawn, text => string.Equals(text, StoryBenchPage.BeatSheetHead, StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(drawn, text => string.Equals(text, StoryBenchPage.BeatSheetCount(sheet), StringComparison.OrdinalIgnoreCase));
-
-        foreach (var beat in sheet)
-        {
-            Assert.Contains(drawn, text => string.Equals(text, beat.Name, StringComparison.Ordinal));
-        }
-
-        rig.Stories.RemovePickedBy("F1", Now);
-        rig.Panel.Nav.SelectRoot(StoryBenchPage.RootKey);
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.DoesNotContain(Drawn(rig.Panel), text => string.Equals(text, StoryBenchPage.BeatSheetHead, StringComparison.OrdinalIgnoreCase));
-    }
-
-    [AvaloniaFact]
-    public void TheJumpSectionShowsTheStoryInFourTiles()
+    public void TheJumpSectionShowsTheStoryAndHowManyChaptersHaveBegun()
     {
         var rig = Build(benchOn: true);
 
@@ -339,21 +322,19 @@ public sealed class TheStoryBenchPageTests
 
         var drawn = Drawn(rig.Panel);
 
-        foreach (var label in new[] { "Story", "Length", "Clues given", "Stage" })
+        foreach (var label in new[] { "Story", "Chapters" })
         {
             Assert.Contains(drawn, text => string.Equals(text, label, StringComparison.OrdinalIgnoreCase));
         }
 
-        Assert.Contains($"0 / {StoryPacing.OneMonth.ClueDays.Count}", drawn);
-        Assert.Contains(StoryClues.StageName(StoryClues.Stage(rig.Stories.Current("F1")!)), drawn);
+        Assert.Contains("1 / 4", drawn);
     }
 
     [AvaloniaFact]
     public void ARewindButtonIsADestructiveTile()
     {
         var rig = Build(benchOn: true);
-        rig.Stories.Update("F1", StoryFixture.Story.Id, story => story with { CluesGiven = 1 });
-        Settle(() => rig.Bench!.Checkpoints("F1").Count == 1);
+        TakeACheckpoint(rig);
 
         rig.Panel.Nav.SelectRoot(StoryBenchPage.RootKey);
         Dispatcher.UIThread.RunJobs();
@@ -366,8 +347,7 @@ public sealed class TheStoryBenchPageTests
     {
         using var look = AppLook.Put();
         var rig = Build(benchOn: true);
-        rig.Stories.Update("F1", StoryFixture.Story.Id, story => story with { CluesGiven = 1 });
-        Settle(() => rig.Bench!.Checkpoints("F1").Count == 1);
+        TakeACheckpoint(rig);
 
         rig.Panel.Nav.SelectRoot(StoryBenchPage.RootKey);
         Dispatcher.UIThread.RunJobs();
@@ -381,54 +361,8 @@ public sealed class TheStoryBenchPageTests
     }
 
     [Fact]
-    public void CluesAlreadyGivenAreNotOffered()
-    {
-        var story = new Story
-        {
-            Id = "s",
-            Title = "S",
-            PublicLayer = "-",
-            Length = StoryPacing.OneMonth.Key,
-            CluesGiven = 2,
-        };
-
-        var labels = StoryBenchPage.JumpChoices(story).Select(choice => choice.Label).ToList();
-        var days = StoryPacing.OneMonth.ClueDays;
-
-        Assert.Equal($"Clue 3 · day {days[2]}", labels[0]);
-        Assert.DoesNotContain(labels, label => label.StartsWith("Clue 1 ", StringComparison.Ordinal) || label.StartsWith("Clue 2 ", StringComparison.Ordinal));
-        Assert.Equal(StoryBenchPage.FinaleLabel, labels[^1]);
-        Assert.Equal(days.Count - 2 + 1, labels.Count);
-    }
-
-    [Fact]
-    public void AGoalsStoryOffersNoJump()
-    {
-        var story = new Story
-        {
-            Id = "s",
-            Title = "S",
-            PublicLayer = "-",
-            Length = StoryPacing.OneMonth.Key,
-            GoalsAtPick = 0.3,
-        };
-
-        Assert.Empty(StoryBenchPage.JumpChoices(story));
-        Assert.NotEmpty(StoryBenchPage.JumpChoices(story with { GoalsAtPick = null }));
-    }
-
-    [AvaloniaFact]
-    public void AGoalsStorysJumpSectionSaysWhyItCannotJump()
-    {
-        var rig = Build(benchOn: true);
-        rig.Stories.Update("F1", StoryFixture.Story.Id, story => story with { GoalsAtPick = 0.3 });
-
-        rig.Panel.Nav.SelectRoot(StoryBenchPage.RootKey);
-        Dispatcher.UIThread.RunJobs();
-
-        var drawn = Drawn(rig.Panel);
-        Assert.Contains(StoryJump.GoalsRefusal, drawn);
-        Assert.DoesNotContain("The story is already in its finale.", drawn);
-        Assert.Null(Find(rig.Panel, "Jump"));
-    }
+    public void AJumpChoiceNamesTheChapterItsTitleAndItsBeat() =>
+        Assert.Equal(
+            ["Chapter 1 · C1 · Set-Up", "Chapter 2 · C2 · Catalyst", "Chapter 3 · C3 · Fun and Games", "Chapter 4 · C4"],
+            StoryBenchPage.ChapterChoices(Written));
 }

@@ -27,12 +27,12 @@ public sealed class TheStoryPageShowsEachSpeakersPictureTests
 
     private const string Ship = "core.warden";
 
-    private static readonly StorySecret Secret = StoryFixture.Secret with
+    private static readonly WrittenStory Written = StoryFixture.Written with
     {
         Cast =
         [
-            new StorySpeaker { Id = "ren", Name = "Ren", Who = "A dock hand.", Provider = StorySpeaker.Kokoro, Voice = "bm_george", Primary = true },
-            new StorySpeaker { Id = "yui", Name = "Yui", Who = "A courier.", Provider = StorySpeaker.Kokoro, Voice = "af_heart" },
+            new WrittenMember { Id = "ren", Name = "Ren", Who = "A dock hand.", Role = "a dock hand" },
+            new WrittenMember { Id = "yui", Name = "Yui", Who = "A courier.", Role = "a courier" },
         ],
     };
 
@@ -73,14 +73,12 @@ public sealed class TheStoryPageShowsEachSpeakersPictureTests
         var book = new AdventureBook(store, NullLogger<AdventureBook>.Instance);
         Assert.Null(book.Write("F1", story));
 
-        var generator = AdventureFixture.Generator();
-
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), fixture.Files, NullLogger<StoryStore>.Instance);
         var director = new StoryDirector(
-            stories, book, () => new StoryCatalog([StoryFixture.Story], () => [Secret]), generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
+            stories, book, () => new StoryCatalog([StoryFixture.Story], [Written]), (_, _) => { }, NullLogger.Instance);
 
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { }, () => false,
+            book, () => null, () => "F1", () => Now, _ => { },
             Stories: director,
             Pictures: fixture.Portraits.Pictures,
             ShipPicture: () => Ship);

@@ -89,23 +89,6 @@ public class AnOverflowTeachesTheContextSizeTests
         Assert.True(capabilities.ContextRefused);
         Assert.Equal(30103, capabilities.ContextNeededTokens);
         Assert.True(capabilities.OffersShortToolList);
-
-        EndpointDemotions.RecordContext(OpenAiEndpoint.Normalise(endpoint.BaseUrl), "test-model", 32768);
-
-        Assert.False(provider.CapabilitiesFor("test-model").OffersShortToolList);
-    }
-
-    [Fact]
-    public void AContextReadFromTheServerIsNotARefusal()
-    {
-        using var provider = new ChatCompletionsLlmProvider(apiKey: null, "http://127.0.0.1:1/v1");
-        EndpointDemotions.RecordContext(OpenAiEndpoint.Normalise("http://127.0.0.1:1/v1"), "read-model", 8192);
-
-        var capabilities = provider.CapabilitiesFor("read-model");
-
-        Assert.Equal(8192, capabilities.ContextTokens);
-        Assert.False(capabilities.ContextRefused);
-        Assert.False(capabilities.OffersShortToolList);
     }
 
     [Trait("Category", "Integration")]
@@ -115,7 +98,7 @@ public class AnOverflowTeachesTheContextSizeTests
         using var endpoint = RecordedEndpoint.Streaming(AContextOverflowSaysHowToFixItTests.LmStudioOverflow);
         using var provider = new ChatCompletionsLlmProvider(apiKey: null, endpoint.BaseUrl);
 
-        EndpointDemotions.RecordContext(OpenAiEndpoint.Normalise(endpoint.BaseUrl), "test-model", 65536);
+        EndpointDemotions.RecordOverflow(OpenAiEndpoint.Normalise(endpoint.BaseUrl), "test-model", 65536, null);
         Assert.Equal(65536, provider.CapabilitiesFor("test-model").ContextTokens);
 
         await OpenAiRecordings.DrainAsync(provider, OpenAiRecordings.Ask("test-model"), Token);
@@ -167,7 +150,7 @@ public class AnOverflowTeachesTheContextSizeTests
     public void ALongPromptLeavesTheReplyTheRoomTheContextHas()
     {
         using var provider = new ChatCompletionsLlmProvider(apiKey: null, "http://127.0.0.1:1/v1");
-        EndpointDemotions.RecordContext(OpenAiEndpoint.Normalise("http://127.0.0.1:1/v1"), "test-model", 12288);
+        EndpointDemotions.RecordOverflow(OpenAiEndpoint.Normalise("http://127.0.0.1:1/v1"), "test-model", 12288, null);
 
         Assert.InRange(MaxOutput(provider, "test-model", question: Question(totalChars: 30000)), 3700, 3800);
     }
@@ -176,7 +159,7 @@ public class AnOverflowTeachesTheContextSizeTests
     public void AFullPromptStillGetsAQuarterOfTheContext()
     {
         using var provider = new ChatCompletionsLlmProvider(apiKey: null, "http://127.0.0.1:1/v1");
-        EndpointDemotions.RecordContext(OpenAiEndpoint.Normalise("http://127.0.0.1:1/v1"), "test-model", 12288);
+        EndpointDemotions.RecordOverflow(OpenAiEndpoint.Normalise("http://127.0.0.1:1/v1"), "test-model", 12288, null);
 
         Assert.Equal(3072, MaxOutput(provider, "test-model", question: Question(totalChars: 40000)));
     }

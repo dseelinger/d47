@@ -33,7 +33,7 @@ internal sealed class WrittenStoryWorld
         Now = reopening?.Now ?? StoryFixtures.Now;
         Written = reopening?.Written ?? StoryDocument.Parse(document ?? WrittenStories.Document).Story;
         Card = CardOf(Written);
-        Catalog = reopening?.Catalog ?? new StoryCatalog([Card], () => [], [Written]);
+        Catalog = reopening?.Catalog ?? new StoryCatalog([Card], [Written]);
 
         Book = new AdventureBook(
             new AdventureStore(Path.Combine(Folder, "adventures.json"), Files, NullLogger<AdventureStore>.Instance), NullLogger<AdventureBook>.Instance);
@@ -51,16 +51,9 @@ internal sealed class WrittenStoryWorld
             Stories,
             Book,
             () => Catalog,
-            (_, _, _) => throw new InvalidOperationException("A written story asked for a chapter to be written."),
-            () => null,
-            text => BackstoryWrites.Add(text),
+            (frontierId, text) => BackstoryWrites.Add((frontierId, text)),
             NullLogger.Instance)
         {
-            Backstory = () =>
-            {
-                BackstoryReads++;
-                return "The Commander's own words.";
-            },
             Archive = StoryChapterArchive.Open(Files, Path.Combine(Folder, "story-chapters.jsonl"), NullLogger<StoryChapterArchive>.Instance),
             Game = () => State,
             Galaxy = () => Galaxy,
@@ -94,7 +87,7 @@ internal sealed class WrittenStoryWorld
     public CommanderGameState State { get; } = StoryFixtures.Loaded(1_000);
 
     /// <summary>The galaxy search, or null for none.</summary>
-    public IGalaxyService? Galaxy { get; set; } = new AdventureGeneratorTests.Galaxy { Positioned = true };
+    public IGalaxyService? Galaxy { get; set; } = new StoryGalaxy { Positioned = true };
 
     public GameStatus Status { get; set; } = GameStatus.Unknown;
 
@@ -108,10 +101,8 @@ internal sealed class WrittenStoryWorld
     /// <summary>Every line yielded, in order.</summary>
     public IReadOnlyList<string> Said => [.. Announced.Select(line => line.Text)];
 
-    /// <summary>Everything the director gave the Commander as a Backstory.</summary>
-    public List<string> BackstoryWrites { get; } = [];
-
-    public int BackstoryReads { get; private set; }
+    /// <summary>Every Backstory the director set, with the Commander it set it for.</summary>
+    public List<(string FrontierId, string Text)> BackstoryWrites { get; } = [];
 
     public Story? Current => Stories.Current(Commander);
 

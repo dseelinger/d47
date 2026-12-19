@@ -1,8 +1,6 @@
 ﻿using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
-using D47.Core.Goals;
 using D47.Core.Persona;
 using D47.Core.Storage;
 using Microsoft.Extensions.Logging;
@@ -27,17 +25,11 @@ public sealed record StoryCard
         "Superhero",
     ];
 
-    /// <summary>The Commander levels a card's <see cref="Level"/> is one of; a guide to choosing, not a limit.</summary>
-    public static readonly IReadOnlyList<string> Levels = ["new", "midrange", "endgame"];
-
     /// <summary>The <see cref="Format"/> of a story built from the author's document.</summary>
     public const int WrittenFormat = 2;
 
-    /// <summary>The card's format: <see cref="WrittenFormat"/>, or 0 for a card with a hidden entry.</summary>
+    /// <summary>The card's format: <see cref="WrittenFormat"/>.</summary>
     public int Format { get; init; }
-
-    /// <summary>Whether the card is of a written story, which has no length, level, Backstory or beacon.</summary>
-    public bool IsWritten => Format == WrittenFormat;
 
     /// <summary>Whether the card is of a story read from the maintainer's folder that is not on the published list.</summary>
     [JsonIgnore]
@@ -52,25 +44,11 @@ public sealed record StoryCard
     /// <summary>One of <see cref="Genres"/>.</summary>
     public required string Genre { get; init; }
 
-    /// <summary>One sentence that sells a written story; null on any other card.</summary>
+    /// <summary>One sentence that sells the story; null on a card published without it.</summary>
     public string? Tagline { get; init; }
 
-    /// <summary>A written story's cast, in the document's order; empty on any other card.</summary>
+    /// <summary>The story's cast, in the document's order.</summary>
     public IReadOnlyList<StoryCardMember> Cast { get; init; } = [];
-
-    /// <summary>One of <see cref="Levels"/>: the Commander the story was written for; empty on a written story.</summary>
-    public string Level { get; init; } = string.Empty;
-
-    public string? Tone { get; init; }
-
-    /// <summary>The key of one of <see cref="StoryPacing.All"/>: how long the story runs.</summary>
-    public string? Length { get; init; }
-
-    /// <summary>One of <see cref="StoryBlack.Values"/>: how much of the story is in the black; null on a card published without it.</summary>
-    public string? Black { get; init; }
-
-    /// <summary>How much of the story is in the black; none for a card without the field.</summary>
-    public StoryBlackAmount InTheBlack => StoryBlack.Parse(Black);
 
     /// <summary>The SHA-256 of the story's <c>.sealed</c> file in lower-case hex; null on a card published without it.</summary>
     public string? SealedSha256 { get; init; }
@@ -84,29 +62,8 @@ public sealed record StoryCard
     /// <summary>The SHA-256 of the cover and of each picture in <see cref="CastPictures"/>, in lower-case hex, by picture name.</summary>
     public IReadOnlyDictionary<string, string>? PictureSha256 { get; init; }
 
-    /// <summary>How the story is paced: by its <see cref="Length"/>, or as a year for a missing or unknown key.</summary>
-    public StoryPacing Pacing => StoryPacing.Find(Length) ?? StoryPacing.OneYear;
-
-    /// <summary>The id of the Guardian core the story is written for; null on a written story with no core.</summary>
+    /// <summary>The id of the Guardian core the story is written for; null on a story with no core.</summary>
     public string? Core { get; init; }
-
-    /// <summary>The level as the list row names it.</summary>
-    public string LevelName => Level switch
-    {
-        "new" => "New commander",
-        "midrange" => "Mid-range commander",
-        "endgame" => "Endgame commander",
-        _ => Level,
-    };
-
-    /// <summary>What the level means, as the story's page shows it.</summary>
-    public string LevelGuideline => Level switch
-    {
-        "new" => "For a new commander: no engineering done yet.",
-        "midrange" => "For a mid-range commander: some ship engineering done.",
-        "endgame" => "For an endgame commander: most ship and on-foot engineers unlocked, and at least one ship, suit and weapon fully engineered.",
-        _ => Level,
-    };
 
     /// <summary>The name of <see cref="Core"/>.</summary>
     public string CoreName => PersonaCatalog.Resolve(Core).Name;
@@ -114,468 +71,28 @@ public sealed record StoryCard
     /// <summary>Why a player would pick this story, like the back cover of a novel.</summary>
     public required string Blurb { get; init; }
 
-    /// <summary>The Commander's backstory in the first person; picking the story makes it their Backstory. Empty on a written story.</summary>
-    public string InYourWords { get; init; } = string.Empty;
-
-    /// <summary>Why this Commander goes to a Guardian beacon.</summary>
-    public string? Beacon { get; init; }
-
-    /// <summary>Whether this is a Goals story: each chapter between the beacon scan and the finale works the two Goals arcs furthest behind, or one when only one can give a step.</summary>
-    public bool Goals { get; init; }
-
-    /// <summary>The <see cref="GoalCatalogue"/> arc keys a Goals story works, or null for every arc.</summary>
-    public IReadOnlyList<string>? GoalArcs { get; init; }
-
-    /// <summary>The picture names of the primary cast, in cast order, both version names for a member with versions.</summary>
+    /// <summary>The picture names of the cast, in cast order.</summary>
     public IReadOnlyList<string> CastPictures { get; init; } = [];
-
-    /// <summary>The layer as the model reads it.</summary>
-    public string Describe()
-    {
-        var text = new StringBuilder();
-        text.AppendLine(Tone is { Length: > 0 } tone ? $"{Title} — {tone}." : $"{Title}.");
-        Line(text, "Genre", Genre);
-        Line(text, "Length", Pacing.Name);
-        Line(text, "Written for", LevelGuideline);
-        Line(text, "The core aboard once the beacon is scanned", CoreName);
-        text.AppendLine($"In the Commander's words: \"{InYourWords}\"");
-        Line(text, "The beacon", Beacon);
-
-        return text.ToString().TrimEnd();
-    }
-
-    internal static void Line(StringBuilder text, string label, string? value)
-    {
-        if (!string.IsNullOrWhiteSpace(value))
-        {
-            text.AppendLine($"{label}: {value}");
-        }
-    }
 }
 
 /// <summary>A cast member as a written story's card names them.</summary>
 public sealed record StoryCardMember(string Id, string Name, string Role);
 
-/// <summary>One spoken line of a hidden story: what is said, and the id of the speaker who says it.</summary>
-public sealed record StoryLine(string Text, string Speaker)
+/// <summary>
+/// A story's speaker as the panel shows them. <see cref="Picture"/> names <c>&lt;Picture&gt;.jpg</c> in
+/// <see cref="AppPaths.Stories"/>, and is the member's <see cref="Configuration.D47Settings.StoryVoices"/> key.
+/// </summary>
+public sealed record StorySpeakerShown(string Id, string Name, string Picture)
 {
-    /// <summary>The English of a line spoken in the speaker's <see cref="StorySpeaker.Language"/>; null for English.</summary>
-    public string? Translation { get; init; }
-}
-
-/// <summary>One way a story may end. <see cref="Add"/> names the persona ids that come aboard after it.</summary>
-public sealed record StoryOption
-{
-    public required string Id { get; init; }
-
-    public required string Label { get; init; }
-
-    public required string After { get; init; }
-
-    public IReadOnlyList<string> Add { get; init; } = [];
-}
-
-/// <summary>A speaker who exists only in one story's fiction, pinned to a local voice.</summary>
-public sealed record StorySpeaker
-{
-    /// <summary>In every story's cast without being listed: the Commander's ship AI, in the voice they set for it.</summary>
-    public const string Ship = "ship";
-
-    /// <summary>In every story's cast without being listed: the narrator voice.</summary>
-    public const string Narrator = "narrator";
-
-    public const string Kokoro = "kokoro";
-
-    public const string Chatterbox = "chatterbox";
-
-    /// <summary>The Chatterbox voice recorded from the Commander.</summary>
-    public const string Own = "own";
-
-    public required string Id { get; init; }
-
-    /// <summary>Null when the member has <see cref="Versions"/>.</summary>
-    public string? Name { get; init; }
-
-    /// <summary>One line for the writer: who they are and how they speak.</summary>
-    public required string Who { get; init; }
-
-    /// <summary>The sentence every prompt that passes <see cref="Who"/> to a writer carries.</summary>
-    public const string MannerRule =
-        "A manner of speaking in that description is how they talk, not a label or a set phrase: never open every line "
-        + "with the same word or phrase, and show the manner in the wording.";
-
-    /// <summary>The longest <see cref="Role"/> a story may be published with.</summary>
-    public const int MostRoleLength = 160;
-
-    /// <summary>Who the member is to the Commander, public and in lower case; null for a story published without one.</summary>
-    public string? Role { get; init; }
-
-    /// <summary>The language codes a member may speak.</summary>
-    public static readonly IReadOnlyList<string> Languages = ["ja"];
-
-    /// <summary>The language the member speaks and nothing else, one of <see cref="Languages"/>; null for English.</summary>
-    public string? Language { get; init; }
-
-    /// <summary>The id of a speaking provider in <see cref="TtsProviderCatalog"/>.</summary>
-    public required string Provider { get; init; }
-
-    /// <summary>Null when the member has <see cref="Versions"/>.</summary>
-    public string? Voice { get; init; }
-
-    /// <summary>Whether the member speaks in its <see cref="Provider"/> and voice rather than the ship's provider; covers both versions.</summary>
-    public bool Pinned { get; init; }
-
-    /// <summary>The member as a Commander who is a man, and one who is a woman, meets them; null for one version.</summary>
-    public StorySpeakerVersions? Versions { get; init; }
-
-    /// <summary>A recurring character the Commander knows from the card. A primary member always has a picture.</summary>
+    /// <summary>Whether the speaker always has a picture.</summary>
     public bool Primary { get; init; }
 
-    /// <summary>Whether the member is heard only in recordings or messages and never speaks live; not with <see cref="Aboard"/>.</summary>
-    public bool Recorded { get; init; }
-
-    /// <summary>Signal strength, 0 to 1, of the comms link the member is heard through; null for none.</summary>
-    public double? Link { get; init; }
-
-    /// <summary>Guardian effects the member's voice passes through, in order.</summary>
-    public IReadOnlyList<StorySpeakerEffect>? Effects { get; init; }
-
-    /// <summary>
-    /// When the member is aboard the Commander's ship, heard in the cockpit rather than through <see cref="Link"/>: its spans in
-    /// story order, read from one span object or a list of them; null for never.
-    /// </summary>
-    [JsonConverter(typeof(StorySpeakerAboardConverter))]
-    public IReadOnlyList<StorySpeakerAboard>? Aboard { get; init; }
-
-    /// <summary>Whether the member's spans are on the Commander's fleet carrier rather than their ship, by the first span's place.</summary>
-    [JsonIgnore]
-    public bool OnCarrier => Aboard is [{ Place: StorySpeakerAboard.Carrier }, ..];
-
-    /// <summary>
-    /// The member as a Commander of <paramref name="gender"/> meets them. An unset gender meets the
-    /// <see cref="StorySpeakerVersions.ForMan"/> version.
-    /// </summary>
-    public string? ParentWord(string? gender)
+    /// <summary><paramref name="member"/> of story <paramref name="storyId"/> as the panel shows them.</summary>
+    public static StorySpeakerShown Of(string storyId, WrittenMember member)
     {
-        var woman = gender == CommanderGender.Woman;
-        return Versions is { } versions && (woman ? versions.ForWoman ?? versions.ForMan : versions.ForMan ?? versions.ForWoman) is { } version
-            ? version.Parent
-            : null;
-    }
+        ArgumentNullException.ThrowIfNull(member);
 
-    public StorySpeakerShown Shown(string storyId, string? gender)
-    {
-        var woman = gender == CommanderGender.Woman;
-
-        if (Versions is not { } versions || (woman ? versions.ForWoman ?? versions.ForMan : versions.ForMan ?? versions.ForWoman) is not { } version)
-        {
-            return new StorySpeakerShown(Id, Name ?? string.Empty, Provider, Voice ?? string.Empty, $"{storyId}.{Id}")
-            {
-                Primary = Primary,
-                Pinned = Pinned || Voice == Own,
-            };
-        }
-
-        var key = woman && versions.ForWoman is not null ? StorySpeakerVersions.ForWomanKey : StorySpeakerVersions.ForManKey;
-        return new StorySpeakerShown(Id, version.Name, version.Provider ?? Provider, version.Voice, $"{storyId}.{Id}.{key}")
-        {
-            Primary = Primary,
-            Pinned = Pinned || version.Voice == Own,
-        };
-    }
-}
-
-/// <summary>The words the story's children use for the Commander, by the Commander's gender.</summary>
-public sealed record StoryParent
-{
-    public string? Man { get; init; }
-
-    public string? Woman { get; init; }
-
-    /// <summary>The word for a Commander of <paramref name="gender"/>; an unset gender takes <see cref="Man"/>.</summary>
-    public string? For(string? gender) => gender == CommanderGender.Woman ? Woman : Man;
-}
-
-/// <summary>What the Commander has said of their Commander, for a story with a member in two versions.</summary>
-public static class CommanderGender
-{
-    public const string Man = "man";
-
-    public const string Woman = "woman";
-
-    /// <summary>Whether <paramref name="gender"/> is <see cref="Man"/> or <see cref="Woman"/>.</summary>
-    public static bool IsSet(string? gender) => gender is Man or Woman;
-}
-
-/// <summary>One version of a cast member.</summary>
-public sealed record StorySpeakerVersion
-{
-    public required string Name { get; init; }
-
-    /// <summary>Null for the member's own provider.</summary>
-    public string? Provider { get; init; }
-
-    public required string Voice { get; init; }
-
-    /// <summary>The word this version calls the Commander, for <c>{parent:&lt;cast-id&gt;}</c>.</summary>
-    public string? Parent { get; init; }
-
-    /// <summary>Properties this build does not read; <c>pinned</c> here is a fault, as it belongs on the member.</summary>
-    [JsonExtensionData]
-    public Dictionary<string, JsonElement>? Extra { get; init; }
-}
-
-/// <summary>
-/// A cast member's time aboard: from the <see cref="Boards"/> beat up to, not including, the <see cref="Leaves"/> beat,
-/// each a key of the story length's <see cref="StoryPacing.BeatKeys"/>. Null boards at the story's start; null leaves at its end.
-/// <paramref name="Place"/> is <see cref="Ship"/> or <see cref="Carrier"/>; null is the ship.
-/// </summary>
-public sealed record StorySpeakerAboard(
-    string? Boards,
-    string? Leaves,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Place = null)
-{
-    /// <summary>Aboard the Commander's ship.</summary>
-    public const string Ship = "ship";
-
-    /// <summary>Aboard the Commander's own fleet carrier.</summary>
-    public const string Carrier = "carrier";
-}
-
-/// <summary>
-/// A span of a story in the black: from the <see cref="From"/> beat up to, not including, the <see cref="To"/> beat, each a key of
-/// the story length's <see cref="StoryPacing.BeatKeys"/>. Null from is the story's start; null to is its end. Toward, when set,
-/// names the systems the chapters in the span travel toward, in order.
-/// </summary>
-public sealed record StoryBlackSpan(string? From, string? To, StoryToward? Toward = null);
-
-/// <summary>Reads a cast member's <c>"aboard"</c> as one span object or a list of them, and writes one span as an object.</summary>
-internal sealed class StorySpeakerAboardConverter : JsonConverter<IReadOnlyList<StorySpeakerAboard>>
-{
-    public override IReadOnlyList<StorySpeakerAboard>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-        reader.TokenType == JsonTokenType.StartArray
-            ? JsonSerializer.Deserialize<List<StorySpeakerAboard>>(ref reader, options)
-            : JsonSerializer.Deserialize<StorySpeakerAboard>(ref reader, options) is { } span ? [span] : null;
-
-    public override void Write(Utf8JsonWriter writer, IReadOnlyList<StorySpeakerAboard> value, JsonSerializerOptions options)
-    {
-        if (value.Count == 1)
-        {
-            JsonSerializer.Serialize(writer, value[0], options);
-        }
-        else
-        {
-            JsonSerializer.Serialize<IEnumerable<StorySpeakerAboard>>(writer, value, options);
-        }
-    }
-}
-
-/// <summary>One Guardian effect on a cast member's voice: a <see cref="Audio.GuardianEffect.Id"/> and a level, 1 to 20.</summary>
-public sealed record StorySpeakerEffect(string Id, int Level);
-
-/// <summary>A cast member's two versions, keyed by the Commander who meets them, never by the character.</summary>
-public sealed record StorySpeakerVersions
-{
-    /// <summary>The picture suffix of <see cref="ForMan"/>.</summary>
-    public const string ForManKey = "for-man";
-
-    /// <summary>The picture suffix of <see cref="ForWoman"/>.</summary>
-    public const string ForWomanKey = "for-woman";
-
-    /// <summary>The version a Commander who is a man meets.</summary>
-    public StorySpeakerVersion? ForMan { get; init; }
-
-    /// <summary>The version a Commander who is a woman meets.</summary>
-    public StorySpeakerVersion? ForWoman { get; init; }
-}
-
-/// <summary>
-/// A cast member as the current Commander meets them. <see cref="Picture"/> names <c>&lt;Picture&gt;.jpg</c> in
-/// <see cref="AppPaths.Stories"/>.
-/// </summary>
-public sealed record StorySpeakerShown(string Id, string Name, string Provider, string Voice, string Picture)
-{
-    /// <summary>Whether the member is primary, so has a picture.</summary>
-    public bool Primary { get; init; }
-
-    /// <summary>Whether the member speaks in <see cref="Provider"/> and <see cref="Voice"/> whatever the ship's provider is.</summary>
-    public bool Pinned { get; init; }
-}
-
-/// <summary>The fifteen Save the Cat beats of one story. A line may be general; the chapter writer fills it in.</summary>
-public sealed record StoryBeats
-{
-    public string? OpeningImage { get; init; }
-
-    public string? ThemeStated { get; init; }
-
-    public string? SetUp { get; init; }
-
-    public string? Catalyst { get; init; }
-
-    public string? Debate { get; init; }
-
-    public string? BreakIntoTwo { get; init; }
-
-    public string? BStory { get; init; }
-
-    public string? FunAndGames { get; init; }
-
-    public string? Midpoint { get; init; }
-
-    public string? BadGuysCloseIn { get; init; }
-
-    public string? AllIsLost { get; init; }
-
-    public string? DarkNightOfTheSoul { get; init; }
-
-    public string? BreakIntoThree { get; init; }
-
-    public string? Finale { get; init; }
-
-    public string? FinalImage { get; init; }
-
-    /// <summary>Every beat key, in story order.</summary>
-    public static IReadOnlyList<string> Keys { get; } = [.. new StoryBeats().All.Select(beat => beat.Key)];
-
-    /// <summary>Every beat in order, keyed as in the sealed file.</summary>
-    public IReadOnlyList<(string Key, string? Line)> All =>
-    [
-        ("openingImage", OpeningImage),
-        ("themeStated", ThemeStated),
-        ("setUp", SetUp),
-        ("catalyst", Catalyst),
-        ("debate", Debate),
-        ("breakIntoTwo", BreakIntoTwo),
-        ("bStory", BStory),
-        ("funAndGames", FunAndGames),
-        ("midpoint", Midpoint),
-        ("badGuysCloseIn", BadGuysCloseIn),
-        ("allIsLost", AllIsLost),
-        ("darkNightOfTheSoul", DarkNightOfTheSoul),
-        ("breakIntoThree", BreakIntoThree),
-        ("finale", Finale),
-        ("finalImage", FinalImage),
-    ];
-}
-
-/// <summary>A stock story's hidden layer. Sent to the model; never shown or logged.</summary>
-public sealed partial record StorySecret
-{
-    public const int MostOptions = 4;
-
-    public required string Id { get; init; }
-
-    public required string Secret { get; init; }
-
-    public required string End { get; init; }
-
-    public StoryBeats Beats { get; init; } = new();
-
-    /// <summary>Fixed lines said in order at the pick, before the scan line and chapter one; null when the story has none.</summary>
-    public IReadOnlyList<StoryLine>? Opening { get; init; }
-
-    /// <summary>The Commander's beacon scan before the story opens, narrated at the pick; only a story whose length narrates the scan has one.</summary>
-    public StoryLine? Scan { get; init; }
-
-    /// <summary>One line for each clue day of the card's length.</summary>
-    public IReadOnlyList<StoryLine> Clues { get; init; } = [];
-
-    /// <summary>One line for each finale chapter.</summary>
-    public IReadOnlyList<StoryLine> Finale { get; init; } = [];
-
-    public IReadOnlyList<StoryOption> Options { get; init; } = [];
-
-    /// <summary>The speakers besides <see cref="StorySpeaker.Ship"/> and <see cref="StorySpeaker.Narrator"/>.</summary>
-    public IReadOnlyList<StorySpeaker> Cast { get; init; } = [];
-
-    /// <summary>The spans of the beat sheet that take place in the black, where chapters are held to neither the Sol band nor the home leg; null or empty for none.</summary>
-    public IReadOnlyList<StoryBlackSpan>? Black { get; init; }
-
-    /// <summary>The words for <c>{parent}</c>, by the Commander's gender; null for none.</summary>
-    public StoryParent? Parent { get; init; }
-
-    /// <summary>The cast member <paramref name="castId"/> as a Commander of <paramref name="gender"/> meets them, or null.</summary>
-    public StorySpeakerShown? Speaker(string castId, string? gender) =>
-        Cast.FirstOrDefault(speaker => string.Equals(speaker.Id, castId, StringComparison.Ordinal))?.Shown(Id, gender);
-
-    /// <summary>
-    /// This hidden layer with every <c>{name:&lt;cast-id&gt;}</c> replaced by the name a Commander of
-    /// <paramref name="gender"/> meets, and every <c>{parent}</c> and <c>{parent:&lt;cast-id&gt;}</c> by the word for the
-    /// Commander. Resolve before any hidden text is shown, spoken, logged or written from.
-    /// </summary>
-    public StorySecret For(string? gender)
-    {
-        string Parented(string text) => ParentToken().Replace(text, match =>
-            (match.Groups[1].Success
-                ? Cast.FirstOrDefault(speaker => string.Equals(speaker.Id, match.Groups[1].Value, StringComparison.Ordinal))?.ParentWord(gender)
-                : Parent?.For(gender)) is { Length: > 0 } word ? word : match.Value);
-
-        string Resolve(string text) => Parented(NameToken().Replace(
-            text, match => Speaker(match.Groups[1].Value, gender) is { Name.Length: > 0 } shown ? shown.Name : match.Value));
-
-        string? Maybe(string? text) => text is null ? null : Resolve(text);
-
-        StoryLine Named(StoryLine line) => new(Resolve(line.Text), line.Speaker) { Translation = line.Translation };
-
-        return this with
-        {
-            Secret = Resolve(Secret),
-            End = Resolve(End),
-            Beats = new StoryBeats
-            {
-                OpeningImage = Maybe(Beats.OpeningImage),
-                ThemeStated = Maybe(Beats.ThemeStated),
-                SetUp = Maybe(Beats.SetUp),
-                Catalyst = Maybe(Beats.Catalyst),
-                Debate = Maybe(Beats.Debate),
-                BreakIntoTwo = Maybe(Beats.BreakIntoTwo),
-                BStory = Maybe(Beats.BStory),
-                FunAndGames = Maybe(Beats.FunAndGames),
-                Midpoint = Maybe(Beats.Midpoint),
-                BadGuysCloseIn = Maybe(Beats.BadGuysCloseIn),
-                AllIsLost = Maybe(Beats.AllIsLost),
-                DarkNightOfTheSoul = Maybe(Beats.DarkNightOfTheSoul),
-                BreakIntoThree = Maybe(Beats.BreakIntoThree),
-                Finale = Maybe(Beats.Finale),
-                FinalImage = Maybe(Beats.FinalImage),
-            },
-            Opening = Opening is null ? null : [.. Opening.Select(Named)],
-            Scan = Scan is null ? null : Named(Scan),
-            Clues = [.. Clues.Select(Named)],
-            Finale = [.. Finale.Select(Named)],
-            Options = [.. Options.Select(option => option with { Label = Resolve(option.Label), After = Resolve(option.After) })],
-            Cast = [.. Cast.Select(speaker => speaker with { Who = Resolve(speaker.Who) })],
-        };
-    }
-
-    /// <summary>A <c>{name:&lt;cast-id&gt;}</c> token; group 1 is the cast id.</summary>
-    [GeneratedRegex(@"\{name:([^{}\s]+)\}")]
-    public static partial Regex NameToken();
-
-    /// <summary>A <c>{parent}</c> or <c>{parent:&lt;cast-id&gt;}</c> token; group 1 is the cast id, absent for the first.</summary>
-    [GeneratedRegex(@"\{parent(?::([^{}\s]+))?\}")]
-    public static partial Regex ParentToken();
-
-    /// <summary>A <c>{commander}</c>, <c>{their}</c> or <c>{they}</c> token; group 1 is the word.</summary>
-    [GeneratedRegex(@"\{(commander|their|they)\}")]
-    public static partial Regex CommanderToken();
-
-    /// <summary>
-    /// <paramref name="text"/> with its Commander tokens replaced for a Commander called <paramref name="name"/> of
-    /// <paramref name="gender"/>: "Commander" and the name, or "Commander" alone; "his", "her" or "their"; "he", "she"
-    /// or "they". Resolve as the line is spoken, not at the pick.
-    /// </summary>
-    public static string ForCommander(string text, string? name, string? gender)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-
-        return CommanderToken().Replace(text, match => match.Groups[1].Value switch
-        {
-            "commander" => string.IsNullOrWhiteSpace(name) ? "Commander" : $"Commander {name.Trim()}",
-            "their" => gender switch { CommanderGender.Man => "his", CommanderGender.Woman => "her", _ => "their" },
-            _ => gender switch { CommanderGender.Man => "he", CommanderGender.Woman => "she", _ => "they" },
-        });
+        return new(member.Id, member.Name, $"{storyId}.{member.Id}");
     }
 }
 
@@ -591,23 +108,19 @@ public sealed class StoryCatalog
         PropertyNameCaseInsensitive = true,
     };
 
-    private readonly Lazy<IReadOnlyDictionary<string, StorySecret>> _secrets;
-
     private readonly IReadOnlyDictionary<string, WrittenStory> _written;
 
     private readonly UnpublishedStory? _unpublished;
 
-    public StoryCatalog(IReadOnlyList<StoryCard> cards, Func<IReadOnlyList<StorySecret>> secrets, IReadOnlyList<WrittenStory>? written = null)
+    public StoryCatalog(IReadOnlyList<StoryCard> cards, IReadOnlyList<WrittenStory>? written = null)
     {
         Cards = cards;
-        _secrets = new(() => secrets().ToDictionary(secret => secret.Id, StringComparer.OrdinalIgnoreCase));
         _written = (written ?? []).ToDictionary(story => story.Id, StringComparer.OrdinalIgnoreCase);
     }
 
     private StoryCatalog(StoryCatalog from, UnpublishedStory story)
     {
         Cards = [.. from.Cards.Where(card => !string.Equals(card.Id, story.Card.Id, StringComparison.OrdinalIgnoreCase)), story.Card];
-        _secrets = from._secrets;
         _written = new Dictionary<string, WrittenStory>(from._written, StringComparer.OrdinalIgnoreCase) { [story.Story.Id] = story.Story };
         _unpublished = story;
     }
@@ -683,7 +196,7 @@ public sealed class StoryCatalog
             }
         }
 
-        return new StoryCatalog(cards, () => [], written);
+        return new StoryCatalog(cards, written);
     }
 
     private static IReadOnlyList<StoryCard> ReadIndex(IFileSystem files, string folder, ILogger? logger)
@@ -728,18 +241,12 @@ public sealed class StoryCatalog
     public StoryCard? Find(string? id) =>
         Cards.FirstOrDefault(card => string.Equals(card.Id, id, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The hidden layer of one story, decoded on first use.</summary>
-    public StorySecret? Secret(string id) => _secrets.Value.GetValueOrDefault(id);
-
     /// <summary>The story the author wrote, or null when its files are not downloaded.</summary>
     public WrittenStory? Written(string id) => _written.GetValueOrDefault(id);
 
     /// <summary>Every written story on this PC.</summary>
     public IReadOnlyCollection<WrittenStory> AllWritten => [.. _written.Values];
 
-    /// <summary>Every hidden entry.</summary>
-    public IReadOnlyCollection<StorySecret> Secrets => [.. _secrets.Value.Values];
-
-    /// <summary>Whether what a story is played from is here: the written story, or the hidden layer.</summary>
-    public bool Holds(string id) => Written(id) is not null || Secret(id) is not null;
+    /// <summary>Whether the story's files are here.</summary>
+    public bool Holds(string id) => Written(id) is not null;
 }

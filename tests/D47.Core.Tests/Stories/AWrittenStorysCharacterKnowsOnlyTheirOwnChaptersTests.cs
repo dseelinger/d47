@@ -32,12 +32,10 @@ public class AWrittenStorysCharacterKnowsOnlyTheirOwnChaptersTests
 
         var line = new CastLine(
             castId => world.Director.Answering(Commander, castId),
+            castId => world.Director.KnownTo(Commander, castId),
             () => ShipFacts.Unknown,
-            carrierAway: castId => world.Director.CastCarrierAway(Commander, castId),
             inCockpit: castId => world.Director.CastInCockpit(Commander, castId),
             system: () => "Oppi",
-            objective: () => AdventureContext.StoryNowLine(world.Book.Audible(Commander, world.Now)),
-            known: castId => world.Director.KnownTo(Commander, castId),
             ship: () => ShipState);
 
         var loop = new TurnLoop(
@@ -146,7 +144,7 @@ public class AWrittenStorysCharacterKnowsOnlyTheirOwnChaptersTests
         var world = await StartedAsync();
 
         Assert.Null(world.Director.Answering(Commander, speaker));
-        Assert.Null(world.Director.LineVoice(Commander, speaker));
+        Assert.Null(world.Director.ReplyVoice(Commander, speaker));
         Assert.DoesNotContain(world.Director.IntroducedCast(Commander), member => member.Shown.Id == speaker);
     }
 
@@ -307,5 +305,5 @@ public class AWrittenStorysCharacterKnowsOnlyTheirOwnChaptersTests
         Assert.Equal(1, raised);
     }
 
-    private static StoryLineVoice Reply(WrittenStoryWorld world) => world.Director.LineVoice(Commander, "pat")!;
+    private static StoryLineVoice Reply(WrittenStoryWorld world) => world.Director.ReplyVoice(Commander, "pat")!;
 }

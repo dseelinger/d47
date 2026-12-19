@@ -636,7 +636,7 @@ internal sealed partial class StoryOutline
 
     /// <summary>The words the format reads for itself, which no cast id may be.</summary>
     public static readonly IReadOnlySet<string> Reserved =
-        Words([Note, Say, Image, StartsKey, EndsKey, StorySpeaker.Ship, .. StoryKeys, .. MemberKeys, .. ObjectiveKeys]);
+        Words([Note, Say, Image, StartsKey, EndsKey, WrittenStory.ShipSpeaker, .. StoryKeys, .. MemberKeys, .. ObjectiveKeys]);
 
     private static HashSet<string> Words(params IEnumerable<string> words) => words.ToHashSet(StringComparer.OrdinalIgnoreCase);
 

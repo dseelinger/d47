@@ -278,7 +278,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
                 return;
             }
 
-            var cores = PersonaCatalog.Shipped.Where(core => PersonaCatalog.IsGuardian(core.Id) && core.Id != PersonaCatalog.Heretic.Id).Select(core => core.Id).ToList();
+            var cores = PersonaCatalog.Shipped.Where(core => core.Id != PersonaCatalog.Heretic.Id).Select(core => core.Id).ToList();
             _core = cores.Find(core => Same(core, which.Value));
 
             if (_core is null)

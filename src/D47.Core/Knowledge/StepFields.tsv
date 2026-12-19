@@ -1560,7 +1560,6 @@ ToolRun	Tool	string	bookmark_destination	yes
 ToolRun	Tool	string	cancel_journal_reminder	no
 ToolRun	Tool	string	cancel_reminder	no
 ToolRun	Tool	string	cancel_turn	no
-ToolRun	Tool	string	choose_story_option	no
 ToolRun	Tool	string	clear_mining_target	no
 ToolRun	Tool	string	clear_unsold_exobiology	no
 ToolRun	Tool	string	control_combat	no

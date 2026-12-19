@@ -82,10 +82,13 @@ public sealed class AChapterCanFailTests
     [Fact]
     public void AMatchBeforeARewriteDoesNotFailIt()
     {
-        Begun(LanternRoute(Accepted));
-
-        var beats = LanternRoute().Beats.Select(each => each with { FailsOn = [Bounty] }).ToList();
-        Assert.Null(_book.ReplaceBeats("F1", Key, 0, beats, At(10)));
+        var route = LanternRoute(Accepted);
+        Begun(route with
+        {
+            Beats = [.. route.Beats.Select(each => each with { FailsOn = [Bounty] })],
+            RewrittenAt = At(10),
+            RewrittenFrom = 0,
+        });
 
         _book.Observe(BountyAt(At(5)), "F1");
         Assert.False(_book.Standing("F1", Key)!.IsFailed);

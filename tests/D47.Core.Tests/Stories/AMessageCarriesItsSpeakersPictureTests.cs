@@ -9,8 +9,8 @@ using D47.Core.Interface;
 namespace D47.Core.Tests.Stories;
 
 /// <summary>
-/// A line from a primary cast member carries its picture; another member's carries one when its picture is on disk;
-/// the ship, the narrator and a member without one carry none. The message keeps the picture name across a reload.
+/// A line from a primary cast member carries its picture; another member's carries one when its picture is on disk; a line
+/// from no cast member carries none. The message keeps the picture name across a reload.
 /// </summary>
 public sealed class AMessageCarriesItsSpeakersPictureTests
 {
@@ -20,42 +20,24 @@ public sealed class AMessageCarriesItsSpeakersPictureTests
 
     public AMessageCarriesItsSpeakersPictureTests() => _pictures = new SpeakerPictures(_install.Files, _install.Paths);
 
-    private static StorySpeaker DockHand => Versioned.Cast.Single(speaker => speaker.Id == "dock-hand");
-
-    private static StorySpeaker Cray => Versioned.Cast.Single(speaker => speaker.Id == "cray");
+    private static StorySpeakerShown Ren => StorySpeakerShown.Of(Id, Written.Member(DockHand)!);
 
     [Fact]
     public void APrimaryMembersLineCarriesItsPicture() =>
-        Assert.Equal($"{Id}.dock-hand", _pictures.For((DockHand with { Primary = true }).Shown(Id, null)));
+        Assert.Equal($"{Id}.dock-hand", _pictures.For(Ren with { Primary = true }));
 
     [Fact]
     public void AnotherMembersLineCarriesAPictureOnDisk()
     {
-        Assert.Null(_pictures.For(DockHand.Shown(Id, null)));
+        Assert.Null(_pictures.For(Ren));
 
         _install.Files.WriteBytes(_pictures.Default($"{Id}.dock-hand"), [1]);
 
-        Assert.Equal($"{Id}.dock-hand", _pictures.For(DockHand.Shown(Id, null)));
+        Assert.Equal($"{Id}.dock-hand", _pictures.For(Ren));
     }
 
     [Fact]
-    public void TheShipAndTheNarratorCarryNone()
-    {
-        Assert.Null(Versioned.Speaker(StorySpeaker.Ship, null));
-        Assert.Null(Versioned.Speaker(StorySpeaker.Narrator, null));
-        Assert.Null(_pictures.For(null));
-    }
-
-    [Theory]
-    [InlineData(CommanderGender.Man, "for-man")]
-    [InlineData(CommanderGender.Woman, "for-woman")]
-    public void AMemberInTwoVersionsCarriesTheCommandersVersion(string gender, string suffix)
-    {
-        var picture = _pictures.For((Cray with { Primary = true }).Shown(Id, gender));
-
-        Assert.Equal($"{Id}.cray.{suffix}", picture);
-        Assert.EndsWith(Path.Combine("pictures", $"{Id}.cray.{suffix}.png"), _pictures.Chosen(picture!), StringComparison.Ordinal);
-    }
+    public void ASpeakerWithNoCastMemberCarriesNone() => Assert.Null(_pictures.For(null));
 
     [Fact]
     public void TheMessageKeepsItsPictureAcrossAReload()

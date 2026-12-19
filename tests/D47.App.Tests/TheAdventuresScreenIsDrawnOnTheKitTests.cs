@@ -102,12 +102,8 @@ public class TheAdventuresScreenIsDrawnOnTheKitTests
 
         var state = State();
 
-        var generator = new AdventureGenerator(
-            () => null, () => null, () => null, () => null, () => null, () => state,
-            () => null, () => null, null, null, NullLogger.Instance);
-
         var surface = new AdventureSurface(
-            book, () => state, () => "F1", () => Now, _ => { }, () => false);
+            book, () => state, () => "F1", () => Now, _ => { });
 
         var panel = new PanelView
         {

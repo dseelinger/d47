@@ -78,9 +78,6 @@ public static class ShippedCallouts
 
         public required FriendRoster Friends { get; init; }
 
-        /// <summary>Whether a Commander's reached beats wait behind a story opening that must be said first.</summary>
-        public required Func<string?, bool> StoryOpening { get; init; }
-
         /// <summary>The certain conflicts between d47's bindings and Elite's, or null until both have been read.</summary>
         public Func<IReadOnlyList<D47.Core.Input.BindingConflict>?> BindingConflicts { get; init; } = () => null;
     }
@@ -108,8 +105,6 @@ public static class ShippedCallouts
 
         /// <summary>The surveyed biology already fetched.</summary>
         public SurveyedBiology SurveyedBiology { get; init; } = new();
-
-        public required Func<bool> StoryRunning { get; init; }
 
         public required Func<bool> StockCoreAboard { get; init; }
 
@@ -347,7 +342,6 @@ public static class ShippedCallouts
             {
                 HasBackstory = () => !string.IsNullOrWhiteSpace(settings.Current.Llm.AboutMe),
                 NudgeBackstory = () => settings.Current.Callouts.BackstoryNudge,
-                Held = sources.StoryOpening,
                 Log = loggers.CreateLogger<D47.Core.Adventures.AdventureCallout>(),
             })
 
@@ -523,7 +517,6 @@ public static class ShippedCallouts
                     break;
 
                 case NarratorCallout narrator:
-                    narrator.StoryRunning = services.StoryRunning;
                     narrator.StockCoreAboard = services.StockCoreAboard;
                     break;
             }

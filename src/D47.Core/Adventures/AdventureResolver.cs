@@ -23,9 +23,6 @@ public sealed class AdventureResolver(IGalaxyService galaxy, SystemStandings? st
     /// <summary>The message of the galaxy failure that outlasted its retry, or null while every call has answered.</summary>
     public string? Outage { get; private set; }
 
-    /// <summary>A station whose docks are offline, which a dock beat may not name.</summary>
-    public long? ClosedMarketId { get; init; }
-
     /// <summary>A system by name: its address and the service's spelling, or null if it is not one.</summary>
     public async Task<(long Address, string Name)?> SystemAsync(string name, CancellationToken cancellationToken)
     {
@@ -92,37 +89,6 @@ public sealed class AdventureResolver(IGalaxyService galaxy, SystemStandings? st
         return known && record.AtWar;
     }
 
-    /// <summary>The galaxy search's spelling of the on-foot conflict desk.</summary>
-    public const string FrontlineSolutions = "Frontline Solutions";
-
-    /// <summary>The search for stations near a system that have Frontline Solutions.</summary>
-    public static StationQuery FrontlineNear(string system, double lightYears, int size) =>
-        StationQuery.Near(system, lightYears, size) with { Services = [FrontlineSolutions] };
-
-    /// <summary>Whether the galaxy search lists Frontline Solutions at the station.</summary>
-    public static bool HasFrontlineSolutions(StationSummary station) =>
-        station.Services.Contains(FrontlineSolutions, StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>Whether the station has Frontline Solutions and its system is at war or civil war.</summary>
-    public async Task<bool> FrontlineAtWarAsync(StationSummary station, CancellationToken cancellationToken) =>
-        HasFrontlineSolutions(station) && await AtWarAsync(station.SystemName, cancellationToken).ConfigureAwait(false);
-
-    /// <summary>The fixed station a dock trigger names, as the galaxy search lists it, or null where it lists none.</summary>
-    public async Task<StationSummary?> StationOfAsync(AdventureTrigger dock, CancellationToken cancellationToken)
-    {
-        if (dock.System is not { Length: > 0 } system || dock.Station is not { Length: > 0 } name)
-        {
-            return null;
-        }
-
-        var found = await CallAsync(() => galaxy.FindStationsAsync(StationQuery.Within(system, name), cancellationToken), cancellationToken).ConfigureAwait(false);
-
-        return found.Stations.FirstOrDefault(station =>
-            station.IsFixed
-            && string.Equals(station.SystemName, system, StringComparison.OrdinalIgnoreCase)
-            && (dock.MarketId is null ? string.Equals(station.Name, name, StringComparison.OrdinalIgnoreCase) : station.MarketId == dock.MarketId));
-    }
-
     private static bool IsSettlement(StationSummary station) =>
         string.Equals(station.Type, "Settlement", StringComparison.OrdinalIgnoreCase);
 
@@ -132,7 +98,7 @@ public sealed class AdventureResolver(IGalaxyService galaxy, SystemStandings? st
 
     /// <summary>
     /// A dock at the nearest open fixed station within <paramref name="reach"/> of <paramref name="system"/>, that system included:
-    /// not <see cref="ClosedMarketId"/>, with a pad for <paramref name="needsPad"/>, in a system <paramref name="closed"/> does not
+    /// with a pad for <paramref name="needsPad"/>, in a system <paramref name="closed"/> does not
     /// shut, and not closed by war. Null when there is none, and when the galaxy search fails, which <see cref="Outage"/> then names.
     /// </summary>
     public async Task<AdventureTrigger?> OpenDockNearAsync(
@@ -154,7 +120,6 @@ public sealed class AdventureResolver(IGalaxyService galaxy, SystemStandings? st
             {
                 if (station.IsFixed
                     && station.MarketId is { } market
-                    && market != ClosedMarketId
                     && (needsPad is not { } pad || station.Admits(pad))
                     && !closed(station.SystemName, station.SystemAddress)
                     && !await ClosedByWarAsync(station, cancellationToken).ConfigureAwait(false))
@@ -179,10 +144,6 @@ public sealed class AdventureResolver(IGalaxyService galaxy, SystemStandings? st
             return null;
         }
     }
-
-    /// <summary>Light years between two systems, or null where either is unknown.</summary>
-    public Task<double?> DistanceAsync(string from, string to, CancellationToken cancellationToken) =>
-        CallAsync(() => galaxy.DistanceAsync(from, to, cancellationToken), cancellationToken);
 
     /// <summary>Runs a galaxy call, once more after <see cref="OutageRetryDelay"/> if it reports the service unavailable; a failure of the retry sets <see cref="Outage"/> and is rethrown.</summary>
     private async Task<T> CallAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken)

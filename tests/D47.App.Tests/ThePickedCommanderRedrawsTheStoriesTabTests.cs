@@ -50,15 +50,14 @@ public class ThePickedCommanderRedrawsTheStoriesTabTests
         paths.EnsureCreated();
 
         var cards = new[] { Switched, Wanted, Held };
-        var catalog = new StoryCatalog(cards, () => [.. cards.Select(card => StoryFixture.Secret with { Id = card.Id })]);
+        var catalog = new StoryCatalog(cards, [.. cards.Select(card => StoryFixture.Written with { Id = card.Id })]);
 
         var book = new AdventureBook(
             new AdventureStore(Path.Combine(paths.Data, "adventures.json"), new DiskFileSystem(), NullLogger<AdventureStore>.Instance),
             NullLogger<AdventureBook>.Instance);
         var stories = InMemoryStories.Create();
-        var generator = AdventureFixture.Generator();
         var director = new StoryDirector(
-            stories, book, () => catalog, generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
+            stories, book, () => catalog, (_, _) => { }, NullLogger.Instance);
 
         stories.Save("A", new Story { Id = Switched.Id, Title = Switched.Title, PublicLayer = string.Empty });
         stories.Save("B", new Story { Id = Held.Id, Title = Held.Title, PublicLayer = string.Empty });
@@ -66,7 +65,7 @@ public class ThePickedCommanderRedrawsTheStoriesTabTests
         var signal = new CommanderSignal();
         var tab = new Tab { Stories = stories, Signal = signal };
         var surface = new AdventureSurface(
-            book, () => null, () => tab.Shown, () => Now, _ => { }, () => true,
+            book, () => null, () => tab.Shown, () => Now, _ => { },
             Stories: director, Switched: signal,
             Messages: new D47.Core.Messages.MessageStore(Path.Combine(paths.Data, "messages.json"), new MemoryFileSystem(), NullLogger<D47.Core.Messages.MessageStore>.Instance));
 

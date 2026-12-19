@@ -173,9 +173,6 @@ public enum TriggerKind
     /// <summary>A <c>MissionAbandoned</c> or <c>MissionFailed</c> for the mission bound to <see cref="AdventureTrigger.Handle"/>. Not counted, not authorable.</summary>
     MissionAbandon,
 
-    /// <summary>The Commander says which of the step's <see cref="BeatStep.Options"/> they choose: the d47 event <see cref="AdventureChoice.EventName"/>, never a journal event. Not counted, not authorable.</summary>
-    Choice,
-
     /// <summary>Any event <see cref="Knowledge.StepEventCatalogue"/> allows, named by <see cref="AdventureTrigger.Event"/> and limited by <see cref="AdventureTrigger.Where"/>. Not authorable.</summary>
     Event,
 
@@ -301,9 +298,6 @@ public sealed record AdventureTrigger
     /// <summary>For <see cref="TriggerKind.Reach"/>: true when the ship lacked a laser or railgun when the chapter was written, so arriving does not meet it; null on an objective written before the weapon was asked for.</summary>
     public bool? Unarmed { get; init; }
 
-    /// <summary>The hull of the owned ship that has what the objective needs, set when the ship aboard lacked it; null otherwise.</summary>
-    public string? Ship { get; init; }
-
     /// <summary>For <see cref="TriggerKind.Reach"/>: true when a fleet carrier stood in for the jump range, which the objective then does not name.</summary>
     public bool? Carrier { get; init; }
 
@@ -328,7 +322,7 @@ public sealed record AdventureTrigger
     public bool IsCounted => IsCountedKind(Kind);
 
     public static bool IsCountedKind(TriggerKind kind) =>
-        kind >= TriggerKind.Bounty && kind is not (TriggerKind.Engineer or TriggerKind.Reach or TriggerKind.Unlock or TriggerKind.Pledge or TriggerKind.PowerRank or TriggerKind.Site or TriggerKind.Choice) && !IsOnceKind(kind) && !IsMissionHandleKind(kind);
+        kind >= TriggerKind.Bounty && kind is not (TriggerKind.Engineer or TriggerKind.Reach or TriggerKind.Unlock or TriggerKind.Pledge or TriggerKind.PowerRank or TriggerKind.Site) && !IsOnceKind(kind) && !IsMissionHandleKind(kind);
 
     /// <summary>Whether this kind takes part in one named mission.</summary>
     public static bool IsMissionHandleKind(TriggerKind kind) =>
@@ -363,7 +357,7 @@ public sealed record AdventureTrigger
             GenerationSite => SystemAddress is not null && !string.IsNullOrWhiteSpace(SiteName),
             _ => false,
         },
-        TriggerKind.CarrierBuy or TriggerKind.Squadron or TriggerKind.SquadronFound or TriggerKind.Claim or TriggerKind.Choice => true,
+        TriggerKind.CarrierBuy or TriggerKind.Squadron or TriggerKind.SquadronFound or TriggerKind.Claim => true,
         _ => false,
     };
 
@@ -428,7 +422,6 @@ public sealed record AdventureTrigger
         TriggerKind.MissionDestination => $"go to the destination of the {Handle?.Trim()} mission",
         TriggerKind.MissionComplete => $"complete the {Handle?.Trim()} mission",
         TriggerKind.MissionAbandon => $"abandon the {Handle?.Trim()} mission",
-        TriggerKind.Choice => "say which option you choose",
         TriggerKind.Event => Task?.Trim() ?? Event?.Trim() ?? "wait for an event",
         _ => Kind.ToString(),
     };
@@ -436,7 +429,7 @@ public sealed record AdventureTrigger
     /// <summary>What the Commander did, in the past tense — "You docked at Ossen's Lantern." — or null where the trigger has no resolved name or names nothing done.</summary>
     public string? Done()
     {
-        if (!IsResolved || Kind is TriggerKind.Choice or TriggerKind.Event)
+        if (!IsResolved || Kind is TriggerKind.Event)
         {
             return null;
         }
@@ -632,7 +625,7 @@ public sealed record AdventureTrigger
     /// The trigger as a hand-off — "Next: dock at Maren Anchorage in Dyson's Hollow." — said with the
     /// beat before it.
     /// </summary>
-    public string HandOff() => WithShip(Kind switch
+    public string HandOff() => Kind switch
     {
         TriggerKind.Scan =>
             $"Next: {Describe()} — the ship's own scanner from supercruise does it, or a close pass; no surface scanner is needed, and simply going there counts if you have scanned it before.",
@@ -653,24 +646,7 @@ public sealed record AdventureTrigger
         TriggerKind.Bond => $"Next: {Describe()}, counted from now. {Progress(0)}. {BondWhere}",
         _ when IsCounted => $"Next: {Describe()}, counted from now. {Progress(0)}.",
         _ => $"Next: {Describe()}.",
-    });
-
-    private string WithShip(string text) => ShipSaid() is { } ship ? $"{text} {ship}" : text;
-
-    /// <summary>"Your Type-8 has the passenger cabins for this." when <see cref="Ship"/> is set and the objective names what it needs; otherwise null.</summary>
-    public string? ShipSaid()
-    {
-        if (string.IsNullOrWhiteSpace(Ship))
-        {
-            return null;
-        }
-
-        var gates = Kind == TriggerKind.Event
-            ? Stories.ChapterActivities.EventGates(Event)
-            : (Stories.ChapterActivities.Find(Kind, MissionFamily, Organic)?.Gates ?? Stories.ActivityGate.None) & Stories.ChapterActivities.ShipGates;
-
-        return Stories.ChapterActivities.ShipHas(gates) is { } has ? $"Your {Ship.Trim()} has the {has} for this." : null;
-    }
+    };
 
     /// <summary>Where a space kill bond is earned.</summary>
     public const string BondWhere = "Kill bonds are earned in a conflict zone, in a system at war or in civil war.";
@@ -895,26 +871,6 @@ public sealed record AdventureBeat
 
     /// <summary>The first step's hand-off.</summary>
     public string HandOff() => FirstStep.HandOff();
-
-    /// <summary>Whether this beat begins with a choice, which the line before it offers.</summary>
-    public bool OpensWithChoice => Steps.Count > 0 && Steps[0].IsChoice;
-
-    /// <summary>
-    /// The steps the Commander does with <paramref name="option"/> chosen: the choice, then the option's steps, then the rest of the
-    /// beat unless the option ends the chapter. With no option chosen, or no choice, <see cref="Steps"/>.
-    /// </summary>
-    public IReadOnlyList<BeatStep> StepsWith(int? option)
-    {
-        if (!OpensWithChoice || option is not { } chosen || Steps[0].Options.ElementAtOrDefault(chosen) is not { } picked)
-        {
-            return Steps;
-        }
-
-        return [Steps[0], .. picked.Steps, .. picked.Ending is null ? Steps.Skip(1) : []];
-    }
-
-    /// <summary>The most steps this beat can have, whichever option is chosen.</summary>
-    public int MostSteps => OpensWithChoice ? Steps[0].Options.Select((_, index) => StepsWith(index).Count).DefaultIfEmpty(Steps.Count).Max() : Steps.Count;
 }
 
 /// <summary>One thing to do within a beat: a trigger, the events that fail the chapter while it is the one waited on, and a reason.</summary>
@@ -928,60 +884,14 @@ public sealed record BeatStep
     /// <summary>Why the Commander goes: what they do or get there, and where in the story that comes from; said in the hand-off, before arrival.</summary>
     public string? Reason { get; init; }
 
-    /// <summary>For a <see cref="TriggerKind.Choice"/> step: its options, two or three, in the order they are numbered.</summary>
-    public IReadOnlyList<BeatOption> Options { get; init; } = [];
-
-    public bool IsChoice => Trigger.Kind == TriggerKind.Choice;
-
     public bool Equals(BeatStep? other) =>
-        other is not null && Trigger == other.Trigger && Reason == other.Reason && FailsOn.SequenceEqual(other.FailsOn) && Options.SequenceEqual(other.Options);
+        other is not null && Trigger == other.Trigger && Reason == other.Reason && FailsOn.SequenceEqual(other.FailsOn);
 
-    public override int GetHashCode() => HashCode.Combine(Trigger, Reason, FailsOn.Count, Options.Count);
+    public override int GetHashCode() => HashCode.Combine(Trigger, Reason, FailsOn.Count);
 
-    /// <summary>The reason when there is one, then the trigger's hand-off; for a choice, the phrase that chooses each option.</summary>
-    public string HandOff() => IsChoice
-        ? BeatOption.Saying(Options)
-        : string.IsNullOrWhiteSpace(Reason) ? Trigger.HandOff() : $"{Reason.Trim()} {Trigger.HandOff()}";
-}
-
-/// <summary>One option of a choice: a short label, the steps it asks for, and the named ending it ends the chapter in, or none to rejoin the chapter.</summary>
-public sealed record BeatOption
-{
-    /// <summary>The spoken numbers of the options, from the first.</summary>
-    public static readonly IReadOnlyList<string> Numbers = ["one", "two", "three"];
-
-    public const int MaxLabelLength = 40;
-
-    public required string Label { get; init; }
-
-    public IReadOnlyList<BeatStep> Steps { get; init; } = [];
-
-    /// <summary>The name of the ending the chapter ends in once this option's steps are done, or null when the chapter carries on.</summary>
-    public string? Ending { get; init; }
-
-    /// <summary>What is said when this option's ending is reached.</summary>
-    public string? EndingLine { get; init; }
-
-    public bool Equals(BeatOption? other) =>
-        other is not null && Label == other.Label && Ending == other.Ending && EndingLine == other.EndingLine && Steps.SequenceEqual(other.Steps);
-
-    public override int GetHashCode() => HashCode.Combine(Label, Ending, Steps.Count);
-
-    /// <summary>The phrase that chooses the option at <paramref name="index"/>, from zero: "choose option two".</summary>
-    public static string Phrase(int index) => $"choose option {Numbers[index]}";
-
-    /// <summary>"Say choose option one to fight, or choose option two to flee."</summary>
-    public static string Saying(IReadOnlyList<BeatOption> options)
-    {
-        var each = options.Take(Numbers.Count).Select((option, index) => $"{Phrase(index)} to {option.Label.Trim()}").ToList();
-
-        return each.Count switch
-        {
-            0 => "Say which option you choose.",
-            1 => $"Say {each[0]}.",
-            _ => $"Say {string.Join(", ", each.SkipLast(1))}, or {each[^1]}.",
-        };
-    }
+    /// <summary>The reason when there is one, then the trigger's hand-off.</summary>
+    public string HandOff() =>
+        string.IsNullOrWhiteSpace(Reason) ? Trigger.HandOff() : $"{Reason.Trim()} {Trigger.HandOff()}";
 }
 
 /// <summary>One line of a beat and who says it.</summary>
@@ -1078,12 +988,6 @@ public sealed record Adventure
     /// <summary>The step of <see cref="RewrittenFrom"/> the last replacement began at; steps before it were kept.</summary>
     public int RewrittenStep { get; init; }
 
-    /// <summary>
-    /// The draft before the last revision, kept on a generated adventure that has not begun so Put it
-    /// back costs a press and not a model call.
-    /// </summary>
-    public Adventure? Previous { get; init; }
-
     /// <summary>The key of the finished adventure this one is the next chapter of, or null.</summary>
     public string? Follows { get; init; }
 
@@ -1120,14 +1024,8 @@ public sealed record Adventure
     /// <summary>The steps fired without their journal event, by the story bench or the Commander, oldest first; the fold counts each as a fire at its time.</summary>
     public IReadOnlyList<AdventureStep> Stepped { get; init; } = [];
 
-    /// <summary>The choices the Commander made, oldest first; the fold applies each at its time, in order with the journal.</summary>
-    public IReadOnlyList<AdventureChoice> Choices { get; init; } = [];
-
     /// <summary>The d47 events a step or <c>failsOn</c> of this adventure waits on, oldest first; the fold applies each at its time, in order with the journal.</summary>
     public IReadOnlyList<D47Event> Events { get; init; } = [];
-
-    /// <summary>When the offer of a choice was last said; the choice can be made only after it.</summary>
-    public AdventureOffer? Offered { get; init; }
 
     public bool IsBegun => AcceptedAt is not null;
 
@@ -1136,9 +1034,6 @@ public sealed record Adventure
     public bool IsEnded => Ending is not null;
 
     public bool IsFailed => Ending is { Name: AdventureEnding.Failed };
-
-    /// <summary>Whether the Commander set this chapter aside for a detour.</summary>
-    public bool IsSetAside => Ending is { Name: AdventureEnding.SetAside };
 
     /// <summary>A generated adventure nobody has agreed to yet.</summary>
     public bool IsDraft => Source == AdventureSource.Generated && AcceptedAt is null;
@@ -1152,37 +1047,16 @@ public sealed record AdventureEnding(string Name, DateTimeOffset At, string Reas
 {
     /// <summary>The name of the ending a <c>failsOn</c> trigger gives.</summary>
     public const string Failed = "Failed";
-
-    /// <summary>The name of the ending a chapter is given when the Commander sets it aside for a detour.</summary>
-    public const string SetAside = "Set aside";
 }
 
 /// <summary>A step of a beat fired without its journal event at <paramref name="At"/>; <paramref name="By"/> is the <see cref="AdventureStanding.FiredBy"/> it records, the bench when null.</summary>
 public sealed record AdventureStep(int Beat, DateTimeOffset At, string? By = null, int Step = 0);
-
-/// <summary>The d47 event <see cref="EventName"/>: the Commander chose <paramref name="Option"/>, from zero, of the choice that begins beat <paramref name="Beat"/>.</summary>
-public sealed record AdventureChoice(int Beat, int Option, DateTimeOffset At)
-{
-    /// <summary>The event's fixed name, and the <see cref="AdventureStanding.FiredBy"/> of the step it fires.</summary>
-    public const string EventName = "ChoiceMade";
-}
 
 /// <summary>Line <paramref name="Line"/>, from 0, of beat <paramref name="Beat"/>, or of the opening at beat -1.</summary>
 public sealed record AdventureSaid(int Beat, int Line)
 {
     /// <summary>Whether this line comes after <paramref name="other"/>; every line comes after null.</summary>
     public bool IsAfter(AdventureSaid? other) => other is null || Beat > other.Beat || (Beat == other.Beat && Line > other.Line);
-}
-
-/// <summary>The offer of the choice that begins beat <paramref name="Beat"/> was said at <paramref name="At"/>.</summary>
-public sealed record AdventureOffer(int Beat, DateTimeOffset At);
-
-/// <summary>What choosing did: a refusal, or what to say back.</summary>
-public sealed record AdventureChoiceOutcome(string? Refusal, string Reply)
-{
-    public const string NoChoice = "No story is waiting on a choice.";
-
-    public static AdventureChoiceOutcome Refused(string refusal) => new(refusal, refusal);
 }
 
 /// <summary>Bounds, so a hand-edited file cannot be a novel and a model cannot be asked for one.</summary>

@@ -85,7 +85,7 @@ public sealed class AWrittenLineIsHeardInItsSpeakersVoiceTests
     {
         var world = await PickedAsync();
         var rewritten = StoryDocument.Parse(WrittenStories.With("narrator: story starts", "narrator: story begins")).Story;
-        world.Catalog = new StoryCatalog([world.Card], () => [], [rewritten]);
+        world.Catalog = new StoryCatalog([world.Card], [rewritten]);
 
         Assert.Equal(string.Empty, Voice(world, -1, 0).Recording!.Line);
         Assert.Equal(rewritten.Chapters[0].OpeningLines[1].Id, Voice(world, -1, 1).Recording!.Line);
@@ -96,7 +96,7 @@ public sealed class AWrittenLineIsHeardInItsSpeakersVoiceTests
     {
         var world = await PickedAsync();
         var moved = StoryDocument.Parse(WrittenStories.With("narrator: story starts", "narrator: story begins\n\nnarrator: story starts")).Story;
-        world.Catalog = new StoryCatalog([world.Card], () => [], [moved]);
+        world.Catalog = new StoryCatalog([world.Card], [moved]);
 
         Assert.Equal(moved.Chapters[0].OpeningLines[1].Id, Voice(world, -1, 0).Recording!.Line);
     }

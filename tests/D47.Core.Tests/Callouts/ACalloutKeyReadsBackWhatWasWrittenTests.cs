@@ -42,14 +42,9 @@ public sealed class ACalloutKeyReadsBackWhatWasWrittenTests
     }
 
     [Fact]
-    public void AStepKeyAndAnOfferKeyAreWrittenAsSaved()
+    public void AStepKeyIsWrittenAsSaved()
     {
         Assert.Equal("adventure-step.mine.one.4.1", Moment("mine.one", 4, step: 1).Key);
-
-        var offer = AdventureCallout.OfferKey("mine.one", 4);
-
-        Assert.Equal("adventure-offer.mine.one.4", offer);
-        Assert.Equal(("mine.one", 4), AdventureCallout.Offer(offer));
     }
 
     [Fact]
@@ -62,7 +57,6 @@ public sealed class ACalloutKeyReadsBackWhatWasWrittenTests
         Assert.Equal(("s.1", StoryLineKind.Line), StoryLines.Parse(StoryLines.Key("s.1")));
         Assert.Equal(("a.b", 12), AdventureCallout.Reached("adventure.a.b.12"));
         Assert.Equal(("a.b", 2, 5), AdventureCallout.Spoken("adventure-line.a.b.2.5"));
-        Assert.Equal(("a.b", 2), AdventureCallout.Offer("adventure-offer.a.b.2"));
     }
 
     [Fact]
@@ -70,7 +64,6 @@ public sealed class ACalloutKeyReadsBackWhatWasWrittenTests
     {
         Assert.Null(StoryLines.Parse("story.clue.s. 3"));
         Assert.Null(StoryLines.Parse("story.clue.s.-1"));
-        Assert.Equal(("s", 3), AdventureCallout.Offer("adventure-offer.s. 3"));
         Assert.Equal(("s", -1), AdventureCallout.Reached("adventure.s.-1"));
     }
 

@@ -137,8 +137,7 @@ public class ATabsOwnSettingsShowOnItTests
             () => null,
             () => null,
             () => DateTimeOffset.UtcNow,
-            _ => { },
-            () => false);
+            _ => { });
 
         var panel = new PanelView { DataContext = new PanelViewModel() };
         var marker = new Border { Name = "StripMarker", Height = 1000 };
@@ -306,8 +305,7 @@ public class ATabsOwnSettingsShowOnItTests
             () => null,
             () => null,
             () => DateTimeOffset.UtcNow,
-            _ => { },
-            () => false);
+            _ => { });
 
         var panel = new PanelView { DataContext = new PanelViewModel() };
         var marker = new TextBlock { Name = "StripMarker", Text = "strip" };

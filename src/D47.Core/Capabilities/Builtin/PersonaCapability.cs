@@ -122,8 +122,6 @@ public static class PersonaCapability
             Choices = [.. PersonaCatalog.Shipped.Select(persona => persona.Id)],
             ChoiceSource = _ => [.. PersonaCatalog.All.Select(persona => persona.Id)],
             ChoiceLabel = id => PersonaCatalog.Resolve(id).Name,
-            ChoiceStatus = (_, id) => Locked(host, id),
-            Refuses = (_, id) => WhyAsleep(host, id),
 
             // Protected, and this is the one row in the phase where that is a judgement call rather than a
             // rule being followed.
@@ -133,7 +131,7 @@ public static class PersonaCapability
             ValuesBySound = CoresHeardIn,
             Binding = new SettingBinding
             {
-                Read = s => host.Cores.Admit(PersonaCatalog.Resolve(s.Persona.Id)).Id,
+                Read = s => PersonaCatalog.Resolve(s.Persona.Id).Id,
                 Write = WriteCoreAboard,
             },
         },
@@ -442,8 +440,6 @@ public static class PersonaCapability
             ChoiceLabel = id => id == Nobody
                 ? "Nobody — whoever is aboard stays aboard"
                 : PersonaCatalog.Resolve(id).Name,
-            ChoiceStatus = (_, id) => id == Nobody ? null : Locked(host, id),
-            Refuses = (_, id) => id == Nobody ? null : WhyAsleep(host, id),
             Binding = new SettingBinding
             {
                 Read = settings => ShipShown(settings, ships) is var id and not 0
@@ -484,28 +480,6 @@ public static class PersonaCapability
             : core is null
                 ? new ChoiceStatus("NO CORE", ChoiceTone.Grey)
                 : new ChoiceStatus(core, ChoiceTone.Accent);
-    }
-
-    /// <summary>The status drawn under a core the running story holds back.</summary>
-    private static ChoiceStatus? Locked(PersonaHost host, string id) =>
-        host.Cores.IsAwake(PersonaCatalog.Resolve(id)) ? null : new ChoiceStatus("LOCKED", ChoiceTone.Grey);
-
-    /// <summary>Why a core cannot be chosen now, or null where it can.</summary>
-    private static string? WhyAsleep(PersonaHost host, string id)
-    {
-        var persona = PersonaCatalog.Resolve(id);
-        var hold = host.Cores.Hold;
-
-        if (!GuardianCores.IsHeld(persona, hold))
-        {
-            return null;
-        }
-
-        var until = hold.Cores == HeldCores.Heretic && !hold.Narrated
-            ? "until you scan a Guardian beacon in a second system"
-            : "until you scan a Guardian beacon";
-
-        return $"{persona.Name} is held back while {hold.Story} runs, {until}. Pause or abandon the story to have it back now.";
     }
 
     /// <summary>What the introductions row states.</summary>
@@ -638,7 +612,7 @@ public static class PersonaCapability
         report.AppendLine();
         report.AppendLine("Available personas (the Commander changes these from the panel or by saying so):");
 
-        foreach (var persona in PersonaCatalog.All.Where(host.Cores.IsAwake))
+        foreach (var persona in PersonaCatalog.All)
         {
             report.AppendLine($"  {persona.Id} — {persona.Name}: {persona.Tagline}");
         }

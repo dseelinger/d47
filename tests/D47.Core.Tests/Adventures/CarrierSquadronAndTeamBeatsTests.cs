@@ -1,10 +1,7 @@
 ﻿using D47.Core.Adventures;
 using D47.Core.Journal;
-using D47.Core.Goals;
-using D47.Core.Stories;
 using Xunit;
 using static D47.Core.Tests.Adventures.AdventureFixtures;
-using static D47.Core.Tests.Stories.PlannerWorld;
 
 namespace D47.Core.Tests.Adventures;
 
@@ -73,25 +70,6 @@ public class CarrierSquadronAndTeamBeatsTests
         }
     }
 
-    [Theory]
-    [InlineData(TriggerKind.CarrierBuy, 10_472_082_550, false, false, true)]
-    [InlineData(TriggerKind.CarrierBuy, 6_000_000_000, false, false, false)]
-    [InlineData(TriggerKind.CarrierBuy, 10_472_082_550, true, false, false)]
-    [InlineData(TriggerKind.CarrierJump, 0, true, false, true)]
-    [InlineData(TriggerKind.CarrierJump, 10_472_082_550, false, false, false)]
-    [InlineData(TriggerKind.Wing, 0, false, true, true)]
-    [InlineData(TriggerKind.Multicrew, 0, false, true, true)]
-    [InlineData(TriggerKind.Squadron, 0, false, false, true)]
-    [InlineData(TriggerKind.Squadron, 0, false, true, false)]
-    [InlineData(TriggerKind.CarrierBuy, 5_600_000_000, false, false, false)]
-    [InlineData(TriggerKind.SquadronFound, 20_000_000, false, false, true)]
-    [InlineData(TriggerKind.SquadronFound, 10_000_000, false, false, false)]
-    [InlineData(TriggerKind.SquadronFound, 10_000_000, false, true, false)]
-    public void AKindIsAllowedOnlyWhereTheCommanderCanDoIt(TriggerKind kind, long credits, bool owns, bool inSquadron, bool allowed)
-    {
-        Assert.Equal(allowed, TeamBeats.Why(kind, owns, inSquadron, credits) is null);
-    }
-
     [Fact]
     public void SquadronMembershipBeginsAtAStartupAndEndsAtALeaveOrTheNextLoad()
     {
@@ -108,21 +86,5 @@ public class CarrierSquadronAndTeamBeatsTests
         Assert.False(Next("""{ "timestamp":"2026-10-01T10:05:00Z", "event":"DisbandedSquadron", "SquadronName":"X" }""").IsMember);
         Assert.True(Next("""{ "timestamp":"2026-10-01T10:06:00Z", "event":"JoinedSquadron", "SquadronName":"X" }""").IsMember);
         Assert.False(Next("""{ "timestamp":"2026-10-01T10:07:00Z", "event":"KickedFromSquadron", "SquadronName":"X" }""").IsMember);
-    }
-
-    [Fact]
-    public void ATeamStepOfAGoalIsPlannedOnlyWhereTheCommanderCanDoIt()
-    {
-        AdventureTrigger Step(TriggerKind kind) => new() { Kind = kind };
-        var buy = new GoalClimbStep("carrier", "Carrier") { Objective = Step(TriggerKind.CarrierBuy) };
-        var found = new GoalClimbStep("squadron", "Squadron") { Objective = Step(TriggerKind.SquadronFound) };
-        var rich = Inputs(Bounty) with { Credits = 10_472_082_550, Goals = [buy] };
-
-        Assert.NotNull(ChapterPlanner.Plan(rich, Places(), 3).Plan);
-        Assert.Equal(ChapterRules.Team, ChapterPlanner.Plan(rich with { Carrier = new CarrierState { CallSign = "AAA-111" } }, Places(), 3).Refusal?.Rule);
-        Assert.Equal(ChapterRules.Team, ChapterPlanner.Plan(rich with { Credits = 6_000_000_000 }, Places(), 3).Refusal?.Rule);
-        Assert.NotNull(ChapterPlanner.Plan(Inputs(Bounty) with { Credits = 20_000_000, Goals = [found] }, Places(), 3).Plan);
-        Assert.Equal(ChapterRules.Team, ChapterPlanner.Plan(Inputs(Bounty) with { Credits = 19_999_999, Goals = [found] }, Places(), 3).Refusal?.Rule);
-        Assert.Equal(ChapterRules.Team, ChapterPlanner.Plan(Inputs(Bounty) with { Credits = 50_000_000, InSquadron = true, Goals = [found] }, Places(), 3).Refusal?.Rule);
     }
 }

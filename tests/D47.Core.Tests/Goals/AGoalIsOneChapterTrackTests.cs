@@ -69,27 +69,24 @@ public class AGoalIsOneChapterTrackTests
     }
 
     [Fact]
-    public void AStoryGoalIsOneSegmentPerLineInStageChapters()
+    public void AStoryGoalIsOneSegmentPerChapter()
     {
         var story = new Story
         {
             Id = "s",
             Title = "S",
             PublicLayer = "p",
-            Chapters = [],
-            Length = StoryPacing.OneMonth.Key,
-            CluesGiven = 4,
+            Chapters = ["one", "two"],
+            ChapterCount = 4,
         };
 
         var standing = StoryGoal.Of([story], _ => null)!;
         var track = standing.Track!;
 
-        Assert.Equal(StoryPacing.OneMonth.Lines, track.Segments.Count);
-        Assert.Equal(
-            [("Fun and Games", 0, 2), ("Midpoint", 2, 1), ("All Is Lost", 3, 2), ("Finale", 5, 3)],
-            track.Chapters.Select(c => (c.Label, c.First, c.Count)));
-        Assert.Equal(4, track.Current);
-        Assert.Equal(4.0 / 8, standing.Fraction!.Value, 6);
+        Assert.Equal(4, track.Segments.Count);
+        Assert.Equal(1, track.Current);
+        Assert.Equal(1, standing.Have);
+        Assert.Equal(1.0 / 4, standing.Fraction!.Value, 6);
     }
 
     private static GoalStanding Rank(string key, string rank, string progress)

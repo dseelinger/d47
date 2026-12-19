@@ -11,88 +11,12 @@ using static D47.Core.Tests.Stories.StoryFixtures;
 
 namespace D47.Core.Tests.Stories;
 
-/// <summary>A beat holds up to three lines, each with its own speaker, said and posted in order (#867).</summary>
+/// <summary>A beat holds up to three lines, each with its own speaker (#867).</summary>
 public sealed class ABeatCanCarryACastLineAndANarratorLineTests
 {
     private readonly string _folder = Path.Combine(MemoryInstall.FakeRoot, "d47-beat-lines", Guid.NewGuid().ToString("N"));
 
     private readonly MemoryFileSystem _files = new();
-
-    private static readonly StorySecret Cast = Secret with
-    {
-        Cast =
-        [
-            .. Secret.Cast,
-            new StorySpeaker { Id = "caller", Name = "The caller", Who = "A frightened pilot on an open channel.", Provider = StorySpeaker.Kokoro, Voice = "bm_lewis" },
-        ],
-    };
-
-    private static string BeatsWithTwoLines(string caller = "caller", string narrator = "narrator") => WrittenInFull(
-        "A voice on the open channel.",
-        "narrator",
-        [("Anyone. Please.", caller), ("The channel hisses, and the yard lights stay on.", narrator)],
-        [("To one name.", "ship")]);
-
-    private static RoundScriptedLlmProvider Scripted(string lines) => new(
-        RoundScriptedLlmProvider.Saying(lines),
-        RoundScriptedLlmProvider.Saying(NothingObjected));
-
-    [Fact]
-    public async Task TheCastLineAndTheNarratorLineAreSaidInOrderInTwoVoicesAndPostedAsTwoMessages()
-    {
-        using var fixtures = new StoryFixtures(Scripted(BeatsWithTwoLines()), Cast);
-        Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
-
-        var key = fixtures.Stories.Current("F1")!.CurrentChapter!;
-        var chapter = fixtures.Book.Store.Find("F1", key)!;
-        var said = PauseSupport.Said(new AdventureCallout(fixtures.Book), Now.AddMinutes(1), PauseSupport.FirstBeat(fixtures, key, Now.AddMinutes(1)))
-            .Where(announcement => AdventureCallout.Spoken(announcement.Key) is { Beat: 0 }
-                || announcement.Key == $"{AdventureCallout.HandOffPrefix}{key}.0")
-            .ToList();
-
-        Assert.Equal(
-            [$"adventure.{key}.0", $"{AdventureCallout.LinePrefix}{key}.0.1", $"{AdventureCallout.HandOffPrefix}{key}.0"],
-            said.Select(announcement => announcement.Key));
-        Assert.Equal("Anyone. Please.", said[0].Text);
-        Assert.Equal("The channel hisses, and the yard lights stay on.", said[1].Text);
-        Assert.StartsWith("The broker's ledger points the Commander onward to part two. Next: land on Ossen's Lantern 2 a", said[2].Text, StringComparison.Ordinal);
-        Assert.Equal(VoiceRole.Narrator, said[2].Voice);
-
-        var voices = said.Take(2)
-            .Select(announcement => AdventureCallout.Spoken(announcement.Key)!.Value)
-            .Select(spoken => fixtures.Director.LineVoice("F1", chapter.SpeakerOf(spoken.Beat, spoken.Line))!)
-            .ToList();
-
-        Assert.Equal("The caller", voices[0].Cast?.Name);
-        Assert.Equal(VoiceRole.Narrator, voices[1].Role);
-        Assert.NotEqual(voices[0].Role, voices[1].Role);
-
-        var messages = new MessageStore(Path.Combine(_folder, "messages.json"), new MemoryFileSystem(), NullLogger<MessageStore>.Instance);
-
-        foreach (var (announcement, voice) in said.Take(2).Zip(voices))
-        {
-            AdventureMessages.Post(messages, voice.From, chapter, key, 0, announcement.Text, Now, cast: voice.Cast?.Picture);
-        }
-
-        Assert.Equal(["Anyone. Please.", "The channel hisses, and the yard lights stay on."], messages.All.OrderBy(message => message.Sent).Select(message => message.Body));
-        Assert.Equal(2, messages.All.Select(message => message.From).Distinct().Count());
-    }
-
-    [Fact]
-    public async Task ABeatsLinesAreReadBackFromDiskUnchanged()
-    {
-        using var fixtures = new StoryFixtures(Scripted(BeatsWithTwoLines()), Cast);
-        Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
-
-        var key = fixtures.Stories.Current("F1")!.CurrentChapter!;
-        var reopened = new AdventureStore(fixtures.AdventuresPath, fixtures.Files, NullLogger<AdventureStore>.Instance);
-        Assert.True(reopened.Poll());
-
-        Assert.Equal(fixtures.Book.Store.Find("F1", key)!.Beats, reopened.Find("F1", key)!.Beats);
-        Assert.Equal(
-            [new AdventureLine { Text = "Anyone. Please.", Speaker = "caller" }, new AdventureLine { Text = "The channel hisses, and the yard lights stay on.", Speaker = "narrator" }],
-            reopened.Find("F1", key)!.Beats[0].Lines);
-    }
 
     [Fact]
     public void AFileWrittenWithOneLineAndSpeakerPerBeatStillLoads()
@@ -109,64 +33,6 @@ public sealed class ABeatCanCarryACastLineAndANarratorLineTests
 
         var beat = Assert.Single(Assert.Single(store.For("F1")).Beats);
         Assert.Equal([new AdventureLine { Text = "Anyone. Please.", Speaker = "caller" }], beat.Lines);
-    }
-
-    [Fact]
-    public async Task AnUnknownSpeakerInALaterLineIsRefused()
-    {
-        var stranger = BeatsWithTwoLines(narrator: "stranger");
-        var again = Rewritten(1, "Anyone. Please.", "stranger");
-        using var fixtures = new StoryFixtures(
-            new RoundScriptedLlmProvider(EveryDraft(stranger, again, again)),
-            Cast);
-
-        var refusal = await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None);
-
-        Assert.Equal(StoryDirector.NoDraftStood, refusal);
-        Assert.Equal((1 + AdventureGenerator.RepairRounds) * StoryDirector.Drafts, fixtures.Provider.CallCount);
-    }
-
-    [Fact]
-    public async Task ALineGivenToACastMembersFirstNameTakesTheirId()
-    {
-        using var fixtures = new StoryFixtures(Scripted(BeatsWithTwoLines("the CALLER", "ren")), Cast);
-
-        Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
-
-        var key = fixtures.Stories.Current("F1")!.CurrentChapter!;
-
-        Assert.Equal(["caller", "dock-hand"], fixtures.Book.Store.Find("F1", key)!.Beats[0].Lines.Select(line => line.Speaker));
-    }
-
-    [Fact]
-    public async Task ALineGivenToANameTwoMembersShareIsRefused()
-    {
-        var twins = Secret with
-        {
-            Cast =
-            [
-                new StorySpeaker { Id = "mara-voss", Name = "Mara Voss", Who = "A pilot.", Provider = StorySpeaker.Kokoro, Voice = "bm_george" },
-                new StorySpeaker { Id = "mara-quill", Name = "Mara Quill", Who = "A broker.", Provider = StorySpeaker.Kokoro, Voice = "bm_lewis" },
-            ],
-        };
-        var again = Rewritten(1, "Anyone. Please.", "Mara");
-        using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(EveryDraft(BeatsWithTwoLines("Mara"), again, again)), twins);
-
-        Assert.Equal(StoryDirector.NoDraftStood, await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task TheChapterWriterIsAskedForALineListSpokenInOrder()
-    {
-        using var fixtures = new StoryFixtures(Scripted(BeatsWithTwoLines()), Cast);
-
-        Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
-
-        var prompt = fixtures.Provider.Requests[0].Prompt.History[0].Text;
-
-        Assert.Contains("\"lines\": [{\"text\": string, \"speaker\": string}]", prompt, StringComparison.Ordinal);
-        Assert.Contains("The opening and each objective have one to three lines, spoken in the order given.", prompt, StringComparison.Ordinal);
-        Assert.Contains("only where a cast member speaks and the scene also needs narrating", prompt, StringComparison.Ordinal);
     }
 
     [Fact]

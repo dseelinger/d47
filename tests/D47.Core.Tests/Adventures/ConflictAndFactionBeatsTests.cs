@@ -1,9 +1,5 @@
-﻿using System.Globalization;
-using D47.Core.Adventures;
+﻿using D47.Core.Adventures;
 using D47.Core.Journal;
-using D47.Core.Knowledge;
-using D47.Core.Stories;
-using D47.Core.Tests.Conversation;
 using Xunit;
 using static D47.Core.Tests.Adventures.AdventureFixtures;
 
@@ -15,10 +11,6 @@ public class ConflictAndFactionBeatsTests
     private const string Gold = "Havalokul Gold Drug Empire";
 
     private const string Labour = "Labour of Havalokul";
-
-    private const string Spine = """
-        {"name": "The Long Way", "premise": "A debt.", "want": "To pay it.", "stake": "Whether it can be.", "turn": "It is owed.", "ending": "Forgiven."}
-        """;
 
     private static readonly string CivilWar = Dispute("civilwar", "active", 0, 0);
 
@@ -122,34 +114,6 @@ public class ConflictAndFactionBeatsTests
     }
 
     [Fact]
-    public void AConflictSeenEndedWithTheCommandersSideAheadIsRecordedAsWon()
-    {
-        var ended = Dispute("civilwar", string.Empty, 4, 2);
-        var standing = Fold(Fighting(2), Jump("Havalokul", 111, CivilWar), Bond(Gold), Jump("Elsewhere", 444), Jump("Havalokul", 111, ended));
-
-        var part = Assert.Single(standing.Parts);
-        Assert.True(part.Won);
-        Assert.Contains("won by the Commander's side", part.Describe());
-    }
-
-    [Fact]
-    public void AConflictSeenEndedWithTheOtherSideAheadIsRecordedAsLost()
-    {
-        var standing = Fold(Fighting(2), Jump("Havalokul", 111, CivilWar), Bond(Gold), Jump("Havalokul", 111, Dispute("civilwar", string.Empty, 1, 5)));
-
-        var part = Assert.Single(standing.Parts);
-        Assert.True(part.Ended);
-        Assert.False(part.Won);
-        Assert.Equal(Labour, part.Winner);
-    }
-
-    [Fact]
-    public void AConflictNotSeenToEndIsNotReportedEnded()
-    {
-        Assert.False(Assert.Single(Fold(Fighting(2), Jump("Havalokul", 111, CivilWar), Bond(Gold)).Parts).Ended);
-    }
-
-    [Fact]
     public void AConflictBeatNeedsTheWorldToCount()
     {
         var adventure = LanternRoute(Accepted) with { Beats = [Beat("The Work", "setup", Fighting(1), "Done.")] };
@@ -206,61 +170,5 @@ public class ConflictAndFactionBeatsTests
         Assert.Equal("take part 5 times in a civil war for " + Gold, Fighting(5, Gold, "civilwar").Describe());
         Assert.Equal("Contributions to an election: 2 of 5", Fighting(5, warType: "election").Progress(2));
         Assert.Equal("earn 10 influence marks for " + Labour, new AdventureTrigger { Kind = TriggerKind.Faction, Count = 10, Faction = Labour }.Describe());
-    }
-
-    private static AdventureGeneratorTests.Galaxy Galaxy() => new()
-    {
-        Positioned = true,
-        Extra =
-        [
-            .. Enumerable.Range(0, 8).Select(index => new StationSummary
-            {
-                Name = $"Roomy Port {index}", SystemName = $"Roomy {index}", SystemAddress = 900 + index, MarketId = 9000 + index,
-                Position = new StarPosition(3.6875 + 10 + (index * 3), -44.625, 131), Type = "Coriolis Starport", LargePads = 2,
-            }),
-        ],
-        SystemBodies = [.. Enumerable.Range(1, 12).Select(id => new BodySummary { Name = $"Body {id}", SystemName = "Any", BodyId = id, Subtype = "Rocky body" })],
-        SystemBiology = [],
-    };
-
-    private static async Task<string> BriefFor(AdventureChapter chapter, params string[] events)
-    {
-        var provider = new RoundScriptedLlmProvider(
-            RoundScriptedLlmProvider.Saying(Stories.PlannedChapterWorld.Lines(ChapterPlanner.MostObjectives)),
-            RoundScriptedLlmProvider.Saying(Stories.PlannedChapterWorld.NoObjections));
-
-        var outcome = await AdventureGeneratorTests.Generator(provider, Galaxy(), 1, events)
-            .GenerateAsync(new AdventureAsk(Chapter: chapter, Story: Stories.PlannedChapterWorld.Story), Accepted, TestContext.Current.CancellationToken);
-
-        Assert.True(outcome.Succeeded, outcome.Refusal);
-        return provider.Requests.First(request => request.ResponseSchema?.Name == "story_lines").Prompt.History[0].Text;
-    }
-
-    private static AdventureChapter Finished(AdventureTrigger beat, params ConflictPart[] parts) =>
-        new(LanternRoute(Accepted) with { Beats = [Beat("The Work", "setup", beat, "Done.")] }, []) { Conflicts = parts };
-
-    [Fact]
-    public async Task TheNextChaptersBriefSaysWhoWonTheConflict()
-    {
-        var won = new ConflictPart("Havalokul", "civilwar", Gold, Labour, Ended: true, Winner: Gold);
-
-        var brief = await BriefFor(Finished(Fighting(5), won));
-
-        Assert.Contains($"The Commander took part in the civil war in Havalokul for {Gold} against {Labour}; it was won by the Commander's side.", brief);
-    }
-
-    [Fact]
-    public async Task TheNextChaptersBriefSaysWhetherAFactionsInfluenceRoseBetweenVisits()
-    {
-        static string Visit(string day, double influence) =>
-            $$"""{ "timestamp":"2026-08-{{day}}T10:00:00Z", "event":"FSDJump", "StarSystem":"Havalokul", "SystemAddress":111, "StarPos":[3.6875,-44.625,131], "Factions":[ { "Name":"Labour of Havalokul", "Influence":{{influence.ToString(CultureInfo.InvariantCulture)}} } ] }""";
-
-        var beat = new AdventureTrigger { Kind = TriggerKind.Faction, Count = 10, Faction = Labour };
-
-        var rose = await BriefFor(Finished(beat), Visit("23", 0.40), Visit("24", 0.46));
-        var unseen = await BriefFor(Finished(beat), Visit("24", 0.46));
-
-        Assert.Contains($"worked missions for {Labour}; between visits its influence rose by 6.0 points in Havalokul", rose);
-        Assert.Contains("has not seen its influence on two visits a day apart", unseen);
     }
 }

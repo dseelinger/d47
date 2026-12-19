@@ -69,27 +69,6 @@ public sealed class ASignalSourceObjectiveCanNameItsSystemTests
     }
 
     [Fact]
-    public async Task ADropInAPlannedChapterNamesNoSystem()
-    {
-        var story = PlannedChapterWorld.Story with { Slots = [new DrawnActivity(TriggerKind.Uss, null, 1)] };
-        var plan = await PlannedChapterWorld.PlanAsync(PlannedChapterWorld.Ask(story));
-
-        var drop = plan.Objectives.SelectMany(objective => objective.Steps).Single(step => step.Kind == TriggerKind.Uss);
-
-        Assert.Null(drop.System);
-        Assert.Null(drop.SystemAddress);
-    }
-
-    [Fact]
-    public void TheConfirmationSaysWhereTheDropWasWhenTheObjectiveNamesASystem()
-    {
-        Assert.Equal(
-            "the ship dropped into signal sources in Epsilon Indi — not who sent the signal or what was found there",
-            TriggerConfirms.Of(TriggerKind.Uss, null, false, "Epsilon Indi"));
-        Assert.Equal(TriggerConfirms.Of(TriggerKind.Uss), TriggerConfirms.Of(TriggerKind.Uss, null, false, null));
-    }
-
-    [Fact]
     public void TheHandOffSaysWhereToDrop()
     {
         Assert.Equal("drop into 2 signal sources in Epsilon Indi", new AdventureTrigger { Kind = TriggerKind.Uss, Count = 2, System = "Epsilon Indi" }.Describe());

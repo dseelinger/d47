@@ -164,7 +164,6 @@ public sealed class OverlayPanel : Window
     {
         _view.TickEngineers();
         _view.TickWaiting();
-        _view.TickAdventures();
         _view.TickRouting();
         _view.TickSearch();
         _view.TickLoadout();

@@ -1,7 +1,9 @@
+using D47.Core.Adventures;
 using D47.Core.Audio;
 using D47.Core.Callouts;
 using D47.Core.Journal;
 using Microsoft.Extensions.Logging.Abstractions;
+using D47.Core.Tests.Adventures;
 using Xunit;
 
 namespace D47.Core.Tests.Callouts;
@@ -20,7 +22,7 @@ public class TheNarratorWaitsForALullTests
         {
             Interval = Gap,
             Longest = Gap,
-            StoryRunning = () => story,
+            Adventures = () => story ? [AdventureFold.Start(AdventureFixtures.LanternRoute(T0))] : [],
         };
 
     private static CalloutContext At(DateTimeOffset now, StatusFlags flags = Docked, ChatterSaid? lastChatter = null) =>

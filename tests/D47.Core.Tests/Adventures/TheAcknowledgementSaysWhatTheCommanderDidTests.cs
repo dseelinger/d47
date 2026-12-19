@@ -50,7 +50,7 @@ public class TheAcknowledgementSaysWhatTheCommanderDidTests
     {
         var done = Filled(kind).Done();
 
-        if (kind is TriggerKind.Choice or TriggerKind.Event)
+        if (kind is TriggerKind.Event)
         {
             Assert.Null(done);
             return;

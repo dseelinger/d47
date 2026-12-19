@@ -114,17 +114,4 @@ public sealed class AnAdventureOutsideAStoryEndsAtTheFirstLoadTests
 
         Assert.Equal("FSDJump", Assert.Single(LogStoryBeat.From(_book.Standings("F1"), _ => null)).Source.Event);
     }
-
-    [Fact]
-    public async Task AnAskWithoutAStoryIsRefusedWithNoModelCall()
-    {
-        var provider = new RoundScriptedLlmProvider([]);
-
-        var outcome = await PlannedChapterWorld.Generator(provider, PlannedChapterWorld.Roomy())
-            .GenerateAsync(new AdventureAsk(), Now, TestContext.Current.CancellationToken);
-
-        Assert.Null(outcome.Draft);
-        Assert.Equal("Only a chapter of a story can be written.", outcome.Refusal);
-        Assert.Empty(provider.Requests);
-    }
 }

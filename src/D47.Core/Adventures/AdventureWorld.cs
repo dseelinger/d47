@@ -3,28 +3,6 @@ using D47.Core.Journal;
 
 namespace D47.Core.Adventures;
 
-/// <summary>A conflict the Commander contributed to for a beat, and how it ended once an arrival showed it had.</summary>
-public sealed record ConflictPart(string System, string WarType, string Side, string Against, bool Ended = false, string? Winner = null)
-{
-    public bool Won => Ended && string.Equals(Winner, Side, StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>The result in words: won, lost, ended level or still running.</summary>
-    public string Result =>
-        !Ended ? "has not been seen to end"
-        : Winner is null ? "ended with neither side ahead"
-        : Won ? "was won by the Commander's side" : $"was won by {Winner}";
-
-    public string Describe() =>
-        $"The Commander took part in the {WarWord(WarType)} in {System} for {Side} against {Against}; it {Result}.";
-
-    private static string WarWord(string warType) => JournalJson.Symbol(warType) switch
-    {
-        "civilwar" => "civil war",
-        "election" => "election",
-        _ => "war",
-    };
-}
-
 /// <summary>The systems the Commander has seen and the one they are in, folded from the journal for the conflict beats.</summary>
 public sealed record AdventureWorld
 {
@@ -96,19 +74,9 @@ public sealed record AdventureWorld
             ? []
             : reading.Conflicts.Where(conflict => conflict.Status is "active" or "pending");
 
-    /// <summary>The conflict a part was taken in, as it was last read.</summary>
-    public SystemConflict? Of(ConflictPart part) =>
-        Standings.Latest(part.System)?.Conflicts.FirstOrDefault(conflict =>
-            string.Equals(conflict.WarType, part.WarType, StringComparison.OrdinalIgnoreCase)
-            && Takes(conflict, part.Side) && Takes(conflict, part.Against));
-
     /// <summary>Whether <paramref name="faction"/> is one side of the conflict.</summary>
     public static bool Takes(SystemConflict conflict, string? faction) =>
         faction is not null
         && (string.Equals(conflict.Faction1.Name, faction.Trim(), StringComparison.OrdinalIgnoreCase)
             || string.Equals(conflict.Faction2.Name, faction.Trim(), StringComparison.OrdinalIgnoreCase));
-
-    /// <summary>The side the conflict has against <paramref name="faction"/>.</summary>
-    public static string Against(SystemConflict conflict, string faction) =>
-        string.Equals(conflict.Faction1.Name, faction.Trim(), StringComparison.OrdinalIgnoreCase) ? conflict.Faction2.Name : conflict.Faction1.Name;
 }

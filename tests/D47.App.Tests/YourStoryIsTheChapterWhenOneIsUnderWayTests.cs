@@ -104,19 +104,10 @@ public sealed class YourStoryIsTheChapterWhenOneIsUnderWayTests
         var book = new AdventureBook(adventures, NullLogger<AdventureBook>.Instance);
         adventures.Changed += book.Reconcile;
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), files, NullLogger<StoryStore>.Instance);
-        var generator = AdventureFixture.Generator();
-
-        var director = new StoryDirector(
-            stories, book, () => StoryFixture.Catalog,
-            (_, _, _) => Task.FromResult(new AdventureOutcome(
-                AdventuresTabTests.Story(null, AdventureSource.Generated) with { Key = "the-first-light", Name = "The First Light" }, null, null, [])),
-            () => null, _ => { }, NullLogger.Instance)
-        {
-            Gender = () => CommanderGender.Woman,
-        };
+        var director = new StoryDirector(stories, book, () => StoryFixture.Catalog, (_, _) => { }, NullLogger.Instance);
 
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { }, () => true,
+            book, () => null, () => "F1", () => Now, _ => { },
             Stories: director);
 
         var (window, panel) = StoriesPanelHosting.Show(surface);
@@ -137,7 +128,7 @@ public sealed class YourStoryIsTheChapterWhenOneIsUnderWayTests
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(["adventures"], panel.Nav.Trail.Select(crumb => crumb.Key));
-        Assert.Single(Drawn(panel), text => text == "THE FIRST LIGHT");
+        Assert.Single(Drawn(panel), text => text == "C1");
 
         window.Close();
     }

@@ -66,18 +66,17 @@ public class AStoryChapterShowsNoPremiseTests
         {
             Id = card.Id,
             Title = card.Title,
-            PublicLayer = card.Describe(),
+            PublicLayer = "-",
+            Format = StoryCard.WrittenFormat,
             Chapters = ["the-first-light"],
             PickedAt = Now.AddHours(-1),
         });
 
-        var generator = AdventureFixture.Generator();
-
         var director = new StoryDirector(
-            stories, book, () => StoryFixture.Catalog, generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
+            stories, book, () => StoryFixture.Catalog, (_, _) => { }, NullLogger.Instance);
 
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { }, () => true,
+            book, () => null, () => "F1", () => Now, _ => { },
             Stories: director);
 
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };
@@ -182,7 +181,7 @@ public class AStoryChapterShowsNoPremiseTests
 
         var surface = Open();
         Assert.Null(surface.Director.ShelveCurrent("F1", Now));
-        Assert.True(surface.Book.Store.Find("F1", "the-first-light")!.IsAbandoned);
+        Assert.Equal(StoryState.Shelved, Assert.Single(surface.Stories.Runs("F1")).State);
 
         Read(surface.Panel, "the-first-light", "The First Light");
         Assert.DoesNotContain("Begin again", Buttons(surface.Panel));

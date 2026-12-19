@@ -19,9 +19,6 @@ public sealed record D47Settings
     /// <summary>The published version that last loaded this file, or null if none has.</summary>
     public string? LastVersion { get; init; }
 
-    /// <summary>"man", "woman" or null: which version of a story's two-version character this Commander meets.</summary>
-    public string? CommanderGender { get; init; }
-
     /// <summary>
     /// The voice the Commander chose for a story's character, keyed <c>&lt;story-id&gt;.&lt;cast-id&gt;</c>, with
     /// <c>.for-man</c> or <c>.for-woman</c> for a member with two versions. A missing key is the voice the story pinned.
@@ -181,9 +178,6 @@ public sealed record CommanderSettings
 
     /// <summary>This Commander's <see cref="CalloutSettings.HomeSystem"/>.</summary>
     public string? HomeSystem { get; init; }
-
-    /// <summary>This Commander's <see cref="D47Settings.CommanderGender"/>.</summary>
-    public string? CommanderGender { get; init; }
 
     /// <summary>This Commander's <see cref="CareerRatingSettings.Combat"/>.</summary>
     public int? CombatRating { get; init; }

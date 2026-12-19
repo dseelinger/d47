@@ -30,9 +30,6 @@ public sealed class AWrittenStorysPagesOfferOnlyWhatItDoesTests
     {
         Tagline = "One sample sentence.",
         Core = null,
-        InYourWords = string.Empty,
-        Beacon = string.Empty,
-        Tone = string.Empty,
     };
 
     private static readonly WrittenStory Written = StoryReleaseFixture.Written with
@@ -62,14 +59,12 @@ public sealed class AWrittenStorysPagesOfferOnlyWhatItDoesTests
     {
         var paths = new AppPaths(TestSurface.MemoryFolder("d47-written-pages"));
         var adventures = AdventureFixture.Surface(paths);
-        var catalog = new StoryCatalog([Card], () => [], [Written]);
+        var catalog = new StoryCatalog([Card], [Written]);
         var director = new StoryDirector(
             StoryStore.Open(Path.Combine(paths.Data, "story.json"), TestSurface.FilesFor(paths), NullLogger<StoryStore>.Instance),
             adventures.Book,
             () => catalog,
-            (_, _, _) => throw new InvalidOperationException("A written story asked for a chapter to be written."),
-            () => null,
-            _ => Assert.Fail("A written story changed the Backstory."),
+            (_, _) => Assert.Fail("A written story changed the Backstory."),
             NullLogger.Instance)
         {
             Clock = () => Now,
@@ -77,7 +72,7 @@ public sealed class AWrittenStorysPagesOfferOnlyWhatItDoesTests
 
         var bench = new StoryBench(
             paths.Data, TestSurface.FilesFor(paths), director.Stories, adventures.Book.Store, director.Archive, NullLogger<StoryBench>.Instance) { Director = director };
-        var surface = adventures with { Now = () => Now, ModelAvailable = () => false, Stories = director, Bench = bench };
+        var surface = adventures with { Now = () => Now, Stories = director, Bench = bench };
         var desk = new AdventureCapability.AdventureDesk();
         var (window, panel) = StoriesPanelHosting.Show(surface, desk);
         return new Built(panel, window, director, surface, desk);
@@ -125,7 +120,7 @@ public sealed class AWrittenStorysPagesOfferOnlyWhatItDoesTests
         var drawn = Drawn(built.Panel);
         Assert.Contains(drawn, text => text.StartsWith(Card.Genre, StringComparison.OrdinalIgnoreCase));
         Assert.Contains(Card.Tagline, drawn);
-        Assert.Contains(StoriesView.WrittenPickingLine, drawn);
+        Assert.Contains(StoriesView.PickingLine, drawn);
         Assert.DoesNotContain(drawn, text => text.Contains("1 year", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(drawn, text => text.StartsWith("Core:", StringComparison.Ordinal));
         Assert.DoesNotContain("In your words", drawn);
@@ -191,7 +186,7 @@ public sealed class AWrittenStorysPagesOfferOnlyWhatItDoesTests
             Beats = [new AdventureBeat { Title = "One", Trigger = new AdventureTrigger { Kind = TriggerKind.Arrive, SystemAddress = 1, System = "Oppi" }, Line = "Said." }],
             AcceptedAt = Now.AddDays(-2),
         }));
-        var old = new Story { Id = "an-old-story", Title = "An Old Story", PublicLayer = "-", Chapters = ["old-chapter"], PickedAt = Now.AddDays(-2), BeaconScanAt = Now.AddDays(-1) };
+        var old = new Story { Id = "an-old-story", Title = "An Old Story", PublicLayer = "-", Chapters = ["old-chapter"], PickedAt = Now.AddDays(-2) };
         built.Director.Stories.Save(Commander, old);
 
         if (built.Director.Tick(Commander, Now) is { } work)

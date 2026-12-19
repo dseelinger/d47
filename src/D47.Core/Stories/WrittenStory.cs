@@ -15,6 +15,9 @@ public sealed record WrittenStory
     /// <summary>The speaker id of the narrator.</summary>
     public const string Narrator = "narrator";
 
+    /// <summary>The speaker id a chapter of the retired format gave a line of the ship's.</summary>
+    public const string ShipSpeaker = "ship";
+
     /// <summary>The speaker id of the story's core, whichever core <see cref="Core"/> names.</summary>
     public const string CoreSpeaker = "core";
 

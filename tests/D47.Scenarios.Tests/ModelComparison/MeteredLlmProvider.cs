@@ -1,9 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using System.Text;
 using System.Text.Json;
-using D47.Core.Adventures;
 using D47.Core.Conversation;
 using Xunit;
 
@@ -57,27 +55,22 @@ public sealed class BudgetSpentException(decimal spent, decimal cap)
     : Exception(string.Create(CultureInfo.InvariantCulture, $"Spent ${spent:0.0000} of the ${cap:0.00} cap."));
 
 /// <summary>One request, as metered.</summary>
-/// <param name="FirstOutputMilliseconds">From the request to its first text or thinking; null when none arrived.</param>
-/// <param name="LongestSilenceMilliseconds">The longest stretch with no text or thinking arriving, from the request to its end.</param>
-public sealed record MeteredRequest(
-    string Model,
-    LlmUsage Usage,
-    decimal Dollars,
-    long Milliseconds,
-    string? Failure,
-    LlmStopReason? StopReason = null,
-    long? FirstOutputMilliseconds = null,
-    long LongestSilenceMilliseconds = 0,
-    int MaxOutputTokens = 0,
-    string? Text = null,
-    bool? Transient = null,
-    string? Step = null)
+public sealed record MeteredRequest(string Model, LlmUsage Usage, decimal Dollars, long Milliseconds, string? Failure);
+
+/// <summary>Sends each request to the provider that serves its model.</summary>
+public sealed class ModelRoutedProvider(Func<string, ILlmProvider> forModel, string defaultModel) : ILlmProvider
 {
-    /// <summary>True when the app would have stopped this request for running past <see cref="AdventureGenerator.CallLimitFor"/>.</summary>
-    public bool RanOverLimit =>
-        MaxOutputTokens > 0
-        && !ModelComparisonTests.LocalModels.Contains(Model, StringComparer.Ordinal)
-        && Milliseconds > AdventureGenerator.CallLimitFor(MaxOutputTokens).TotalMilliseconds;
+    public string Id => "routed";
+
+    public string DefaultModel => defaultModel;
+
+    public LlmProviderCapabilities CapabilitiesFor(string model) => forModel(model).CapabilitiesFor(model);
+
+    public IAsyncEnumerable<LlmStreamEvent> StreamAsync(LlmRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return forModel(request.Model).StreamAsync(request, cancellationToken);
+    }
 }
 
 /// <summary>
@@ -120,9 +113,6 @@ public sealed class MeteredLlmProvider : ILlmProvider
         }
     }
 
-    /// <summary>A view of this meter that shares its spend and cap but holds only the requests made through it.</summary>
-    public MeteredView View() => new(this);
-
     public string Id => _inner.Id;
 
     public string DefaultModel => _inner.DefaultModel;
@@ -130,52 +120,27 @@ public sealed class MeteredLlmProvider : ILlmProvider
     public LlmProviderCapabilities CapabilitiesFor(string model) => _inner.CapabilitiesFor(model);
 
     /// <summary>Takes the requests metered since the last call.</summary>
-    public IReadOnlyList<MeteredRequest> Drain() => Drain(_requests);
-
-    private List<MeteredRequest> Drain(List<MeteredRequest> sink)
+    public IReadOnlyList<MeteredRequest> Drain()
     {
         lock (_gate)
         {
-            var drained = sink.ToList();
-            sink.Clear();
+            var drained = _requests.ToList();
+            _requests.Clear();
             return drained;
         }
     }
 
-    public IAsyncEnumerable<LlmStreamEvent> StreamAsync(LlmRequest request, CancellationToken cancellationToken) =>
-        StreamAsync(request, _requests, cancellationToken);
-
-    private static string? StepOf(LlmRequest request) =>
-        request.Prompt.History.Count == 0 ? null
-        : request.Prompt.History[0].Text switch
-        {
-            var text when text.Contains("You are checking the wording of a draft", StringComparison.Ordinal) => "plain",
-            var text when text.Contains("You are checking a draft of a story", StringComparison.Ordinal) => "fidelity",
-            var text when text.Contains("The Commander is flying a story and wants to change", StringComparison.Ordinal) => "heading",
-            _ => null,
-        };
-
-    private async IAsyncEnumerable<LlmStreamEvent> StreamAsync(
-        LlmRequest request,
-        List<MeteredRequest> sink,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<LlmStreamEvent> StreamAsync(
+        LlmRequest request, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         if (Spent >= _cap)
         {
             throw new BudgetSpentException(Spent, _cap);
         }
 
-        var step = StepOf(request);
         var clock = Stopwatch.StartNew();
         LlmUsage? usage = null;
         string? failure = null;
-        LlmStopReason? stopReason = null;
-        long? firstOutput = null;
-        long lastOutput = 0;
-        long longestSilence = 0;
-        bool? transient = null;
-        var recorded = false;
-        var text = new StringBuilder();
 
         await foreach (var streamEvent in _inner.StreamAsync(request, cancellationToken).ConfigureAwait(false))
         {
@@ -183,43 +148,19 @@ public sealed class MeteredLlmProvider : ILlmProvider
             {
                 case LlmStreamEvent.Completed completed:
                     usage = completed.Usage;
-                    stopReason = completed.StopReason;
                     break;
                 case LlmStreamEvent.Failed failed:
                     failure = failed.Message;
-                    transient = failed.Transient;
-                    var failedAt = clock.ElapsedMilliseconds;
-                    Record(sink, request.Model, usage ?? LlmUsage.None, failedAt, failure, stopReason, firstOutput, Math.Max(longestSilence, failedAt - lastOutput), request.MaxOutputTokens, text.ToString(), transient, step);
-                    recorded = true;
-                    break;
-                case LlmStreamEvent.TextDelta or LlmStreamEvent.ThinkingDelta:
-                    if (streamEvent is LlmStreamEvent.TextDelta delta)
-                    {
-                        text.Append(delta.Text);
-                    }
-
-                    var at = clock.ElapsedMilliseconds;
-                    firstOutput ??= at;
-                    longestSilence = Math.Max(longestSilence, at - lastOutput);
-                    lastOutput = at;
                     break;
             }
 
             yield return streamEvent;
         }
 
-        if (recorded)
-        {
-            yield break;
-        }
-
-        var elapsed = clock.ElapsedMilliseconds;
-        Record(sink, request.Model, usage ?? LlmUsage.None, elapsed, failure, stopReason, firstOutput, Math.Max(longestSilence, elapsed - lastOutput), request.MaxOutputTokens, text.ToString(), transient, step);
+        Record(request.Model, usage ?? LlmUsage.None, clock.ElapsedMilliseconds, failure);
     }
 
-    private void Record(
-        List<MeteredRequest> sink,
-        string model, LlmUsage usage, long milliseconds, string? failure, LlmStopReason? stopReason, long? firstOutput, long longestSilence, int maxOutputTokens, string text, bool? transient, string? step)
+    private void Record(string model, LlmUsage usage, long milliseconds, string? failure)
     {
         var price = PublishedPrices.For(model, usage)
                     ?? throw new InvalidOperationException($"No published price for {model}; refusing to run unpriced.");
@@ -229,7 +170,7 @@ public sealed class MeteredLlmProvider : ILlmProvider
         lock (_gate)
         {
             _spent += dollars;
-            sink.Add(new MeteredRequest(model, usage, dollars, milliseconds, failure, stopReason, firstOutput, longestSilence, maxOutputTokens, text, transient, step));
+            _requests.Add(new MeteredRequest(model, usage, dollars, milliseconds, failure));
 
             if (_ledger is not null)
             {
@@ -248,28 +189,6 @@ public sealed class MeteredLlmProvider : ILlmProvider
                     }) + Environment.NewLine);
             }
         }
-    }
-
-    /// <summary>One chapter's view of a <see cref="MeteredLlmProvider"/>: its requests alone, against the shared spend.</summary>
-    public sealed class MeteredView : ILlmProvider
-    {
-        private readonly MeteredLlmProvider _meter;
-
-        private readonly List<MeteredRequest> _own = [];
-
-        internal MeteredView(MeteredLlmProvider meter) => _meter = meter;
-
-        public string Id => _meter.Id;
-
-        public string DefaultModel => _meter.DefaultModel;
-
-        public LlmProviderCapabilities CapabilitiesFor(string model) => _meter.CapabilitiesFor(model);
-
-        /// <summary>Takes the requests made through this view since the last call.</summary>
-        public IReadOnlyList<MeteredRequest> Drain() => _meter.Drain(_own);
-
-        public IAsyncEnumerable<LlmStreamEvent> StreamAsync(LlmRequest request, CancellationToken cancellationToken) =>
-            _meter.StreamAsync(request, _own, cancellationToken);
     }
 
     private static decimal Banked(string ledger)

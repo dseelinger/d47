@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D47.Core.Stories;
 
-/// <summary>A written story: its chapters are played in order from its file, with no language model and no change to the Commander's Backstory.</summary>
+/// <summary>How a story's chapters are played: in order from its file, with no language model.</summary>
 public sealed partial class StoryDirector
 {
     /// <summary>Why a chapter cannot start while its story's files are missing.</summary>
@@ -30,14 +30,11 @@ public sealed partial class StoryDirector
     /// <summary>Why each Commander's next chapter did not start.</summary>
     private readonly Dictionary<string, string> _notStarted = new(StringComparer.Ordinal);
 
-    /// <summary>Why the running written story's next chapter did not start, or null; <see cref="WriteNextAsync"/> tries it again.</summary>
+    /// <summary>Why the running story's next chapter did not start, or null; <see cref="WriteNextAsync"/> tries it again.</summary>
     public string? NotStarted(string? frontierId) => Held(_notStarted, frontierId);
 
     /// <summary>The current story when it is a written one.</summary>
     private Story? CurrentWritten(string? frontierId) => stories.Current(frontierId) is { IsWritten: true } story ? story : null;
-
-    /// <summary>Whether the current story is a written one, whose objectives cannot be changed and whose chapters are not written again.</summary>
-    public bool IsWrittenStory(string? frontierId) => CurrentWritten(frontierId) is not null;
 
     private async Task<string?> PickWrittenAsync(string? frontierId, StoryCard card, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -73,7 +70,7 @@ public sealed partial class StoryDirector
         {
             if (standing is { Adventure.IsActive: true })
             {
-                stories.Save(frontierId, story.Resumed(now));
+                stories.Save(frontierId, story.Resumed());
                 Began?.Invoke();
             }
 
@@ -87,7 +84,7 @@ public sealed partial class StoryDirector
 
         if (story.CurrentChapter is not null && standing is null or { Adventure.IsAbandoned: true })
         {
-            stories.Save(frontierId, story.Paused(now));
+            stories.Save(frontierId, story.Paused());
             return null;
         }
 
@@ -123,7 +120,7 @@ public sealed partial class StoryDirector
     private int ChaptersOf(Story story) => catalog().Written(story.Id)?.Chapters.Count ?? story.ChapterCount;
 
     /// <summary>
-    /// Starts chapter <paramref name="chapter"/>, counted from 0, of the current written story at once: the chapters from it on are
+    /// Starts chapter <paramref name="chapter"/>, counted from 0, of the current story at once: the chapters from it on are
     /// dropped, and one before the story's last stand in as skipped. Writes files, so it never runs on the tick. Returns a refusal or null.
     /// </summary>
     public async Task<string?> JumpToChapterAsync(string? frontierId, int chapter, DateTimeOffset now, CancellationToken cancellationToken)
@@ -183,7 +180,7 @@ public sealed partial class StoryDirector
             .ToHashSet(StringComparer.Ordinal);
 
         var dropped = story with { Chapters = kept, Introduced = [.. story.Introduced.Where(heard.Contains)] };
-        stories.Save(frontierId, story.State == StoryState.Paused ? dropped.Resumed(now) : dropped);
+        stories.Save(frontierId, story.State == StoryState.Paused ? dropped.Resumed() : dropped);
         Began?.Invoke();
         return null;
     }
@@ -340,15 +337,13 @@ public sealed partial class StoryDirector
 
     /// <summary>
     /// Who speaks line <paramref name="line"/> of beat <paramref name="beat"/> of <paramref name="chapter"/>, -1 for its opening,
-    /// decided now; null when its story is not current.
+    /// decided now; null for a chapter that is not of a written story.
     /// </summary>
     public StoryLineVoice? LineVoice(string? frontierId, Adventure chapter, int beat, int line)
     {
         ArgumentNullException.ThrowIfNull(chapter);
 
-        return chapter.Scripted
-            ? WrittenVoice(frontierId, chapter, beat, line)
-            : LineVoice(frontierId, chapter.SpeakerOf(beat, line), beat);
+        return chapter.Scripted ? WrittenVoice(frontierId, chapter, beat, line) : null;
     }
 
     private StoryLineVoice WrittenVoice(string? frontierId, Adventure chapter, int beat, int line)
@@ -381,7 +376,7 @@ public sealed partial class StoryDirector
             return new StoryLineVoice(VoiceRole.Narrator, MessageStore.Narrator) { Recording = recording, Picture = picture };
         }
 
-        return new StoryLineVoice(VoiceRole.Crew, member.Name, AsSpeaker(member).Shown(written.Id, null))
+        return new StoryLineVoice(VoiceRole.Crew, member.Name, StorySpeakerShown.Of(written.Id, member))
         {
             Who = member.Who,
             Recording = written.AboardAt(at, beat, line).Contains(member.Id) ? recording : recording with { Link = member.Link },
@@ -390,8 +385,8 @@ public sealed partial class StoryDirector
     }
 
     /// <summary>
-    /// The lines the Commander has heard of the last objective reached in the current written story that has any, each with who
-    /// speaks it, or of its newest chapter opening while no objective has been reached. Empty for any other story.
+    /// The lines the Commander has heard of the last objective reached in the current story that has any, each with who
+    /// speaks it, or of its newest chapter opening while no objective has been reached. Empty with no current story.
     /// </summary>
     public IReadOnlyList<(AdventureLine Line, StoryLineVoice Voice)> LastHeard(string? frontierId)
     {
@@ -430,33 +425,22 @@ public sealed partial class StoryDirector
         return -1;
     }
 
-    /// <summary>A written story's cast member as the voices read one: not pinned, so it speaks through the ship's provider.</summary>
-    private static StorySpeaker AsSpeaker(WrittenMember member) => new()
-    {
-        Id = member.Id,
-        Name = member.Name,
-        Who = member.Who,
-        Role = member.Role,
-        Provider = string.Empty,
-        Link = member.Link,
-    };
-
     /// <summary>The speaker <paramref name="castId"/> of a written story as the panel shows them, or null.</summary>
     private static StorySpeakerShown? Shown(WrittenStory written, string castId) =>
         castId == WrittenStory.CoreSpeaker && written.Core is { } core
-            ? new StorySpeakerShown(castId, PersonaCatalog.Resolve(core).Name, string.Empty, string.Empty, SpeakerPictures.Core(core)) { Primary = true }
-            : written.Member(castId) is { } member ? AsSpeaker(member).Shown(written.Id, null) : null;
+            ? new StorySpeakerShown(castId, PersonaCatalog.Resolve(core).Name, SpeakerPictures.Core(core)) { Primary = true }
+            : written.Member(castId) is { } member ? StorySpeakerShown.Of(written.Id, member) : null;
 
-    /// <summary>The written stories' cast member whose <see cref="Configuration.D47Settings.StoryVoices"/> key is <paramref name="key"/>, or null.</summary>
-    private StoryCastMember? WrittenCastMember(string key)
+    /// <summary>The cast member, of any story on this PC, whose <see cref="Configuration.D47Settings.StoryVoices"/> key is <paramref name="key"/>, or null.</summary>
+    public StoryCastMember? CastMember(string key)
     {
         foreach (var written in catalog().AllWritten)
         {
-            foreach (var member in written.Cast.Select(AsSpeaker))
+            foreach (var member in written.Cast)
             {
-                if (string.Equals(member.Shown(written.Id, null).Picture, key, StringComparison.Ordinal))
+                if (string.Equals(StorySpeakerShown.Of(written.Id, member).Picture, key, StringComparison.Ordinal))
                 {
-                    return Member(written.Title, written.Id, member, null);
+                    return Member(written, member);
                 }
             }
         }
@@ -471,42 +455,50 @@ public sealed partial class StoryDirector
     private static IEnumerable<WrittenMember> IntroducedMembers(Story story, WrittenStory written) =>
         story.Introduced.Select(written.Member).OfType<WrittenMember>();
 
-    private IReadOnlyList<StoryCastMember> WrittenIntroducedCast(string? frontierId) =>
+    /// <summary>The current story's cast, in the order introduced.</summary>
+    public IReadOnlyList<StoryCastMember> IntroducedCast(string? frontierId) =>
         WrittenUnderWay(frontierId) is var (story, written)
-            ? [.. IntroducedMembers(story, written).Select(member => Member(written.Title, written.Id, AsSpeaker(member), null))]
+            ? [.. IntroducedMembers(story, written).Select(member => Member(written, member))]
             : [];
 
-    private CastToPair? WrittenCastToPair(string? frontierId) =>
+    /// <summary>The current story's introduced cast as a voice is paired with it, or null when there is none. A member not introduced is not sent to a model.</summary>
+    public CastToPair? CurrentCastToPair(string? frontierId) =>
         WrittenUnderWay(frontierId) is var (story, written)
-            ? new CastToPair(written.Id, written.Title, [.. IntroducedMembers(story, written).Select(AsSpeaker)])
+            ? new CastToPair(written.Id, written.Title, [.. IntroducedMembers(story, written)])
             : null;
 
-    private bool WrittenCastUses(string providerId)
+    /// <summary>Whether the cast of any story on this PC speaks through <paramref name="providerId"/>.</summary>
+    public bool CastUses(string providerId)
     {
         var choices = Choices();
         var ship = Ship();
 
-        return catalog().AllWritten.Any(written => written.Cast
-            .Select(AsSpeaker)
-            .Any(member => string.Equals(
-                StoryVoices.Voice(member, member.Shown(written.Id, null), choices, ship).ProviderId, providerId, StringComparison.OrdinalIgnoreCase)));
+        return catalog().AllWritten.Any(written => written.Cast.Any(member => string.Equals(
+            StoryVoices.Voice(StorySpeakerShown.Of(written.Id, member), member.Link, choices, ship).ProviderId, providerId, StringComparison.OrdinalIgnoreCase)));
     }
 
-    /// <summary>The voice the current written story's member <paramref name="castId"/> answers the Commander in, through their link unless they are aboard.</summary>
-    private StoryLineVoice? ReplyVoice(string? frontierId, string? castId)
+    /// <summary>
+    /// The voice the current story's member <paramref name="castId"/> answers the Commander in, through their link unless they are
+    /// aboard; null for any other speaker, whose lines are recordings.
+    /// </summary>
+    public StoryLineVoice? ReplyVoice(string? frontierId, string? castId)
     {
         if (WrittenUnderWay(frontierId) is not var (story, written) || written.Member(castId) is not { } member)
         {
             return null;
         }
 
-        var speaker = AsSpeaker(member) with { Link = IsAboardNow(frontierId, story, member.Id) ? null : member.Link };
-        var shown = speaker.Shown(written.Id, null);
+        var link = IsAboardNow(frontierId, story, member.Id) ? null : member.Link;
+        var shown = StorySpeakerShown.Of(written.Id, member);
 
-        return new StoryLineVoice(VoiceRole.Crew, member.Name, shown, StoryVoices.Voice(speaker, shown, Choices(), Ship())) { Who = member.Who };
+        return new StoryLineVoice(VoiceRole.Crew, member.Name, shown, StoryVoices.Voice(shown, link, Choices(), Ship())) { Who = member.Who };
     }
 
-    private AdventureSpeaker? WrittenAnswering(string? frontierId, string castId) =>
+    /// <summary>
+    /// The current story's cast member <paramref name="castId"/>, for the Commander to answer; null when there is none, or the
+    /// member has not been introduced, or the story is not running, is switched off or is without Odyssey.
+    /// </summary>
+    public AdventureSpeaker? Answering(string? frontierId, string castId) =>
         WrittenUnderWay(frontierId) is var (story, written)
         && story is { State: StoryState.Running, IsOff: false }
         && !WithoutOdyssey(frontierId)
@@ -519,9 +511,9 @@ public sealed partial class StoryDirector
             : null;
 
     /// <summary>
-    /// What the Commander has heard and done in each chapter of the current written story that the member <paramref name="castId"/>
-    /// has spoken in or been aboard for: every line said, as "Name: text", and every objective completed. Null when no written
-    /// story is current.
+    /// What the Commander has heard and done in each chapter of the current story that the member <paramref name="castId"/>
+    /// has spoken in or been aboard for: every line said, as "Name: text", and every objective completed. Null when no story
+    /// is current.
     /// </summary>
     public IReadOnlyList<string>? KnownTo(string? frontierId, string castId)
     {
@@ -565,6 +557,10 @@ public sealed partial class StoryDirector
             || Enumerable.Range(0, fired).Any(beat => written.AboardAt(index, beat, 0).Contains(castId));
     }
 
+    /// <summary>Whether the current story's member <paramref name="castId"/> is aboard the ship the Commander flies.</summary>
+    public bool CastInCockpit(string? frontierId, string castId) =>
+        CurrentWritten(frontierId) is { } current && IsAboardNow(frontierId, current, castId);
+
     /// <summary>Whether <paramref name="castId"/> is aboard at the point the current chapter of <paramref name="story"/> has reached.</summary>
     private bool IsAboardNow(string? frontierId, Story story, string castId) =>
         catalog().Written(story.Id) is { } written
@@ -573,7 +569,7 @@ public sealed partial class StoryDirector
         && written.AboardAt(story.Chapters.Count - 1, chapter.Fired.Count - 1, HeardLines(chapter.Adventure, -1).Count()).Contains(castId);
 
     /// <summary>
-    /// Every line the Commander has heard of the current written story, in order: one entry per chapter opening and objective,
+    /// Every line the Commander has heard of the current story, in order: one entry per chapter opening and objective,
     /// each line with its speaker's name, null for the narrator. Empty for any other story.
     /// </summary>
     public IReadOnlyList<RecapObjective> Played(string? frontierId)

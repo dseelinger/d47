@@ -1696,16 +1696,13 @@ round trip is the delay it exists to arrive ahead of. The objective itself follo
 The objective waits twenty seconds after it fires, so the line is not read over the jump it arrived
 on and three objectives in a minute are not three model calls. An objective that comes due while you are
 being interdicted or the game says you are in danger is **held until you are clear**. Then only its
-hand-off is said, unless it offers a choice or ends a chapter, which are said in full; one that a later
+hand-off is said, unless it ends a chapter, which is said in full; one that a later
 objective has overtaken is not said. The story is still in the conversation, so ask and the core
 picks it up. The opening, said when you
 accept a story, does not wait: you just pressed Begin.
 
-With a language model configured the core aboard says the objective in its own voice, keeping every
-fact in it and adding none; without one, or with personality off, the authored line is read as
-written. The core knows what you know: the story's premise and stake ride with every turn, the
-turn and the ending arrive only when their objectives fire, and the objectives ahead never do — so it can
-foreshadow, because the lines it was given do, and it cannot spoil what it has not been told.
+The objective's lines are its author's recordings, and no model writes or changes them. The core can talk about the
+lines you have heard and the objective you are on, and is told nothing of what is ahead.
 
 ```text
 Ossen's Lantern. The nebula is what is left of the star this white dwarf used to be. Scoop here.

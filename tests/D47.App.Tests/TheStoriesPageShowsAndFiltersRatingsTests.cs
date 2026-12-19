@@ -45,7 +45,7 @@ public class TheStoriesPageShowsAndFiltersRatingsTests
         var cards = Enumerable.Range(0, 4)
             .Select(i => StoryFixture.Story with { Id = $"story-{i}", Number = i, Title = $"Story {i}" })
             .ToList();
-        var catalog = new StoryCatalog(cards, () => [.. cards.Select(card => StoryFixture.Secret with { Id = card.Id })]);
+        var catalog = new StoryCatalog(cards, [.. cards.Select(card => StoryFixture.Written with { Id = card.Id })]);
 
         var book = new AdventureBook(
             new AdventureStore(Path.Combine(paths.Data, "adventures.json"), new DiskFileSystem(), NullLogger<AdventureStore>.Instance),
@@ -53,16 +53,15 @@ public class TheStoriesPageShowsAndFiltersRatingsTests
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), new DiskFileSystem(), NullLogger<StoryStore>.Instance);
         stories.Save("F1", new Story { Id = "story-1", Title = "Story 1", PublicLayer = "-", State = StoryState.Finished, Rating = 4 });
 
-        var generator = AdventureFixture.Generator();
         var director = new StoryDirector(
-            stories, book, () => catalog, generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
+            stories, book, () => catalog, (_, _) => { }, NullLogger.Instance);
 
         var worker = new RatingsWorker { List = Averages };
         var client = worker.Client(stories, ratingsOn);
         client.Open().GetAwaiter().GetResult();
 
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { }, () => true,
+            book, () => null, () => "F1", () => Now, _ => { },
             Stories: director, StoryFilters: new StoryFilterMemory(new ViewStateStore(paths, new DiskFileSystem(), NullLogger<ViewStateStore>.Instance)),
             Ratings: client);
 

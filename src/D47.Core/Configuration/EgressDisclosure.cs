@@ -19,9 +19,6 @@ public sealed record EgressEntry(string Id, string Name, string Destination, str
     public string Line => Active ? $"{Name} → {Destination}" : $"{Name} → nothing sent";
 }
 
-/// <summary>A voice the running story pins for one of its characters, keyed as <see cref="D47Settings.StoryVoices"/>.</summary>
-public sealed record RunningStoryVoice(string Key, string Story, string Character, string Provider);
-
 /// <summary>What is leaving this machine, as of the current settings.</summary>
 public static class EgressDisclosure
 {
@@ -119,9 +116,6 @@ public static class EgressDisclosure
 
     private const string CanonnHost = "us-central1-canonn-api-236217.cloudfunctions.net";
 
-    /// <summary>Fetching the catalogue of notable places a generated adventure may draw on (Phase 47).</summary>
-    public const string NotablePlaces = "notableplaces";
-
     /// <summary>Asking Canonn for the biology logged in the system you map a body in.</summary>
     public const string CommunityBiology = "communitybiology";
 
@@ -194,7 +188,6 @@ public static class EgressDisclosure
         ShipyardStock,
         ColonisationPlanner,
         ColonisationProgress,
-        NotablePlaces,
         CommunityBiology,
         BgsTick,
         GalNet,
@@ -244,7 +237,6 @@ public static class EgressDisclosure
         ShipyardStock => "Shipyard stock",
         ColonisationPlanner => "Colonisation plans",
         ColonisationProgress => "Colonisation progress",
-        NotablePlaces => "Notable places",
         CommunityBiology => "Earlier biology finds",
         RegionFirstReport => "Region first reports",
         BgsTick => "BGS tick",
@@ -300,7 +292,6 @@ public static class EgressDisclosure
         bool llmKeyPresent,
         bool searchAvailable = true,
         bool imagesAvailable = true,
-        IReadOnlyList<RunningStoryVoice>? runningStory = null,
         bool codexPublishTokenPresent = false,
         IReadOnlyList<string>? remoteCharacterSystems = null,
         IReadOnlyList<string>? podcastEpisodeHosts = null,
@@ -310,7 +301,7 @@ public static class EgressDisclosure
         WebSearch => WebSearchEntry(settings, llmKeyPresent, searchAvailable),
         Screen => ScreenEntry(settings, llmKeyPresent, imagesAvailable),
         Recap => RecapEntry(settings, llmKeyPresent),
-        TextToSpeech => TextToSpeechEntry(settings, runningStory ?? []),
+        TextToSpeech => TextToSpeechEntry(settings),
         SpeechRecognition => SpeechRecognitionFor(Listening.SttProviderCatalog.Selected(settings.Listening.Provider)),
 
         GalaxySearch => new EgressEntry(
@@ -381,19 +372,6 @@ public static class EgressDisclosure
                 ColonisationProgress,
                 NameOf(ColonisationProgress),
                 "Colonisation progress is not sent to the planner."),
-        NotablePlaces => new EgressEntry(
-            NotablePlaces,
-            NameOf(NotablePlaces),
-            "edastro.com",
-            "One request for the whole Galactic Exploration Catalog — about two megabytes, every point "
-            + "of interest it lists — made when a story chapter is written. Nothing about you "
-            + "goes with it: no position, no key, no identifier and nothing from your journal. The "
-            + "choosing by distance happens on this machine. The catalogue's descriptions are read as "
-            + "information and never written into D47's own tables; its content is CC BY-NC-SA 3.0, "
-            + "acknowledged in NOTICE.",
-            Active: true,
-            Summary: "One ~2 MB request for the whole exploration catalogue, made when a story "
-                + "chapter is written. Nothing about you goes with it."),
         CommunityBiology => new EgressEntry(
             CommunityBiology,
             NameOf(CommunityBiology),
@@ -464,13 +442,13 @@ public static class EgressDisclosure
             NameOf(SignalIndex),
             "github.com",
             "A request for the daily index of signals Commanders have uploaded to EDDN, from the signals-1 "
-            + "release, made when you search for a signal or a story chapter is written and the copy in data\\signals is missing or more than "
+            + "release, made when you search for a signal and the copy in data\\signals is missing or more than "
             + "20 hours old - one file, several megabytes, at most once in 20 hours. A request that fails is "
             + "tried again on a later search, no sooner than an hour after. Nothing about you goes with it: no "
             + "position, no key, no Commander name, no identifier and nothing from your journal. The search "
             + "itself happens on this machine.",
             Active: true,
-            Summary: "The daily signal index, at most once in 20 hours, when you search for a signal or a story chapter is written. Nothing "
+            Summary: "The daily signal index, at most once in 20 hours, when you search for a signal. Nothing "
                 + "about you goes with it."),
 
         Eddn => settings.Contribution.Eddn
@@ -1144,11 +1122,11 @@ public static class EgressDisclosure
     /// What the voice providers receive — a table since Phase 57, because one sentence can no longer be
     /// true.
     /// </summary>
-    private static EgressEntry TextToSpeechEntry(D47Settings settings, IReadOnlyList<RunningStoryVoice> runningStory)
+    private static EgressEntry TextToSpeechEntry(D47Settings settings)
     {
         var speaking = SpeakingSlots(settings);
 
-        var cast = StoryCast(settings, runningStory);
+        var cast = StoryCast(settings);
 
         var booksOnEdge = string.Equals(settings.Books?.Provider, Audio.TtsProviderCatalog.EdgeId, StringComparison.OrdinalIgnoreCase)
             && !speaking.Any(pair => IsEdge(pair.Provider))
@@ -1239,17 +1217,10 @@ public static class EgressDisclosure
                 Audio.VoiceGroups.ProviderFor(settings.Speech, slot.Group)))))
             .Where(pair => pair.Provider.Speaks)];
 
-    /// <summary>
-    /// Each story character on a provider that is not local, in key order: the Commander's choices, then the running
-    /// story's pinned voices that no choice replaces.
-    /// </summary>
-    internal static List<(string Story, string Character, Audio.TtsProviderInfo Provider)> StoryCast(
-        D47Settings settings, IReadOnlyList<RunningStoryVoice> runningStory) =>
+    /// <summary>Each story character whose voice the Commander chose on a provider that is not local, in key order.</summary>
+    internal static List<(string Story, string Character, Audio.TtsProviderInfo Provider)> StoryCast(D47Settings settings) =>
         [.. settings.StoryVoices
             .Select(pair => (pair.Key, Story: pair.Value.Story ?? pair.Key, Character: pair.Value.Character ?? pair.Key, pair.Value.Provider))
-            .Concat(runningStory
-                .Where(pin => !settings.StoryVoices.ContainsKey(pin.Key))
-                .Select(pin => (pin.Key, pin.Story, pin.Character, pin.Provider)))
             .OrderBy(line => line.Key, StringComparer.Ordinal)
             .Select(line => (line.Story, line.Character, Provider: Audio.TtsProviderCatalog.Selected(line.Provider)))
             .Where(line => line.Provider.Speaks && !Audio.TtsProviderCatalog.IsLocal(line.Provider.Id))];
@@ -1282,14 +1253,13 @@ public static class EgressDisclosure
         bool llmKeyPresent,
         bool searchAvailable = true,
         bool imagesAvailable = true,
-        IReadOnlyList<RunningStoryVoice>? runningStory = null,
         bool codexPublishTokenPresent = false,
         IReadOnlyList<string>? remoteCharacterSystems = null,
         IReadOnlyList<InstalledModule>? installedModules = null,
         IReadOnlyList<string>? podcastEpisodeHosts = null,
         IReadOnlyList<string>? heldVideoSources = null) =>
         [
-            .. Ids.Select(id => Entry(id, settings, llmKeyPresent, searchAvailable, imagesAvailable, runningStory, codexPublishTokenPresent, remoteCharacterSystems, podcastEpisodeHosts, heldVideoSources)),
+            .. Ids.Select(id => Entry(id, settings, llmKeyPresent, searchAvailable, imagesAvailable, codexPublishTokenPresent, remoteCharacterSystems, podcastEpisodeHosts, heldVideoSources)),
             .. ModuleEntries(settings, installedModules ?? []),
         ];
 
@@ -1310,14 +1280,13 @@ public static class EgressDisclosure
         bool llmKeyPresent,
         bool searchAvailable = true,
         bool imagesAvailable = true,
-        IReadOnlyList<RunningStoryVoice>? runningStory = null,
         bool codexPublishTokenPresent = false,
         IReadOnlyList<string>? remoteCharacterSystems = null,
         IReadOnlyList<InstalledModule>? installedModules = null,
         IReadOnlyList<string>? podcastEpisodeHosts = null,
         IReadOnlyList<string>? heldVideoSources = null)
     {
-        var entries = For(settings, llmKeyPresent, searchAvailable, imagesAvailable, runningStory, codexPublishTokenPresent, remoteCharacterSystems, installedModules, podcastEpisodeHosts, heldVideoSources);
+        var entries = For(settings, llmKeyPresent, searchAvailable, imagesAvailable, codexPublishTokenPresent, remoteCharacterSystems, installedModules, podcastEpisodeHosts, heldVideoSources);
         var active = entries.Count(e => e.Active);
 
         var report = new System.Text.StringBuilder();
@@ -1386,9 +1355,7 @@ public static class EgressDisclosure
                 + " " + TypedChecklistLineSent
                 + " " + CommanderLogSent
                 + (narration is null ? string.Empty : $" {narration} to that address each time it narrates.")
-                + (scenes ? $" {SceneChatter} to that address, whatever Who knows about it is set to." : string.Empty)
-                + " When the server at that address is LM Studio, D47 also asks it which models are loaded and, before writing a story, "
-                + "reloads the story model with a larger context. The destination does not change.",
+                + (scenes ? $" {SceneChatter} to that address, whatever Who knows about it is set to." : string.Empty),
                 summary: $"Pointed at {destination}, this machine — nothing leaves it.");
         }
 

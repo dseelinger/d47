@@ -19,7 +19,7 @@ using Xunit;
 namespace D47.App.Tests;
 
 /// <summary>
-/// The card's reading page lists the story's primary cast, and no one else, with no voice controls (#2943); a waiting message from any cast member, primary or not, carries Change voice (#737).
+/// The running story's page lists the cast members introduced so far, and no one else, with no voice controls (#2943); a waiting message from any cast member carries Change voice (#737).
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
@@ -30,15 +30,14 @@ public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
             Blurb = "Juno and Harrow know a song they should not.",
             CastPictures = [$"{StoryFixture.Story.Id}.juno", $"{StoryFixture.Story.Id}.harrow"],
         }],
-        () =>
         [
-            StoryFixture.Secret with
+            StoryFixture.Written with
             {
                 Cast =
                 [
-                    new StorySpeaker { Id = "juno", Name = "Juno", Who = "A stowaway.", Role = "the stowaway aboard", Provider = StorySpeaker.Kokoro, Voice = "af_river", Primary = true },
-                    new StorySpeaker { Id = "harrow", Name = "Harrow", Who = "A broker.", Role = "the broker", Provider = StorySpeaker.Kokoro, Voice = "bm_george", Primary = true },
-                    new StorySpeaker { Id = "teller", Name = "Quill", Who = "A bank teller.", Provider = StorySpeaker.Kokoro, Voice = "am_michael" },
+                    new WrittenMember { Id = "juno", Name = "Juno", Who = "A stowaway.", Role = "the stowaway aboard" },
+                    new WrittenMember { Id = "harrow", Name = "Harrow", Who = "A broker.", Role = "the broker" },
+                    new WrittenMember { Id = "teller", Name = "Quill", Who = "A bank teller.", Role = "a bank teller" },
                 ],
             },
         ]);
@@ -49,7 +48,7 @@ public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), new DiskFileSystem(), NullLogger<StoryStore>.Instance);
         var choices = new Dictionary<string, StoryVoiceChoice>(StringComparer.Ordinal);
         var director = new StoryDirector(
-            stories, surface.Book, () => Catalog, AdventureFixture.Generator().GenerateAsync, () => null, _ => { }, NullLogger.Instance)
+            stories, surface.Book, () => Catalog, (_, _) => { }, NullLogger.Instance)
         {
             Choices = () => choices,
         };
@@ -67,7 +66,7 @@ public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
                     choices[key] = new StoryVoiceChoice(provider, voice) { VoiceName = name };
                 }
             },
-            (_, _, _) => Task.FromResult(VoiceCatalogue.Silent),
+            (_, _) => Task.FromResult(VoiceCatalogue.Silent),
             (_, _) => { },
             _ => null);
 
@@ -96,12 +95,20 @@ public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
 
     [AvaloniaFact]
     [Trait("Category", "Integration")]
-    public void TheReadingPageListsTheTwoPrimaryMembersAndNotTheOther()
+    public void TheReadingPageListsTheTwoIntroducedMembersAndNotTheOther()
     {
         var paths = new AppPaths(TempFolders.Create("d47-cast-voices"));
         paths.EnsureCreated();
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
         var (opened, director, choices) = Open(paths);
+        director.Stories.Save("F1", new Story
+        {
+            Id = StoryFixture.Story.Id,
+            Title = StoryFixture.Story.Title,
+            PublicLayer = "-",
+            Format = StoryCard.WrittenFormat,
+            Introduced = ["juno", "harrow"],
+        });
         var pictures = new SpeakerPictures(new MemoryFileSystem(), paths);
 
         foreach (var who in new[] { "juno", "harrow" })

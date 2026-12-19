@@ -336,7 +336,6 @@ public partial class MainWindow : Window
                     () => host.GameState.Active?.Identity.FrontierId,
                     () => DateTimeOffset.Now,
                     host.Announcer.SayAside,
-                    () => host.Turns.Provider is not null,
                     host.Messages,
                     host.Stories,
                     host.StoryDownloads,
@@ -350,14 +349,6 @@ public partial class MainWindow : Window
                     host.StoryBench,
                     host.Ships.Fleet,
                     hull => host.Ships.Intend(hull),
-                    option => host.Capabilities.InvokeAsync(
-                        AdventureCapability.ChooseTool,
-                        new ToolArguments(new Dictionary<string, string>(StringComparer.Ordinal)
-                        {
-                            ["option"] = (option + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        }),
-                        CancellationToken.None,
-                        ToolCaller.Commander),
                     () => host.ShipPicture,
                     host.RunPlayer,
                     host.RunVoicing)
@@ -631,10 +622,6 @@ public partial class MainWindow : Window
                     Panel.TickWaiting();
                     dialogWaits.Tick();
                 }));
-
-            // And the working pulse on the Stories tab and in a ship's build talk, by the same route again.
-            host.Tick.Add("adventures", _ =>
-                Avalonia.Threading.Dispatcher.UIThread.Post(() => Panel.TickAdventures()));
 
             // And the ship pages, for the same reason and by the same route (remediation.md 17, item 7).
             host.Tick.Add("loadout", _ =>
@@ -1349,9 +1336,6 @@ public partial class MainWindow : Window
             // A file dropped into data/audio rebuilds the cue library without any setting having changed, so
             // the row that says what was found has no other way to know.
             _host.AudioReloaded += () => Avalonia.Threading.Dispatcher.UIThread.Post(view.Refresh);
-
-            // A story's hold on the Guardian cores changes which core is aboard and which are locked, with no setting changed.
-            _host.CoreHoldChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(view.Refresh);
 
             // The About row that opens the changelog as a page of this panel (#50).
             _host.ShowChangelog = () =>

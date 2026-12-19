@@ -84,15 +84,6 @@ D47.App.Voice.VoicePipeline.Held
 D47.Audio.FadeSampleProvider.Level
 D47.Core.Activities.ActivityCatalogue.ByKey(string)
 D47.Core.Activities.ActivityDate
-D47.Core.Adventures.AdventureGenerator.BaseStep.Is(D47.Core.Adventures.AdventureTrigger)
-D47.Core.Adventures.AdventureGenerator.BaseStep.What
-D47.Core.Adventures.AdventureGenerator.InBand.Holds
-D47.Core.Adventures.AdventureGenerator.PullPlaces.Holds
-D47.Core.Adventures.AdventureGenerator.ReadBeat.Named
-D47.Core.Adventures.AdventureGenerator.Shuffled<T>(System.Collections.Generic.IEnumerable<T>, string)
-D47.Core.Adventures.AdventureGenerator.Sites.IsEmpty
-D47.Core.Adventures.AdventureGenerator.Sites.Listed()
-D47.Core.Adventures.AdventureResolver.DistanceAsync(string, string, System.Threading.CancellationToken)
 D47.Core.Adventures.AdventureStore.Path
 D47.Core.Adventures.AdventureWalkResult.Failed
 D47.Core.Audio.PlaybackRequest.Name
@@ -163,19 +154,12 @@ D47.Core.Stories.OutlineLevel
 D47.Core.Stories.OutlineLine
 D47.Core.Stories.OutlineNode
 D47.Core.Stories.OutlineText
-D47.Core.Stories.StoryBlackSpan.StoryBlackSpan(string, string, D47.Core.Stories.StoryToward)
 D47.Core.Stories.StoryChapterArchive.Changed
 D47.Core.Stories.StoryDocument
 D47.Core.Stories.StoryFault
 D47.Core.Stories.StoryObjectiveFields
-D47.Core.Stories.StoryOption.StoryOption()
 D47.Core.Stories.StoryOutline
-D47.Core.Stories.StoryParent.StoryParent()
 D47.Core.Stories.StoryPlaces
-D47.Core.Stories.StorySecret.StorySecret()
-D47.Core.Stories.StorySpeakerEffect.StorySpeakerEffect(string, int)
-D47.Core.Stories.StorySpeakerVersion.StorySpeakerVersion()
-D47.Core.Stories.StorySpeakerVersions.StorySpeakerVersions()
 D47.Core.Stories.StoryTemplate
 D47.Core.Utilities.AlarmStore.Changed
 D47.Core.Viewing.WatchStore.Remove(string, string)

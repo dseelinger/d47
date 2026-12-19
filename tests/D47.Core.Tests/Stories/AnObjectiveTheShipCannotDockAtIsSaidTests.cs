@@ -26,7 +26,7 @@ public sealed class AnObjectiveTheShipCannotDockAtIsSaidTests
 
     private static StoryFixtures ChapterDockingAt(PadSize? largest)
     {
-        var fixtures = StoryFixtures.ScriptedWith();
+        var fixtures = new StoryFixtures();
 
         fixtures.SaveRunning([ChapterKey]);
         Assert.Null(fixtures.Book.Write("F1", StoryFixtures.GeneratedChapter(ChapterKey, "The Anchorage", Id, DebtSpine,
@@ -95,7 +95,7 @@ public sealed class AnObjectiveTheShipCannotDockAtIsSaidTests
     public void AnAdventureOutsideAStoryIsNotWarnedAbout()
     {
         var said = new List<string>();
-        using var fixtures = StoryFixtures.ScriptedWith();
+        using var fixtures = new StoryFixtures();
         var adventure = LanternRoute() with { Beats = [Beat("The Hub", "catalyst", DockAt(PadSize.Medium), "To one name.")] };
 
         Assert.Null(fixtures.Book.Write("F1", adventure));

@@ -12,9 +12,6 @@ public class TheFloorReachesTheBackgroundCallsAndOnlyThemTests
         // The Commander's log, quoted at a price before anything is written.
         "Model = late.Host?.Turns.Model,",
 
-        // Adventure generation.
-        "() => turns.Model,",
-
         // The debrief's proposed wording.
         "Turns.Model,",
 

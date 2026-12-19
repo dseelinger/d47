@@ -183,7 +183,7 @@ fault.
 The charges behind them are kept in `data/spend.jsonl`, one line per charge, written as it happens and read
 back when Directive 47 starts. The model, the voices and hosted transcription all go in it; a total covering only part
 of what you spent would be worse than no total at all. Each model row also records what the call
-was for, such as conversation, story chapters or NPC chatter. Each speech row records the voice slot that spoke, or story cast for a story's cast voices.
+was for, such as conversation or NPC chatter. Each speech row records the voice slot that spoke, or story cast for a story's cast voices.
 Each transcription row records the hosted provider, its model and the seconds of audio sent, priced per minute from the
 model catalog. A local speech model writes no row.
 
@@ -253,20 +253,10 @@ Personality: on
 Session so far: 0 response(s), $0.0000
 ```
 
-### Writing stories with a model on your own PC
-
-Gemma 4 E4B (Q4_K_M) in LM Studio writes story chapters. Leave its reasoning on.
-
-It needs a context of 16,384 tokens or more. LM Studio's default of 8,192 writes nothing. In
-LM Studio, set the model's context length in the loader, tick "Remember settings for" that model so
-the setting survives a restart, and load the model again. Any other server sets the context in its
-own settings.
-
-On LM Studio, d47 reloads the model at 16,384 itself before a story when it is loaded with less.
-
 ### Turns with a model on your own PC
 
-A turn carries every tool, so it needs more context than a story. When the server refuses a turn as
+A turn carries every tool, so it needs a large context. LM Studio loads a model at 8,192 tokens unless you set its
+context length in the loader. When the server refuses a turn as
 too large for the model's context, D47 asks again with a short list of tools and sends the short list
 until the model's context is large enough for every tool. The model row in Settings then names the
 context to set, and D47 uses the new context after a restart.
