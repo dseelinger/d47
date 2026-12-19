@@ -61,6 +61,9 @@ public sealed partial class SpeakerPictures(IFileSystem files, string chosenFold
         return name is not null && IsName(frontierId) ? name + "." + frontierId : name;
     }
 
+    /// <summary>The files an unpublished story's picture may be in, nearest first; empty for any other picture.</summary>
+    public Func<string, IReadOnlyList<string>> UnpublishedFiles { get; set; } = _ => [];
+
     /// <summary>The file system the pictures are found and read in.</summary>
     public IFileSystem Files => files;
 
@@ -91,7 +94,7 @@ public sealed partial class SpeakerPictures(IFileSystem files, string chosenFold
             return null;
         }
 
-        foreach (var file in IsCore(picture!) ? (string[])[Shipped(ShippedCore(picture!)), Default(picture!)] : [Chosen(picture!), Shipped(Gendered(picture!)), Default(picture!)])
+        foreach (var file in IsCore(picture!) ? (string[])[Shipped(ShippedCore(picture!)), Default(picture!)] : [Chosen(picture!), Shipped(Gendered(picture!)), .. UnpublishedFiles(picture!), Default(picture!)])
         {
             if (files.Stat(file) is not null)
             {

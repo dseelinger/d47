@@ -46,6 +46,18 @@ public static partial class StoryMedia
         return zip.GetEntry(recording.Line + RecordingExtension) is { } entry ? Bytes(entry) : null;
     }
 
+    /// <summary>The MP3 of <paramref name="recording"/> of the unpublished <paramref name="story"/>, or null when it has none yet.</summary>
+    public static byte[]? Read(IFileSystem files, UnpublishedStory story, StoryRecording recording)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        ArgumentNullException.ThrowIfNull(story);
+        ArgumentNullException.ThrowIfNull(recording);
+
+        return recording.Line.Length == 0 || !recording.Line.All(character => char.IsAsciiLetterOrDigit(character) || character is '_' or '-')
+            ? null
+            : files.ReadBytes(story.RecordingFile(recording.Line));
+    }
+
     /// <summary>Each line picture in the media file <paramref name="stream"/> of <paramref name="storyId"/>, by its picture name; an entry in a folder is left out.</summary>
     /// <exception cref="InvalidDataException">The stream is not a zip.</exception>
     public static IEnumerable<(string Picture, byte[] Bytes)> Pictures(Stream stream, string storyId)

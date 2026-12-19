@@ -125,8 +125,70 @@ public sealed partial class StoryDirector
     /// <summary>How many chapters a written story has: its file's, or the count its current chapter began with when the file is gone.</summary>
     private int ChaptersOf(Story story) => catalog().Written(story.Id)?.Chapters.Count ?? story.ChapterCount;
 
-    /// <summary>Starts the running written story's next chapter. Returns why it did not start, which <see cref="NotStarted"/> keeps, or null.</summary>
-    private async Task<string?> StartWrittenAsync(string? frontierId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Starts chapter <paramref name="chapter"/>, counted from 0, of the current written story at once: the chapters from it on are
+    /// dropped, and one before the story's last stand in as skipped. Writes files, so it never runs on the tick. Returns a refusal or null.
+    /// </summary>
+    public async Task<string?> JumpToChapterAsync(string? frontierId, int chapter, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (CurrentWritten(frontierId) is not { } story)
+        {
+            return "No story is running.";
+        }
+
+        if (story.IsOff)
+        {
+            return "The story is switched off.";
+        }
+
+        if (chapter < 0 || chapter >= ChaptersOf(story))
+        {
+            return "The story has no such chapter.";
+        }
+
+        return await StartWrittenAsync(frontierId, cancellationToken, () => DropChaptersFrom(frontierId, chapter, now)).ConfigureAwait(false);
+    }
+
+    /// <summary>Removes the adventures of the chapters from <paramref name="chapter"/> on and sets the story's chapters to the ones before it, then resumes it.</summary>
+    private string? DropChaptersFrom(string? frontierId, int chapter, DateTimeOffset now)
+    {
+        if (CurrentWritten(frontierId) is not { } story)
+        {
+            return "No story is running.";
+        }
+
+        foreach (var key in story.Chapters.Skip(chapter))
+        {
+            book.Remove(frontierId, key);
+        }
+
+        var kept = story.Chapters.Take(chapter).ToList();
+
+        for (var at = 0; at < kept.Count; at++)
+        {
+            if (book.Standing(frontierId, kept[at]) is { IsDone: false })
+            {
+                book.Remove(frontierId, kept[at]);
+                kept[at] = UniqueKey(frontierId, story with { Chapters = kept }, $"skipped {(at + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+            }
+        }
+
+        while (kept.Count < chapter)
+        {
+            kept.Add(UniqueKey(frontierId, story with { Chapters = kept }, $"skipped {(kept.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
+        }
+
+        var dropped = story with { Chapters = kept };
+        stories.Save(frontierId, story.State == StoryState.Paused ? dropped.Resumed(now) : dropped);
+        Began?.Invoke();
+        return null;
+    }
+
+    /// <summary>
+    /// Starts the running written story's next chapter, after <paramref name="prepare"/> has changed the story while the chapter is
+    /// claimed. Returns why it did not start, which <see cref="NotStarted"/> keeps, or null.
+    /// </summary>
+    private async Task<string?> StartWrittenAsync(string? frontierId, CancellationToken cancellationToken, Func<string?>? prepare = null)
     {
         var commander = frontierId ?? AdventureStore.NoCommander;
 
@@ -156,7 +218,7 @@ public sealed partial class StoryDirector
 
         try
         {
-            refusal = await BeginWrittenAsync(frontierId, cancellationToken).ConfigureAwait(false);
+            refusal = prepare?.Invoke() ?? await BeginWrittenAsync(frontierId, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

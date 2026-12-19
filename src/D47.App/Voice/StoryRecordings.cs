@@ -9,7 +9,8 @@ namespace D47.App.Voice;
 /// Reads a written story's recordings out of its media file, ready for the speech channel: decoded, levelled, and put
 /// through the comms link a line is heard over. Reads the disk, so call it off the UI and tick threads.
 /// </summary>
-internal sealed class StoryRecordings(IFileSystem files, string folder, Func<byte[], string, AudioClip?> decode, ILogger logger)
+internal sealed class StoryRecordings(
+    IFileSystem files, string folder, Func<byte[], string, AudioClip?> decode, ILogger logger, Func<string, UnpublishedStory?>? unpublished = null)
 {
     /// <summary>The line's recording, or null, logged, when the story has none for it or it cannot be decoded.</summary>
     public AudioClip? Read(StoryRecording recording)
@@ -20,7 +21,9 @@ internal sealed class StoryRecordings(IFileSystem files, string folder, Func<byt
 
         try
         {
-            bytes = StoryMedia.Read(files, folder, recording);
+            bytes = unpublished?.Invoke(recording.Story) is { } story
+                ? StoryMedia.Read(files, story, recording)
+                : StoryMedia.Read(files, folder, recording);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {

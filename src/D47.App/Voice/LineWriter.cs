@@ -449,6 +449,13 @@ internal sealed class LineWriter
             : null;
     }
 
+    /// <summary>Whether the picture named for a line has a file to show; false for a line picture of an unpublished story that has none yet.</summary>
+    internal Func<string, bool> HasPicture { get; set; } = _ => true;
+
+    /// <summary>The check <see cref="HasPicture"/> makes: false for a picture of the unpublished story in <paramref name="catalog"/> that has no file in <paramref name="pictures"/>.</summary>
+    internal static Func<string, bool> HasFileFor(Func<D47.Core.Stories.StoryCatalog?> catalog, D47.Core.Interface.SpeakerPictures pictures) =>
+        picture => catalog()?.UnpublishedPictureFiles(picture) is not { Count: > 0 } || pictures.Find(picture) is not null;
+
     /// <summary>A story line as its speaker says it: the role, and for a cast member the name and the pinned voice.</summary>
     internal Announcement Voiced(Announcement line, D47.Core.Stories.StoryLineVoice voice) => line with
     {
@@ -456,7 +463,7 @@ internal sealed class LineWriter
         Speaker = voice.Name,
         Cast = voice.Cast?.Id,
         Pinned = voice.Pinned,
-        Picture = voice.Picture ?? (voice.Core is { } core ? D47.Core.Interface.SpeakerPictures.Core(core.Id) : PictureOf(voice.Cast)),
+        Picture = voice.Picture is { } own && HasPicture(own) ? own : (voice.Core is { } core ? D47.Core.Interface.SpeakerPictures.Core(core.Id) : PictureOf(voice.Cast)),
         Recording = voice.Recording,
     };
 

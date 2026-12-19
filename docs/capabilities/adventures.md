@@ -511,6 +511,22 @@ Both are the Commander's alone, and the model is refused them.
 With no runs the page says so and offers **Open the Catalogue**. Started with `D47_STORY_BENCH=1`, the Jump,
 Beats and Checkpoints sections for testing the active story follow the list; without it they are absent.
 
+With the bench on, `D47_STORY_FOLDER` can name a story folder built by `D47.StoryBuild build` or the story site, and the
+story is played before it is published. Without the bench switch the variable does nothing. The folder's `build` folder is
+read in place and nothing is copied into the stories folder: `card.json` and `story.json` give the story, `media/<line id>.mp3`
+its recordings, and `media/<picture id>.jpg` and `cast/<cast id>.jpg` its pictures. The story joins the Catalogue with
+**Unpublished** after its genre, replacing a published story with the same id. It can be picked with no media file, a download is
+never tried for it, and a story list fetched from the release does not end its run. A line with no recording yet is shown as
+text with **Not recorded** beside it, and a line picture with no file shows its speaker's portrait, or the core aboard. A
+replayed line with no recording says **This line's recording cannot be played. The line is shown instead.**
+
+For a written story the **Jump** section lists every chapter as `Chapter 4 · <title> · Catalyst`, with the beat it is in, and
+**Jump** starts the chosen chapter at once; the chapters before it count as skipped. **Next objective** and **Checkpoints**
+work as for any story, and a checkpoint names the chapter's beat in place of a stage. The Beat sheet section and the jump by
+clue are not shown for a written story. When a story folder is set, a **Story folder** section has **Reload**, which reads the
+folder again after a rebuild. The chapter under way starts again when its text has changed and otherwise stays as it is. A
+folder that cannot be read leaves the story as it was and says why. None of this is a tool, a phrase or offered to the model.
+
 ### A nudge when a story stalls
 
 When the next objective has waited through three play sessions and seven days since the last objective or nudge,

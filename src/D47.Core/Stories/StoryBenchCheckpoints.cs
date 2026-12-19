@@ -195,7 +195,7 @@ public sealed partial class StoryBench
                     story.Id,
                     story.PickedAt,
                     story.CurrentChapter!,
-                    StoryClues.StageName(StoryClues.Stage(story)),
+                    StageOf(story, chapter),
                     Director?.Clock() ?? DateTimeOffset.UtcNow);
                 var root = CheckpointRoot();
                 var existing = ReadAll(root);
@@ -228,6 +228,12 @@ public sealed partial class StoryBench
             CheckpointsChanged?.Invoke();
         }
     }
+
+    /// <summary>The stage a checkpoint of <paramref name="story"/> names: a written story's beat of the chapter, any other's stage.</summary>
+    private string StageOf(Story story, int chapter) =>
+        story.IsWritten
+            ? Director?.Catalog.Written(story.Id)?.Chapters.ElementAtOrDefault(chapter - 1) is { } written ? StoryClues.BeatName(written.Beat) : string.Empty
+            : StoryClues.StageName(StoryClues.Stage(story));
 
     private void Forget(string token)
     {

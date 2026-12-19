@@ -102,12 +102,34 @@ public sealed class AWrittenLinePlaysItsRecordingTests
         }
     }
 
-    private static async Task<Rig> BuildAsync(string aboard = "covas", bool speechOff = false, string? unreadable = null)
+    /// <summary>The folder an unpublished story is read from, with the recordings of every line but <c>without</c> built into it.</summary>
+    private static UnpublishedStory FolderOf(IFileSystem files, AppPaths paths, string? without, bool picture)
+    {
+        var build = Path.Combine(paths.Data, "story-folder", StoryFolder.BuildFolder);
+        var story = new UnpublishedStory(StoryReleaseFixture.Card with { Unpublished = true }, Written, build);
+
+        foreach (var line in new[] { "a", "b", "c" }.Where(line => line != without))
+        {
+            files.WriteBytes(story.RecordingFile(line), Encoding.ASCII.GetBytes("recording"));
+        }
+
+        if (picture)
+        {
+            files.WriteBytes(story.PictureFiles(Id + ".door")[0], [1]);
+        }
+
+        return story;
+    }
+
+    private static async Task<Rig> BuildAsync(
+        string aboard = "covas", bool speechOff = false, string? unreadable = null, bool unpublished = false, string? without = null, bool picture = false)
     {
         var paths = new AppPaths(TestSurface.MemoryFolder("d47-recorded-lines"));
         var files = TestSurface.FilesFor(paths);
         var surface = AdventureFixture.Surface(paths);
         var catalog = new StoryCatalog([StoryReleaseFixture.Card], () => [], [Written]);
+        var folder = unpublished ? FolderOf(files, paths, without, picture) : null;
+        catalog = folder is null ? catalog : catalog.With(folder);
         var personas = new PersonaHost(PersonaCatalog.Resolve(aboard));
         var director = new StoryDirector(
             StoryStore.Open(Path.Combine(paths.Data, "story.json"), files, NullLogger<StoryStore>.Instance),
@@ -123,15 +145,18 @@ public sealed class AWrittenLinePlaysItsRecordingTests
         };
         Assert.Null(await director.PickAsync(null, Id, Now, CancellationToken.None));
 
-        files.WriteBytes(
-            Path.Combine(paths.Stories, Id + StoryMedia.Extension),
-            StoryRelease.Media([.. new[] { "a", "b", "c" }.Select(line => (line + ".mp3", Encoding.ASCII.GetBytes(line == unreadable ? "broken" : "recording")))]));
+        if (!unpublished)
+        {
+            files.WriteBytes(
+                Path.Combine(paths.Stories, Id + StoryMedia.Extension),
+                StoryRelease.Media([.. new[] { "a", "b", "c" }.Select(line => (line + ".mp3", Encoding.ASCII.GetBytes(line == unreadable ? "broken" : "recording")))]));
+        }
 
         var (settings, _, _, registry, _) = TestSurface.CreateFull();
         var gameState = new GameStateStore();
         var messages = new MessageStore(Path.Combine(paths.Data, "messages.json"), new MemoryFileSystem(), NullLogger<MessageStore>.Instance);
         var reactions = new StoryReactionCallout(new NearbyFight());
-        var pictures = new SpeakerPictures(files, paths);
+        var pictures = new SpeakerPictures(files, paths) { UnpublishedFiles = catalog.UnpublishedPictureFiles };
         files.WriteBytes(pictures.Default(Id + ".pat"), [1]);
         var sink = new SteppedSink();
         var audio = new AudioArbiter(sink, NullLogger<AudioArbiter>.Instance).Start();
@@ -188,8 +213,11 @@ public sealed class AWrittenLinePlaysItsRecordingTests
             _ => { },
             () => false)
         {
-            RecordingOf = new StoryRecordings(files, paths.Stories, Decode, log).Read,
+            RecordingOf = new StoryRecordings(files, paths.Stories, Decode, log, catalog.Unpublished).Read,
+            IsUnpublished = id => catalog.Unpublished(id) is not null,
         };
+
+        writer.HasPicture = LineWriter.HasFileFor(() => catalog, pictures);
 
         var rig = new Rig(
             announcer,
@@ -374,6 +402,51 @@ public sealed class AWrittenLinePlaysItsRecordingTests
 
         rig.Voice.EnterState(LoopState.Idle);
         await Rig.UntilAsync(() => rig.Shown.Count == 3);
+    }
+
+    [Fact]
+    public async Task AnUnpublishedStorysLinesPlayFromItsBuildFolderWithNoMediaFile()
+    {
+        var rig = await BuildAsync(unpublished: true, picture: true);
+
+        await rig.SayOwedAsync();
+
+        Assert.Equal(All, rig.Names);
+        Assert.Equal(["Narrator line.", "Core line.", "Cast line."], rig.Shown.Select(line => line.Text));
+        Assert.Equal(Id + ".door", rig.Shown[2].Picture);
+    }
+
+    [Fact]
+    public async Task AnUnpublishedLineWithNoRecordingYetIsShownWithNotRecordedBesideIt()
+    {
+        var rig = await BuildAsync(unpublished: true, without: "b", picture: true);
+
+        await rig.SayOwedAsync();
+
+        Assert.Equal([All[0], All[2]], rig.Names);
+        Assert.Equal(["Narrator line.", $"Core line. ({Announcer.NotRecorded})", "Cast line."], rig.Shown.Select(line => line.Text));
+        Assert.Contains(rig.Log.Lines, line => line.Contains("no recording for line b", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task APublishedLineWithNoRecordingIsNotMarkedNotRecorded()
+    {
+        var rig = await BuildAsync(unreadable: "b");
+
+        await rig.SayOwedAsync();
+
+        Assert.Equal(["Narrator line.", "Core line.", "Cast line."], rig.Shown.Select(line => line.Text));
+    }
+
+    [Fact]
+    public async Task AnUnpublishedLinePictureWithNoFileFallsBackToItsSpeakersPortrait()
+    {
+        var rig = await BuildAsync(unpublished: true);
+
+        await rig.SayOwedAsync();
+
+        Assert.Equal(Id + ".pat", rig.Shown[2].Picture);
+        Assert.Equal(Id + ".pat", rig.Played[2].Picture);
     }
 
     [Fact]

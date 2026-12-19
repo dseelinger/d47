@@ -351,8 +351,11 @@ public sealed class AppHost : IDisposable
             PlayOwnVoice,
             loggerFactory.CreateLogger<CustomVoiceDraft>());
         ClipCompressor = new MediaFoundationClipCompressor(loggerFactory.CreateLogger<MediaFoundationClipCompressor>());
-        _storyRecordings = new StoryRecordings(Files, paths.Stories, ClipCompressor.Decompress, loggerFactory.CreateLogger<StoryRecordings>());
+        _storyRecordings = new StoryRecordings(
+            Files, paths.Stories, ClipCompressor.Decompress, loggerFactory.CreateLogger<StoryRecordings>(), id => Stories?.Catalog.Unpublished(id));
         Announcer.RecordingOf = _storyRecordings.Read;
+        Announcer.IsUnpublished = id => Stories?.Catalog.Unpublished(id) is not null;
+        Writer.HasPicture = LineWriter.HasFileFor(() => Stories?.Catalog, SpeakerPictures);
         Voice.SpeechOff = () => SpeechIsOff;
         CustomVoiceEditing = new Settings.CustomVoicesEditing(
             customVoices,
@@ -936,7 +939,10 @@ public sealed class AppHost : IDisposable
     private D47.Core.Interface.SpeakerPictures? _speakerPictures;
 
     /// <summary>Where a story cast member's picture is read, and the Commander's replacement kept.</summary>
-    public D47.Core.Interface.SpeakerPictures SpeakerPictures => _speakerPictures ??= new(Files, Paths);
+    public D47.Core.Interface.SpeakerPictures SpeakerPictures => _speakerPictures ??= new(Files, Paths)
+    {
+        UnpublishedFiles = picture => Stories?.Catalog.UnpublishedPictureFiles(picture) ?? [],
+    };
 
     /// <summary>The galaxy service, for the adventure editor to check a typed place against (Phase 47).</summary>
     public D47.Core.Knowledge.IGalaxyService? Galaxy { get; private set; }
@@ -1779,9 +1785,62 @@ public sealed class AppHost : IDisposable
             foundations.Data("story-chapters.jsonl"),
             loggerFactory.CreateLogger<D47.Core.Stories.StoryChapterArchive>());
 
+        var storyLogger = loggerFactory.CreateLogger<D47.Core.Stories.StoryCatalog>();
+
+        // The folder of a story the maintainer is writing, read in place and only while the bench is on.
+        var storyFolder = storyBenchOn && Environment.GetEnvironmentVariable("D47_STORY_FOLDER") is { Length: > 0 } folder ? folder : null;
+        D47.Core.Stories.UnpublishedStory? unpublishedStory = null;
+
+        string? ReadStoryFolder()
+        {
+            var read = D47.Core.Stories.StoryFolder.Read(files, storyFolder!);
+
+            if (read.Story is not null)
+            {
+                unpublishedStory = read.Story;
+            }
+            else
+            {
+                storyLogger.LogWarning("The story folder could not be read: {Refusal}", read.Refusal);
+            }
+
+            return read.Refusal;
+        }
+
+        if (storyFolder is not null)
+        {
+            ReadStoryFolder();
+        }
+
+        D47.Core.Stories.StoryCatalog LoadStories()
+        {
+            var published = D47.Core.Stories.StoryCatalog.Load(files, paths.Stories, storyLogger);
+            return unpublishedStory is null ? published : published.With(unpublishedStory);
+        }
+
+        var storyCatalog = LoadStories();
+
         var storyBench = storyBenchOn
             ? new D47.Core.Stories.StoryBench(
-                paths.Data, files, storyStore, adventureStore, storyArchive, loggerFactory.CreateLogger<D47.Core.Stories.StoryBench>())
+                paths.Data,
+                files,
+                storyStore,
+                adventureStore,
+                storyArchive,
+                loggerFactory.CreateLogger<D47.Core.Stories.StoryBench>(),
+                storyFolder is null
+                    ? null
+                    : () =>
+                    {
+                        var refusal = ReadStoryFolder();
+
+                        if (refusal is null)
+                        {
+                            storyCatalog = LoadStories();
+                        }
+
+                        return refusal;
+                    })
             : null;
 
         adventureBook.Silenced = (commander, id, at) => storyStore.Find(commander, id)?.WasOffAt(at) == true;
@@ -1790,15 +1849,12 @@ public sealed class AppHost : IDisposable
         // over the files when a stamp moved, which the adventures tick grants.
         adventureStore.Changed += adventureBook.Reconcile;
 
-        var storyLogger = loggerFactory.CreateLogger<D47.Core.Stories.StoryCatalog>();
-
-        D47.Core.Stories.StoryCatalog LoadStories() => D47.Core.Stories.StoryCatalog.Load(files, paths.Stories, storyLogger);
-
-        var storyCatalog = LoadStories();
-
         var storyDownloads = new StoryDownloader(
             paths.Stories,
-            loggerFactory.CreateLogger<StoryDownloader>());
+            loggerFactory.CreateLogger<StoryDownloader>())
+        {
+            IsLocal = id => storyCatalog.Unpublished(id) is not null,
+        };
 
         // Replaced before the Stories page redraws, because the page subscribes after this does.
         storyDownloads.Landed += () => storyCatalog = LoadStories();

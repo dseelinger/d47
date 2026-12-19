@@ -53,6 +53,9 @@ public sealed partial class StoryDownloader
     /// <summary>Raised on a background thread with a story's id as its download starts, as more of its media file arrives, and as it ends.</summary>
     public event Action<string>? Progressed;
 
+    /// <summary>Whether a story is read from the maintainer's folder, so it is not on the list and never downloaded.</summary>
+    public Func<string, bool> IsLocal { get; set; } = _ => false;
+
     /// <summary>Whether the text and the media file of <paramref name="id"/> are on disk.</summary>
     public bool IsOnDisk(string id) => SafeName(id) && File.Exists(SealedPath(id)) && File.Exists(MediaPath(id));
 
@@ -101,6 +104,11 @@ public sealed partial class StoryDownloader
             return Task.FromResult(false);
         }
 
+        if (IsLocal(id))
+        {
+            return Task.FromResult(true);
+        }
+
         lock (_gate)
         {
             return _inFlight.TryGetValue(id, out var running) ? running : _inFlight[id] = Task.Run(() => FetchStoryAsync(id));
@@ -110,7 +118,7 @@ public sealed partial class StoryDownloader
     /// <summary>Fetches each story in <paramref name="ids"/> that is not on disk; one that fails is tried again once the list is fetched.</summary>
     public Task FetchMissing(IEnumerable<string> ids)
     {
-        var stories = ids.Where(id => SafeName(id) && !IsOnDisk(id)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var stories = ids.Where(id => SafeName(id) && !IsLocal(id) && !IsOnDisk(id)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         return stories.Count == 0
             ? Task.CompletedTask

@@ -690,12 +690,43 @@ public sealed class StoryCatalog
 
     private readonly IReadOnlyDictionary<string, WrittenStory> _written;
 
+    private readonly UnpublishedStory? _unpublished;
+
     public StoryCatalog(IReadOnlyList<StoryCard> cards, Func<IReadOnlyList<StorySecret>> secrets, IReadOnlyList<WrittenStory>? written = null)
     {
         Cards = cards;
         _secrets = new(() => secrets().ToDictionary(secret => secret.Id, StringComparer.OrdinalIgnoreCase));
         _written = (written ?? []).ToDictionary(story => story.Id, StringComparer.OrdinalIgnoreCase);
     }
+
+    private StoryCatalog(StoryCatalog from, UnpublishedStory story)
+    {
+        Cards = [.. from.Cards.Where(card => !string.Equals(card.Id, story.Card.Id, StringComparison.OrdinalIgnoreCase)), story.Card];
+        _secrets = from._secrets;
+        _written = new Dictionary<string, WrittenStory>(from._written, StringComparer.OrdinalIgnoreCase) { [story.Story.Id] = story.Story };
+        _unpublished = story;
+    }
+
+    /// <summary>
+    /// The catalog with <paramref name="story"/> added, replacing a published story of the same id: its card marked
+    /// unpublished, and playable with no media file.
+    /// </summary>
+    public StoryCatalog With(UnpublishedStory story)
+    {
+        ArgumentNullException.ThrowIfNull(story);
+
+        return new(this, story);
+    }
+
+    /// <summary>The unpublished story of <paramref name="id"/>, or null when it is not the story added with <see cref="With"/>.</summary>
+    public UnpublishedStory? Unpublished(string? id) =>
+        _unpublished is { } story && string.Equals(story.Card.Id, id, StringComparison.OrdinalIgnoreCase) ? story : null;
+
+    /// <summary>The files a picture of the unpublished story may be in, nearest first; empty for any other picture.</summary>
+    public IReadOnlyList<string> UnpublishedPictureFiles(string picture) => _unpublished?.PictureFiles(picture) ?? [];
+
+    /// <summary>A card as <c>card.json</c> writes it; null when the text is JSON null.</summary>
+    internal static StoryCard? ReadCard(string json) => JsonSerializer.Deserialize<StoryCard>(json, Json);
 
     public const string IndexFile = "index.json";
 

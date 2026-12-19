@@ -28,14 +28,23 @@ public sealed partial class StoryBench
     private readonly AdventureStore _adventures;
     private readonly StoryChapterArchive _archive;
     private readonly ILogger _logger;
+    private readonly Func<string?>? _readFolder;
 
     /// <summary>Held across a rewind.</summary>
     private readonly Lock _gate = new();
     private StoryDirector? _director;
 
+    /// <param name="readFolder">Reads the story folder again and puts its story in the catalog; returns a refusal or null. Null when no folder is set.</param>
     public StoryBench(
-        string data, IFileSystem files, StoryStore stories, AdventureStore adventures, StoryChapterArchive archive, ILogger<StoryBench> logger)
+        string data,
+        IFileSystem files,
+        StoryStore stories,
+        AdventureStore adventures,
+        StoryChapterArchive archive,
+        ILogger<StoryBench> logger,
+        Func<string?>? readFolder = null)
     {
+        _readFolder = readFolder;
         _data = data;
         _files = files;
         _stories = stories;
@@ -65,6 +74,49 @@ public sealed partial class StoryBench
                 value.Shelved += ClearCheckpoints;
             }
         }
+    }
+
+    /// <summary>Whether a story folder is set, so <see cref="ReloadAsync"/> has one to read.</summary>
+    public bool HasFolder => _readFolder is not null;
+
+    /// <summary>The refusal of <see cref="ReloadAsync"/> when no story folder is set.</summary>
+    public const string NoFolder = "No story folder is set. Set D47_STORY_FOLDER to a story folder built from the story site.";
+
+    /// <summary>
+    /// Reads the story folder again after a rebuild. When the current story is the folder's and the text of the chapter under way
+    /// has changed, that chapter starts again; otherwise it stays as it is. Writes files, so it never runs on the tick. Returns a
+    /// refusal or null.
+    /// </summary>
+    public async Task<string?> ReloadAsync(string? frontierId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (_readFolder is null)
+        {
+            return NoFolder;
+        }
+
+        var catalog = Director?.Catalog;
+        var running = _stories.Current(frontierId) is { IsWritten: true } story ? story : null;
+        var before = running is null ? null : catalog?.Written(running.Id);
+
+        if (_readFolder() is { } refusal)
+        {
+            return refusal;
+        }
+
+        if (running is null || before is null || Director is not { } director || director.Catalog.Unpublished(running.Id) is not { } folder)
+        {
+            return null;
+        }
+
+        var at = running.Chapters.Count - 1;
+
+        if (at < 0 || at >= before.Chapters.Count || at >= folder.Story.Chapters.Count
+            || JsonSerializer.Serialize(before.Chapters[at], WrittenStory.Json) == JsonSerializer.Serialize(folder.Story.Chapters[at], WrittenStory.Json))
+        {
+            return null;
+        }
+
+        return await director.JumpToChapterAsync(frontierId, at, now, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Deletes <c>bench.json</c> and every folder under the bench folder except the checkpoints'.</summary>

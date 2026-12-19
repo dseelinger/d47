@@ -36,6 +36,12 @@ public sealed class Announcer : IDisposable
     /// <summary>Reads a written story's recording, ready to play; null when it has none that plays. Called on the pool.</summary>
     internal Func<StoryRecording, AudioClip?> RecordingOf { get; set; } = _ => null;
 
+    /// <summary>Whether a story is an unpublished one, whose lines may have no recording yet.</summary>
+    internal Func<string, bool> IsUnpublished { get; set; } = _ => false;
+
+    /// <summary>What is shown beside the text of a line of an unpublished story that has no recording.</summary>
+    internal const string NotRecorded = "Not recorded";
+
     internal Announcer(
         VoicePipeline voice,
         AudioArbiter audio,
@@ -194,9 +200,11 @@ public sealed class Announcer : IDisposable
         // Joined only now, so the conversation feed above never carries it.
         announcement = announcement with { Text = announcement.Heard, Verbatim = null, Picture = AvatarPicture(picture, Personas.Current.Id) };
 
+        var unrecorded = false;
+
         if (announcement.Recording is { } recording)
         {
-            await PlayRecordedAsync(announcement, recording).ConfigureAwait(false);
+            unrecorded = !await PlayRecordedAsync(announcement, recording).ConfigureAwait(false) && IsUnpublished(recording.Story);
         }
         else
         {
@@ -204,7 +212,7 @@ public sealed class Announcer : IDisposable
         }
 
         // The Transcript keeps the names the voice replaced with a pronoun.
-        CalloutSaid?.Invoke(written.Heard, ConversationSpeaker(written, Personas.Current.Name), written.Key, picture, written.Translation, written.Origin);
+        CalloutSaid?.Invoke(unrecorded ? $"{written.Heard} ({NotRecorded})" : written.Heard, ConversationSpeaker(written, Personas.Current.Name), written.Key, picture, written.Translation, written.Origin);
         return clip;
     }
 
@@ -328,8 +336,8 @@ public sealed class Announcer : IDisposable
         }
     }
 
-    /// <summary>Plays a written story's recorded line, or nothing when it has none that plays.</summary>
-    private async Task PlayRecordedAsync(Announcement announcement, StoryRecording recording)
+    /// <summary>Plays a written story's recorded line. Returns false when it has none that plays.</summary>
+    private async Task<bool> PlayRecordedAsync(Announcement announcement, StoryRecording recording)
     {
         try
         {
@@ -337,12 +345,15 @@ public sealed class Announcer : IDisposable
             if (await Task.Run(() => RecordingOf(recording)).ConfigureAwait(false) is { } clip)
             {
                 Voice.PlayRecorded(announcement, clip);
+                return true;
             }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "A story line could not be played");
         }
+
+        return false;
     }
 
     /// <summary>

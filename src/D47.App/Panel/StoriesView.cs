@@ -300,10 +300,14 @@ public sealed class StoriesView : UserControl, IPageSummary
     }
 
     /// <summary>What a card's row says under the title: the length, level and core, or a written story's genre and core.</summary>
+    /// <summary>The mark of a card read from the maintainer's folder.</summary>
+    internal const string UnpublishedMark = "Unpublished";
+
     internal static string RowFacts(StoryCard card) =>
-        !card.IsWritten ? $"{card.Pacing.Name} · {card.LevelName} · {card.CoreName}"
+        (!card.IsWritten ? $"{card.Pacing.Name} · {card.LevelName} · {card.CoreName}"
         : card.Core is null ? card.Genre
-        : $"{card.Genre} · {card.CoreName}";
+        : $"{card.Genre} · {card.CoreName}")
+        + (card.Unpublished ? $" · {UnpublishedMark}" : string.Empty);
 
     private void FilterChanged()
     {

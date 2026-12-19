@@ -127,16 +127,20 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
         var story = _director.Stories.Current(commander);
         var active = _surface.Book.Active(commander);
 
+        if (_bench.HasFolder)
+        {
+            _body.Children.Add(Section(FolderHead, FolderNote, null, FolderSection(commander, busy)));
+        }
+
         if (story is null && active.Count == 0)
         {
             _body.Children.Add(Section(UnderWayHead, null, null, Slab(NothingUnderWay)));
             return;
         }
 
-        if (story is not { IsWritten: true })
-        {
-            _body.Children.Add(Section("Jump", JumpNote, null, JumpSection(commander, story, busy)));
-        }
+        _body.Children.Add(story is { IsWritten: true }
+            ? Section("Jump", ChapterJumpNote, null, ChapterJumpSection(commander, story, busy))
+            : Section("Jump", JumpNote, null, JumpSection(commander, story, busy)));
 
         _body.Children.Add(Section("Objectives", BeatsNote, null, BeatSection(commander, active, busy)));
         _body.Children.Add(Section("Checkpoints", CheckpointsNote, null, CheckpointSection(commander, story, busy)));
@@ -167,6 +171,11 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
     internal const string SwitchLabel = "Switch to";
     internal const string OpenLabel = "Open";
     internal const string NoLine = "—";
+    internal const string FolderHead = "Story folder";
+    internal const string FolderNote = "The story built from D47_STORY_FOLDER is in the Catalogue as Unpublished. Reload reads it again after a rebuild.";
+    internal const string ReloadLabel = "Reload";
+    internal const string ChapterJumpNote = "Starts the chosen chapter at once. The chapters before it count as skipped.";
+    internal const string NoChaptersNotice = "This story's text is not on this PC.";
     internal const string JumpNote = "Moves the story so the chosen clue, or the finale, is due now, and writes its chapter.";
     internal const string BeatsNote = "Next objective fires the waiting objective without its journal event.";
     internal const string CheckpointsNote = "One is taken as each chapter begins. Rewind restores it and pauses the story.";
@@ -786,6 +795,75 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
 
         choices.Add((FinaleLabel, StoryJumpTarget.Finale));
         return choices;
+    }
+
+    /// <summary>The chapter choices for a written story, one per chapter: number, title and the beat it is in.</summary>
+    internal static IReadOnlyList<string> ChapterChoices(WrittenStory written) =>
+    [
+        .. written.Chapters.Select((chapter, index) => string.Join(
+            " · ",
+            new[] { $"Chapter {(index + 1).ToString(CultureInfo.InvariantCulture)}", chapter.Title, chapter.Beat.Length > 0 ? StoryClues.BeatName(chapter.Beat) : null }
+                .Where(part => part is not null))),
+    ];
+
+    private StackPanel FolderSection(string? commander, bool busy)
+    {
+        var reload = Tile("Reload", ReloadLabel, ButtonWidth, !busy);
+        reload.HorizontalAlignment = HorizontalAlignment.Left;
+        reload.Click += (_, _) => Act(
+            "Reading the story folder…",
+            () => _bench!.ReloadAsync(commander, _surface.Now(), CancellationToken.None),
+            "Read the story folder again.");
+
+        return new StackPanel { Children = { reload } };
+    }
+
+    private StackPanel ChapterJumpSection(string? commander, Story story, bool busy)
+    {
+        var holder = new StackPanel { Spacing = 2 };
+
+        if (_director.Catalog.Written(story.Id) is not { } written)
+        {
+            holder.Children.Add(AdventuresPage.Muted(NoChaptersNotice));
+            return holder;
+        }
+
+        var labels = ChapterChoices(written);
+        var remembered = _jumpLabel is null ? -1 : labels.ToList().IndexOf(_jumpLabel);
+        var shown = remembered >= 0 ? remembered : Math.Clamp(story.Chapters.Count - 1, 0, labels.Count - 1);
+
+        holder.Children.Add(StatTile.Grid(
+            [
+                StatTile.Build("Story", story.Title, StatInk.Name),
+                StatTile.Build("Chapters", $"{story.Chapters.Count.ToString(CultureInfo.InvariantCulture)} / {labels.Count.ToString(CultureInfo.InvariantCulture)}", StatInk.Number),
+            ]));
+
+        var (view, choice) = Choice.Build(labels, shown, alwaysStepper: true);
+        view.MaxWidth = double.PositiveInfinity;
+        view.HorizontalAlignment = HorizontalAlignment.Stretch;
+        view.IsEnabled = !busy;
+        choice.SelectionChanged += (_, _) => _jumpLabel = choice.SelectedItem;
+
+        var jump = Tile("Jump", "Jump", ButtonWidth, !busy);
+        jump.Margin = new Thickness(2, 0, 0, 0);
+        jump.Click += (_, _) =>
+        {
+            var index = choice.SelectedItem is { } picked ? labels.ToList().IndexOf(picked) : -1;
+
+            if (index < 0)
+            {
+                return;
+            }
+
+            Act(
+                $"Jumping to {labels[index]}…",
+                () => _director.JumpToChapterAsync(commander, index, _surface.Now(), CancellationToken.None),
+                $"Jumped to {labels[index]}.");
+        };
+
+        DockPanel.SetDock(jump, Dock.Right);
+        holder.Children.Add(new DockPanel { Margin = new Thickness(0, 4, 0, 0), Children = { jump, view } });
+        return holder;
     }
 
     private StackPanel JumpSection(string? commander, Story? story, bool busy)

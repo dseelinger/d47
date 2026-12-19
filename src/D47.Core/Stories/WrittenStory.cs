@@ -58,17 +58,21 @@ public sealed record WrittenStory
             using var deflate = new DeflateStream(packed, CompressionMode.Decompress);
             using var text = new StreamReader(deflate, Encoding.UTF8);
 
-            return Read(text.ReadToEnd()) is { Format: StoryCard.WrittenFormat, Chapters.Count: > 0 } story
-                && string.Equals(story.Id, id, StringComparison.OrdinalIgnoreCase)
-                && story.Chapters.All(chapter => chapter.Objectives.Count > 0 && chapter.Objectives.All(objective => objective.Steps.Count > 0))
-                    ? story
-                    : null;
+            return Playable(Read(text.ReadToEnd()), id);
         }
         catch (Exception ex) when (ex is FormatException or JsonException or InvalidDataException)
         {
             return null;
         }
     }
+
+    /// <summary><paramref name="story"/> when it is the story <paramref name="id"/> with a chapter to play; otherwise null.</summary>
+    public static WrittenStory? Playable(WrittenStory? story, string id) =>
+        story is { Format: StoryCard.WrittenFormat, Chapters.Count: > 0 }
+        && string.Equals(story.Id, id, StringComparison.OrdinalIgnoreCase)
+        && story.Chapters.All(chapter => chapter.Objectives.Count > 0 && chapter.Objectives.All(objective => objective.Steps.Count > 0))
+            ? story
+            : null;
 
     /// <summary>The cast member <paramref name="speaker"/> names; null for the narrator, the core and an id the story does not have.</summary>
     public WrittenMember? Member(string? speaker) => Cast.FirstOrDefault(member => string.Equals(member.Id, speaker, StringComparison.Ordinal));
