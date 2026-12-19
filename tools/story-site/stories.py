@@ -2,12 +2,13 @@
 
     _voices/narrator/                    the Narrator's voice, shared by every story
     _voices/<core id>/                   each core's voice, shared by every story
+    _site/                               the site's own: uploads and caches. Can be deleted
     <story id>/
       story.md                           the author's; the site writes it once, at New story
       art/cover.*                        pictures as uploaded
       art/cast/<cast id>.*
       art/lines/<picture id>.*
-      voices/<cast id>/                  candidates/, voice.wav and voice.json, as in _voices
+      voices/<cast id>/                  candidates/, voice.wav and voice.json, as in _voices (see voices.py)
       takes/<line id>/<n>.flac, .json    recordings
       build/                             can be deleted and made again
         card.json story.json lines.json assets.json places.json
@@ -22,6 +23,8 @@ import json
 import msvcrt
 import os
 import re
+
+import voices
 
 DEFAULT = r"C:\dev\d47\stories"
 DOCUMENT = "story.md"
@@ -127,17 +130,23 @@ class Stories:
             "recorded": sum(_recorded(os.path.join(folder, "takes", line)) for line in recordings),
         }
 
+    def voice_home(self, folder, voice):
+        """The folder that the voice of a speaker is kept in, or None while the story does not name its core. `voice` is one
+        of the `voices` that `assets.json` holds."""
+        speaker = voice["speaker"]
+        shared = {NARRATOR: NARRATOR, CORE: voice.get("core")}.get(speaker)
+        if speaker in (NARRATOR, CORE):
+            return os.path.join(self.root, "_voices", shared) if is_id(shared) else None
+        return os.path.join(folder, "voices", speaker) if is_id(speaker) else None
+
     def _voice(self, folder, voice):
-        speaker, core = voice["speaker"], voice.get("core")
-        if speaker == NARRATOR:
-            home = os.path.join(self.root, "_voices", NARRATOR)
-        elif speaker == CORE:
-            if not is_id(core):
-                return False
-            home = os.path.join(self.root, "_voices", core)
-        else:
-            home = os.path.join(folder, "voices", speaker)
-        return all(os.path.isfile(os.path.join(home, name)) for name in ("voice.wav", "voice.json"))
+        home = self.voice_home(folder, voice)
+        return home is not None and all(os.path.isfile(os.path.join(home, name)) for name in (voices.WAV, voices.RECORD))
+
+    def recorded(self, folder, report, speaker):
+        """How many different lines of the speaker's are recorded."""
+        lines = {line["id"] for chapter in report["chapters"] for line in chapter["lines"] if line["speaker"] == speaker}
+        return sum(_recorded(os.path.join(folder, "takes", line)) for line in lines)
 
 
 def missing(needs):

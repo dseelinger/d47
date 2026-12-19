@@ -7,6 +7,14 @@
 `POST /api/stories/<id>/art/cover`, `.../art/cast/<cast id>` and `.../art/lines/<picture id>` take a picture as the body.
 `GET` of the same address answers the JPEG made from it.
 
+A voice's addresses start with `/api/stories/<id>/voices/<speaker>`, the speaker being `narrator`, `core` or a cast id:
+`POST .../samples` with `{"description", "text"}` makes samples, and `.../samples/cancel` stops making them.
+`POST .../sound?name=<file name>&start=<seconds>` makes a sample from the sound file in the body.
+`POST .../record` records what Windows plays, and `.../record/cancel` ends that with no sample.
+`GET .../samples/<seed>` answers a sample's WAV.
+`POST .../use` with `{"seed"}` makes a sample the voice. When that changes a voice it answers a `question` saying what is
+replaced, and changes it when the same question comes back as `confirm`.
+
 Every request must name a loopback `Host`, which blocks DNS rebinding, and an `Origin`, when sent, must match it. The body
 of a change must be JSON or `application/octet-stream`, neither of which another site's page can send without a preflight,
 and a preflight gets no answer.
@@ -24,6 +32,8 @@ import urllib.parse
 import checks
 import pictures
 import stories
+import studio
+import voices
 
 ADDRESS = "127.0.0.1"
 LOOPBACK_NAMES = {"localhost", "127.0.0.1", "[::1]"}
@@ -40,6 +50,8 @@ PAGES = {
 }
 
 _STORY = re.compile(r"/api/stories/([^/]+)(?:/(open|check))?")
+_VOICE = re.compile(r"/api/stories/([^/]+)/voices/([a-z0-9-]+)/(samples|samples/cancel|sound|record|record/cancel|use)")
+_SAMPLE = re.compile(r"/api/stories/([^/]+)/voices/([a-z0-9-]+)/samples/([0-9]{1,9})")
 _ART = re.compile(r"/api/stories/([^/]+)/art/(cover|(?:cast|lines)/[^/\\:.]+)")
 
 
@@ -56,16 +68,34 @@ def answer(obj, status=200):
     return status, JSON, json.dumps(obj, ensure_ascii=False).encode("utf-8")
 
 
+def json_object(body):
+    """The JSON object in `body`, or None."""
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
 class Api:
     """Answers each request as a status, a content type and the bytes to send."""
 
-    def __init__(self, folder, tool, genres, checker=None, open_file=None):
+    def __init__(self, folder, tool, genres, voice_studio, checker=None, open_file=None):
         self.stories = folder
+        self.studio = voice_studio
         self.tool = tool
         self.genres = genres
         self.checks = checker or checks.Checks(tool.read)
         self.open_file = open_file or os.startfile
         self.uploading = threading.Lock()
+        self.choosing = threading.Lock()
+
+    def longest(self, target, kind):
+        """The most bytes a body of type `kind` sent to `target` may have."""
+        if kind != BYTES:
+            return MOST_JSON
+        voice = _VOICE.fullmatch(target.split("?", 1)[0])
+        return self.studio.most_bytes() if voice and voice[3] == "sound" else MOST_PICTURE
 
     def handle(self, method, target, headers, body=b""):
         host = headers.get("Host")
@@ -74,12 +104,15 @@ class Api:
         origin = headers.get("Origin")
         if origin is not None and urllib.parse.urlsplit(origin).netloc.lower() != host.strip().lower():
             return refused(403, "A request from another site is refused.")
-        path = target.split("?", 1)[0]
+        path, _, query = target.partition("?")
         if method == "GET":
             return self.get(path)
         kind = (headers.get("Content-Type") or "").split(";")[0].strip().lower()
         if kind not in (JSON, BYTES):
             return refused(415, f"Send {JSON} or {BYTES}.")
+        voice = _VOICE.fullmatch(path)
+        if voice:
+            return self.change_voice(voice, query, kind, body)
         return self.change(path, kind, body)
 
     def get(self, path):
@@ -96,12 +129,15 @@ class Api:
         art = _ART.fullmatch(path)
         if art:
             return self.picture(art)
+        sample = _SAMPLE.fullmatch(path)
+        if sample:
+            return self.sample(sample)
         folder, action = self.story(path)
         if folder is None or action is not None:
             return refused(404, "There is nothing at this address.")
         with self.uploading:
             pictures.restore(folder)
-        return answer(self.page(folder))
+        return answer(dict(self.page(folder), voices=self.voices(folder)))
 
     def change(self, path, kind, body):
         art = _ART.fullmatch(path)
@@ -112,11 +148,8 @@ class Api:
             return refused(404, "There is nothing at this address.")
         if kind != JSON:
             return refused(415, f"Send {JSON}.")
-        try:
-            data = json.loads(body)
-        except ValueError:
-            data = None
-        if not isinstance(data, dict):
+        data = json_object(body)
+        if data is None:
             return refused(400, "The body is not a JSON object.")
         if path == "/api/stories":
             return self.new(data)
@@ -167,6 +200,124 @@ class Api:
         except OSError as e:
             return refused(409, f"The picture could not be saved: {e.strerror or e}")
         return answer(self.page(folder))
+
+    def voices(self, folder):
+        """Each speaker's voice, its samples and what is being made, or None before the first check."""
+        report = self.checks.state(folder)["report"]
+        if report is None:
+            return None
+        return {
+            "problem": self.studio.problem,
+            "extensions": self.studio.extensions(),
+            "mostBytes": self.studio.most_bytes(),
+            "speakers": [self.speaker(folder, voice) for voice in report["assets"]["voices"]],
+        }
+
+    def speaker(self, folder, voice):
+        home = self.stories.voice_home(folder, voice)
+        said = {"speaker": voice["speaker"], "shared": voice["speaker"] in (stories.NARRATOR, stories.CORE),
+                "named": home is not None, "voice": None, "samples": []}
+        if home is None:
+            return said
+        picked = voices.voice(home)
+        if picked:
+            said["voice"] = picked["description"]
+        said["samples"] = [{"seed": record["seed"], "description": record["description"], "text": record["ref_text"],
+                            "seconds": record["seconds"], "used": voices.is_voice(record, picked)}
+                           for record in voices.samples(home)]
+        return dict(said, **self.studio.state(home))
+
+    def home(self, match):
+        """The folder of the story an address names, its speaker and the speaker's home. The home is None when the story has
+        no such speaker."""
+        folder = self.stories.folder(match[1])
+        report = folder and self.checks.state(folder)["report"]
+        for voice in report["assets"]["voices"] if report else []:
+            if voice["speaker"] == match[2]:
+                return folder, voice, self.stories.voice_home(folder, voice)
+        return folder, None, None
+
+    def sample(self, match):
+        _, _, home = self.home(match)
+        if home is None or voices.sample(home, int(match[3])) is None:
+            return refused(404, "There is no such sample.")
+        with open(voices.wav_path(home, int(match[3])), "rb") as f:
+            return 200, "audio/wav", f.read()
+
+    def change_voice(self, match, query, kind, body):
+        folder, voice, home = self.home(match)
+        if home is None:
+            return refused(404, "The story has no such speaker, or has not been checked yet.")
+        action = match[3]
+        wanted = BYTES if action == "sound" else JSON
+        if kind != wanted:
+            return refused(415, f"Send {wanted}.")
+        try:
+            if action == "sound":
+                given = urllib.parse.parse_qs(query)
+                self.studio.add_sound(home, given.get("name", [""])[0], _seconds(given.get("start", ["0"])[0]), body)
+                return answer({})
+            data = json_object(body)
+            if data is None:
+                return refused(400, "The body is not a JSON object.")
+            if action == "use":
+                return self.use(folder, voice, home, data)
+            if action == "samples":
+                self.studio.make(home, data.get("description"), data.get("text"))
+            elif action == "samples/cancel":
+                self.studio.cancel(home)
+            elif action == "record":
+                self.studio.record(home)
+            else:
+                self.studio.cancel_recording(home)
+        except studio.Busy as e:
+            return refused(409, str(e))
+        except voices.Refused as e:
+            return refused(400, str(e))
+        except OSError as e:
+            return refused(409, f"The voice could not be changed: {e.strerror or e}")
+        return answer({})
+
+    def use(self, folder, voice, home, data):
+        seed = data.get("seed")
+        if isinstance(seed, bool) or not isinstance(seed, int):
+            return refused(400, "The seed is a whole number.")
+        with self.choosing:
+            record = voices.sample(home, seed)
+            if record is None:
+                return refused(404, "There is no such sample.")
+            if voices.is_voice(record, voices.voice(home)):
+                return answer({})
+            question = self.replaced(folder, voice, home)
+            if question is None:
+                return refused(409, "The stories are still being checked. Try again in a moment.")
+            changes = (os.path.exists(os.path.join(home, voices.RECORD)) or question["unread"]
+                       or any(story["recorded"] for story in question["stories"]))
+            if changes and data.get("confirm") != question:
+                return answer({"question": question})
+            self.studio.use(home, seed)
+        return answer({})
+
+    def replaced(self, folder, voice, home):
+        """Every story that uses the voice kept in `home`, with how many of its recorded lines are in that voice, and the
+        stories that cannot be checked. None while one of them has not been checked yet."""
+        shared = voice["speaker"] in (stories.NARRATOR, stories.CORE)
+        using, unread = [], []
+        for story in self.stories.ids() if shared else [os.path.basename(folder)]:
+            place = os.path.join(self.stories.root, story)
+            state = self.checks.state(place)
+            report = state["report"]
+            if report is None:
+                if state["error"] is None:
+                    return None
+                unread.append(story)
+                continue
+            speakers = [other["speaker"] for other in report["assets"]["voices"]
+                        if self.stories.voice_home(place, other) == home]
+            if speakers:
+                using.append({"title": report["title"] or story,
+                              "recorded": sum(self.stories.recorded(place, report, speaker) for speaker in speakers)})
+        return {"shared": shared, "stories": using, "unread": unread}
 
     def story(self, path):
         """The folder of the story the path names, or None, and what is asked of it."""
@@ -220,6 +371,13 @@ class Api:
         }
 
 
+def _seconds(text):
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     """Hands each request to `api`, which `Server` sets."""
 
@@ -237,7 +395,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         sent = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         if not (length.isascii() and length.isdecimal()):
             status, kind, data = refused(400, "The length of the body is not a number.")
-        elif int(length) > (MOST_PICTURE if sent == BYTES else MOST_JSON):
+        elif int(length) > self.server.api.longest(self.path, sent):
             status, kind, data = refused(413, "The body is too long.")
         else:
             body = self.rfile.read(int(length))

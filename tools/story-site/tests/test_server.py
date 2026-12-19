@@ -6,6 +6,7 @@ import threading
 import checks
 import server
 import stories
+import studio
 from tests.folders import FakeTool, FolderCase, report, write
 
 JSON = {"Content-Type": "application/json"}
@@ -20,7 +21,8 @@ class SiteCase(FolderCase):
         self.opened = []
         self.site = server.Server(0)
         self.port = self.site.server_address[1]
-        self.site.api = server.Api(self.stories, self.tool, ["Whydunit"], open_file=self.opened.append,
+        self.site.api = server.Api(self.stories, self.tool, ["Whydunit"],
+                                   studio.Studio(None, self.above, "There is no book-nar."), open_file=self.opened.append,
                                    checker=checks.Checks(lambda folder: self.tool.read(folder), start=lambda work: work()))
         serving = threading.Thread(target=self.site.serve_forever, kwargs={"poll_interval": 0.01})
         serving.start()

@@ -1,0 +1,392 @@
+import io
+import json
+import os
+import sys
+import threading
+import time
+import wave
+from types import SimpleNamespace
+
+import nar
+import server
+import stories
+import studio
+import voice_worker
+import voices
+from tests import test_server
+from tests.fake_nar import ELITE, Nar
+from tests.folders import LINE, OTHER_LINE, FolderCase, report, write
+
+PAT = "/api/stories/sample/voices/pat"
+NARRATOR = "/api/stories/sample/voices/narrator"
+CORE = "/api/stories/sample/voices/core"
+BYTES = {"Content-Type": server.BYTES}
+
+
+class VoiceCase(test_server.SiteCase):
+    """A site whose studio uses a stand-in for book-nar."""
+
+    def setUp(self):
+        super().setUp()
+        self.nar = Nar()
+        self.studio = studio.Studio(self.nar, os.path.join(self.root, "_site"))
+        self.addCleanup(self.studio.close)
+        self.site.api.studio = self.studio
+        self.pat = os.path.join(self.sample, "voices", "pat")
+        self.narrator = os.path.join(self.root, "_voices", "narrator")
+
+    def speaker(self, name, story="sample"):
+        page = self.get(f"/api/stories/{story}")
+        return next(speaker for speaker in page["voices"]["speakers"] if speaker["speaker"] == name)
+
+    def send(self, path, body=None):
+        """The answer to a change that is taken."""
+        status, data = self.post(path, {} if body is None else body)
+        self.assertEqual(status, 200, data)
+        return json.loads(data)
+
+    def wait(self, met):
+        until = time.monotonic() + 10
+        while not met():
+            self.assertLess(time.monotonic(), until, "it did not happen")
+            time.sleep(0.005)
+
+    def describe(self, path=PAT):
+        self.send(f"{path}/samples", {"description": "a low voice", "text": "A line to read."})
+
+    def make(self, path=PAT):
+        """Three samples of the speaker."""
+        self.describe(path)
+        self.wait(lambda: self.speaker(path.rsplit("/", 1)[1])["making"] is None)
+
+    def add_story(self, name):
+        write(os.path.join(self.root, name), stories.DOCUMENT, "# " + name)
+
+    def record_line(self, line, story="sample"):
+        for extension in ("flac", "json"):
+            write(os.path.join(self.root, story), f"takes/{line}/1.{extension}")
+
+
+class TheVoiceSections(VoiceCase):
+    def test_are_one_for_each_speaker_and_say_which_are_shared(self):
+        speakers = self.get("/api/stories/sample")["voices"]["speakers"]
+        self.assertEqual([(s["speaker"], s["shared"], s["voice"], s["samples"]) for s in speakers],
+                         [("narrator", True, None, []), ("core", True, None, []), ("pat", False, None, [])])
+
+    def test_take_nothing_for_a_core_that_is_not_named(self):
+        changed = report()
+        changed["assets"]["voices"] = [{"speaker": "core"}]
+        self.tool.report = changed
+        self.assertFalse(self.speaker("core")["named"])
+        self.assertEqual(self.post(f"{CORE}/samples", {"description": "x", "text": "x"})[0], 404)
+
+    def test_say_what_is_wrong_with_book_nar_while_the_rest_works(self):
+        self.make()
+        self.site.api.studio = studio.Studio(None, os.path.join(self.root, "_site"), "book-nar is not at X.")
+        page = self.get("/api/stories/sample")
+        self.assertEqual(page["voices"]["problem"], "book-nar is not at X.")
+        self.assertEqual(page["title"], "Sample Title")
+        self.assertEqual(len(self.speaker("pat")["samples"]), 3)
+        self.assertEqual(self.ask("GET", f"{PAT}/samples/1")[0], 200)
+        for action, body in (("samples", {"description": "x", "text": "x"}), ("record", {}), ("record/cancel", {}),
+                             ("use", {"seed": 1})):
+            status, data = self.post(f"{PAT}/{action}", body)
+            self.assertEqual((status, json.loads(data)["error"]), (400, "book-nar is not at X."), action)
+        self.assertEqual(self.ask("POST", f"{PAT}/sound?name=a.wav", b"", BYTES)[0], 400)
+
+
+class SamplesFromADescription(VoiceCase):
+    def test_are_three_that_play_and_none_is_the_voice(self):
+        self.make()
+        speaker = self.speaker("pat")
+        self.assertEqual([(s["seed"], s["description"], s["text"], s["used"]) for s in speaker["samples"]],
+                         [(seed, "a low voice", "A line to read.", False) for seed in (3, 2, 1)])
+        self.assertIsNone(speaker["voice"])
+        status, data = self.ask("GET", f"{PAT}/samples/2")
+        self.assertEqual(status, 200)
+        with wave.open(io.BytesIO(data)) as opened:
+            self.assertEqual((opened.getnchannels(), opened.getsampwidth(), opened.getframerate()), (1, 2, 24000))
+        self.make()
+        self.assertEqual([s["seed"] for s in self.speaker("pat")["samples"]], [6, 5, 4, 3, 2, 1])
+
+    def test_of_a_shared_voice_show_on_every_story(self):
+        self.add_story("other")
+        self.make(NARRATOR)
+        self.assertEqual(len(self.speaker("narrator", "other")["samples"]), 3)
+        self.assertEqual(os.listdir(self.narrator), ["candidates"])
+
+    def test_wait_while_elite_is_running(self):
+        self.nar.running = [ELITE]
+        self.describe()
+        self.assertTrue(self.nar.looked.wait(10))
+        self.assertEqual(self.speaker("pat")["making"], "Elite Dangerous is running. The samples wait until it closes.")
+        self.assertEqual(self.nar.commands, [])
+        self.nar.running = []
+        self.wait(lambda: self.speaker("pat")["making"] is None)
+        self.assertEqual(len(self.speaker("pat")["samples"]), 3)
+
+    def test_carry_on_when_elite_closes_again(self):
+        self.nar.step = threading.Semaphore(1)
+        self.describe()
+        self.wait(lambda: len(self.speaker("pat")["samples"]) == 1)
+        self.assertEqual(self.speaker("pat")["making"], "1 of 3 samples made.")
+        self.nar.running = [ELITE]
+        self.nar.step.release()
+        self.assertTrue(self.nar.looked.wait(10))
+        self.nar.running = []
+        self.nar.step = None
+        self.wait(lambda: self.speaker("pat")["making"] is None)
+        self.assertEqual([call[3] for call in self.nar.designer.calls], [1, 2, 3])
+
+    def test_say_how_much_gpu_memory_is_free_and_needed(self):
+        self.nar.free = 3000
+        self.make()
+        self.assertEqual(self.speaker("pat")["failed"], "3,000 MB free on the GPU; making samples needs 6,500 MB")
+        self.assertEqual(self.nar.commands, [])
+        self.nar.free = 12000
+        self.make()
+        self.assertIsNone(self.speaker("pat")["failed"])
+
+    def test_say_why_the_worker_failed(self):
+        self.nar.fail = "the worker exited with code 1"
+        self.make()
+        self.assertEqual(self.speaker("pat")["failed"], "the worker exited with code 1")
+
+    def test_are_made_for_one_speaker_at_a_time_and_stop_when_canceled(self):
+        self.nar.step = threading.Semaphore(0)
+        self.describe()
+        self.assertEqual(self.post(f"{PAT}/samples", {"description": "x", "text": "x"})[0], 409)
+        self.describe(NARRATOR)
+        self.assertEqual(self.speaker("narrator")["making"], "Waiting for another speaker's samples.")
+        self.wait(lambda: self.nar.commands)
+        self.send(f"{NARRATOR}/samples/cancel")
+        self.assertIsNone(self.speaker("narrator")["making"])
+        self.send(f"{PAT}/samples/cancel")
+        self.wait(lambda: self.speaker("pat")["making"] is None)
+        self.assertEqual((self.speaker("pat")["samples"], self.speaker("pat")["failed"]), ([], None))
+
+    def test_run_with_caches_and_files_of_the_sites_own(self):
+        self.make()
+        work = os.path.join(self.root, "_site")
+        self.assertEqual(self.nar.environments[0], {"HF_HOME": os.path.join(work, "hf-home"),
+                                                    "NUMBA_CACHE_DIR": os.path.join(work, "numba")})
+        guarded = json.loads(self.nar.commands[0][self.nar.commands[0].index("--guarded") + 1])
+        self.assertEqual(guarded, [ELITE, "Other.exe"])
+
+    def test_take_a_description_and_a_line(self):
+        for body in ({}, {"description": " ", "text": "x"}, {"description": "x", "text": ""}, {"description": 3, "text": "x"},
+                     {"description": "x" * 2001, "text": "x"}):
+            self.assertEqual(self.post(f"{PAT}/samples", body)[0], 400, body)
+
+
+class ASampleFromASoundFile(VoiceCase):
+    def add(self, query, data=b"\x07sound"):
+        status, said = self.ask("POST", f"{PAT}/sound?{query}", data, BYTES)
+        return status, json.loads(said).get("error")
+
+    def test_is_cut_from_the_start_time_and_has_no_words(self):
+        self.assertEqual(self.add("name=My%20clip.MP3&start=12.5"), (200, None))
+        path, data, start = self.nar.decoded[0]
+        self.assertEqual((data, start), (b"\x07sound", 12.5))
+        self.assertTrue(path.startswith(os.path.join(self.root, "_site", "uploads")))
+        self.assertFalse(os.path.exists(path))
+        (sample,) = self.speaker("pat")["samples"]
+        self.assertEqual((sample["description"], sample["text"], sample["used"]), ("My clip.MP3 at 0:12", "", False))
+
+    def test_says_why_there_is_none(self):
+        for query, data, why in (("name=a.txt", b"x", "one of .wav, .mp3"), ("name=a.wav&start=-1", b"x", "start time"),
+                                 ("name=a.wav&start=soon", b"x", "start time"), ("name=a.wav", b"bad", "could not read")):
+            status, error = self.add(query, data)
+            self.assertEqual(status, 400, query)
+            self.assertIn(why, error)
+        self.assertEqual(self.speaker("pat")["samples"], [])
+        uploads = os.path.join(self.root, "_site", "uploads")
+        self.assertEqual(os.listdir(uploads), [])
+
+    def test_may_be_longer_than_a_picture_but_not_without_limit(self):
+        self.assertEqual(self.add("name=a.wav", bytes([1]) * (server.MOST_PICTURE + 1))[0], 200)
+        too_long = dict(BYTES, **{"Content-Length": str(self.nar.recording.MAX_BYTES + 1)})
+        self.assertEqual(self.ask("POST", f"{PAT}/sound?name=a.wav", b"", too_long)[0], 413)
+        picture = dict(BYTES, **{"Content-Length": str(server.MOST_PICTURE + 1)})
+        self.assertEqual(self.ask("POST", f"{PAT}/samples", b"", picture)[0], 413)
+
+
+class ARecordingFromWindows(VoiceCase):
+    def test_shows_the_device_and_the_speech_heard_and_makes_a_sample(self):
+        self.send(f"{PAT}/record")
+        self.studio._recorder.said["speech_s"] = 4.21
+        speaker = self.speaker("pat")
+        self.assertEqual((speaker["recording"], speaker["recorded"]), (True, "Recording Sample Speakers: 4.2 s of speech heard."))
+        self.assertTrue(self.speaker("narrator")["recordingElsewhere"])
+        self.assertEqual(self.post(f"{NARRATOR}/record", {})[0], 409)
+        self.studio._recorder.hear()
+        speaker = self.speaker("pat")
+        self.assertEqual((speaker["recording"], speaker["recorded"]), (False, "The recording made a sample."))
+        (sample,) = speaker["samples"]
+        self.assertRegex(sample["description"], r"^Recorded from Windows, [A-Z][a-z]+ \d+, \d{4}, \d{1,2}:\d\d [AP]M$")
+        self.assertEqual((sample["text"], sample["used"]), ("", False))
+
+    def test_is_canceled_by_its_own_speaker(self):
+        self.send(f"{PAT}/record")
+        self.send(f"{NARRATOR}/record/cancel")
+        self.assertTrue(self.speaker("pat")["recording"])
+        self.send(f"{PAT}/record/cancel")
+        self.assertEqual(self.speaker("pat")["recorded"], "Recording canceled. No sample was made.")
+        self.assertEqual(self.speaker("pat")["samples"], [])
+
+
+class UseThisVoice(VoiceCase):
+    def test_makes_the_first_voice_without_a_question(self):
+        self.make()
+        self.assertEqual(self.send(f"{PAT}/use", {"seed": 2}), {})
+        speaker = self.speaker("pat")
+        self.assertEqual(speaker["voice"], "a low voice")
+        self.assertEqual([s["seed"] for s in speaker["samples"] if s["used"]], [2])
+        self.assertTrue(self.get("/api/stories/sample")["needs"]["voices"][2]["there"])
+        voice, sample = voices.voice(self.pat), voices.sample(self.pat, 2)
+        self.assertEqual((voice["wav_sha256"], voice["ref_text"]), (sample["wav_sha256"], "A line to read."))
+        self.assertIn("narrator_hash", voice)
+
+    def test_asks_before_it_replaces_one_and_counts_the_recorded_lines(self):
+        self.make()
+        self.send(f"{PAT}/use", {"seed": 1})
+        self.record_line(LINE)
+        self.record_line(OTHER_LINE)
+        question = self.send(f"{PAT}/use", {"seed": 2})["question"]
+        self.assertEqual(question, {"shared": False, "stories": [{"title": "Sample Title", "recorded": 1}], "unread": []})
+        self.assertEqual(voices.voice(self.pat)["seed"], 1)
+        self.assertEqual(self.send(f"{PAT}/use", {"seed": 2, "confirm": question}), {})
+        self.assertEqual(voices.voice(self.pat)["seed"], 2)
+        self.assertTrue(os.path.exists(os.path.join(self.sample, "takes", LINE, "1.flac")))
+
+    def test_asks_again_when_the_answer_was_to_another_question(self):
+        self.make()
+        self.send(f"{PAT}/use", {"seed": 1})
+        question = self.send(f"{PAT}/use", {"seed": 2})["question"]
+        self.record_line(LINE)
+        for confirm in (question, True):
+            self.assertIn("question", self.send(f"{PAT}/use", {"seed": 2, "confirm": confirm}))
+        self.assertEqual(voices.voice(self.pat)["seed"], 1)
+
+    def test_names_every_story_a_shared_voice_is_in(self):
+        kex, own = report(), report(title="Own Core")
+        own["assets"]["voices"][1]["core"] = "vin"
+        self.add_story("other")
+        self.tool.read = lambda folder: own if folder.endswith("other") else kex
+        self.record_line(OTHER_LINE)
+        self.make(CORE)
+        self.send(f"{CORE}/use", {"seed": 1, "confirm": self.send(f"{CORE}/use", {"seed": 1})["question"]})
+        question = self.send(f"{CORE}/use", {"seed": 2})["question"]
+        self.assertEqual((question["shared"], question["stories"]), (True, [{"title": "Sample Title", "recorded": 1}]))
+        self.make(NARRATOR)
+        self.send(f"{NARRATOR}/use", {"seed": 1})
+        question = self.send(f"{NARRATOR}/use", {"seed": 2})["question"]
+        self.assertEqual([story["title"] for story in question["stories"]], ["Own Core", "Sample Title"])
+
+    def test_names_the_stories_it_could_not_check(self):
+        self.make(NARRATOR)
+        self.add_story("other")
+
+        def read(folder):
+            if folder.endswith("other"):
+                raise ValueError("The file is in use.")
+            return self.tool.report
+        self.tool.read = read
+        self.assertEqual(self.send(f"{NARRATOR}/use", {"seed": 1})["question"]["unread"], ["other"])
+
+    def test_of_the_sample_in_use_changes_nothing(self):
+        self.make()
+        self.send(f"{PAT}/use", {"seed": 1})
+        self.record_line(LINE)
+        self.assertEqual(self.send(f"{PAT}/use", {"seed": 1}), {})
+
+    def test_refuses_a_sample_that_is_not_whole(self):
+        self.make()
+        write(self.pat, "candidates/1.wav", "cut short")
+        for seed, status in ((1, 404), (9, 404), ("1", 400), (True, 400), (None, 400)):
+            self.assertEqual(self.post(f"{PAT}/use", {"seed": seed})[0], status, seed)
+        self.assertEqual(self.ask("GET", f"{PAT}/samples/1")[0], 404)
+        self.assertIsNone(voices.voice(self.pat))
+
+
+class EveryVoiceAddress(VoiceCase):
+    ACTIONS = ("samples", "samples/cancel", "sound?name=a.wav", "record", "record/cancel", "use")
+
+    def test_refuses_another_site_and_another_type(self):
+        for action in self.ACTIONS:
+            path, kind = f"{PAT}/{action}", server.BYTES if action.startswith("sound") else server.JSON
+            right = {"Content-Type": kind}
+            self.assertEqual(self.ask("POST", path, b"{}", right, host="example.com")[0], 403, action)
+            self.assertEqual(self.ask("POST", path, b"{}", dict(right, Origin="http://example.com"))[0], 403, action)
+            for wrong in ("text/plain", None, server.JSON if kind == server.BYTES else server.BYTES):
+                headers = {"Content-Type": wrong} if wrong else {}
+                self.assertEqual(self.ask("POST", path, b"{}", headers)[0], 415, (action, wrong))
+        self.assertEqual(self.ask("GET", f"{PAT}/samples/1", host="example.com")[0], 403)
+        self.assertEqual((self.nar.commands, self.nar.decoded, self.studio._recorder.said), ([], [], {"state": "idle"}))
+
+    def test_is_only_for_a_speaker_of_the_story(self):
+        for speaker in ("kex", "nobody", "..", "..%2F..", "pat%2F.."):
+            for action in self.ACTIONS:
+                headers = BYTES if action.startswith("sound") else test_server.JSON
+                path = f"/api/stories/sample/voices/{speaker}/{action}"
+                self.assertEqual(self.ask("POST", path, b"{}", headers)[0], 404, path)
+            self.assertEqual(self.ask("GET", f"/api/stories/sample/voices/{speaker}/samples/1")[0], 404, speaker)
+        self.assertEqual(self.post("/api/stories/missing/voices/pat/record", {})[0], 404)
+
+
+class TheWorker(FolderCase):
+    def args(self, seeds="[1, 2]"):
+        return voice_worker.parser().parse_args([
+            "--home", self.sample, "--description=-low", "--text=A line.", "--seeds", seeds, "--guarded", f"[\"{ELITE}\"]",
+            "--model", r"X:\models--Qwen--Design\snapshots\1", "--pause-file", "x"])
+
+    def test_makes_only_the_samples_that_are_not_there(self):
+        booknar = Nar()
+        self.assertEqual(voice_worker.make(booknar, self.args("[1]"), booknar.load), 0)
+        self.assertEqual(voice_worker.make(booknar, self.args(), booknar.load), 0)
+        self.assertEqual([call[3] for call in booknar.designer.calls], [1, 2])
+        self.assertEqual(voice_worker.make(booknar, self.args(), booknar.load), 0)
+        self.assertEqual(booknar.loads, 2)
+        record = voices.sample(self.sample, 2)
+        self.assertEqual((record["model"], record["ref_text"], record["description"]), ("Design", "A line.", "-low"))
+
+    def test_loads_nothing_while_elite_is_running(self):
+        booknar = Nar()
+        booknar.running = [ELITE]
+        self.assertEqual(voice_worker.make(booknar, self.args(), booknar.load), voice_worker.GUARDED)
+        self.assertEqual(booknar.loads, 0)
+
+
+class BookNar(FolderCase):
+    def modules(self):
+        """A stand-in with every name in `nar.NAMES`."""
+        made = {}
+        for module, names in nar.NAMES.items():
+            made[module] = SimpleNamespace()
+            for name in names:
+                thing = made[module]
+                for part in name.split("."):
+                    if not hasattr(thing, part):
+                        setattr(thing, part, SimpleNamespace())
+                    thing = getattr(thing, part)
+        return made
+
+    def test_is_used_when_it_has_every_name(self):
+        made = self.modules()
+        self.assertIs(nar.collect("X", made.__getitem__).engine, made["engine"])
+
+    def test_is_refused_with_each_name_it_lacks(self):
+        made = self.modules()
+        del made["gpu"].memory, made["engine"].QwenDesigner.load, made["clips"]
+        with self.assertRaises(nar.Missing) as refused:
+            nar.collect("X", made.__getitem__)
+        for name in ("booknar.gpu.memory", "booknar.engine.QwenDesigner.load", "booknar.clips (KeyError"):
+            self.assertIn(name, str(refused.exception))
+        self.assertNotIn("booknar.guard", str(refused.exception))
+
+    def test_is_refused_where_there_is_none(self):
+        with self.assertRaisesRegex(nar.Missing, "book-nar is not at"):
+            nar.load({nar.FOLDER: self.above})
+
+    def test_is_not_imported_by_the_site(self):
+        self.assertFalse([name for name in sys.modules if name.split(".")[0] in ("booknar", "torch")])
