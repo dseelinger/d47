@@ -47,7 +47,8 @@ textarea {
   resize: vertical;
 }
 
-form {
+form,
+.try {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
@@ -128,8 +129,14 @@ label {
   margin: 0 0 0.5rem;
 }
 
-.speaker form {
-  margin: 1rem 0;
+.speaker form,
+.speaker .try {
+  margin: 0.5rem 0;
+}
+
+.speaker h4 {
+  margin: 1.5rem 0 0;
+  font-size: 1rem;
 }
 
 .speaker .wide {
@@ -181,6 +188,26 @@ label {
 .samples > li {
   grid-template-columns: 1fr auto auto;
   align-items: center;
+}
+
+.samples .buttons {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.samples .more {
+  grid-column: 1 / -1;
+}
+
+.heard {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.heard[hidden] {
+  display: none;
 }
 
 #box {

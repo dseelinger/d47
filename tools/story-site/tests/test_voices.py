@@ -236,6 +236,112 @@ class ARecordingFromWindows(VoiceCase):
         self.assertEqual(self.speaker("pat")["samples"], [])
 
 
+class CopiedCase(VoiceCase):
+    """Pat has one sample, cut from a sound file."""
+
+    def setUp(self):
+        super().setUp()
+        self.assertEqual(self.ask("POST", f"{PAT}/sound?name=a.wav&start=3", b"\x07sound", BYTES)[0], 200)
+
+    def refusal(self, path, body):
+        status, said = self.post(path, body)
+        return status, json.loads(said).get("error")
+
+
+class TheWordsOfACopiedSample(CopiedCase):
+    def test_make_another_sample_of_the_same_sound(self):
+        self.send(f"{PAT}/use", {"seed": 1})
+        before = voices.voice(self.pat)
+        self.send(f"{PAT}/samples/1/words", {"text": " What was\n said. "})
+        new, old = self.speaker("pat")["samples"]
+        self.assertEqual([(s["seed"], s["text"], s["used"], s["copied"]) for s in (new, old)],
+                         [(2, "What was said.", False, True), (1, "", True, True)])
+        self.assertEqual(voices.voice(self.pat), before)
+        one, two = voices.sample(self.pat, 1), voices.sample(self.pat, 2)
+        for name in ("wav_sha256", "description", "file", "start_s", "seconds"):
+            self.assertEqual(two[name], one[name], name)
+
+    def test_are_in_the_voice_once_that_sample_is_used(self):
+        self.send(f"{PAT}/use", {"seed": 1})
+        self.record_line(LINE, self.pat)
+        self.send(f"{PAT}/samples/1/words", {"text": "What was said."})
+        question = self.send(f"{PAT}/use", {"seed": 2})["question"]
+        self.assertEqual(question["stories"], [{"title": "Sample Title", "recorded": 1}])
+        self.send(f"{PAT}/use", {"seed": 2, "confirm": question})
+        self.assertEqual(voices.voice(self.pat)["ref_text"], "What was said.")
+
+    def test_can_be_corrected_but_not_written_twice(self):
+        self.send(f"{PAT}/samples/1/words", {"text": "What was sad."})
+        self.send(f"{PAT}/samples/2/words", {"text": "What was said."})
+        self.assertEqual([s["text"] for s in self.speaker("pat")["samples"]], ["What was said.", "What was sad.", ""])
+        status, why = self.refusal(f"{PAT}/samples/1/words", {"text": "What  was said."})
+        self.assertEqual((status, why), (400, "There is already a sample of this sound with these words."))
+
+    def test_are_refused_when_there_are_none_or_no_place_for_them(self):
+        self.make()
+        for seed, body, status in ((1, {}, 400), (1, {"text": " ... "}, 400), (1, {"text": 3}, 400), (1, {"text": "x" * 2001}, 400),
+                                   (2, {"text": "x"}, 400), (9, {"text": "x"}, 404)):
+            self.assertEqual(self.post(f"{PAT}/samples/{seed}/words", body)[0], status, (seed, body))
+        self.assertEqual(len(self.speaker("pat")["samples"]), 4)
+
+
+class HearThisVoice(CopiedCase):
+    def hear(self, seed=1, text="One. Two."):
+        self.send(f"{PAT}/samples/{seed}/hear", {"text": text})
+        self.wait(lambda: self.speaker("pat")["making"] is None)
+
+    def heard(self):
+        """What each sample has read, by its seed."""
+        return {sample["seed"]: sample["heard"] for sample in self.speaker("pat")["samples"]}
+
+    def test_reads_the_line_in_the_samples_voice_and_changes_nothing(self):
+        self.send(f"{PAT}/samples/1/words", {"text": "What was said."})
+        wanted = []
+        self.studio.took = wanted.append
+        self.hear(2)
+        self.assertEqual(self.heard(), {1: None, 2: {"take": 1, "limit": False}})
+        ((texts, _, spoken),) = self.nar.speech.calls
+        self.assertEqual((texts, [words for _, words in spoken]), (["One.", "Two."], ["What was said."] * 2))
+        status, data = self.ask("GET", f"{PAT}/samples/2/heard/1")
+        self.assertEqual((status, data[:4]), (200, b"RIFF"))
+        self.assertEqual(self.ask("GET", f"{PAT}/samples/1/heard/1")[0], 404)
+        self.assertEqual(self.ask("GET", f"{PAT}/samples/2/heard/2")[0], 404)
+        self.assertIsNone(voices.voice(self.pat))
+        self.assertEqual((os.listdir(self.pat), wanted), (["candidates"], []))
+        self.assertFalse(os.path.exists(os.path.join(self.sample, "takes")))
+
+    def test_again_is_another_reading(self):
+        self.hear()
+        self.hear(text="An endless line.")
+        self.assertEqual(self.heard(), {1: {"take": 2, "limit": True}})
+        self.assertGreater(self.nar.speech.calls[1][1], self.nar.speech.calls[0][1])
+
+    def test_waits_while_elite_is_running(self):
+        self.nar.running = [ELITE]
+        self.send(f"{PAT}/samples/1/hear", {"text": "One."})
+        self.assertTrue(self.nar.looked.wait(10))
+        self.assertEqual(self.speaker("pat")["making"], "Elite Dangerous is running. The line waits until it closes.")
+        self.assertEqual(self.nar.commands, [])
+        self.assertEqual(self.post(f"{PAT}/samples/1/hear", {"text": "One."})[0], 409)
+        self.assertEqual(self.post(f"{PAT}/samples", {"description": "x", "text": "x"})[0], 409)
+        self.send(f"{PAT}/samples/cancel")
+        self.wait(lambda: self.speaker("pat")["making"] is None)
+        self.assertEqual((self.heard(), self.speaker("pat")["failed"]), ({1: None}, None))
+
+    def test_says_why_it_failed(self):
+        self.nar.free = 3000
+        self.hear()
+        self.assertIn("3,000 MB free on the GPU", self.speaker("pat")["failed"])
+        self.assertEqual(self.heard(), {1: None})
+
+    def test_takes_a_whole_sample_and_a_line(self):
+        for seed, body, status in ((1, {}, 400), (1, {"text": "..."}, 400), (9, {"text": "x"}, 404)):
+            self.assertEqual(self.post(f"{PAT}/samples/{seed}/hear", body)[0], status, (seed, body))
+        self.site.api.studio = studio.Studio(None, os.path.join(self.root, "_site"), "book-nar is not at X.")
+        for action in ("hear", "words"):
+            self.assertEqual(self.refusal(f"{PAT}/samples/1/{action}", {"text": "x"}), (400, "book-nar is not at X."))
+
+
 class UseThisVoice(VoiceCase):
     def test_makes_the_first_voice_without_a_question(self):
         self.make()
@@ -311,7 +417,7 @@ class UseThisVoice(VoiceCase):
 
 
 class EveryVoiceAddress(VoiceCase):
-    ACTIONS = ("samples", "samples/cancel", "sound?name=a.wav", "record", "record/cancel", "use")
+    ACTIONS = ("samples", "samples/cancel", "samples/1/words", "samples/1/hear", "sound?name=a.wav", "record", "record/cancel", "use")
 
     def test_refuses_another_site_and_another_type(self):
         for action in self.ACTIONS:

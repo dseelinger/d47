@@ -12,6 +12,9 @@ A voice's addresses start with `/api/stories/<id>/voices/<speaker>`, the speaker
 `POST .../sound?name=<file name>&start=<seconds>` makes a sample from the sound file in the body.
 `POST .../record` records what Windows plays, and `.../record/cancel` ends that with no sample.
 `GET .../samples/<seed>` answers a sample's WAV.
+`POST .../samples/<seed>/words` with `{"text"}`, the words spoken in a copied sample, makes a sample of the same sound that
+has them. `POST .../samples/<seed>/hear` with `{"text"}` reads a line in the sample's voice, and
+`GET .../samples/<seed>/heard/<n>` answers a line so read as FLAC.
 `POST .../use` with `{"seed"}` makes a sample the voice. When that changes a voice it answers a `question` saying what is
 replaced, and changes it when the same question comes back as `confirm`.
 
@@ -62,8 +65,9 @@ PAGES = {
 }
 
 _STORY = re.compile(r"/api/stories/([^/]+)(?:/(open|check|publish|withdraw))?")
-_VOICE = re.compile(r"/api/stories/([^/]+)/voices/([a-z0-9-]+)/(samples|samples/cancel|sound|record|record/cancel|use)")
-_SAMPLE = re.compile(r"/api/stories/([^/]+)/voices/([a-z0-9-]+)/samples/([0-9]{1,9})")
+_VOICE = re.compile(r"/api/stories/([^/]+)/voices/([a-z0-9-]+)/"
+                    r"(samples|samples/cancel|samples/[0-9]{1,9}/(?:words|hear)|sound|record|record/cancel|use)")
+_SAMPLE = re.compile(r"/api/stories/([^/]+)/voices/([a-z0-9-]+)/samples/([0-9]{1,9})(?:/heard/([0-9]{1,9}))?")
 _RECORD = re.compile(r"/api/stories/([^/]+)/record(/pause)?")
 _LINE = re.compile(r"/api/stories/([^/]+)/lines/([0-9a-f]{32})/(record|use)")
 _TAKE = re.compile(r"/api/stories/([^/]+)/lines/([0-9a-f]{32})/takes/([0-9]{1,9})")
@@ -301,9 +305,14 @@ class Api:
         if picked:
             said["voice"] = picked["description"]
         said["samples"] = [{"seed": record["seed"], "description": record["description"], "text": record["ref_text"],
-                            "seconds": record["seconds"], "used": voices.is_voice(record, picked)}
+                            "seconds": record["seconds"], "used": voices.is_voice(record, picked),
+                            "copied": voices.copied(record), "heard": self.heard(home, record)}
                            for record in voices.samples(home)]
         return dict(said, **self.studio.state(home))
+
+    def heard(self, home, record):
+        take = self.studio.heard(home, record)
+        return take and {"take": take.n, "limit": take.limit}
 
     def home(self, match):
         """The folder of the story an address names, its speaker and the speaker's home. The home is None when the story has
@@ -319,6 +328,12 @@ class Api:
         _, _, home = self.home(match)
         if home is None or voices.sample(home, int(match[3])) is None:
             return refused(404, "There is no such sample.")
+        if match[4]:
+            folder = self.studio.heard_folder(home, int(match[3]))
+            if not any(take.n == int(match[4]) for take in takes.read(folder)):
+                return refused(404, "The sample has read no such line.")
+            with open(takes.flac_path(folder, int(match[4])), "rb") as f:
+                return 200, "audio/flac", f.read()
         with open(voices.wav_path(home, int(match[3])), "rb") as f:
             return 200, "audio/wav", f.read()
 
@@ -344,6 +359,12 @@ class Api:
                 self.studio.make(home, data.get("description"), data.get("text"))
             elif action == "samples/cancel":
                 self.studio.cancel(home)
+            elif action.startswith("samples/"):
+                _, seed, wanted = action.split("/")
+                if voices.sample(home, int(seed)) is None:
+                    return refused(404, "There is no such sample.")
+                ask = self.studio.add_words if wanted == "words" else self.studio.hear
+                ask(home, int(seed), data.get("text"))
             elif action == "record":
                 self.studio.record(home)
             else:

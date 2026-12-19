@@ -1,5 +1,5 @@
 """Makes voice samples and records lines with book-nar. A sample comes from a description, a sound file or a recording of
-what Windows plays.
+what Windows plays. Any sample can be heard reading a line before it is made the voice.
 
 A speaker is named by its home folder, so a shared voice has one state whichever story's page asks. A story is named by its
 folder. Samples from a description are made by `voice_worker.py` and lines are recorded by `line_worker.py`, one worker at a
@@ -7,6 +7,7 @@ time, through `booknar.supervisor`, which waits while Elite Dangerous is running
 memory.
 """
 
+import hashlib
 import io
 import json
 import os
@@ -51,25 +52,43 @@ class _Samples(_Job):
         self.process.stop()
 
 
-class _Lines(_Job):
-    """`lines` is the plan `line_worker.py` takes, by each line's folder. `whole` is whether the whole story was asked for."""
+class _Reading(_Job):
+    """Lines read in cloned voices. `lines` is the plan `line_worker.py` takes, by each line's folder."""
+
+    def __init__(self, home):
+        super().__init__(home)
+        self.lines = {}
+        self.started = False
+        self.working = []
+        self.made = set()
+
+
+class _Lines(_Reading):
+    """A story's lines. `whole` is whether the whole story was asked for."""
 
     def __init__(self, home, title):
         super().__init__(home)
         self.title = title
-        self.lines = {}
         self.whole = False
-        self.started = False
-        self.working = []
-        self.made = set()
 
     def end(self):
         self.process.pause()
 
 
+class _Heard(_Reading):
+    """One line read in the voice of a speaker's sample, for the author to hear."""
+
+    def end(self):
+        self.process.stop()
+
+
+OF_A_SPEAKER = (_Samples, _Heard)
+
+
 class Studio:
     """`booknar` is what `nar.load` returned, or None with `problem` saying why there is none. `work` is the site's own
-    folder for uploads, plans and the caches of the model's packages. `took(story folder)` is called after each take."""
+    folder for uploads, plans, lines read to hear a sample and the caches of the model's packages. `took(story folder)` is
+    called after each take of a story's line."""
 
     def __init__(self, booknar, work, problem=None):
         self.nar = booknar
@@ -109,8 +128,8 @@ class Studio:
             }
 
     def _making(self, home):
-        """What the speaker's samples wait for or how many are made, or None when none are asked for."""
-        job = next((job for job in self._jobs if job.home == home and isinstance(job, _Samples)), None)
+        """How the speaker's samples or the line read in one of them are going, or None when neither is asked for."""
+        job = next((job for job in self._jobs if job.home == home and isinstance(job, OF_A_SPEAKER)), None)
         if job is None:
             return None
         if job.canceled.is_set():
@@ -118,7 +137,10 @@ class Studio:
         if job is not self._jobs[0]:
             return self._ahead("Waiting for another speaker's samples.")
         if job.guarded:
-            return f"{self._guarded(job)} The samples wait until it closes."
+            return f"{self._guarded(job)} The {'line waits' if isinstance(job, _Heard) else 'samples wait'} until it closes."
+        if isinstance(job, _Heard):
+            return ("Reading the line in the cloned voice." if job.working
+                    else "Getting ready to read the line. Loading the model takes a while.")
         if job.made == 0:
             return "Making the first sample. Loading the model takes a while."
         return f"{job.made} of {len(job.seeds)} samples made."
@@ -128,6 +150,8 @@ class Studio:
         first = self._jobs[0]
         if isinstance(first, _Samples):
             return samples
+        if isinstance(first, _Heard):
+            return "Waiting for a line to be read in another voice."
         return f"Waiting for the recording of “{first.title}” to finish or be paused."
 
     def _guarded(self, job):
@@ -180,11 +204,64 @@ class Studio:
             if len(value) > MOST_TEXT:
                 raise voices.Refused(f"The description and the line are at most {MOST_TEXT:,} characters each.")
         with self._changed:
-            if any(job.home == home and isinstance(job, _Samples) for job in self._jobs):
-                raise Busy("Samples for this speaker are already being made.")
+            self._need_free(home)
             first = self._free_seed(home)
             self._failed.pop(home, None)
             self._add(_Samples(home, description.strip(), " ".join(text.split()), list(range(first, first + SAMPLES))))
+
+    def add_words(self, home, seed, text):
+        """Makes a sample of the sound in the sample `seed`, with `text` as the words spoken in it."""
+        self._need_booknar()
+        words = self._one_line(text, "Write down the words spoken in the sample.")
+        with self._changed:
+            old = voices.sample(home, seed)
+            if old is None or not voices.copied(old):
+                raise voices.Refused("Only a sample made from a sound file or a recording has words to write down.")
+            if any((other["wav_sha256"], other["ref_text"]) == (old["wav_sha256"], words) for other in voices.samples(home)):
+                raise voices.Refused("There is already a sample of this sound with these words.")
+            with open(voices.wav_path(home, seed), "rb") as f:
+                wav = f.read()
+            more = {name: old[name] for name in ("file", "start_s") if name in old}
+            voices.add(self.nar.atomic, home, self._free_seed(home), wav, description=old["description"], ref_text=words, **more)
+
+    def hear(self, home, seed, text):
+        """Asks for `text` to be read in the voice of the sample `seed`."""
+        self._need_booknar()
+        words = self._one_line(text, "Give a line for the voice to read.")
+        with self._changed:
+            self._need_free(home)
+            folder = self.heard_folder(home, seed)
+            voices.use(self.nar.atomic, self.nar.narrator, home, seed, into=folder)
+            job = _Heard(home)
+            job.lines[folder] = {"folder": folder, "home": folder, "voice": voices.voice(folder)["narrator_hash"],
+                                 "words": words, "again": True, "after": takes.last_number(folder)}
+            self._failed.pop(home, None)
+            self._add(job)
+
+    def heard_folder(self, home, seed):
+        """Where the lines read in the voice of the sample `seed` are kept, as takes, beside a copy of that voice."""
+        speaker = hashlib.sha256(os.path.normcase(home).encode("utf-8")).hexdigest()[:16]
+        return os.path.join(self.work, "heard", speaker, str(seed))
+
+    def heard(self, home, record):
+        """The newest take read in the voice of the sample `record`, or None."""
+        folder = self.heard_folder(home, record["seed"])
+        voice = voices.voice(folder)
+        if not voices.is_voice(record, voice):
+            return None
+        return next(reversed(takes.line(folder, voice["narrator_hash"]).takes), None)
+
+    @staticmethod
+    def _one_line(text, missing):
+        if not isinstance(text, str) or not takes.speakable(text):
+            raise voices.Refused(missing)
+        if len(text) > MOST_TEXT:
+            raise voices.Refused(f"The words are at most {MOST_TEXT:,} characters.")
+        return " ".join(text.split())
+
+    def _need_free(self, home):
+        if any(job.home == home and isinstance(job, OF_A_SPEAKER) for job in self._jobs):
+            raise Busy("Samples for this speaker are already being made or heard.")
 
     def _add(self, job):
         self._jobs.append(job)
@@ -194,8 +271,8 @@ class Studio:
         self._changed.notify_all()
 
     def cancel(self, home):
-        """Stops making the speaker's samples. Those already made stay."""
-        self._cancel_all(home, _Samples)
+        """Stops making the speaker's samples, or reading a line in one. Samples already made stay."""
+        self._cancel_all(home, OF_A_SPEAKER)
 
     def record_lines(self, story, title, lines, again=False):
         """Asks for the story's `lines` to be recorded, each a dict of its `folder`, `home`, `voice` and `words`. With
@@ -368,7 +445,8 @@ class Studio:
                 job.working = said["folders"]
             elif kind == "take":
                 job.made.add(said["folder"])
-                self.took(job.home)
+                if isinstance(job, _Lines):
+                    self.took(job.home)
 
         try:
             return self._supervise(job, config, command, message, batch=None, unit="batches", verb="recorded")

@@ -75,14 +75,20 @@ def add(atomic, home, seed, wav, *, description, ref_text="", model="", **more):
     return record
 
 
-def use(atomic, narrator, home, seed):
-    """Makes the sample `seed` the voice."""
+def copied(record):
+    """Whether the sample was cut from a sound, so that its words are not known until the author writes them down."""
+    return not record["model"]
+
+
+def use(atomic, narrator, home, seed, into=None):
+    """Makes the sample `seed` the voice, in the folder `into` when it is given, else in `home`."""
+    into = into or home
     picked = sample(home, seed)
     if picked is None:
         raise Refused("There is no such sample.")
     with open(wav_path(home, seed), "rb") as f:
-        atomic.write_bytes(os.path.join(home, WAV), f.read())
-    atomic.write_json(os.path.join(home, RECORD), narrator.record(
+        atomic.write_bytes(os.path.join(into, WAV), f.read())
+    atomic.write_json(os.path.join(into, RECORD), narrator.record(
         WAV, picked["wav_sha256"], ref_text=picked["ref_text"], description=picked["description"], seed=seed,
         model=picked["model"]))
 

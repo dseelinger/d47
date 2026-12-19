@@ -268,6 +268,7 @@ function speakerSection(url) {
   const voice = el("p");
   const problem = el("p", "missing said");
   const making = el("p", "said");
+  const failed = el("p", "missing said");
   const recorded = el("p", "said");
   const samples = el("ul", "rows samples");
   const rows = new Map();
@@ -276,15 +277,13 @@ function speakerSection(url) {
   description.rows = 2;
   description.required = true;
   const line = el("input");
-  line.required = true;
   line.autocomplete = "off";
   const next = button("Pick another line", () => {
     line.value = filled = spoken[(spoken.indexOf(line.value) + 1) % spoken.length];
   });
-  const make = el("button", "", "Make three samples");
+  const make = el("button", "", "Invent three voices");
   const stop = button("Cancel", () => act(() => ask(`${url}/samples/cancel`, {})));
-  const described = el("form", "", field("Description of the voice", description, "wide"), field("Line to read", line, "wide"),
-    next, make, stop);
+  const described = el("form", "", field("Description of the voice", description, "wide"), make);
   described.addEventListener("submit", event => {
     event.preventDefault();
     act(() => ask(`${url}/samples`, { description: description.value, text: line.value }));
@@ -305,7 +304,19 @@ function speakerSection(url) {
   });
 
   const record = button("", () => act(() => ask(`${url}/${speaker.recording ? "record/cancel" : "record"}`, {})));
-  const controls = el("div", "", described, making, fromFile, el("p", "", record), recorded);
+  const controls = el("div", "",
+    el("h4", "", "Copy a real voice"),
+    el("p", "quiet", "The sample is cut from a sound file or from what Windows plays. Then write down its words in the list "
+      + "below, so that the pace and delivery are copied too."),
+    fromFile, el("p", "", record), recorded,
+    el("h4", "", "Invent a voice"),
+    el("p", "quiet", "Three voices are made up from the description alone. A sound file or a recording is not used."),
+    described,
+    el("h4", "", "Hear the voices"),
+    el("div", "try", field("Line to read", line, "wide"), next, stop),
+    el("p", "quiet", "Invented voices read this line when they are made. “Hear this voice” has any sample read it, as it "
+      + "would sound in the story."),
+    making, failed);
 
   async function addSound(sound, from) {
     if (Number.isNaN(from)) throw new Error("Give the start time as minutes and seconds, such as 1:23.");
@@ -328,10 +339,60 @@ function speakerSection(url) {
     audio.src = `${url}/samples/${sample.seed}`;
     const choose = button("Use this voice", () => act(() => use(sample.seed)));
     const used = el("span", "there", "In use");
-    const made = el("li", "", el("div", "", el("div", "", sample.description),
-      el("div", "quiet", sample.text ? `“${sample.text}” · ${sample.seconds} s` : `${sample.seconds} s`)),
-      audio, el("span", "", choose, used));
-    return { element: made, choose, used };
+    const reading = el("audio");
+    reading.controls = true;
+    reading.preload = "none";
+    const heard = el("div", "heard", "The cloned voice ", reading);
+    const cut = el("div", "missing", "The reading reached the length limit, so its end may be missing.");
+    let waiting = false;
+    const hear = button("Hear this voice", () => act(async () => {
+      await ask(`${url}/samples/${sample.seed}/hear`, { text: line.value });
+      waiting = true;
+    }));
+    const about = el("div", "", el("div", "", sample.description),
+      el("div", "quiet", sample.text ? `“${sample.text}” · ${sample.seconds} s` : `${sample.seconds} s`));
+    const words = sample.copied ? wordsOf(sample) : "";
+    const made = el("li", "", about, audio, el("span", "buttons", hear, choose, used), el("div", "more", words, heard, cut));
+
+    function showRow({ used: inUse, heard: take }) {
+      choose.hidden = inUse || Boolean(voices.problem);
+      used.hidden = !inUse;
+      hear.hidden = Boolean(voices.problem);
+      hear.disabled = Boolean(speaker.making);
+      if (words) words.hidden = Boolean(voices.problem);
+      heard.hidden = !take;
+      cut.hidden = !take?.limit;
+      const address = take ? `${url}/samples/${sample.seed}/heard/${take.take}` : "";
+      if (take && reading.getAttribute("src") !== address) {
+        reading.src = address;
+        if (waiting) reading.play().catch(() => {}); // The browser may not let a page play by itself.
+        waiting = false;
+      }
+      if (!speaker.making) waiting = false;
+    }
+    return { element: made, show: showRow };
+  }
+
+  /** The form that makes a sample of the same sound with the words written in it. */
+  function wordsOf(sample) {
+    const text = el("textarea");
+    text.rows = 3;
+    text.required = true;
+    text.value = sample.text;
+    const save = el("button", "", "Save the words");
+    const form = el("form", "",
+      field("Play the sample and write exactly what is said, from its first word to its last.", text, "wide"), save);
+    const whole = el("details", "", el("summary", "", sample.text ? "Correct its words" : "Write down its words"), form,
+      el("p", "quiet", "This adds a sample with the words and keeps this one. Words that do not match the sound "
+        + "can garble the reading or cut it short."));
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      act(async () => {
+        await ask(`${url}/samples/${sample.seed}/words`, { text: text.value });
+        whole.open = false;
+      });
+    });
+    return whole;
   }
 
   function show(newStory, newVoices, newSpeaker) {
@@ -343,9 +404,10 @@ function speakerSection(url) {
       : "This story only: no other story uses this voice.");
     say(voice, !speaker.named ? "Name the story's core in story.md first."
       : speaker.voice ? `Voice: ${speaker.voice}` : "No voice yet.");
-    say(problem, voices.problem || speaker.failed);
+    say(problem, voices.problem);
     controls.hidden = Boolean(voices.problem) || !speaker.named;
     say(making, speaker.making);
+    say(failed, speaker.failed);
     next.disabled = spoken.length < (spoken.includes(line.value) ? 2 : 1);
     make.disabled = Boolean(speaker.making);
     stop.hidden = !speaker.making;
@@ -356,9 +418,7 @@ function speakerSection(url) {
 
     for (const sample of speaker.samples) {
       if (!rows.has(sample.seed)) rows.set(sample.seed, row(sample));
-      const { choose, used } = rows.get(sample.seed);
-      choose.hidden = sample.used || Boolean(voices.problem);
-      used.hidden = !sample.used;
+      rows.get(sample.seed).show(sample);
     }
     const wanted = speaker.samples.map(sample => rows.get(sample.seed).element);
     for (const element of [...samples.children]) if (!wanted.includes(element)) element.remove();
