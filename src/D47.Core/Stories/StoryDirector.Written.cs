@@ -15,8 +15,8 @@ public sealed partial class StoryDirector
     /// <summary>The refusal of every request to change an objective of a written story.</summary>
     public const string FixedObjectives = "This story's objectives are fixed. Say mark this objective done to move on.";
 
-    /// <summary>Why a chapter cannot start while its story's file is missing.</summary>
-    public const string NoStoryFile = "This story's file is not on this PC. d47 downloads it when the Stories page opens.";
+    /// <summary>Why a chapter cannot start while its story's files are missing.</summary>
+    public const string NoStoryFile = "This story's files are not on this PC. d47 downloads them when the story's page opens.";
 
     /// <summary>Why a chapter that docks at the nearest station cannot start with no galaxy search.</summary>
     public const string NoStationSearch = "This chapter needs galaxy search to find a station. Turn it on, then try again.";
@@ -29,9 +29,6 @@ public sealed partial class StoryDirector
 
     /// <summary>Whether the Commander has visited a system, for a permit its entry proves.</summary>
     public Func<long, bool> Visited { get; set; } = _ => false;
-
-    /// <summary>The voice a core speaks in when it is not aboard, by persona id; null leaves the core aboard's.</summary>
-    public Func<string, PinnedVoice?> CoreVoice { get; set; } = _ => null;
 
     /// <summary>Why each Commander's next chapter did not start.</summary>
     private readonly Dictionary<string, string> _notStarted = new(StringComparer.Ordinal);
@@ -290,35 +287,67 @@ public sealed partial class StoryDirector
 
     private StoryLineVoice WrittenVoice(string? frontierId, Adventure chapter, int beat, int line)
     {
-        var speaker = chapter.SpeakerOf(beat, line);
-
-        if (chapter.StoryId is not { } id || catalog().Written(id) is not { } written)
-        {
-            return new StoryLineVoice(VoiceRole.Narrator, MessageStore.Narrator);
-        }
-
-        if (string.Equals(speaker, WrittenStory.CoreSpeaker, StringComparison.Ordinal) && written.Core is { } core)
-        {
-            return string.Equals(Aboard()?.Id, core, StringComparison.OrdinalIgnoreCase)
-                ? new StoryLineVoice(VoiceRole.ShipAi, core)
-                : new StoryLineVoice(VoiceRole.Crew, core, Pinned: CoreVoice(core)) { Core = PersonaCatalog.Resolve(core) };
-        }
-
-        if (written.Member(speaker) is not { } member)
-        {
-            return new StoryLineVoice(VoiceRole.Narrator, MessageStore.Narrator);
-        }
-
+        var story = chapter.StoryId ?? string.Empty;
+        var written = catalog().Written(story);
         var at = stories.For(frontierId)
-            .Where(story => string.Equals(story.Id, id, StringComparison.OrdinalIgnoreCase))
-            .Select(story => IndexOf(story.Chapters, chapter.Key))
+            .Where(run => string.Equals(run.Id, story, StringComparison.OrdinalIgnoreCase))
+            .Select(run => IndexOf(run.Chapters, chapter.Key))
             .FirstOrDefault(index => index >= 0, 0);
-        var known = AsSpeaker(member);
-        var shown = known.Shown(written.Id, null);
-        var voice = StoryVoices.Voice(known, shown, Choices(), Ship());
+        var source = chapter.LinesAt(beat).ElementAtOrDefault(line) is { } told ? written?.LineOf(at, beat, line, told) : null;
+        var speaker = chapter.SpeakerOf(beat, line);
+        var recording = new StoryRecording(story, source?.Id ?? string.Empty);
+        var picture = source?.Picture is { } own ? StoryMedia.PictureName(story, own) : null;
 
-        return new StoryLineVoice(
-            VoiceRole.Crew, member.Name, shown, written.AboardAt(at, beat, line).Contains(member.Id) ? voice with { Link = null } : voice) { Who = member.Who };
+        if (written?.Core is { } core && string.Equals(speaker, WrittenStory.CoreSpeaker, StringComparison.Ordinal))
+        {
+            var aboard = string.Equals(Aboard()?.Id, core, StringComparison.OrdinalIgnoreCase);
+
+            return new StoryLineVoice(aboard ? VoiceRole.ShipAi : VoiceRole.Crew, core)
+            {
+                Core = PersonaCatalog.Resolve(core),
+                Recording = recording,
+                Picture = picture,
+            };
+        }
+
+        if (written?.Member(speaker) is not { } member)
+        {
+            return new StoryLineVoice(VoiceRole.Narrator, MessageStore.Narrator) { Recording = recording, Picture = picture };
+        }
+
+        return new StoryLineVoice(VoiceRole.Crew, member.Name, AsSpeaker(member).Shown(written.Id, null))
+        {
+            Who = member.Who,
+            Recording = written.AboardAt(at, beat, line).Contains(member.Id) ? recording : recording with { Link = member.Link },
+            Picture = picture,
+        };
+    }
+
+    /// <summary>
+    /// The lines the Commander has heard of the last objective reached in the current written story that has any, each with who
+    /// speaks it, or of its newest chapter opening while no objective has been reached. Empty for any other story.
+    /// </summary>
+    public IReadOnlyList<(AdventureLine Line, StoryLineVoice Voice)> LastHeard(string? frontierId)
+    {
+        if (CurrentWritten(frontierId) is not { } story)
+        {
+            return [];
+        }
+
+        var chapters = story.Chapters.Select(key => ChapterStanding(frontierId, story, key)).OfType<AdventureStanding>().Reverse().ToList();
+
+        IReadOnlyList<(AdventureLine Line, StoryLineVoice Voice)> HeardAt(AdventureStanding chapter, int beat) =>
+        [
+            .. chapter.Adventure.LinesAt(beat)
+                .Select((line, index) => (line, index))
+                .Where(at => !new AdventureSaid(beat, at.index).IsAfter(chapter.Adventure.Said))
+                .Select(at => (at.line, WrittenVoice(frontierId, chapter.Adventure, beat, at.index))),
+        ];
+
+        return chapters
+            .SelectMany(chapter => Enumerable.Range(0, chapter.Fired.Count).Reverse().Select(beat => HeardAt(chapter, beat)))
+            .Concat(chapters.Select(chapter => HeardAt(chapter, -1)))
+            .FirstOrDefault(lines => lines.Count > 0) ?? [];
     }
 
     private static int IndexOf(IReadOnlyList<string> keys, string key)

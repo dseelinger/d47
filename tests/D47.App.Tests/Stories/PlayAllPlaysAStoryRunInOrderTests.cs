@@ -145,6 +145,18 @@ public sealed class PlayAllPlaysAStoryRunInOrderTests
     }
 
     [Fact]
+    public void AWrittenStorysLineIsPlayedThoughItsRunKeepsNoClip()
+    {
+        var rig = Build();
+
+        rig.Player.Play(Run, [Line(0, "recorded", clip: false) with { Recording = new StoryRecording(Run.Id, "a") }, Lines[1], Lines[2]], 0);
+        rig.Settle();
+        rig.Finish();
+
+        Assert.Equal(["recorded", "third"], rig.Sink.Names);
+    }
+
+    [Fact]
     public void ItStartsFromTheLineChosen()
     {
         var rig = Build();

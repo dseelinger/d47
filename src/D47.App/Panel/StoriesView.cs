@@ -913,6 +913,25 @@ public sealed class StoriesView : UserControl, IPageSummary
         void OnSwitched() => Dispatcher.UIThread.Post(Redraw);
 
         page.Children.Add(body);
+        var arriving = AdventuresPage.Muted(string.Empty);
+        arriving.Name = "DownloadProgress";
+        arriving.IsVisible = false;
+
+        void ShowArriving()
+        {
+            arriving.IsVisible = _downloads?.IsFetching(card.Id) == true;
+            arriving.Text = DownloadingText(_downloads?.Percent(card.Id));
+        }
+
+        void OnProgressed(string fetched)
+        {
+            if (string.Equals(fetched, card.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                Dispatcher.UIThread.Post(ShowArriving);
+            }
+        }
+
+        page.Children.Add(arriving);
         page.Children.Add(status);
         FetchOnView(card, body, status);
 
@@ -925,10 +944,14 @@ public sealed class StoriesView : UserControl, IPageSummary
                 switched.Changed += OnSwitched;
             }
 
+            _downloads?.Progressed += OnProgressed;
+            ShowArriving();
             Redraw();
         };
         view.DetachedFromVisualTree += (_, _) =>
         {
+            _downloads?.Progressed -= OnProgressed;
+
             if (_surface.Switched is { } switched)
             {
                 switched.Changed -= OnSwitched;
@@ -938,7 +961,11 @@ public sealed class StoriesView : UserControl, IPageSummary
         return view;
     }
 
-    /// <summary>Fetches the file of a story whose page is open, then redraws the page if it is still the one shown.</summary>
+    /// <summary>How far a story's download has got, as its page says it; <paramref name="percent"/> is null until its media file is arriving.</summary>
+    internal static string DownloadingText(int? percent) =>
+        percent is { } arrived ? $"Downloading this story: {arrived.ToString(CultureInfo.InvariantCulture)}%" : "Downloading this story…";
+
+    /// <summary>Fetches the files of a story whose page is open, then redraws the page if it is still the one shown.</summary>
     private void FetchOnView(StoryCard card, ContentControl body, StatusLine status)
     {
         if (_downloads is not { } downloads || _director.Catalog.Holds(card.Id))

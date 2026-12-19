@@ -1676,9 +1676,9 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         {
             page.Children.Add(Labelled("Opening", null));
 
-            foreach (var line in adventure.OpeningLines)
+            for (var line = 0; line < adventure.OpeningLines.Count; line++)
             {
-                page.Children.Add(Spoken(adventure, line, named));
+                page.Children.Add(Spoken(adventure, -1, line, named));
             }
         }
 
@@ -1689,15 +1689,21 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
             var beat = adventure.Beats[index];
             page.Children.Add(Labelled(ToldEntries.Stamped($"{beat.Title} — ", standing.Fired[index]), null));
 
-            foreach (var line in beat.Lines)
+            for (var line = 0; line < beat.Lines.Count; line++)
             {
-                page.Children.Add(Spoken(adventure, line, named));
+                page.Children.Add(Spoken(adventure, index, line, named));
             }
         }
     }
 
-    private Control Spoken(Adventure adventure, AdventureLine line, Func<string?, string?> named) =>
-        _entries.Pictured(named(line.Speaker) is { } name ? Labelled(name, line.Text) : Text(line.Text, TypeScale.Body), _entries.PictureOf(adventure.StoryId, line.Speaker));
+    private Control Spoken(Adventure adventure, int beat, int index, Func<string?, string?> named)
+    {
+        var line = adventure.LinesAt(beat)[index];
+
+        return _entries.Pictured(
+            named(line.Speaker) is { } name ? Labelled(name, line.Text) : Text(line.Text, TypeScale.Body),
+            _entries.PictureOf(adventure, beat, index));
+    }
 
     private static Button Action(string label, System.Action act, bool destructive = false)
     {

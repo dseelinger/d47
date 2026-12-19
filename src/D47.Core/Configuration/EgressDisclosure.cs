@@ -148,7 +148,7 @@ public static class EgressDisclosure
     /// <summary>Fetching the avatar clips of the core aboard.</summary>
     public const string AvatarClips = "avatarclips";
 
-    /// <summary>Fetching stock stories: the list and its cast pictures, and a story's hidden layer and cast pictures.</summary>
+    /// <summary>Fetching stock stories: the list and the pictures it names, and a story's text and media file.</summary>
     public const string StockStories = "stockstories";
 
     /// <summary>Fetching stock stories' average ratings and sending the Commander's own stars.</summary>
@@ -594,11 +594,12 @@ public static class EgressDisclosure
             NameOf(StockStories),
             GitHubReleasesEndpoint,
             "A request for the list of stock stories when the Stories page first opens in a session, and for the "
-            + "cast pictures shown on the list, kept on disk. A story's own files, its hidden layer and every cast "
-            + "picture, are requested when you open its page. Nothing else goes with it: "
+            + "covers and cast pictures it names, kept on disk. A story's own two files, its text and its media file with "
+            + "the recordings and pictures of its lines, are requested when you open its page or pick it, when one of "
+            + "them is missing for a story under way, and when the story was published again. Nothing else goes with it: "
             + "no key, no Commander name, no position and nothing from your journal.",
             Active: true,
-            Summary: "A request for the list of stock stories and its cast pictures, and for a story's files when you open its page."),
+            Summary: "A request for the list of stock stories and its pictures, and for a story's text and media file when you open its page."),
 
         StoryRatings => settings.Ui.StoryRatings
             ? new EgressEntry(

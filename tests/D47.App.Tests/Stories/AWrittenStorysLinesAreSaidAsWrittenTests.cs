@@ -110,6 +110,8 @@ public sealed class AWrittenStorysLinesAreSaidAsWrittenTests
         Assert.Equal([VoiceRole.Narrator, VoiceRole.Crew, VoiceRole.Crew], said.Select(line => line.Voice));
         Assert.Equal([null, PersonaCatalog.Kex.Name, "Pat Sample"], said.Select(line => line.Speaker));
         Assert.Equal([null, SpeakerPictures.Core("kex"), "pictures/the-test-story.pat.jpg"], said.Select(line => line.Picture));
+        Assert.Equal(["a", "b", "c"], said.Select(line => line.Recording!.Line));
+        Assert.All(said, line => Assert.Null(line.Pinned));
         Assert.Empty(built.Model.Requests);
     }
 
@@ -122,6 +124,7 @@ public sealed class AWrittenStorysLinesAreSaidAsWrittenTests
 
         Assert.Equal("Core line.", said.Text);
         Assert.Equal(VoiceRole.ShipAi, said.Voice);
+        Assert.Equal(new StoryRecording(Written.Id, "b"), said.Recording);
         Assert.Empty(built.Model.Requests);
     }
 

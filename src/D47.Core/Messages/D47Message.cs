@@ -33,6 +33,9 @@ public sealed record D47Message
 
     /// <summary>The provider and voice that spoke the clip.</summary>
     public MessageVoice? Voice { get; init; }
+
+    /// <summary>The written story's recording of the message, which keeps no <see cref="Clip"/>; null for any other message.</summary>
+    public Stories.StoryRecording? Recording { get; init; }
 }
 
 /// <summary>One answer a message offers.</summary>

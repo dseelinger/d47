@@ -456,7 +456,8 @@ internal sealed class LineWriter
         Speaker = voice.Name,
         Cast = voice.Cast?.Id,
         Pinned = voice.Pinned,
-        Picture = voice.Core is { } core ? D47.Core.Interface.SpeakerPictures.Core(core.Id) : PictureOf(voice.Cast),
+        Picture = voice.Picture ?? (voice.Core is { } core ? D47.Core.Interface.SpeakerPictures.Core(core.Id) : PictureOf(voice.Cast)),
+        Recording = voice.Recording,
     };
 
     /// <summary>
@@ -683,9 +684,10 @@ internal sealed class LineWriter
             return await ComposeReactionAsync(announcement, reaction).ConfigureAwait(false) is { } said ? [said] : [];
         }
 
+        // A written line whose chapter is gone is shown, and played by nothing.
         if (announcement.AsWritten)
         {
-            return [StoryVoiced(announcement) ?? announcement];
+            return [StoryVoiced(announcement) ?? announcement with { Recording = new D47.Core.Stories.StoryRecording(string.Empty, string.Empty) }];
         }
 
         // A story chapter's line for the narrator or a cast member is said as written, in that speaker's voice.

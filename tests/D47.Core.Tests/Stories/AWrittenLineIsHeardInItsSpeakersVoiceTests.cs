@@ -6,7 +6,7 @@ using Xunit;
 
 namespace D47.Core.Tests.Stories;
 
-/// <summary>The narrator, the story's core and each cast member are separate speakers of a written story (#2938).</summary>
+/// <summary>The narrator, the story's core and each cast member are separate speakers of a written story, each heard in the line's recording (#2938, #2940).</summary>
 public sealed class AWrittenLineIsHeardInItsSpeakersVoiceTests
 {
     private const string Commander = WrittenStoryWorld.Commander;
@@ -27,31 +27,28 @@ public sealed class AWrittenLineIsHeardInItsSpeakersVoiceTests
         var world = await PickedAsync();
         world.Director.Aboard = () => PersonaCatalog.Kex;
 
-        Assert.Equal(VoiceRole.Narrator, Voice(world, -1, 0).Role);
+        var voice = Voice(world, -1, 0);
+
+        Assert.Equal(VoiceRole.Narrator, voice.Role);
+        Assert.Equal(new StoryRecording(world.Written.Id, world.Written.Chapters[0].OpeningLines[0].Id), voice.Recording);
     }
 
-    [Fact]
-    public async Task TheCoreSpeaksAsTheShipWhileItIsAboard()
+    [Theory]
+    [InlineData("kex", VoiceRole.ShipAi)]
+    [InlineData("covas", VoiceRole.Crew)]
+    public async Task TheCoresLineIsItsRecordingUnderItsNameWhicheverCoreIsAboard(string aboard, VoiceRole role)
     {
         var world = await PickedAsync();
-        world.Director.Aboard = () => PersonaCatalog.Kex;
-
-        Assert.Equal(VoiceRole.ShipAi, Voice(world, -1, 2).Role);
-    }
-
-    [Fact]
-    public async Task TheCoreSpeaksInItsOwnVoiceWhileAnotherIsAboard()
-    {
-        var world = await PickedAsync();
-        world.Director.Aboard = () => PersonaCatalog.Covas;
-        world.Director.CoreVoice = core => new PinnedVoice("edge", "voice of " + core);
+        world.Director.Aboard = () => PersonaCatalog.Resolve(aboard);
 
         var voice = Voice(world, -1, 2);
 
-        Assert.Equal(VoiceRole.Crew, voice.Role);
-        Assert.Equal("voice of kex", voice.Pinned!.VoiceId);
+        Assert.Equal(role, voice.Role);
         Assert.Equal("Kex", voice.Name);
+        Assert.Equal("kex", voice.Core!.Id);
+        Assert.Equal(new StoryRecording(world.Written.Id, world.Written.Chapters[0].OpeningLines[2].Id), voice.Recording);
         Assert.Null(voice.Cast);
+        Assert.Null(voice.Pinned);
     }
 
     [Fact]
@@ -63,7 +60,45 @@ public sealed class AWrittenLineIsHeardInItsSpeakersVoiceTests
         var radio = Voice(world, -1, 1);
 
         Assert.Equal("Pat Sample", radio.Name);
-        Assert.Equal(0.6, radio.Pinned!.Link);
+        Assert.Equal(0.6, radio.Recording!.Link);
+        Assert.Null(radio.Pinned);
+
+        var boarded = new WrittenStoryWorld(WrittenStories.With("core: C1 starts", "pat: C1 starts"));
+        Assert.Null(await boarded.PickAsync());
+
+        Assert.Equal("Pat Sample", Voice(boarded, -1, 2).Name);
+        Assert.Null(Voice(boarded, -1, 2).Recording!.Link);
+    }
+
+    [Fact]
+    public async Task ALineWithAPictureIsShownWithItsOwn()
+    {
+        var world = new WrittenStoryWorld(WrittenStories.With("narrator: story starts", "narrator: story starts\nimage: a gate"));
+        Assert.Null(await world.PickAsync());
+
+        Assert.Equal(StoryMedia.PictureName(world.Written.Id, world.Written.Chapters[0].OpeningLines[0].Picture!), Voice(world, -1, 0).Picture);
+        Assert.Null(Voice(world, -1, 1).Picture);
+    }
+
+    [Fact]
+    public async Task ALineTheStoryNoLongerHasNamesNoRecording()
+    {
+        var world = await PickedAsync();
+        var rewritten = StoryDocument.Parse(WrittenStories.With("narrator: story starts", "narrator: story begins")).Story;
+        world.Catalog = new StoryCatalog([world.Card], () => [], [rewritten]);
+
+        Assert.Equal(string.Empty, Voice(world, -1, 0).Recording!.Line);
+        Assert.Equal(rewritten.Chapters[0].OpeningLines[1].Id, Voice(world, -1, 1).Recording!.Line);
+    }
+
+    [Fact]
+    public async Task ALineThatMovedInItsChapterKeepsItsRecording()
+    {
+        var world = await PickedAsync();
+        var moved = StoryDocument.Parse(WrittenStories.With("narrator: story starts", "narrator: story begins\n\nnarrator: story starts")).Story;
+        world.Catalog = new StoryCatalog([world.Card], () => [], [moved]);
+
+        Assert.Equal(moved.Chapters[0].OpeningLines[1].Id, Voice(world, -1, 0).Recording!.Line);
     }
 
     [Fact]

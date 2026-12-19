@@ -183,7 +183,10 @@ public sealed class AppHost : IDisposable
             AddressedVoices.LineSpeech,
             ForgottenVoice,
             (speech, text, progress) => voice.RenderAsync(text, speech.Role, speech.Voice, speech.Pinned, progress),
-            _logger);
+            _logger)
+        {
+            SpeechOff = () => SpeechIsOff,
+        };
         RunPlayer = new StoryRunPlayer(audio, RunLineClip, speakAgain: RunVoicing.SpeakAsync);
         RunPlayer.Changed += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => Panel.StoryPlayback = RunPlayer.Now is not null);
         Panel.StoryPlayer = RunPlayer;
@@ -348,6 +351,9 @@ public sealed class AppHost : IDisposable
             PlayOwnVoice,
             loggerFactory.CreateLogger<CustomVoiceDraft>());
         ClipCompressor = new MediaFoundationClipCompressor(loggerFactory.CreateLogger<MediaFoundationClipCompressor>());
+        _storyRecordings = new StoryRecordings(Files, paths.Stories, ClipCompressor.Decompress, loggerFactory.CreateLogger<StoryRecordings>());
+        Announcer.RecordingOf = _storyRecordings.Read;
+        Voice.SpeechOff = () => SpeechIsOff;
         CustomVoiceEditing = new Settings.CustomVoicesEditing(
             customVoices,
             _ownVoiceRecording,
@@ -1134,6 +1140,11 @@ public sealed class AppHost : IDisposable
 
     /// <summary>Compresses spoken clips for keeping, and reads them back.</summary>
     internal IClipCompressor ClipCompressor { get; }
+
+    private readonly StoryRecordings _storyRecordings;
+
+    /// <summary>Whether the Commander has chosen no voice provider for the ship, which is how speech is switched off.</summary>
+    private bool SpeechIsOff => VoiceGroups.ProviderFor(Settings.Current.Speech, VoiceGroup.Aboard) == TtsProviderCatalog.NoneId;
 
     /// <summary>
     /// The one thing that presses a key in the game, held only so that shutting down lets go of
@@ -3627,8 +3638,6 @@ public sealed class AppHost : IDisposable
         };
 
         storyDirector.Visited = address => services.VisitedStars.Find(gameState.Active?.Identity.FrontierId, address).State == D47.Core.Journal.VisitState.Visited;
-        storyDirector.CoreVoice = core => new D47.Core.Stories.PinnedVoice(
-            VoiceGroups.ProviderFor(settings.Current.Speech, VoiceGroup.Aboard), SpeechCapability.ShipVoiceFor(settings.Current, core) ?? string.Empty);
 
         services.StorySwitch.Set = on => storyDirector.SetOn(gameState.Active?.Identity.FrontierId, on, DateTimeOffset.Now);
         services.BeatRefusal.Refuse = cancellationToken => storyDirector.RefuseBeatAsync(gameState.Active?.Identity.FrontierId, cancellationToken);
@@ -3948,6 +3957,7 @@ public sealed class AppHost : IDisposable
         host.StoryRatings = stores.StoryRatings;
         host.StoryBench = stores.StoryBench;
         services.EndingAnswer.Answer = host.Narration.AnswerEnding;
+        services.StoryRecapper.Replay = host.Narration.Replay;
         services.StoryRecapper.Write = cancellationToken => host.Narration.WriteRecapAsync(null, cancellationToken);
         host.AdventureDesk = services.AdventureDesk;
         services.AdventureDesk.PlaybackOpen = () => host.RunPlayer.Now is not null;
@@ -6054,16 +6064,21 @@ public sealed class AppHost : IDisposable
     internal const string MessagePlaybackGroup = "message-playback";
 
     /// <summary>
-    /// Plays the clip a spoken message kept, on the speech channel and captioned with its text. Returns why it
-    /// cannot, or null once it is queued. Reads the file, so call it off the UI thread.
+    /// Plays the clip a spoken message kept, or its story's recording, on the speech channel and captioned with its text.
+    /// Returns why it cannot, or null once it is queued. Reads the file, so call it off the UI thread.
     /// </summary>
     public string? PlayMessage(D47.Core.Messages.D47Message message)
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        if (Messages?.ClipOf(message) is not { } clip)
+        if (message.Recording is not null && SpeechIsOff)
         {
-            return message.Clip is null
+            return StoryRunVoicing.Why(StoryLineHold.SpeechOff);
+        }
+
+        if ((message.Recording is { } recording ? _storyRecordings.Read(recording) : Messages?.ClipOf(message)) is not { } clip)
+        {
+            return message.Recording is null && message.Clip is null
                 ? "That message was not spoken."
                 : "Its recording could not be read on this PC.";
         }
@@ -6088,9 +6103,13 @@ public sealed class AppHost : IDisposable
             ? !OwnVoice.Exists
             : D47.Core.Audio.CustomVoices.IsId(voiceId) && CustomVoices.List().All(voice => voice.Id != voiceId);
 
-    /// <summary>The clip a story run's record kept for a line, in the standard format, or null. Reads the file.</summary>
+    /// <summary>
+    /// A written story's recording of a line, or the clip its run's record kept for it, in the standard format; null for
+    /// neither, and for a recording while speech is off. Reads the file.
+    /// </summary>
     private AudioClip? RunLineClip(D47.Core.Stories.Story run, D47.Core.Stories.StoryRunLine line) =>
-        Stories?.Records?.Clip(GameState.Active?.Identity.FrontierId, run, line) is { } clip ? PcmConverter.ToStandard(clip) : null;
+        line.Recording is { } recording ? SpeechIsOff ? null : _storyRecordings.Read(recording)
+        : Stories?.Records?.Clip(GameState.Active?.Identity.FrontierId, run, line) is { } clip ? PcmConverter.ToStandard(clip) : null;
 
     /// <summary>Puts what the microphone is doing in front of the Commander, on both surfaces.</summary>
     private void ShowSwitches(string? against) => Panel.SwitchesText = against;

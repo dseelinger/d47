@@ -80,6 +80,9 @@ public sealed class VoicePipeline(
         set => _held = value;
     }
 
+    /// <summary>Whether the Commander has switched speech off; a story's recording is then shown and not played.</summary>
+    public Func<bool> SpeechOff { get; set; } = () => false;
+
     /// <summary>While true, an announcement on a billed provider is not synthesised.</summary>
     public Func<bool> PaidCallsStopped { get; set; } = () => false;
 
@@ -715,6 +718,34 @@ public sealed class VoicePipeline(
                 picture: announcement.Picture,
                 utteranceCaption: announcement.Translation)
             .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Queues a written story's recorded line in place of synthesising it, captioned under its speaker's name; nothing when
+    /// speech is off or waiting on the first run. Asks no provider, so nothing is billed.
+    /// </summary>
+    public void PlayRecorded(Announcement announcement, AudioClip recorded)
+    {
+        ArgumentNullException.ThrowIfNull(announcement);
+
+        if (_held || SpeechOff())
+        {
+            return;
+        }
+
+        var name = announcement.Speaker is { Length: > 0 } speaker ? speaker : VoiceRoles.Called(announcement.Voice);
+
+        arbiter.Enqueue(new AudioRequest
+        {
+            Channel = announcement.Channel,
+            Clip = recorded,
+            Group = announcement.Group,
+            Caption = name is null ? announcement.Text : $"[{name}] {announcement.Text}",
+            Picture = announcement.Picture,
+            Place = PlaceOf(announcement.Voice, announcement.Speaker, voiceId: null, inCabin: false),
+        });
+
+        _logger.LogInformation("{Who} said: {Said}", name ?? "D47", announcement.Text);
     }
 
     private bool Refuses(Announcement announcement)

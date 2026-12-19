@@ -478,7 +478,10 @@ or amber while paused. Beside it are the head, **Playing 3 of 6 · Ysolt Garrow*
 (a held line shows its countdown), the line, which scrolls by itself to reach its end as the clip does, and the hint
 Say: “play”, “pause”, “next” or “stop”. When the playback ends the panel shows what it showed before.
 
-A line whose clip was not kept says **No clip kept. Played, it is spoken again in the speaker's current voice.** That
+A stock story's line plays the author's recording from the story's media file. A recording that cannot be played, and every
+recording while speech is switched off, is shown for reading as below and is never spoken in another voice.
+
+Any other line whose clip was not kept says **No clip kept. Played, it is spoken again in the speaker's current voice.** That
 covers a line posted with speech off, one whose synthesis failed, one in a voice you deleted, and a clip file that is
 missing or cannot be read. Play or Play all speaks it in the voice its speaker has now: a cast member in the voice chosen
 for them or else the story's own, the Narrator's and a core's from the current voices. Each one is billed as speaking any line
@@ -536,12 +539,7 @@ When the last objective is done and its lines are said, the story is **Finished*
 
 #### Who speaks
 
-- **The narrator** speaks in the narrator voice set under **Settings › Other voices › Narrator and stories**.
-- **The story's core** speaks wherever the author gave it a line, whether or not it is the core aboard. Aboard, it
-  speaks as your ship does. Otherwise it speaks in the voice that core is paired with.
-- **A character** speaks in the voice you chose for them, or in the crew voice while you have chosen none. They are
-  heard over comms where the author says so, and in person while they are aboard your ship. D47 never introduces a
-  character; their own first line does.
+Every line plays the recording the author made for it. See [Who speaks a story line](#story-speakers).
 
 #### What a stock story leaves alone
 
@@ -589,20 +587,26 @@ seen a `LoadGame`, stories run.
 Stock stories are files on the `stories-2` release of the repository. The first time the Stories page
 opens in a session, D47 fetches `index.json` into `data\stories`, shows the stories already on disk at
 once and redraws when the new list lands. The list's cards carry `"format": 2`; a card with any other format is ignored.
-With no release, or an empty list, the Catalogue is empty. Opening a story's page fetches its file, `<id>.sealed`, when it
-is not on disk. **Begin story** on a story whose file is still not on disk fetches it, reads
-**Downloading** while it does, and starts the story when the file is in place. On a failure the page says "The story could not be downloaded. Check your
-connection and try again." and nothing starts. At startup, a story that is running or paused and
-has no file on disk is fetched. A chapter that comes due while the file is missing starts once the file lands.
+With no release, or an empty list, the Catalogue is empty.
 
-The file holds the whole story, packed so that opening it does not show you what comes next. D47 never shows a part you have
-not reached.
+A story is two files:
 
-A story can be published again with changes. Its card in `index.json` then carries `sealedSha256`, the
-SHA-256 of its file, and each time the list lands, a story on disk whose file has another
-hash is fetched again. The new file replaces the old one only once it is complete,
-so a failed fetch leaves the old one. A card without
-`sealedSha256` is never fetched again. A running story reads the new file from its next line.
+- `<id>.sealed` holds the whole text, packed so that opening it does not show you what comes next. D47 never shows a
+  part you have not reached.
+- `<id>.media.zip` holds one MP3 for each line, named by the line's id, and one JPEG for each picture a line is shown with.
+
+Opening a story's page fetches whichever of the two is not on disk, and the page says how far the download has got:
+"Downloading this story: 40%". A story cannot be picked until both are there. **Begin story** before that fetches them,
+reads **Downloading** while it does, and starts the story when both files are in place. D47 checks the media file against
+`mediaSha256` on the story's card and the text against `sealedSha256`, and keeps neither file unless both are right. On a
+failure the page says "The story could not be downloaded. Check your connection and try again." and nothing starts. At startup,
+a story that is running or paused and has a file missing is fetched. A chapter that comes due while a file is missing
+starts once the files land.
+
+A story can be published again with changes. Each time the list lands, a story on disk whose text or media file has another
+SHA-256 than its card gives is fetched again, and only the file that differs. The new file replaces the old one only once it
+is complete, so a failed fetch leaves the old one. A cover or a portrait is fetched again when its SHA-256 differs from
+the one in `pictureSha256` on the card. A running story reads the new files from its next line.
 
 ### Story ratings {#story-ratings}
 
@@ -633,23 +637,22 @@ Stories page shows no ratings.
 
 ### Cast pictures
 
-A speaker may have a picture, downloaded with the story as `<story-id>.<cast-id>.jpg` into
-`data\stories`; a speaker in two versions has one for each, ending `.for-man.jpg` and `.for-woman.jpg`. A
-speaker marked `primary` is a recurring character named on the story's card, and always has one. A line
-that speaker says is kept with the picture: the story's page on the Story bench shows it beside the line, and a
-message's own page shows it above the text, at most 240 px wide. A line from the core or the narrator has none. A story's own page shows each line's
-speaker picture beside it, the core's and the narrator's included, and pressing it opens it full size.
+A character has a portrait, downloaded with the list as `<story-id>.<cast-id>.jpg` into `data\stories`. A line may also
+have a picture of its own, which comes in the story's media file. Wherever a line is shown with a picture, D47 shows the
+line's own when it has one and its speaker's portrait when it has not: on the chapter's page, on Your story, on the
+story's page on the Story bench and on the Conversation page. Pressing the picture opens it full size.
 
-While the speaker's line plays, including an answer to you and a line played again from the Story bench or Your story, the
-avatar shows the picture whole in place of the core aboard: in the main window, on the mini panel, and on both
+While the line plays, and while it is played again from the Story bench or Your story, the
+avatar shows the same picture whole in place of the core aboard: in the main window, on the mini panel, and on both
 VR panels. When the line ends, the core shows again. A speaker whose picture is not on disk leaves the avatar
 showing the core.
 
-Under the picture, **Change picture** opens a file picker for a PNG, JPEG, BMP or WebP file under 10 MB.
+Under a character's portrait on the story's page, **Change picture** opens a file picker for a PNG, JPEG, BMP or WebP file under 10 MB.
 D47 reads it, scales it to at most 1024 px on the longer side and keeps it as
-`data\pictures\<story-id>.<cast-id>.png` (with the version suffix for a speaker in two versions). A file
+`data\pictures\<story-id>.<cast-id>.png`. A file
 that cannot be read as a picture is refused with the reason, and nothing is written. From then on every
-message with that picture, earlier ones included, shows your file. **Use the default** deletes it, and the
+message with that portrait, earlier ones included, shows your file. It replaces the portrait only: a line with a picture
+of its own keeps it. **Use the default** deletes it, and the
 story's own picture shows again. Your pictures stay on this PC; nothing is sent anywhere, and the model
 has no tool for them.
 
@@ -662,64 +665,25 @@ public string? For(StorySpeakerShown? speaker) =>
 
 ### Who speaks a story line {#story-speakers}
 
-Every line of a stock story names its speaker: each clue and finale line, the narrated beacon scan, and in
-each chapter the opening and every objective's line. The chapter writer is told the speakers, with each cast
-member's name and who they are, and returns a speaker for every line it writes. A chapter that gives a
-line to anyone else is sent back once with the reason, and refused if it comes back the same way.
+Every line of a stock story plays the author's recording of it, word for word, on the speech channel. No voice provider is
+called, so a line costs nothing and needs no key, and no voice you set in Settings changes it.
 
-The opening and each objective have one to three lines, spoken in order. When you hear a cast member in a
-chapter (a recording plays or a call comes in), their words are a line in their own voice, not a
-description of what they said. A cast member may give their own name only when introducing themselves:
-"This is …", "My name is …" or "… here".
+- **The narrator's** lines show the Narrator's name and portrait.
+- **The story's core** shows its own name and avatar, whichever core is aboard. The **Guardian Voice Effects** you set
+  for the ship are not applied to it.
+- **A character's** lines show their name and portrait. While they are away from your ship they are heard over a comms link
+  where the author gave them one, and in person while they are aboard. D47 never introduces a character; their own first
+  line does.
 
-- **`ship`** is the core aboard, in the ship's voice as you set it under **Settings › Your core › Its voice**. While the core
-  aboard is stock COVAS, a `ship` line is spoken in the narrator voice and posted from the Narrator, and
-  the chapter writer is told so, so it writes those lines as narration. With a Guardian core or a core you
-  wrote aboard, that core speaks them. This is decided when the line is spoken.
-- **`narrator`** is the narrator voice set under **Settings › Other voices › Narrator and stories**.
-- **A cast member** the story marked `pinned: true` speaks in the provider and voice the story gave it,
-  Kokoro or Chatterbox, whatever **Where each voice comes from** says. Any other cast member speaks through the
-  provider you set for the ship, in the voice paired with it for that provider, or in the crew voice while none
-  is paired. Either kind speaks in the voice you chose for it, if any (see [Cast voices](#cast-voices)). A speaker in two versions speaks in your version's voice, and
-  changing **Your Commander is** takes effect from the next line. The line goes through that speaker's
-  own sound, a comms link at the story's strength and any Guardian effects the story lists, and nothing
-  else: no radio for its role and none of the **Guardian Voice Effects** you set for the ship. The model
-  writes a cast member's clue as that member, from their name and who they are.
+The panel shows the line's written text. The recording may say it a little differently, where a name is said another way
+than it is spelled. System names are said and shown as written.
 
-**A cast member can be aboard your ship.** A story may give a member a span of its beats, from the one
-they board at to the one they leave at. Boarding and leaving happen at an objective: when the chapter
-writer is given the beat, it places the boarding or leaving on the objective, or the opening, where that
-beat happens, and a chapter that does not reach the beat leaves it for a later one. A chapter written
-after the beat has passed with nothing placed opens with the boarding or leaving already done. A chapter
-opens with the members whose boarding has happened and whose leaving has not, and the writer may add
-others for that chapter alone. While a member is aboard, the chapter writer writes their lines as spoken
-in the cockpit, and their lines are spoken without the comms link; their Guardian effects still apply. A
-chapter's line is voiced for who is aboard at its own objective. Clues, reactions and replies are voiced
-for who is aboard at the last objective you completed. A boarding or leaving counts for the next chapter
-once its objective has fired. A boarding waits for a free seat: the ship's crew size, less you, less the members already aboard.
-While your ship has none, a boarding that comes due is still offered to a chapter that moves you into a ship with enough seats: the
-writer is told how many seats the boarding needs and which ships have them, and places it on or after the objective that boards such a ship.
-A boarding no ship you own or can afford could seat is not offered. One the chapter does not place is held, and the first chapter written
-while your ship has a seat is told the boarding is due and places it as a scene.
-
-**A cast member can live on your fleet carrier.** A story may mark a member's span as on the carrier rather than
-your ship. That member boards and leaves the carrier at their beats as a ship rider does, needs no seat, and is
-never counted as aboard your ship. While you are docked at your own carrier they are heard in person. Away from
-it, they are heard over comms that fade with distance: clear within 250 light years, then more broken up
-farther out, though never lost entirely. Beyond 500 light years they cannot hear you, and a reply to them is refused as the captain's
-is; their story lines are still spoken. With no carrier of your own, a squadron carrier, or a carrier in a system
-you have no position for, they are heard through the story's own comms sound. A chapter that lists them aboard
-your ship puts them in the cockpit.
-
-Each line is kept on the story's page on the Story bench under its speaker's name, with the speaker's picture and
-the clip it was spoken in. When a chapter's objective belongs to the narrator or a cast member, that speaker says the objective's line
-as written and the ship then says where you go next. A line may open with a sound such as
-`[static crackle]`: a voice that performs sounds performs it, and every other voice has it taken out.
+A recording that is missing or cannot be decoded is logged, and the line's text is still shown and the story goes on. With
+speech switched off, every line is shown and nothing plays. Each line is kept on the story's page on the Story bench under
+its speaker's name, and **Play** there plays the same recording.
 
 ```csharp
-public static StoryLineVoice Of(
-    string? speaker, StorySecret secret, string? gender, Persona.Persona? core, IReadOnlyDictionary<string, StoryVoiceChoice>? choices = null,
-    ShipSpeech? ship = null)
+public sealed record StoryRecording(string Story, string Line, double? Link = null);
 ```
 
 #### Reactions between chapters {#cast-reactions}
@@ -745,28 +709,16 @@ is the one reacted to.
 - **Cast reactions**, on the Stories tab, switches reactions off for every story. Clues and chapter lines
   are unchanged.
 
-#### A story needs its voices first
+#### A story needs no voice set up
 
-A story cannot be picked until every voice its cast speaks in is ready, the voices you chose included. A
-member that is not pinned needs only the ship's provider, so a story with no pinned member starts without the
-Kokoro download.
-**Begin story**, **Continue story** and **Switch** are disabled, and the story's page lists what is missing:
-
-- the Chatterbox download and its size, when a member speaks through Chatterbox and it is not downloaded;
-- the Kokoro download and its size, when a member speaks through Kokoro and it is not downloaded;
-- a recording of Your voice under **Settings**, **Providers**, **Speech synthesis**, **Custom voices**, when a member speaks in your own voice;
-- the provider's API key under **Settings**, **Providers**, **Speech synthesis**, when you chose a provider that needs a key and
-  none is stored.
-
-The **Local voice** and **Chatterbox voice** download rows, in Settings › Providers › Speech synthesis, appear while a downloaded
-story's cast needs them and the model is not downloaded, even when no slot uses that provider. A pick tried anyway is refused, and the ship
-posts one message listing the same things. Your story does not list it.
-
-If a voice a running story needs stops being ready, for example because the recording was deleted, the
-story is paused within a few seconds, its chapter stops, and the message is posted again. **Resume** is
-refused, with the same list, until the voice is back.
+A stock story can be picked and resumed whatever voices are installed here, because its lines are recordings. It needs no
+provider key, no download of Kokoro or Chatterbox, and no voice chosen for a character. With the ship's voice provider set
+to None, speech is switched off: the story can still be picked, its lines are shown, and the recordings do not play.
 
 ### Cast voices {#cast-voices}
+
+The voice chosen here is the one a character speaks in when they talk with you. It never changes a line of the story, which
+plays the author's recording.
 
 A story's card page has a **Cast** section listing its primary characters, and no one else, before you
 pick the story. While it runs, the characters it has introduced follow them. A character in two versions is listed once **Your Commander is** is set,
@@ -777,7 +729,7 @@ the voice paired with it for the ship's provider. **Play sample** speaks the cha
 and one fixed sentence in that voice. **Change picture** and **Use the default** work as they do on a
 message.
 
-**Change voice**, on the row, on an ending waiting for your answer, and under each of a story character's lines on its chapter's page, primary or not, opens a picker
+**Change voice**, on the row, opens a picker
 of every provider that speaks, then of every voice that provider lists, of either gender. The story's own
 voice is marked in the list. The story's text is not rewritten for the voice you choose. Each voice in the
 list can be played first; on a paid provider each sample is billed like any line. **Use the default**
@@ -807,10 +759,10 @@ cost counts in the spend as the cores' pairing does.
 public static IReadOnlyList<(StorySpeaker Member, StorySpeakerShown Shown)> Unpinned(StorySecret secret, string? gender)
 ```
 
-A character you put on a hosted provider sends its lines, which are the story's sealed text, to that provider.
+A character you put on a hosted provider sends what they say to you to that provider.
 **Privacy and egress**, under text to speech, names each such character, its story and its provider, with
 that provider's own disclosure, and `get_data_egress` answers from the same entry. A character that is not
-pinned sends its lines to the ship's provider, and the same entry says so whenever that provider is hosted. A
+pinned sends what they say to you to the ship's provider, and the same entry says so whenever that provider is hosted. A
 character on Kokoro or Chatterbox adds nothing. Only the panel changes these voices; the model has no tool for them.
 
 ```csharp
@@ -1404,16 +1356,17 @@ Resume the Commander's running story after a pause.
 
 ### The story so far
 
-Say "where am I up to", "recap the story" or "what's happened in the story so far", or press **Story so far**, and the
-Narrator says where the story stands in two to four sentences. The button is on your stock story's page on the Stories
+Say "where am I up to", "recap the story" or "what's happened in the story so far", or press **Story so far**. A stock story
+plays the lines of the last objective you reached again, in their recordings, or the story's opening while you have reached
+none. No model is called. Before the first line has been said D47 answers "The story has not said anything yet." For a short
+story the Narrator says where it stands in two to four sentences. The button is on your stock story's page on the Stories
 tab, under "This is your story.", and on the page of a short story under way, in the window and on the VR big panel.
 The phrases recap your stock story while it is running or paused, and otherwise the short story whose objective fired
 last. The button on a short story's page recaps that short story. With no story under way, d47 says "No story is under way."
 
-The recap is made only from what has happened. For a stock story that is your backstory, the objectives reached in
-every chapter and the clues given so far; for a short story, its premise and the objectives reached. It ends on where
-the story waits, as the place and the act, the way a hand-off names them. It never names an objective still to come,
-never says the current objective's line, and says nothing of the hidden layer beyond the clues you have had.
+A short story's recap is made only from what has happened: its premise and the objectives reached. It ends on where
+the story waits, as the place and the act, the way a hand-off names them. It never names an objective still to come and
+never says the current objective's line.
 
 It is one model call, counted in spend like a narration. Without a model, or when the model writes the recap in the
 first person, the Narrator says the last objective's line as written and then where the story waits. The recap is not

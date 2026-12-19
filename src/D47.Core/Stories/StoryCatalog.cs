@@ -75,6 +75,15 @@ public sealed record StoryCard
     /// <summary>The SHA-256 of the story's <c>.sealed</c> file in lower-case hex; null on a card published without it.</summary>
     public string? SealedSha256 { get; init; }
 
+    /// <summary>The SHA-256 of the story's media file in lower-case hex; null on a card published without it.</summary>
+    public string? MediaSha256 { get; init; }
+
+    /// <summary>The picture name of the story's cover; null on a card published without it.</summary>
+    public string? Cover { get; init; }
+
+    /// <summary>The SHA-256 of the cover and of each picture in <see cref="CastPictures"/>, in lower-case hex, by picture name.</summary>
+    public IReadOnlyDictionary<string, string>? PictureSha256 { get; init; }
+
     /// <summary>How the story is paced: by its <see cref="Length"/>, or as a year for a missing or unknown key.</summary>
     public StoryPacing Pacing => StoryPacing.Find(Length) ?? StoryPacing.OneYear;
 
@@ -667,7 +676,7 @@ public sealed partial record StorySecret
 
 /// <summary>
 /// The stock stories downloaded into the stories folder: public cards from <c>index.json</c>, and each written story
-/// from <c>&lt;id&gt;.sealed</c> (raw deflate then base64).
+/// from <c>&lt;id&gt;.sealed</c> (raw deflate then base64) once its media file is there too.
 /// </summary>
 public sealed class StoryCatalog
 {
@@ -694,8 +703,9 @@ public sealed class StoryCatalog
 
     /// <summary>
     /// The written stories downloaded into <paramref name="folder"/>: the cards of <c>index.json</c> of
-    /// <see cref="StoryCard.WrittenFormat"/>, and the story of each <c>&lt;id&gt;.sealed</c> present. A card without its
-    /// file, or whose file cannot be read, is listed with no story; the second is logged by story id.
+    /// <see cref="StoryCard.WrittenFormat"/>, and the story of each <c>&lt;id&gt;.sealed</c> present beside its
+    /// <see cref="StoryMedia"/> file. A card without both files, or whose story cannot be read, is listed with no story;
+    /// the second is logged by story id.
     /// </summary>
     public static StoryCatalog Load(IFileSystem files, string folder, ILogger? logger = null)
     {
@@ -708,6 +718,11 @@ public sealed class StoryCatalog
 
             try
             {
+                if (files.Stat(Path.Combine(folder, card.Id + StoryMedia.Extension)) is null)
+                {
+                    continue;
+                }
+
                 using var stream = files.OpenRead(path);
 
                 if (stream is null)
@@ -780,7 +795,7 @@ public sealed class StoryCatalog
     /// <summary>The hidden layer of one story, decoded on first use.</summary>
     public StorySecret? Secret(string id) => _secrets.Value.GetValueOrDefault(id);
 
-    /// <summary>The story the author wrote, or null when its file is not downloaded.</summary>
+    /// <summary>The story the author wrote, or null when its files are not downloaded.</summary>
     public WrittenStory? Written(string id) => _written.GetValueOrDefault(id);
 
     /// <summary>Every written story on this PC.</summary>

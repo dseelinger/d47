@@ -35,6 +35,9 @@ public sealed record StoryRunLine
 
     /// <summary>The provider and voice that spoke the clip.</summary>
     public MessageVoice? Voice { get; init; }
+
+    /// <summary>The written story's recording of the line, which keeps no <see cref="Clip"/>; null for any other line.</summary>
+    public StoryRecording? Recording { get; init; }
 }
 
 /// <summary>
@@ -163,6 +166,7 @@ public sealed class StoryRunRecord(
             Body = message.Body,
             Key = message.Key,
             AdventureKey = key,
+            Recording = message.Recording,
         };
 
         _runOf[message.Key] = runFolder;
@@ -303,6 +307,7 @@ public sealed class StoryRunRecord(
                             Body = message.Body,
                             Key = message.Key,
                             AdventureKey = message.AdventureKey,
+                            Recording = message.Recording,
                         };
 
                         if (clipOf(message) is { } spoken

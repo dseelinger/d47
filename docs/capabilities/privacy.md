@@ -286,9 +286,10 @@ it: no key, no journal content and no identifier beyond the request itself. **Fe
 in the [Language model](conversation.md#fetch-model-updates) settings turns it off.
 
 **Stock stories** — `github.com`, which redirects to GitHub's asset storage, from the `stories-2`
-release. D47 asks for the list of stock stories and the cast pictures it names the first time the
-Stories page opens in a session, and for a story's file when you open its page or pick it, and
-keeps them in `data\stories`.
+release. D47 asks for the list of stock stories and the covers and cast pictures it names the first time the
+Stories page opens in a session. It asks for a story's text and its media file, which holds the recordings and
+pictures of its lines, when you open its page or pick it, when one is missing for a story under way, and when the
+story was published again. They are kept in `data\stories`.
 Nothing about you goes with it: no key, no Commander name, no position and nothing from your journal.
 
 **Chatterbox voices** — `github.com`, which redirects to GitHub's asset storage, from the

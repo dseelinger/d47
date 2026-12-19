@@ -12,7 +12,7 @@ namespace D47.App.Panel;
 /// <summary>A chapter's told entries as the chapter's page and the mini panel draw them: stamp line, speaker, text and portrait.</summary>
 internal sealed class ToldEntries(AdventureSurface surface, Func<SpeakerPortraits?> portraits)
 {
-    /// <summary>One told entry. Without <paramref name="copy"/> the trigger has no copy glyph; without <paramref name="changeVoice"/> a cast line has no Change voice.</summary>
+    /// <summary>One told entry. Without <paramref name="copy"/> the trigger has no copy glyph; without <paramref name="changeVoice"/>, or in a written story, a cast line has no Change voice.</summary>
     public Control Entry(Adventure adventure, AdventureTold told, string? here, Func<string, Task<bool>>? copy, Action<string>? changeVoice = null)
     {
         var stack = new StackPanel { Spacing = 2, Margin = new Thickness(0, 8, 0, 0) };
@@ -56,7 +56,7 @@ internal sealed class ToldEntries(AdventureSurface surface, Func<SpeakerPortrait
 
         column.Children.Add(AdventuresPage.Text(told.Text, TypeScale.Body));
 
-        if (told.Kind == AdventureToldKind.Beat && changeVoice is not null && told.Picture is { Length: > 0 } cast && surface.CastVoices?.Member(cast) is not null)
+        if (told.Kind == AdventureToldKind.Beat && changeVoice is not null && !adventure.Scripted && told.Picture is { Length: > 0 } cast && surface.CastVoices?.Member(cast) is not null)
         {
             var button = new Button { Content = "Change voice", HorizontalAlignment = HorizontalAlignment.Left };
             button.Click += (_, _) => changeVoice(cast);
@@ -82,6 +82,20 @@ internal sealed class ToldEntries(AdventureSurface surface, Func<SpeakerPortrait
         D47.Core.Stories.StorySpeaker.Narrator => D47.Core.Audio.VoiceRoles.Called(D47.Core.Audio.VoiceRole.Narrator),
         _ => (storyId is null ? null : surface.Stories?.Speaker(surface.Commander(), storyId, speaker))?.Name ?? speaker,
     };
+
+    /// <summary>The picture line <paramref name="line"/> of beat <paramref name="beat"/> is shown with, -1 for the opening: the line's own when it has one, else its speaker's.</summary>
+    public string? PictureOf(Adventure adventure, int beat, int line)
+    {
+        if (!adventure.Scripted || surface.Stories?.LineVoice(surface.Commander(), adventure, beat, line) is not { } voice)
+        {
+            return PictureOf(adventure.StoryId, adventure.SpeakerOf(beat, line));
+        }
+
+        return voice.Picture
+            ?? (voice.Core is { } core ? D47.Core.Interface.SpeakerPictures.Core(core.Id)
+                : voice.Cast is { } cast ? surface.Pictures?.For(cast)
+                : D47.Core.Interface.SpeakerPictures.Narrator);
+    }
 
     /// <summary>The picture a story speaker id is shown with: the Narrator's, the core's for the ship, or the cast member's.</summary>
     public string? PictureOf(string? storyId, string? speaker) => speaker switch

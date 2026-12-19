@@ -57,6 +57,15 @@ public sealed class StoryNarration
 
     private const string RecapKey = "story.recap";
 
+    /// <summary>Said when a written story's recap is asked for before any of its lines.</summary>
+    internal const string NothingHeard = "The story has not said anything yet.";
+
+    /// <summary>The ship's answer to a spoken request for a written story's recap, said before the lines play.</summary>
+    internal const string Replaying = "Here is the last of it again.";
+
+    /// <summary>How long <see cref="Replay"/> waits for the ship's answer to be over.</summary>
+    private static readonly TimeSpan MostWait = TimeSpan.FromSeconds(30);
+
     /// <summary>Whether a narrated scan line is waiting to be said.</summary>
     internal bool IsNarratingScan => Volatile.Read(ref _narratingScans) > 0;
 
@@ -267,12 +276,76 @@ public sealed class StoryNarration
         StoryRecap.Sayable(await _writer.ComposeRecapAsync(facts, cancellationToken).ConfigureAwait(false), facts);
 
     /// <summary>
-    /// Has the Narrator say the recap <see cref="WriteRecapAsync(string?, CancellationToken)"/> writes, and returns null; returns
-    /// the refusal when there is no such story. Starts on the pool, and posts nothing to Messages. A press while a recap is
-    /// still being written or said does nothing.
+    /// For a spoken request: starts a written story's last lines playing again once the ship has answered, and returns that
+    /// answer; null when the story under way is not a written one.
+    /// </summary>
+    public string? Replay()
+    {
+        var commander = _gameState.Active?.Identity.FrontierId;
+
+        return _stories.IsWrittenStory(commander) ? PlayAgain(commander, afterAnswer: true) ?? Replaying : null;
+    }
+
+    /// <summary>
+    /// Plays the recordings of the lines last heard in the current written story, in order, and returns null; returns the
+    /// refusal when none has been heard. Starts on the pool, asks no model, and posts nothing to Messages.
+    /// </summary>
+    private string? PlayAgain(string? commander, bool afterAnswer)
+    {
+        var lines = _stories.LastHeard(commander);
+
+        if (lines.Count == 0)
+        {
+            return NothingHeard;
+        }
+
+        if (Interlocked.CompareExchange(ref _recapBusy, 1, 0) != 0)
+        {
+            return null;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                if (afterAnswer)
+                {
+                    await _announcer.AnsweredAsync(MostWait).ConfigureAwait(false);
+                }
+
+                await _announcer.InTurnAsync(async () =>
+                {
+                    foreach (var (line, voice) in lines)
+                    {
+                        await _announcer.SayAsync(_writer.Voiced(new Announcement(RecapKey, line.Text) { AsWritten = true }, voice)).ConfigureAwait(false);
+                    }
+                }).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "The story's last lines could not be played again");
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _recapBusy, 0);
+            }
+        });
+
+        return null;
+    }
+
+    /// <summary>
+    /// Has the Narrator say the recap <see cref="WriteRecapAsync(string?, CancellationToken)"/> writes, or plays a written
+    /// story's last lines again, and returns null; returns the refusal when there is no such story. Starts on the pool, and
+    /// posts nothing to Messages. A press while a recap is still being written or said does nothing.
     /// </summary>
     public string? Recap(string? adventureKey = null)
     {
+        if (adventureKey is null && _gameState.Active?.Identity.FrontierId is var commander && _stories.IsWrittenStory(commander))
+        {
+            return PlayAgain(commander, afterAnswer: false);
+        }
+
         if (_stories.Recap(_gameState.Active?.Identity.FrontierId, adventureKey) is not { } facts)
         {
             return StoryRecap.NoStory;

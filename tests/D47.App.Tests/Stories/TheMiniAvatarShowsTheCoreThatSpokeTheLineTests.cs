@@ -99,6 +99,20 @@ public sealed class TheMiniAvatarShowsTheCoreThatSpokeTheLineTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void AWrittenStorysCoreIsShownThoughItsLineCarriesTheCoresPortrait()
+    {
+        var (window, view, _, _) = Shown(Line(1, "kex") with { Picture = SpeakerPictures.Core("kex") });
+
+        Assert.Equal(Clip("kex", LoopState.Speaking), view.Avatar.ShowingClip);
+        Assert.Null(view.Avatar.Speaker);
+        window.Close();
+    }
+
+    [Fact]
+    public void ALineWithItsOwnPictureIsShownWithThat() =>
+        Assert.Null(StoryRunPlayer.CoreOf(Line(1, "kex") with { Picture = "the-test-story.door" }));
+
+    [AvaloniaFact]
     public void TheNextLineByAnotherCoreChangesTheAvatarAndTheReadOut()
     {
         var (window, view, _, player) = Shown(Line(1, "kex"), Line(2, "warden"));

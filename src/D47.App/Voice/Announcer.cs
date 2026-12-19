@@ -4,6 +4,7 @@ using D47.Core.Configuration;
 using D47.Core.Conversation;
 using D47.Core.Journal;
 using D47.Core.Lore;
+using D47.Core.Stories;
 using D47.Core.Utilities;
 using Microsoft.Extensions.Logging;
 
@@ -31,6 +32,9 @@ public sealed class Announcer : IDisposable
 
     /// <summary>Called with the hailer's name once a hail has been spoken, from the speaking thread.</summary>
     public Action<string>? Hailed { get; set; }
+
+    /// <summary>Reads a written story's recording, ready to play; null when it has none that plays. Called on the pool.</summary>
+    internal Func<StoryRecording, AudioClip?> RecordingOf { get; set; } = _ => null;
 
     internal Announcer(
         VoicePipeline voice,
@@ -118,6 +122,17 @@ public sealed class Announcer : IDisposable
     /// <summary>Runs <paramref name="speak"/> once no other unprompted speaker is speaking. Never awaited by code holding the turn.</summary>
     internal Task InTurnAsync(Func<Task> speak) => _speaking.TakeAsync(speak);
 
+    /// <summary>Waits until the Commander's exchange with the ship is over, or <paramref name="atMost"/> has passed.</summary>
+    internal async Task AnsweredAsync(TimeSpan atMost)
+    {
+        var until = Environment.TickCount64 + (long)atMost.TotalMilliseconds;
+
+        while (Voice.Engaged && Environment.TickCount64 < until)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(100)).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>The systems a line could be about: where the Commander is, and where they are going.</summary>
     private string[] SystemsIn(string text) =>
         [.. new[] { GameState.Active?.Location.StarSystem, _route().Hops.LastOrDefault()?.StarSystem }
@@ -132,7 +147,10 @@ public sealed class Announcer : IDisposable
         && !D47.Core.Modules.ModuleSpeechCallout.Owns(announcement.Key)
         && SpokenLanguage.IsEnglish(announcement.Language);
 
-    /// <summary>Says one announcement and returns what was queued to play, for a message to keep.</summary>
+    /// <summary>
+    /// Says one announcement and returns what was queued to play, for a message to keep; null for a recorded line, whose
+    /// recording stays in its story's media file.
+    /// </summary>
     internal async Task<SpokenClip?> SayAsync(Announcement announcement)
     {
         var written = announcement;
@@ -148,8 +166,13 @@ public sealed class Announcer : IDisposable
             };
         }
 
-        var voice = SpeakerAccent.VoiceOf(_castFor(announcement), announcement);
-        NpcsHere.Heard(announcement, voice.VoiceId, DateTimeOffset.Now);
+        // A recorded line has its author's voice, so none is chosen for it.
+        var voice = announcement.Recording is null ? SpeakerAccent.VoiceOf(_castFor(announcement), announcement) : null;
+
+        if (voice is not null)
+        {
+            NpcsHere.Heard(announcement, voice.VoiceId, DateTimeOffset.Now);
+        }
 
         // Written before it is spoken, and whether or not the speaking works: a message that could not be
         // synthesised is still a message that arrived. **Into the log, on the Commander's instruction**
@@ -166,12 +189,19 @@ public sealed class Announcer : IDisposable
         }
 
         var picture = ConversationPicture(written);
+        SpokenClip? clip = null;
 
         // Joined only now, so the conversation feed above never carries it.
-        var clip = await Voice.AnnounceAsync(
-                announcement with { Text = announcement.Heard, Verbatim = null, Picture = AvatarPicture(picture, Personas.Current.Id) },
-                voice)
-            .ConfigureAwait(false);
+        announcement = announcement with { Text = announcement.Heard, Verbatim = null, Picture = AvatarPicture(picture, Personas.Current.Id) };
+
+        if (announcement.Recording is { } recording)
+        {
+            await PlayRecordedAsync(announcement, recording).ConfigureAwait(false);
+        }
+        else
+        {
+            clip = await Voice.AnnounceAsync(announcement, voice).ConfigureAwait(false);
+        }
 
         // The Transcript keeps the names the voice replaced with a pronoun.
         CalloutSaid?.Invoke(written.Heard, ConversationSpeaker(written, Personas.Current.Name), written.Key, picture, written.Translation, written.Origin);
@@ -205,7 +235,7 @@ public sealed class Announcer : IDisposable
     }
 
     /// <summary>Says written lines in order. Run holding the turn.</summary>
-    private async Task SpeakLinesAsync(IReadOnlyList<Announcement> lines)
+    internal async Task SpeakLinesAsync(IReadOnlyList<Announcement> lines)
     {
         try
         {
@@ -242,11 +272,21 @@ public sealed class Announcer : IDisposable
                     beat = 0;
                 }
 
-                var spoken = announcement.AsWritten
-                    ? await SayWrittenAsync(announcement).ConfigureAwait(false)
-                    : await SayAsync(announcement).ConfigureAwait(false);
+                SpokenClip? spoken = null;
 
-                // Only a line actually spoken can be answered.
+                try
+                {
+                    spoken = await SayAsync(announcement).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (announcement.AsWritten)
+                {
+                    // The story still goes on to its next line.
+                    _logger.LogError(ex, "A story line could not be said");
+                }
+
+                // Only a line actually spoken can be answered, or a recorded one, which is shown even when it does not play.
+                var heard = spoken is not null || announcement.Recording is not null;
+
                 if (spoken is not null && announcement.Invented is { } chatter)
                 {
                     Turns.LineHeard<D47.Core.Persona.ChatterLine>(line => line.Heard(chatter.Line, chatter.ExchangeIndex));
@@ -257,12 +297,12 @@ public sealed class Announcer : IDisposable
                     }
                 }
 
-                if (spoken is not null && announcement.Voice == VoiceRole.Narrator)
+                if (heard && announcement.Voice == VoiceRole.Narrator)
                 {
                     Turns.LineHeard<D47.Core.Persona.NarratorLine>(line => line.Heard(announcement.Text));
                 }
 
-                if (spoken is not null && announcement.Cast is { } castId)
+                if (heard && announcement.Cast is { } castId)
                 {
                     Turns.LineHeard<D47.Core.Persona.CastLine>(line => line.Heard(castId, announcement.Text));
                 }
@@ -288,17 +328,20 @@ public sealed class Announcer : IDisposable
         }
     }
 
-    /// <summary>Says a written story's line; null when it could not be spoken, so the story still goes on to the next.</summary>
-    private async Task<SpokenClip?> SayWrittenAsync(Announcement announcement)
+    /// <summary>Plays a written story's recorded line, or nothing when it has none that plays.</summary>
+    private async Task PlayRecordedAsync(Announcement announcement, StoryRecording recording)
     {
         try
         {
-            return await SayAsync(announcement).ConfigureAwait(false);
+            // Off this thread: a line can be drained on the tick, and the recording is read from disk and decoded.
+            if (await Task.Run(() => RecordingOf(recording)).ConfigureAwait(false) is { } clip)
+            {
+                Voice.PlayRecorded(announcement, clip);
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "A story line could not be spoken");
-            return null;
+            _logger.LogError(ex, "A story line could not be played");
         }
     }
 

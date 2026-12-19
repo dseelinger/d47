@@ -17,10 +17,16 @@ public sealed record StoryLineVoice(VoiceRole Role, string From, StorySpeakerSho
     /// <summary>The language the member speaks; null for English.</summary>
     public string? Language { get; init; }
 
-    /// <summary>The written story's core, when it speaks and is not the core aboard; null otherwise.</summary>
+    /// <summary>The written story's core, when it speaks; null otherwise.</summary>
     public Persona.Persona? Core { get; init; }
 
-    /// <summary>The name the line is said and shown under; null for the narrator and the core aboard.</summary>
+    /// <summary>The recording a written story's line plays; null for a line of any other story.</summary>
+    public StoryRecording? Recording { get; init; }
+
+    /// <summary>The picture name of the line's own picture; null when it is shown with its speaker's.</summary>
+    public string? Picture { get; init; }
+
+    /// <summary>The name the line is said and shown under; null for the narrator, and for the ship in a story that is not a written one.</summary>
     public string? Name => Cast?.Name ?? Core?.Name;
 
     /// <summary>Whether the narrator speaks it, for the ship's lines while a stock core is aboard as well.</summary>

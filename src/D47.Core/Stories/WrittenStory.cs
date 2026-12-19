@@ -74,6 +74,31 @@ public sealed record WrittenStory
     public WrittenMember? Member(string? speaker) => Cast.FirstOrDefault(member => string.Equals(member.Id, speaker, StringComparison.Ordinal));
 
     /// <summary>
+    /// The line of chapter <paramref name="chapter"/>, counted from 0, that <paramref name="told"/> was made from: the one at
+    /// <paramref name="line"/> of beat <paramref name="beat"/>, or else any other line of the chapter with the same speaker and
+    /// text. Null when the story was published again without it.
+    /// </summary>
+    public WrittenLine? LineOf(int chapter, int beat, int line, AdventureLine told)
+    {
+        ArgumentNullException.ThrowIfNull(told);
+
+        bool Same(WrittenLine written) =>
+            string.Equals(written.Speaker, told.Speaker, StringComparison.Ordinal)
+            && string.Equals(written.Text.Trim(), told.Text.Trim(), StringComparison.Ordinal);
+
+        if (Chapters.ElementAtOrDefault(chapter) is not { } at)
+        {
+            return null;
+        }
+
+        var here = beat < 0 ? at.OpeningLines : at.Objectives.ElementAtOrDefault(beat)?.Lines;
+
+        return here?.ElementAtOrDefault(line) is { } exact && Same(exact)
+            ? exact
+            : at.OpeningLines.Concat(at.Objectives.SelectMany(objective => objective.Lines)).FirstOrDefault(Same);
+    }
+
+    /// <summary>
     /// The cast ids aboard as line <paramref name="line"/> of beat <paramref name="beat"/> of chapter <paramref name="chapter"/>
     /// is said, the chapter counted from 0 and its opening being beat -1.
     /// </summary>

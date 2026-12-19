@@ -45,7 +45,7 @@ public sealed class MessageStore(string path, IFileSystem files, ILogger<Message
     }
 
     /// <summary>Posts a message, keeping <paramref name="spoken"/> as its clip. Writes files, so never call it on the tick.</summary>
-    public D47Message Post(string from, string subject, string body, DateTimeOffset sent, string? adventureKey = null, IReadOnlyList<MessageAnswer>? answers = null, string? picture = null, SpokenClip? spoken = null, string? cast = null)
+    public D47Message Post(string from, string subject, string body, DateTimeOffset sent, string? adventureKey = null, IReadOnlyList<MessageAnswer>? answers = null, string? picture = null, SpokenClip? spoken = null, string? cast = null, Stories.StoryRecording? recording = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(from);
         ArgumentException.ThrowIfNullOrWhiteSpace(body);
@@ -62,6 +62,7 @@ public sealed class MessageStore(string path, IFileSystem files, ILogger<Message
             Answers = answers ?? [],
             Picture = picture,
             Cast = cast,
+            Recording = recording,
         };
 
         if (spoken is not null && SaveClip(key, spoken) is { } file)

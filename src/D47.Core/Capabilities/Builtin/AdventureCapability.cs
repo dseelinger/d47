@@ -168,9 +168,13 @@ public static class AdventureCapability
             _ => Adventures.AdventureChoiceOutcome.Refused(Adventures.AdventureChoiceOutcome.NoChoice);
     }
 
-    /// <summary>Writes the Narrator's recap of the story under way, or null when no story is under way. The app sets it once the story exists.</summary>
+    /// <summary>The recap of the story under way. The app sets it once the story exists.</summary>
     public sealed class StoryRecapper
     {
+        /// <summary>Starts a written story's last lines playing again and returns what is said of it, or null when the story under way is not a written one.</summary>
+        public Func<string?> Replay { get; set; } = () => null;
+
+        /// <summary>Writes the Narrator's recap, or null when no story is under way.</summary>
         public Func<CancellationToken, Task<string?>> Write { get; set; } = _ => Task.FromResult<string?>(null);
     }
 
@@ -756,9 +760,11 @@ public static class AdventureCapability
         // The recap is the Commander's request alone; the model is refused, so the core cannot start the Narrator talking.
         Protected = true,
         Handler = async (_, cancellationToken) =>
-            recapper is not null && await recapper.Write(cancellationToken).ConfigureAwait(false) is { } said
-                ? ToolResult.Ok(said) with { SpokenBy = new ToolSpeaker(Audio.VoiceRole.Narrator, Persona.NarratorLine.Name) }
-                : ToolResult.Error(StoryRecap.NoStory),
+            recapper?.Replay() is { } replaying
+                ? ToolResult.Ok(replaying)
+                : recapper is not null && await recapper.Write(cancellationToken).ConfigureAwait(false) is { } said
+                    ? ToolResult.Ok(said) with { SpokenBy = new ToolSpeaker(Audio.VoiceRole.Narrator, Persona.NarratorLine.Name) }
+                    : ToolResult.Error(StoryRecap.NoStory),
     };
 
     private static ToolDefinition RunTool(string name, string description, Func<string, CancellationToken, Task<string?>> act) => new()

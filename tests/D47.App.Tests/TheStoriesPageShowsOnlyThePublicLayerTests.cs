@@ -342,12 +342,15 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         Dispatcher.UIThread.RunJobs();
 
         Assert.True(Until(() => release.Asked.Contains(id + StoryCatalog.SealedExtension)));
+        Assert.True(Until(() => Progress().IsVisible));
+        Assert.Equal(StoriesView.DownloadingText(null), Progress().Text);
         Assert.False(Shows(panel, "Cast"));
         Assert.False(Shows(panel, "Ren"));
 
         gate.SetResult();
 
         Assert.True(Until(() => Shows(panel, "Ren")));
+        Assert.True(Until(() => !Progress().IsVisible));
         Assert.True(Shows(panel, "Cast"));
         Assert.Contains("Begin story", Buttons(panel));
         Assert.Equal(1, release.Asked.Count(file => file == id + StoryCatalog.SealedExtension));
@@ -355,6 +358,15 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         Save(surface.Window, "stories-card-cast-fetched.png");
 
         surface.Window.Close();
+
+        TextBlock Progress() => panel.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Name == "DownloadProgress");
+    }
+
+    [Fact]
+    public void AStorysPageSaysHowFarItsDownloadHasGot()
+    {
+        Assert.Equal("Downloading this story: 40%", StoriesView.DownloadingText(40));
+        Assert.Equal("Downloading this story…", StoriesView.DownloadingText(null));
     }
 
     [AvaloniaFact]

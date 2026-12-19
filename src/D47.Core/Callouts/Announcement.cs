@@ -181,6 +181,9 @@ public sealed record Announcement(string Key, string Text, CalloutUrgency Urgenc
     /// <summary>Whether <see cref="Text"/> is a written story's line: said word for word, and recorded as told even when no voice could say it.</summary>
     public bool AsWritten { get; init; }
 
+    /// <summary>The recording the line plays in place of a voice provider; null for a line a provider speaks.</summary>
+    public Stories.StoryRecording? Recording { get; init; }
+
     /// <summary>Words said unchanged after <see cref="Text"/>. Never given to a model, so never put in a brief or the conversation feed.</summary>
     public string? Verbatim { get; init; }
 

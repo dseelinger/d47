@@ -1222,12 +1222,15 @@ Play does not synthesise the line again, so a paid provider is not billed twice,
 same, and a voice you have since removed can still be heard. Each message records the provider and
 voice that spoke it.
 
+A stock story's line is a recording in the story's media file, `data\stories\<id>.media.zip`. **Play** plays it from there,
+and no clip of it is kept in `data\messages\` or `data\story-runs\`.
+
 The clips are kept in `data\messages\`, one file per message. A message spoken in your own voice
 keeps its clip encrypted for your Windows user, like the recording; every other clip is a WAV. When a
 message leaves `data\messages.json`, at the 200 limit or with its story, its clip is deleted. Deleting your
 recording deletes every clip spoken in it and keeps those messages' text.
 
-A stock story's lines and their clips are also kept in `data\story-runs\`, in one folder for each time
+A stock story's lines, and any clips they have, are also kept in `data\story-runs\`, in one folder for each time
 the story was picked. These clips are compressed, a clip in your own voice is encrypted the same way,
 and there is no 200 limit: a line leaving `data\messages.json` stays there, and its story's page plays it from there. Deleting your recording or a custom
 voice also deletes the clips there spoken in it, and keeps those lines' text.

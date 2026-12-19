@@ -69,6 +69,22 @@ public sealed class TheStorySoFarIsTheCommandersToAskForTests
     }
 
     [Fact]
+    public async Task AWrittenStorysLinesAreReplayedAndNoRecapIsWritten()
+    {
+        var registry = CapabilityRegistry.Build([AdventureCapability.Create(recapper: new AdventureCapability.StoryRecapper
+        {
+            Replay = () => "Playing it again.",
+            Write = _ => throw new InvalidOperationException("A written story's recap was written."),
+        })]);
+
+        var reply = await registry.InvokeAsync(
+            AdventureCapability.RecapTool, ToolArguments.Empty, caller: ToolCaller.Commander, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal("Playing it again.", reply.Content);
+        Assert.Null(reply.SpokenBy);
+    }
+
+    [Fact]
     public async Task TheNarratorAnswersWithTheRecap()
     {
         List<string> asked = [];

@@ -35,10 +35,10 @@ public sealed class MessagesView
         _entries = entries;
     }
 
-    /// <summary>Change voice, for a message from a story cast member; null for any other sender.</summary>
+    /// <summary>Change voice, for a message from a story cast member; null for any other sender, and for a recorded line.</summary>
     private Button? ChangeVoice(D47Message message)
     {
-        if (message.Cast is not { } key || _surface?.CastVoices is not { } voices || _prompts is not { } prompts || voices.Member(key) is null)
+        if (message.Recording is not null || message.Cast is not { } key || _surface?.CastVoices is not { } voices || _prompts is not { } prompts || voices.Member(key) is null)
         {
             return null;
         }
@@ -48,7 +48,7 @@ public sealed class MessagesView
         return button;
     }
 
-    /// <summary>Play, for a message that kept the clip it was spoken in.</summary>
+    /// <summary>Play, for a message that kept the clip it was spoken in, or has a recording.</summary>
     private static StackPanel Playing(D47Message message, Func<D47Message, string?> play)
     {
         var status = AdventuresPage.Text(string.Empty, TypeScale.Small, ThemeManager.GreyKey);
@@ -159,7 +159,7 @@ public sealed class MessagesView
 
             var buttons = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 2, Margin = new Thickness(0, 8, 0, 0) };
 
-            if (message.Clip is not null && _surface?.PlayMessage is { } play)
+            if ((message.Clip is not null || message.Recording is not null) && _surface?.PlayMessage is { } play)
             {
                 buttons.Children.Add(Playing(message, play));
             }

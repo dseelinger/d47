@@ -276,6 +276,25 @@ public sealed class AWrittenStoryPlaysFromItsFileTests
     }
 
     [Fact]
+    public async Task AVoiceThatIsNotReadyNeverStopsItBeingPickedOrResumed()
+    {
+        var world = new WrittenStoryWorld();
+        world.Director.VoicesHere = () => new CastVoicesHere(Kokoro: false, Chatterbox: false, OwnRecording: false) { HasKey = _ => false };
+        world.Director.Ship = () => new ShipSpeech("edge");
+        world.Director.VoicesNotReady += (_, message) => Assert.Fail(message);
+
+        Assert.Empty(world.Director.VoicesMissing(world.Written.Id));
+        Assert.Null(await world.PickAsync());
+        await world.TickAsync(TimeSpan.FromMinutes(5));
+        Assert.Equal(StoryState.Running, world.Current!.State);
+
+        Assert.Null(world.Director.ShelveCurrent(Commander, world.Now));
+        Assert.Null(await world.PickAsync());
+        await world.TickAsync(TimeSpan.FromMinutes(5));
+        Assert.Equal(StoryState.Running, world.Current!.State);
+    }
+
+    [Fact]
     public async Task NoGuardianCoreIsKeptFromTheCommander()
     {
         var world = new WrittenStoryWorld();

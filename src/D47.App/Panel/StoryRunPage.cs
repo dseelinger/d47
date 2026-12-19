@@ -625,7 +625,7 @@ public sealed class StoryRunPage : UserControl, IPageSummary
 
         var words = new StackPanel { Children = { head, text } };
 
-        if (line.Clip is null && _surface.RunPlayer is not null)
+        if (StoryRunPlayer.KeepsNone(line) && _surface.RunPlayer is not null)
         {
             var note = Typeset.Prose(NoClipNote, TypeScale.Meta, ThemeManager.GreyKey);
             note.Name = "NoClipNote";

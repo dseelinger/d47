@@ -5,7 +5,7 @@ using Xunit;
 
 namespace D47.Core.Tests.Stories;
 
-/// <summary>The Catalogue lists the cards of written stories in the downloaded list, and plays those whose file is on disk (#2938).</summary>
+/// <summary>The Catalogue lists the cards of written stories in the downloaded list, and plays those whose text and media file are on disk (#2938, #2940).</summary>
 public sealed class ADownloadedStoryIsOfferedTests
 {
     private static readonly WrittenStory Story = StoryDocument.Parse(WrittenStories.Document).Story;
@@ -17,13 +17,27 @@ public sealed class ADownloadedStoryIsOfferedTests
     {
         var folder = new DownloadedStoryFolder();
         folder.WriteIndex(Card);
-        folder.WriteSealed(Story);
+        folder.WriteStory(Story);
 
         var catalog = folder.Load();
 
         Assert.Equal(Card.Id, Assert.Single(catalog.Cards).Id);
         Assert.True(catalog.Holds(Card.Id));
         Assert.Equal(StoryDocument.StoryJson(Story), StoryDocument.StoryJson(catalog.Written(Card.Id)!));
+    }
+
+    [Fact]
+    public void AStoryWhoseMediaFileIsNotOnDiskCannotBePicked()
+    {
+        var folder = new DownloadedStoryFolder();
+        folder.WriteIndex(Card);
+        folder.WriteSealed(Story);
+
+        var catalog = folder.Load();
+
+        Assert.NotNull(catalog.Find(Card.Id));
+        Assert.False(catalog.Holds(Card.Id));
+        Assert.Null(catalog.Written(Card.Id));
     }
 
     [Fact]
@@ -86,6 +100,7 @@ public sealed class ADownloadedStoryIsOfferedTests
             "empty" => WrittenStoryWorld.Sealed(Story with { Chapters = [] }),
             _ => text,
         });
+        folder.WriteMedia(Card.Id);
         var log = new RecordingLogger();
 
         Assert.False(folder.Load(log).Holds(Card.Id));
@@ -97,7 +112,7 @@ public sealed class ADownloadedStoryIsOfferedTests
     {
         var folder = new DownloadedStoryFolder();
         folder.WriteIndex(Card);
-        folder.WriteSealed(Story with { Id = "orphan" });
+        folder.WriteStory(Story with { Id = "orphan" });
 
         Assert.False(folder.Load().Holds("orphan"));
     }

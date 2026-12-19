@@ -862,8 +862,9 @@ public partial class PanelView : UserControl, IPanelTabHost, IFullScreenHost
     /// <summary>Shows the speaker's picture in the avatar, or the core when there is none or it has no file.</summary>
     private void ApplySpeaker()
     {
+        // A core's line is drawn by ApplyAvatar.
         var picture = StoryReadoutShowing && _bound?.StoryPlayer?.Now is { } playback
-            ? StoryRunPlayer.PictureOf(playback.Line)
+            ? StoryRunPlayer.CoreOf(playback.Line) is null ? StoryRunPlayer.PictureOf(playback.Line) : null
             : _bound?.SpeakingPicture;
 
         Avatar.Speaker = picture is { } shown ? _portraits?.For(shown, SpeakerAvatarWidth) : null;
