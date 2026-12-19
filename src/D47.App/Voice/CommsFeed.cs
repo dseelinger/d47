@@ -30,7 +30,7 @@ public static class CommsFeed
             Heard = heard,
             StoryRunning = story is not null,
             StoryId = story?.StoryId,
-            NarratorAnswers = narratorAnswers,
+            NarratorAnswers = narratorAnswers && story is not { Written: true },
             StoryCast = story is null
                 ? []
                 : [.. story.Members.Where(member => !member.Recorded).Select(member => new AdventureSpeaker(member.Shown.Id, member.Shown.Name, string.Empty) { Role = member.Role })],

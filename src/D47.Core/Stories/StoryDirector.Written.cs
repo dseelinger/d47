@@ -178,7 +178,14 @@ public sealed partial class StoryDirector
             kept.Add(UniqueKey(frontierId, story with { Chapters = kept }, $"skipped {(kept.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
         }
 
-        var dropped = story with { Chapters = kept };
+        var heard = kept
+            .Select(key => ChapterStanding(frontierId, story, key))
+            .OfType<AdventureStanding>()
+            .SelectMany(standing => Enumerable.Range(-1, standing.Fired.Count + 1).SelectMany(beat => HeardLines(standing.Adventure, beat)))
+            .Select(line => line.Line.Speaker)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var dropped = story with { Chapters = kept, Introduced = [.. story.Introduced.Where(heard.Contains)] };
         stories.Save(frontierId, story.State == StoryState.Paused ? dropped.Resumed(now) : dropped);
         Began?.Invoke();
         return null;
@@ -399,18 +406,19 @@ public sealed partial class StoryDirector
         var chapters = story.Chapters.Select(key => ChapterStanding(frontierId, story, key)).OfType<AdventureStanding>().Reverse().ToList();
 
         IReadOnlyList<(AdventureLine Line, StoryLineVoice Voice)> HeardAt(AdventureStanding chapter, int beat) =>
-        [
-            .. chapter.Adventure.LinesAt(beat)
-                .Select((line, index) => (line, index))
-                .Where(at => !new AdventureSaid(beat, at.index).IsAfter(chapter.Adventure.Said))
-                .Select(at => (at.line, WrittenVoice(frontierId, chapter.Adventure, beat, at.index))),
-        ];
+            [.. HeardLines(chapter.Adventure, beat).Select(heard => (heard.Line, WrittenVoice(frontierId, chapter.Adventure, beat, heard.Index)))];
 
         return chapters
             .SelectMany(chapter => Enumerable.Range(0, chapter.Fired.Count).Reverse().Select(beat => HeardAt(chapter, beat)))
             .Concat(chapters.Select(chapter => HeardAt(chapter, -1)))
             .FirstOrDefault(lines => lines.Count > 0) ?? [];
     }
+
+    /// <summary>The lines of beat <paramref name="beat"/> of <paramref name="chapter"/> that the Commander has heard, -1 for its opening.</summary>
+    private static IEnumerable<(AdventureLine Line, int Index)> HeardLines(Adventure chapter, int beat) =>
+        chapter.LinesAt(beat)
+            .Select((line, index) => (line, index))
+            .Where(at => !new AdventureSaid(beat, at.index).IsAfter(chapter.Said));
 
     private static int IndexOf(IReadOnlyList<string> keys, string key)
     {
@@ -459,6 +467,114 @@ public sealed partial class StoryDirector
         return null;
     }
 
+    /// <summary>The current written story and its file, or null.</summary>
+    private (Story Story, WrittenStory Written)? WrittenUnderWay(string? frontierId) =>
+        CurrentWritten(frontierId) is { } story && catalog().Written(story.Id) is { } written ? (story, written) : null;
+
+    private static IEnumerable<WrittenMember> IntroducedMembers(Story story, WrittenStory written) =>
+        story.Introduced.Select(written.Member).OfType<WrittenMember>();
+
+    private IReadOnlyList<StoryCastMember> WrittenIntroducedCast(string? frontierId) =>
+        WrittenUnderWay(frontierId) is var (story, written)
+            ? [.. IntroducedMembers(story, written).Select(member => Member(written.Title, written.Id, AsSpeaker(member), null))]
+            : [];
+
+    private CastToPair? WrittenCastToPair(string? frontierId) =>
+        WrittenUnderWay(frontierId) is var (story, written)
+            ? new CastToPair(written.Id, written.Title, [.. IntroducedMembers(story, written).Select(AsSpeaker)])
+            : null;
+
+    private bool WrittenCastUses(string providerId)
+    {
+        var choices = Choices();
+        var ship = Ship();
+
+        return catalog().AllWritten.Any(written => written.Cast
+            .Select(AsSpeaker)
+            .Any(member => string.Equals(
+                StoryVoices.Voice(member, member.Shown(written.Id, null), choices, ship).ProviderId, providerId, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>The voice the current written story's member <paramref name="castId"/> answers the Commander in, through their link unless they are aboard.</summary>
+    private StoryLineVoice? ReplyVoice(string? frontierId, string? castId)
+    {
+        if (WrittenUnderWay(frontierId) is not var (story, written) || written.Member(castId) is not { } member)
+        {
+            return null;
+        }
+
+        var speaker = AsSpeaker(member) with { Link = IsAboardNow(frontierId, story, member.Id) ? null : member.Link };
+        var shown = speaker.Shown(written.Id, null);
+
+        return new StoryLineVoice(VoiceRole.Crew, member.Name, shown, StoryVoices.Voice(speaker, shown, Choices(), Ship())) { Who = member.Who };
+    }
+
+    private AdventureSpeaker? WrittenAnswering(string? frontierId, string castId) =>
+        WrittenUnderWay(frontierId) is var (story, written)
+        && story is { State: StoryState.Running, IsOff: false }
+        && !WithoutOdyssey(frontierId)
+        && IntroducedMembers(story, written).FirstOrDefault(member => string.Equals(member.Id, castId, StringComparison.Ordinal)) is { } member
+            ? new AdventureSpeaker(member.Id, member.Name, member.Who)
+            {
+                Role = member.Role,
+                Notes = CastNotes(frontierId, written.Id, member.Id),
+            }
+            : null;
+
+    /// <summary>
+    /// What the Commander has heard and done in each chapter of the current written story that the member <paramref name="castId"/>
+    /// has spoken in or been aboard for: every line said, as "Name: text", and every objective completed. Null when no written
+    /// story is current.
+    /// </summary>
+    public IReadOnlyList<string>? KnownTo(string? frontierId, string castId)
+    {
+        if (WrittenUnderWay(frontierId) is not var (story, written))
+        {
+            return null;
+        }
+
+        var known = new List<string>();
+
+        foreach (var (key, index) in story.Chapters.Select((key, index) => (key, index)))
+        {
+            if (ChapterStanding(frontierId, story, key) is not { } chapter || !WasIn(written, index, chapter, castId))
+            {
+                continue;
+            }
+
+            for (var beat = -1; beat < chapter.Fired.Count; beat++)
+            {
+                if (beat >= 0)
+                {
+                    known.Add($"Objective completed by the Commander: {chapter.Adventure.Beats[beat].Title}");
+                }
+
+                known.AddRange(HeardLines(chapter.Adventure, beat)
+                    .Select(heard => $"{(heard.Line.Speaker is { } speaker ? Shown(written, speaker)?.Name : null) ?? NarratorLine.Name}: {heard.Line.Text.Trim()}"));
+            }
+        }
+
+        return known;
+    }
+
+    /// <summary>Whether a line by <paramref name="castId"/> has been heard in <paramref name="chapter"/>, or they have been aboard at a point it has reached.</summary>
+    private static bool WasIn(WrittenStory written, int index, AdventureStanding chapter, string castId)
+    {
+        var fired = chapter.Fired.Count;
+        var opening = HeardLines(chapter.Adventure, -1).Count();
+
+        return Enumerable.Range(-1, fired + 1).Any(beat => HeardLines(chapter.Adventure, beat).Any(heard => string.Equals(heard.Line.Speaker, castId, StringComparison.Ordinal)))
+            || Enumerable.Range(0, opening + 1).Any(line => written.AboardAt(index, -1, line).Contains(castId))
+            || Enumerable.Range(0, fired).Any(beat => written.AboardAt(index, beat, 0).Contains(castId));
+    }
+
+    /// <summary>Whether <paramref name="castId"/> is aboard at the point the current chapter of <paramref name="story"/> has reached.</summary>
+    private bool IsAboardNow(string? frontierId, Story story, string castId) =>
+        catalog().Written(story.Id) is { } written
+        && story.CurrentChapter is { } key
+        && ChapterStanding(frontierId, story, key) is { } chapter
+        && written.AboardAt(story.Chapters.Count - 1, chapter.Fired.Count - 1, HeardLines(chapter.Adventure, -1).Count()).Contains(castId);
+
     /// <summary>
     /// Every line the Commander has heard of the current written story, in order: one entry per chapter opening and objective,
     /// each line with its speaker's name, null for the narrator. Empty for any other story.
@@ -482,10 +598,8 @@ public sealed partial class StoryDirector
 
             for (var beat = -1; beat < chapter.Fired.Count; beat++)
             {
-                var at = beat;
-                var lines = chapter.Adventure.LinesAt(beat)
-                    .Where((_, line) => !new AdventureSaid(at, line).IsAfter(chapter.Adventure.Said))
-                    .Select(line => new RecapLine(written is null || line.Speaker is null ? null : Shown(written, line.Speaker)?.Name, line.Text.Trim()))
+                var lines = HeardLines(chapter.Adventure, beat)
+                    .Select(heard => new RecapLine(written is null || heard.Line.Speaker is null ? null : Shown(written, heard.Line.Speaker)?.Name, heard.Line.Text.Trim()))
                     .ToList();
 
                 if (beat >= 0 || lines.Count > 0)

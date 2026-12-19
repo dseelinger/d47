@@ -418,7 +418,8 @@ public class TheCharactersPageKeepsEveryoneYouCanTalkToTests
         picked.Close();
 
         Assert.Equal(["salt-road.wren"], keys);
-        Assert.Contains(Text(surface.Page), line => line.Contains("(the story's voice)", StringComparison.Ordinal));
+        Assert.Contains(Text(surface.Page), line => line.Contains("(the default)", StringComparison.Ordinal));
+        Assert.Contains("This voice is for talking to Wren Calloway. Wren Calloway's lines in the story are recordings and stay as they are.", Text(surface.Page));
 
         Close(surface);
     }

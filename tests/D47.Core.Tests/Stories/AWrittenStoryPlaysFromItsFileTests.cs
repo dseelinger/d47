@@ -324,18 +324,16 @@ public sealed class AWrittenStoryPlaysFromItsFileTests
     }
 
     [Fact]
-    public async Task ItOwesNoClueReactionNudgeOrConversation()
+    public async Task ItOwesNoClueReactionOrNudgeEvenFromACharacterWhoHasSpoken()
     {
         var world = new WrittenStoryWorld();
         await world.PickAsync();
         await world.TickAsync();
-        world.Director.Introduced(Commander, world.Written.Id, "pat");
+        Assert.Equal(["pat"], world.Current!.Introduced);
         world.Now += TimeSpan.FromDays(400);
 
         Assert.Null(world.Director.ClueDue(Commander, world.Now));
         Assert.Null(world.Director.ReactionWindow(Commander));
-        Assert.Empty(world.Director.IntroducedCast(Commander));
-        Assert.Null(world.Director.Answering(Commander, "pat"));
 
         var said = world.Said.Count;
         await world.TickAsync();

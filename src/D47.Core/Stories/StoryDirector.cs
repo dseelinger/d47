@@ -224,9 +224,21 @@ public sealed partial class StoryDirector(
     /// <summary>Raised when a story starts, resumes or is switched on. A handler runs on the caller's thread and must not block.</summary>
     public event Action? Began;
 
+    /// <summary>Raised when a cast member of the current story is introduced. A handler runs on the caller's thread and must not block.</summary>
+    public event Action? CastIntroduced;
+
     /// <summary>The current story's hidden layer and title, or null when no story is current or its hidden layer is not on disk.</summary>
     public (StorySecret Secret, string Title)? CurrentCast(string? frontierId) =>
         stories.Current(frontierId) is { } story && Hidden(story.Id) is { } secret ? (secret, story.Title) : null;
+
+    /// <summary>
+    /// The current story's cast as a voice is paired with it, or null when there is none. Of a written story it is only the members
+    /// introduced, so no other is sent to a model.
+    /// </summary>
+    public CastToPair? CurrentCastToPair(string? frontierId) =>
+        CurrentCast(frontierId) is var (secret, title)
+            ? new CastToPair(secret.Id, title, secret.Cast)
+            : WrittenCastToPair(frontierId);
 
     /// <summary>The voices the running story pins for its cast, as the Commander meets them; empty when no story is running.</summary>
     public IReadOnlyList<Configuration.RunningStoryVoice> RunningVoices(string? frontierId)
@@ -287,7 +299,7 @@ public sealed partial class StoryDirector(
     {
         if (stories.Current(frontierId) is not { } story || Hidden(story.Id) is not { } secret)
         {
-            return [];
+            return WrittenIntroducedCast(frontierId);
         }
 
         var gender = Gender();
@@ -349,7 +361,8 @@ public sealed partial class StoryDirector(
     {
         var stories = catalog();
 
-        return stories.Cards.Any(card => stories.Secret(card.Id) is { } secret && StoryVoices.Uses(secret, Gender(), providerId, Choices(), Ship()));
+        return stories.Cards.Any(card => stories.Secret(card.Id) is { } secret && StoryVoices.Uses(secret, Gender(), providerId, Choices(), Ship()))
+            || WrittenCastUses(providerId);
     }
 
     /// <summary>Whether the cast of any story whose hidden layer is on disk gives a character who speaks Japanese a Chatterbox voice.</summary>
@@ -363,13 +376,14 @@ public sealed partial class StoryDirector(
     /// <summary>
     /// Who speaks a line by <paramref name="speaker"/> in the current story, decided now, at <paramref name="beat"/> of the
     /// current chapter as <see cref="CastAboard(string?, int?)"/> reads it, those aboard with no seat in the current hull heard
-    /// over comms; null when no story is current.
+    /// over comms; null when no story is current. Of a written story, whose lines are recordings, it is the voice a cast member
+    /// answers the Commander in, and null for any other speaker.
     /// </summary>
     public StoryLineVoice? LineVoice(string? frontierId, string? speaker, int? beat = null) =>
         stories.Current(frontierId) is { } story && Hidden(story.Id) is { } secret
             ? StoryVoices.Of(
                 speaker, secret, Gender(), Aboard(), Choices(), Ship(), InCockpit(frontierId, story, secret, beat), CastOnCarrier(frontierId, story, secret, beat), Carrier())
-            : null;
+            : ReplyVoice(frontierId, speaker);
 
     /// <summary>
     /// The light years to the Commander's carrier when the current story's member <paramref name="castId"/> is heard over its
@@ -386,7 +400,8 @@ public sealed partial class StoryDirector(
     /// <summary>Whether the current story's member <paramref name="castId"/> has a seat in the hull the Commander flies.</summary>
     public bool CastInCockpit(string? frontierId, string castId) =>
         stories.Current(frontierId) is { } story && Hidden(story.Id) is { } secret
-        && InCockpit(frontierId, story, secret).Contains(castId, StringComparer.Ordinal);
+            ? InCockpit(frontierId, story, secret).Contains(castId, StringComparer.Ordinal)
+            : CurrentWritten(frontierId) is { } current && IsAboardNow(frontierId, current, castId);
 
     /// <summary>
     /// The current story's cast ids aboard the ship at <paramref name="beat"/> of its current chapter, -1 for the opening and by
@@ -438,7 +453,7 @@ public sealed partial class StoryDirector(
     /// <summary>
     /// The current story's cast member <paramref name="castId"/> as this Commander meets them, for the Commander to answer;
     /// null when there is none, or the member has not been introduced, or the story is not running, is switched off or is
-    /// without Odyssey.
+    /// without Odyssey. A written story's member is introduced by the first line of theirs that plays.
     /// </summary>
     public AdventureSpeaker? Answering(string? frontierId, string castId) =>
         stories.Current(frontierId) is { State: StoryState.Running, IsOff: false } story
@@ -452,7 +467,7 @@ public sealed partial class StoryDirector(
                 Language = member.Language,
                 Notes = CastNotes(frontierId, secret.Id, member.Id),
             }
-            : null;
+            : WrittenAnswering(frontierId, castId);
 
     /// <summary>The narrator's introduction owed before cast member <paramref name="castId"/> speaks in the current story, or null.</summary>
     public string? Introduction(string? frontierId, string? castId) =>
@@ -461,10 +476,22 @@ public sealed partial class StoryDirector(
             : null;
 
     /// <summary>Records that the narrator said or posted the introduction of cast member <paramref name="castId"/> in story <paramref name="storyId"/>.</summary>
-    public void Introduced(string? frontierId, string storyId, string castId) =>
-        stories.Update(frontierId, storyId, story => story.IsCurrent && !story.Introduced.Contains(castId, StringComparer.Ordinal)
-            ? story with { Introduced = [.. story.Introduced, castId] }
-            : story);
+    public void Introduced(string? frontierId, string storyId, string castId)
+    {
+        var added = false;
+
+        stories.Update(frontierId, storyId, story =>
+        {
+            added = story.IsCurrent && !story.Introduced.Contains(castId, StringComparer.Ordinal);
+
+            return added ? story with { Introduced = [.. story.Introduced, castId] } : story;
+        });
+
+        if (added)
+        {
+            CastIntroduced?.Invoke();
+        }
+    }
 
     /// <summary>Whether the story has a cast member in two versions, so the Commander's gender must be set to pick it.</summary>
     public bool NeedsGenderFor(string id) => catalog().Secret(id) is { } secret && (secret.Parent is not null || secret.Cast.Any(speaker => speaker.Versions is not null));

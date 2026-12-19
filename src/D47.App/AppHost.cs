@@ -3427,17 +3427,7 @@ public sealed class AppHost : IDisposable
             StandingSaid = checklists.SaidStanding,
 
             LiveGameState = () => Join(
-                // The live Status.json read alongside the folded journal (#360): read per turn like
-                // everything else here, not captured once, so the balance the model sees is the balance the
-                // game is showing.
-                Situation.Describe(
-                    gameState.Active,
-                    stores.Status.Current,
-                    SystemWallClock.Instance.UtcNow,
-                    stores.Route.Current,
-                    settings.Current.Callouts.WeekBoundaryDay,
-                    settings.Current.Callouts.WeekBoundaryHourUtc,
-                    late.Host?.LiveRoute),
+                ShipState(),
                 ActionCapabilities.Describe(registry.ActionSurface),
                 MacroCapability.Live(services.Macros),
                 ChecklistCapability.Live(checklists),
@@ -3490,6 +3480,18 @@ public sealed class AppHost : IDisposable
             () => gameState.Active?.Location.StarSystem,
             GatedDistance(settings, () => galaxy),
             DockedStation));
+
+        // The live Status.json read alongside the folded journal (#360): read per turn like
+        // everything else here, not captured once, so the balance the model sees is the balance the
+        // game is showing.
+        string? ShipState() => Situation.Describe(
+            gameState.Active,
+            stores.Status.Current,
+            SystemWallClock.Instance.UtcNow,
+            stores.Route.Current,
+            settings.Current.Callouts.WeekBoundaryDay,
+            settings.Current.Callouts.WeekBoundaryHourUtc,
+            late.Host?.LiveRoute);
 
         string? DockedStation() => gameState.Active?.Location is { Docked: true } place ? place.StationName : null;
 
@@ -3725,7 +3727,9 @@ public sealed class AppHost : IDisposable
             () => gameState.Active?.Location.StarSystem,
             DockedStation,
             () => D47.Core.Adventures.AdventureContext.StoryNowLine(
-                adventureBook.Audible(gameState.Active?.Identity.FrontierId, SystemWallClock.Instance.UtcNow))));
+                adventureBook.Audible(gameState.Active?.Identity.FrontierId, SystemWallClock.Instance.UtcNow)),
+            castId => storyDirector.KnownTo(gameState.Active?.Identity.FrontierId, castId),
+            ShipState));
 
         ShippedCallouts.Connect(stores.Callouts, new ShippedCallouts.Services
         {
@@ -3762,13 +3766,14 @@ public sealed class AppHost : IDisposable
         var pairing = new VoicePairer(
             services.Speech, settings, personas, turns, spend, loggerFactory.CreateLogger<VoicePairer>())
         {
-            CurrentStory = () => storyDirector.CurrentCast(gameState.Active?.Identity.FrontierId),
+            CurrentStory = () => storyDirector.CurrentCastToPair(gameState.Active?.Identity.FrontierId),
             StoryById = id => storyDirector.Catalog.Secret(id) is { } secret
-                ? (secret, storyDirector.Catalog.Find(id)?.Title ?? id)
+                ? new D47.Core.Stories.CastToPair(secret.Id, storyDirector.Catalog.Find(id)?.Title ?? id, secret.Cast)
                 : null,
         };
 
         storyDirector.Began += () => _ = Task.Run(() => pairing.PairStoryCastAsync());
+        storyDirector.CastIntroduced += () => _ = Task.Run(() => pairing.PairStoryCastAsync());
         gameState.CommanderChanged += change => _ = Task.Run(() => pairing.PairStoryCastAsync());
 
         return new CrewParts
@@ -6414,7 +6419,7 @@ public sealed class AppHost : IDisposable
             return null;
         }
 
-        return new D47.App.Panel.RunningCast(story.Id, story.Title, director.IntroducedCast(frontierId));
+        return new D47.App.Panel.RunningCast(story.Id, story.Title, director.IntroducedCast(frontierId)) { Written = story.IsWritten };
     }
 
     /// <summary>The line a story character's Play sample speaks after its name.</summary>

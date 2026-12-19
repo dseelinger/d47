@@ -146,6 +146,11 @@ internal sealed class WrittenStoryWorld
 
             if (Records && AdventureCallout.Spoken(line.Key) is var (key, beat, index))
             {
+                if (Director.LineVoice(Commander, Book.Store.Find(Commander, key)!, beat, index)?.Cast is { } cast)
+                {
+                    Director.Introduced(Commander, Written.Id, cast.Id);
+                }
+
                 Book.Told(Commander, key, new AdventureTold { Kind = AdventureToldKind.Beat, Text = line.Text, At = Now, Beat = beat, Line = index });
             }
         }

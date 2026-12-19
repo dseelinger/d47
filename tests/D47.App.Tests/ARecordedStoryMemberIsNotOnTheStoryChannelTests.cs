@@ -28,6 +28,16 @@ public sealed class ARecordedStoryMemberIsNotOnTheStoryChannelTests
 
         Assert.Equal(["wren"], inputs.StoryCast.Select(member => member.Id));
     }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheNarratorOfAWrittenStoryIsNotOnTheChannel(bool written)
+    {
+        var story = new RunningCast("salt-road", "Salt Road", [Member("wren", false)]) { Written = written };
+
+        Assert.Equal(!written, CommsFeed.Inputs(null, [], story, [], narratorAnswers: true).NarratorAnswers);
+    }
+
     [Fact]
     public void ANonPrimaryMemberWhoIsNotRecordedIsOnTheStoryCast()
     {

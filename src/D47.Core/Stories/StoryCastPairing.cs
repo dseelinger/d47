@@ -8,6 +8,9 @@ using VoiceGender = D47.Core.Persona.VoiceGender;
 
 namespace D47.Core.Stories;
 
+/// <summary>The members of a story that may be given a voice, with the story's id and title.</summary>
+public sealed record CastToPair(string StoryId, string Title, IReadOnlyList<StorySpeaker> Members);
+
 /// <summary>A voice on the ship's provider for each cast member a story did not pin, chosen as the cores' are.</summary>
 public static class StoryCastPairing
 {
@@ -79,27 +82,26 @@ public static class StoryCastPairing
     }
 
     /// <summary>
-    /// The members of <paramref name="secret"/> the story did not pin, as a Commander of <paramref name="gender"/> meets them;
+    /// The members of <paramref name="cast"/> the story did not pin, as a Commander of <paramref name="gender"/> meets them;
     /// a member with versions is left out while the gender is unset.
     /// </summary>
-    public static IReadOnlyList<(StorySpeaker Member, StorySpeakerShown Shown)> Unpinned(StorySecret secret, string? gender)
+    public static IReadOnlyList<(StorySpeaker Member, StorySpeakerShown Shown)> Unpinned(CastToPair cast, string? gender)
     {
-        ArgumentNullException.ThrowIfNull(secret);
+        ArgumentNullException.ThrowIfNull(cast);
 
-        return [.. secret.Cast
+        return [.. cast.Members
             .Where(member => member.Versions is null || CommanderGender.IsSet(gender))
-            .Select(member => (Member: member, Shown: member.Shown(secret.Id, gender)))
+            .Select(member => (Member: member, Shown: member.Shown(cast.StoryId, gender)))
             .Where(pair => !pair.Shown.Pinned)];
     }
 
     /// <summary>
-    /// A voice from <paramref name="voices"/> for each unpinned member of <paramref name="secret"/> with no pairing on
+    /// A voice from <paramref name="voices"/> for each unpinned member of <paramref name="cast"/> with no pairing on
     /// <paramref name="provider"/>, keyed as <see cref="D47Settings.StoryVoices"/>. Avoids <paramref name="taken"/> and the
     /// voices this story's members already have on that provider, paired or chosen, until no free voice fits.
     /// </summary>
     public static async Task<IReadOnlyDictionary<string, StoryVoiceChoice>> ChooseAsync(
-        StorySecret secret,
-        string title,
+        CastToPair cast,
         string? gender,
         string provider,
         D47Settings settings,
@@ -114,12 +116,12 @@ public static class StoryCastPairing
         Random? random = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(secret);
+        ArgumentNullException.ThrowIfNull(cast);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(voices);
 
         var paired = On(settings, provider) ?? new Dictionary<string, StoryVoiceChoice>();
-        var unpaired = Unpinned(secret, gender)
+        var unpaired = Unpinned(cast, gender)
             .Where(pair => !paired.ContainsKey(pair.Shown.Picture))
             .ToList();
 
@@ -128,8 +130,8 @@ public static class StoryCastPairing
             return new Dictionary<string, StoryVoiceChoice>();
         }
 
-        var pictures = secret.Cast
-            .SelectMany(member => new[] { CommanderGender.Man, CommanderGender.Woman }.Select(asked => member.Shown(secret.Id, asked).Picture))
+        var pictures = cast.Members
+            .SelectMany(member => new[] { CommanderGender.Man, CommanderGender.Woman }.Select(asked => member.Shown(cast.StoryId, asked).Picture))
             .ToHashSet(StringComparer.Ordinal);
 
         var held = paired.Concat(settings.StoryVoices)
@@ -161,7 +163,7 @@ public static class StoryCastPairing
 
                 pairings[shown.Picture] = new StoryVoiceChoice(provider, voice)
                 {
-                    Story = title,
+                    Story = cast.Title,
                     Character = shown.Name,
                     VoiceName = names.GetValueOrDefault(voice),
                 };

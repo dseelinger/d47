@@ -107,7 +107,7 @@ internal sealed class StoryRecords(
         var commander = gameState.Active?.Identity.FrontierId;
 
         if (string.IsNullOrWhiteSpace(answer)
-            || stories.CurrentCast(commander) is not var (secret, title)
+            || stories.Stories.Current(commander) is not { } story
             || stories.LineVoice(commander, castId) is not { Cast: { } cast } voice)
         {
             return;
@@ -115,10 +115,10 @@ internal sealed class StoryRecords(
 
         messages.Post(
             voice.From,
-            title,
+            story.Title,
             CastLine.Logged(asked, answer),
             DateTimeOffset.Now,
-            StoryLines.Key(secret.Id),
+            StoryLines.Key(story.Id),
             picture: pictureOf(cast),
             spoken: spoken,
             cast: cast.Picture);

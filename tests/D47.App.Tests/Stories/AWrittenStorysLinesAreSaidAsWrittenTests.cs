@@ -39,7 +39,7 @@ public sealed class AWrittenStorysLinesAreSaidAsWrittenTests
         ],
     };
 
-    private sealed record Built(LineWriter Writer, StoryRecords Records, StoryDirector Director, AdventureBook Book, ScriptedReplies Model, string Chapter);
+    private sealed record Built(LineWriter Writer, StoryRecords Records, StoryDirector Director, AdventureBook Book, ScriptedReplies Model, string Chapter, MessageStore Messages);
 
     private static async Task<Built> BuildAsync(Persona aboard)
     {
@@ -88,7 +88,7 @@ public sealed class AWrittenStorysLinesAreSaidAsWrittenTests
             reactions);
         var records = new StoryRecords(messages, director, surface.Book, personas, gameState, PictureOf, reactions);
 
-        return new Built(writer, records, director, surface.Book, model, stories.Current(null)!.CurrentChapter!);
+        return new Built(writer, records, director, surface.Book, model, stories.Current(null)!.CurrentChapter!, messages);
     }
 
     private static List<Announcement> Opening(Built built) =>
@@ -145,6 +145,26 @@ public sealed class AWrittenStorysLinesAreSaidAsWrittenTests
         Assert.Equal(["Narrator line.", "Core line.", "Cast line."], told.Select(line => line.Text));
         Assert.Equal("Pat Sample", told[2].Speaker);
         Assert.Empty(built.Book.Standing(null, built.Chapter)!.Unsaid());
+    }
+
+    [Fact]
+    public async Task ACharactersAnswerIsPostedToTheStoryUnderTheirNameAndPicture()
+    {
+        var built = await BuildAsync(PersonaCatalog.Kex);
+
+        foreach (var line in Opening(built))
+        {
+            built.Records.RecordAdventure(line, null);
+        }
+
+        built.Records.RecordCastReply("pat", "Who are you?", "Pat. I fix things.", null);
+
+        var posted = Assert.Single(built.Messages.All, message => message.Body.Contains("I fix things.", StringComparison.Ordinal));
+        Assert.Equal("You: Who are you?\n\nPat. I fix things.", posted.Body);
+        Assert.Equal("Pat Sample", posted.From);
+        Assert.Equal("pictures/the-test-story.pat.jpg", posted.Picture);
+        Assert.Equal("the-test-story.pat", posted.Cast);
+        Assert.Null(posted.Recording);
     }
 
     [Fact]

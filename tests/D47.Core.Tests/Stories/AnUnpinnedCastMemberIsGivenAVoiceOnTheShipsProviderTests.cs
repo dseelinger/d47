@@ -50,8 +50,7 @@ public sealed class AnUnpinnedCastMemberIsGivenAVoiceOnTheShipsProviderTests
         SpendTracker? spend = null,
         string? gender = null) =>
         StoryCastPairing.ChooseAsync(
-            secret,
-            Card.Title,
+            new CastToPair(secret.Id, Card.Title, secret.Cast),
             gender,
             Eleven,
             settings ?? new D47Settings(),
@@ -113,7 +112,7 @@ public sealed class AnUnpinnedCastMemberIsGivenAVoiceOnTheShipsProviderTests
         var paired = await Choose(Versioned);
 
         Assert.DoesNotContain(paired.Keys, key => key.StartsWith($"{Id}.cray", StringComparison.Ordinal));
-        Assert.DoesNotContain(StoryCastPairing.Unpinned(Versioned, null), pair => pair.Member.Id == "cray");
+        Assert.DoesNotContain(StoryCastPairing.Unpinned(new CastToPair(Versioned.Id, Card.Title, Versioned.Cast), null), pair => pair.Member.Id == "cray");
     }
 
     [Fact]

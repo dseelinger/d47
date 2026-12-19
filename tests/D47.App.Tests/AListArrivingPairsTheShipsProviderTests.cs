@@ -110,7 +110,7 @@ public class AListArrivingPairsTheShipsProviderTests : IDisposable
         };
 
         _startPairing();
-        Pairer.CurrentStory = () => (secret, "A Story");
+        Pairer.CurrentStory = () => new CastToPair(secret.Id, "A Story", secret.Cast);
 
         _speech.Apply();
 
@@ -130,7 +130,7 @@ public class AListArrivingPairsTheShipsProviderTests : IDisposable
         };
 
         _startPairing();
-        Pairer.StoryById = id => id == secret.Id ? (secret, "A Browsed Story") : null;
+        Pairer.StoryById = id => id == secret.Id ? new CastToPair(secret.Id, "A Browsed Story", secret.Cast) : null;
 
         _speech.Apply();
         await WaitForAsync(() => _speech.VoicesFor(VoiceGroup.Aboard).Count > 0);

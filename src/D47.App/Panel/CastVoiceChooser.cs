@@ -42,7 +42,7 @@ public static class CastVoiceChooser
                         : provider.VoiceIdsAreOpaque ? $"a {provider.Name} voice" : member.Speaks.VoiceId);
 
         return member.Speaks.Key is null
-            ? $"{provider.Name} · {voice} (the story's voice)"
+            ? $"{provider.Name} · {voice} (the default)"
             : $"{provider.Name} · {voice}";
     }
 
@@ -67,12 +67,12 @@ public static class CastVoiceChooser
             {
                 Prompt = $"Who speaks for {member.Shown.Name}",
                 Help = language is null
-                    ? "Any provider, and next any voice it lists. The story's text is not rewritten to match the voice."
-                    : $"Providers that speak {language}, and next the voices that do. The story's text is not rewritten to match the voice.",
+                    ? "Any provider, and next any voice it lists. The voice is for talking to them; their lines in the story are recordings."
+                    : $"Providers that speak {language}, and next the voices that do. The voice is for talking to them; their lines in the story are recordings.",
                 Choices = [.. providers.Select(provider => provider.Id)],
                 WhyEmpty = language is null ? null : $"No voice provider on this PC speaks {language}.",
                 Describe = id => TtsProviderCatalog.Selected(id) is var provider && provider.Id == member.Pinned.ProviderId
-                    ? $"{provider.Name} (the story's provider)"
+                    ? $"{provider.Name} (the default)"
                     : TtsProviderCatalog.Selected(id).Name,
                 Current = member.Speaks.ProviderId,
                 DefaultDisplay = DefaultDisplay(member),
@@ -131,7 +131,7 @@ public static class CastVoiceChooser
                 {
                     var label = listed.LabelFor(id, provider);
                     return pinnedHere && string.Equals(id, member.Pinned.VoiceId, StringComparison.OrdinalIgnoreCase)
-                        ? $"{label} (the story's voice)"
+                        ? $"{label} (the default)"
                         : label;
                 },
                 Current = string.Equals(member.Speaks.ProviderId, providerId, StringComparison.OrdinalIgnoreCase) ? member.Speaks.VoiceId : null,

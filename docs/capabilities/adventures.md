@@ -306,14 +306,20 @@ offered it, and a miss refuses the whole draft by name.
 **No stop needs a permit.** Your journal does not say which permits you hold, so a generated story
 never sends you to a permit-locked system such as Shinrarta Dezhra or Sol, unless you are already in it.
 
-**A stock story's cast can be answered.** Every cast member the running stock story has introduced is
-on the Story [comms channel](comms.md#choose-who-your-comms-key-reaches). While one is selected, what you
-say on the comms push-to-talk goes to that member, with no time limit and no limit on replies. They
-answer in the first person, in their own voice, knowing their last line, what has been said since, and the story's current objective with its reason.
-Push-to-talk still goes to the ship. The member reads
-the hidden story only as far as that member would know it at this point, so they may hint at the secret but never state it, and never
-mislead you about fuel, cargo, credits, routes, rank or danger. A reply that contradicts your ship, such
-as one counting on a fuel scoop you have not fitted, is not said. The member is
+**A stock story's cast can be talked to.** A character of the running stock story is on the Story
+[comms channel](comms.md#choose-who-your-comms-key-reaches) once a line of theirs has played. The narrator is not
+on it, and the story's core is talked to as your core when it is the one aboard. While a character is selected, what you
+say on the comms push-to-talk goes to them, with no time limit and no limit on replies. They speak only when you speak to them,
+and answer in the first person, in the [voice chosen for them](#cast-voices), with their picture shown and their comms signal as
+weak as it is on their recorded lines. Push-to-talk still goes to the ship.
+
+The language model is given the character's name, who they are to you, who they are, your notes on them, and what they know: every line
+said and every objective you have completed so far, in each chapter where they have spoken or been aboard. It is given
+nothing from a chapter they were not in, no objective you have not completed, and nothing you have not reached, so they say they do not know. A
+character aboard also reads your ship's state; any other knows only where you are. Going back to an earlier chapter on the bench takes away what was said from there on.
+A reply that contradicts your ship, such
+as one counting on a fuel scoop you have not fitted, is not said. With no language model the story plays in full, and talking to a
+character says that no language model is set. The character is
 offered no tools, so nothing they say can act on the ship. Each reply is one model call, counted in your
 spend like conversation, and is kept on the story's page on the Story bench from the member, with their picture
 and the clip it was spoken in, below what you said. No one is on the Story channel while the story is paused or
@@ -732,50 +738,46 @@ to None, speech is switched off: the story can still be picked, its lines are sh
 
 ### Cast voices {#cast-voices}
 
-The voice chosen here is the one a character speaks in when they talk with you. It never changes a line of the story, which
-plays the author's recording.
+The voice chosen here is only for talking to a character: it is the one they answer you in on comms. It never changes a line of the story, which
+plays the author's recording. A recording is never used for an answer. The narrator and the story's core have no voice here.
 
 A story's page has a **Cast** section listing its primary characters, and no one else, before you
 pick the story. While it runs, the characters it has introduced follow them. A character in two versions is listed once **Your Commander is** is set,
 as your version. Each block, two across, shows the character's picture at 120 by 120, name, their role (who they are to you in the
 story, such as "The search-and-rescue coordinator at Ebbrells Watch") and **Change picture**. It has no voice line, **Play sample** or
 **Change voice**: the story's lines are recordings, and the voice a character speaks in when you talk with it is chosen on Commander › Assets › Characters.
-There each character shows the provider and voice it speaks in, with "(the story's voice)" while it is the one it speaks in without your choice:
-the story's pinned voice, or the voice paired with it for the ship's provider. **Play sample** speaks the character's name
+There each character shows the provider and voice it answers in, with "(the default)" while it is the one paired with it for the ship's
+provider, and the row says that the voice is for talking to the character and that their lines in the story are recordings. **Play sample** speaks the character's name
 and one fixed sentence in that voice. **Change voice** opens a picker
-of every provider that speaks, then of every voice that provider lists, of either gender. The story's own
-voice is marked in the list. The story's text is not rewritten for the voice you choose. Each voice in the
+of every provider that speaks, then of every voice that provider lists, of either gender. Each voice in the
 list can be played first; on a paid provider each sample is billed like any line. **Use the default**
-returns the character to the story's voice, or to the ship's provider for a character that is not pinned. A character that is not primary is listed on Commander › Assets › Characters and on the Story comms channel
-once the story introduces it.
+returns the character to the voice paired with it on the ship's provider. A character is listed on Commander › Assets › Characters and on the Story comms channel
+once a line of theirs has played.
 
 The choice is kept in `settings.json` under `storyVoices`, keyed `<story-id>.<cast-id>`, with
-`.for-man` or `.for-woman` for a character in two versions. Lines spoken through a paid provider count in
+`.for-man` or `.for-woman` for a character in two versions. Answers spoken through a paid provider count in
 the speech spend with every other line. If the chosen provider fails a sentence, that sentence is spoken
-in the character's own voice, which for a character that is not pinned is its voice on the ship's provider,
-and the character's row on Commander › Assets › Characters says why.
+in the character's voice on the ship's provider, and the character's row on Commander › Assets › Characters says why.
 
-A character that is not pinned is given a voice from the ship's provider's list the first time you open the
-story's page on that provider, even before you begin it; when the story starts or resumes; and again when you
-change the ship's provider while the story runs. A character in two versions is given one once **Your Commander is**
-is set. The language model chooses it
-from the character's name and who they are, told the gender of the voice the story wrote the character for;
-with no language model, a voice of that gender is picked from the list. While the list has enough voices, no
+A character is given a voice from the ship's provider's list when their first line plays; when the story resumes, if
+they have none yet; and again when you change the ship's provider while the story runs. No character you have not met is
+sent. The language model chooses the voice from the character's name and who they are, which is where the story says whether they are a man or a woman;
+with no language model, a voice is picked from the list. While the list has enough voices, no
 two characters of one story share one, and none shares the ship's or the Narrator's. The pairing is kept in
 `settings.json` under `storyVoicePairings`, by provider, so changing back to a provider reuses its
 pairing. Your choice wins over it, and **Reset voices** forgets every pairing. Until a character is paired,
-it speaks in the crew voice, and its row on Commander › Assets › Characters says so until the pairing arrives. The request sends the cast's names and descriptions and the provider's voice
+it speaks in the crew voice, and its row on Commander › Assets › Characters says so until the pairing arrives. The request sends the names and descriptions of the characters you have met and the provider's voice
 list to the language model, which the **Language model** entry under **Privacy and egress** says, and its
 cost counts in the spend as the cores' pairing does.
 
 ```csharp
-public static IReadOnlyList<(StorySpeaker Member, StorySpeakerShown Shown)> Unpinned(StorySecret secret, string? gender)
+public static IReadOnlyList<(StorySpeaker Member, StorySpeakerShown Shown)> Unpinned(CastToPair cast, string? gender)
 ```
 
 A character you put on a hosted provider sends what they say to you to that provider.
 **Privacy and egress**, under text to speech, names each such character, its story and its provider, with
-that provider's own disclosure, and `get_data_egress` answers from the same entry. A character that is not
-pinned sends what they say to you to the ship's provider, and the same entry says so whenever that provider is hosted. A
+that provider's own disclosure, and `get_data_egress` answers from the same entry. A character you have not
+chosen a voice for sends what they say to you to the ship's provider, and the same entry says so whenever that provider is hosted. A
 character on Kokoro or Chatterbox adds nothing. Only the panel changes these voices; the model has no tool for them.
 
 ```csharp
@@ -799,7 +801,7 @@ A story can mark a character as speaking Japanese. The language belongs to the s
 - **Change voice.** For such a character the picker offers only the providers that speak Japanese, and for a
   provider whose language follows the voice, only the voices that speak it. A provider with none says
   "lists no Japanese voices". A stored choice that does not speak the character's language is ignored, and
-  the story's voice speaks.
+  the default voice speaks.
 
 ### How a chapter is fitted to you
 

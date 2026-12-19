@@ -56,11 +56,11 @@ public sealed class VoicePairer
         });
     }
 
-    /// <summary>The current story's hidden layer and title, or null when no story is current.</summary>
-    internal Func<(StorySecret Secret, string Title)?> CurrentStory { get; set; } = () => null;
+    /// <summary>The current story's cast to pair, or null when no story is current.</summary>
+    internal Func<CastToPair?> CurrentStory { get; set; } = () => null;
 
-    /// <summary>The hidden layer and title of the story with the id given, or null when its hidden layer is not on disk.</summary>
-    internal Func<string, (StorySecret Secret, string Title)?> StoryById { get; set; } = _ => null;
+    /// <summary>The cast to pair of the story with the id given, or null when its hidden layer is not on disk.</summary>
+    internal Func<string, CastToPair?> StoryById { get; set; } = _ => null;
 
     /// <summary>
     /// A voice from the ship provider's list for each member of the current story that the story did not pin and that has
@@ -76,7 +76,7 @@ public sealed class VoicePairer
     public Task<bool> PairStoryCastAsync(string storyId, CancellationToken cancellationToken = default) =>
         PairCastAsync(() => StoryById(storyId), cancellationToken);
 
-    private async Task<bool> PairCastAsync(Func<(StorySecret Secret, string Title)?> story, CancellationToken cancellationToken)
+    private async Task<bool> PairCastAsync(Func<CastToPair?> story, CancellationToken cancellationToken)
     {
         await _pairing.WaitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -96,7 +96,7 @@ public sealed class VoicePairer
         }
     }
 
-    private async Task<bool> PairCastLockedAsync((StorySecret Secret, string Title)? found, CancellationToken cancellationToken)
+    private async Task<bool> PairCastLockedAsync(CastToPair? found, CancellationToken cancellationToken)
     {
         if (found is not { } story)
         {
@@ -112,8 +112,7 @@ public sealed class VoicePairer
         }
 
         var pairings = await StoryCastPairing.ChooseAsync(
-            story.Secret,
-            story.Title,
+            story,
             _settings.Current.CommanderGender,
             provider,
             _settings.Current,

@@ -71,7 +71,7 @@ Each character's page has the same rows:
 |---|---|---|---|
 | Picture | change or use the default | change or use the default | change or use the default |
 | Name | text box | the setting `speech.carrierCaptainName` or `speech.towerName` | read-only |
-| Voice | voice picker | the setting `speech.carrierCaptainVoice` or `speech.towerVoice` | the story's voice, or one you choose, kept under `storyVoices` |
+| Voice | voice picker | the setting `speech.carrierCaptainVoice` or `speech.towerVoice` | the voice they answer you in: the default, or one you choose, kept under `storyVoices`; their lines in the story are recordings |
 | Personality notes | up to 600 characters | up to 600 characters | up to 600 characters |
 | Where | Aboard, or a system | the carrier's callsign, system and distance | Aboard, set by the story |
 

@@ -1186,7 +1186,7 @@ public static class EgressDisclosure
 
         if (cast.Count > 0)
         {
-            what.Append("Story characters, whose lines are the story's sealed text: ");
+            what.Append("Story characters, for what they answer when you talk to them; their lines in the story are recordings and are not sent: ");
             what.AppendJoin(
                 "; ",
                 cast.Select(line => $"{line.Character} in {line.Story} → {line.Provider.Name}"));
@@ -1195,7 +1195,7 @@ public static class EgressDisclosure
 
         if (speaking.Any(pair => pair.Slot.Group == Audio.VoiceGroup.Aboard && !Audio.TtsProviderCatalog.IsLocal(pair.Provider.Id)))
         {
-            what.Append("Cast members the story did not pin are spoken by the ship's provider, so their lines, the story's sealed text, go there too. ");
+            what.Append("A story character you have not chosen a voice for answers you through the ship's provider, so what they answer goes there too. ");
         }
 
         if (settings.Callouts is { Enabled: true, MetBefore: true }
@@ -1335,10 +1335,12 @@ public static class EgressDisclosure
         return report.ToString().TrimEnd();
     }
 
-    /// <summary>What choosing voices for a stock story's cast sends to the language model.</summary>
+    /// <summary>What talking to a stock story's cast, and choosing voices for it, sends to the language model.</summary>
     private const string StoryCastSent =
-        "When a stock story starts, the names and one-line descriptions of its cast, and the list of voices the ship's "
-        + "voice provider offers, are sent to choose a voice for each character the story does not give a voice of its own.";
+        "Talking to a stock story's character sends what you say, the character's name, role and description, your notes on them, and what "
+        + "they know of the story: the lines said and the objectives you completed so far in the chapters they were in, and nothing "
+        + "you have not reached. Once a character's first line has played, their name and description and the list of voices the "
+        + "ship's voice provider offers are sent to choose the voice they answer you in.";
 
     private static EgressEntry LanguageModelEntry(D47Settings settings, bool keyPresent)
     {
@@ -1374,8 +1376,8 @@ public static class EgressDisclosure
                 $"{provider.Name} is selected and pointed at {destination}, which is this machine. Your question, "
                 + "the reply, the core, what D47 remembers about you, "
                 + (commander is null ? string.Empty : $"{commander}, ")
-                + "a hidden story while a stock story runs, "
-                + "a stock story's cast and the ship's voice list when the story starts, "
+                + "what a stock story's character you talk to knows of the story, "
+                + "the name and description of a character you have met and the ship's voice list, "
                 + "and the game state D47 assembled from your "
                 + "journal all go to that address and no further — nothing leaves this machine, and no account or "
                 + "key is involved. "
@@ -1401,9 +1403,8 @@ public static class EgressDisclosure
             + "which sex a voice should have for them; each name is asked about once and the answer is kept on this machine."
             + " Asking for a short story sends where you are, the ships you own and your ranks; asking for the next "
             + "chapter of one also sends the story it follows — its spine, its objectives and what was said as you flew it — "
-            + "and the name and premise of each chapter before that. A chapter of a stock story also sends the story's "
-            + "card. While a stock story runs, every line the model writes in character, and each chapter, also carries "
-            + "a hidden story, sent to the language model: the twists d47 keeps from you and never shows. "
+            + "and the name and premise of each chapter before that. While a stock story runs, the game state "
+            + "sent also holds the story's lines you have heard and the objective it is on. "
             + StoryCastSent
             + " " + JournalEventSent
             + (settings.Debrief.Enabled ? " " + DebriefRewordingSent : string.Empty)
