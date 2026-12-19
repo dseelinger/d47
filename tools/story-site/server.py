@@ -19,6 +19,11 @@ replaced, and changes it when the same question comes back as `confirm`.
 that once the batch in progress is finished. `POST /api/stories/<id>/lines/<line id>/record` records one line again, and
 `.../use` with `{"take"}` makes a take its recording. `GET .../lines/<line id>/takes/<n>` answers a take's FLAC.
 
+`POST /api/stories/<id>/publish` with `{}` makes the story's files and answers a `plan`: the title, the release and each file with its
+size. It sends nothing. The same request with the plan's `token` as `confirm` sends the story to the release `stories-2`, and
+answers a new plan, with `changed`, when the files are not the ones the token is for. `POST .../withdraw` with `{"confirm": true}`
+takes the story's card off the release's list. These two requests are the only ones that write to GitHub, and one runs at a time.
+
 Every request must name a loopback `Host`, which blocks DNS rebinding, and an `Origin`, when sent, must match it. The body
 of a change must be JSON or `application/octet-stream`, neither of which another site's page can send without a preflight,
 and a preflight gets no answer.
@@ -35,6 +40,7 @@ import urllib.parse
 
 import checks
 import pictures
+import publish
 import recordings
 import stories
 import studio
@@ -55,7 +61,7 @@ PAGES = {
     "/style.css": ("style.css", "text/css; charset=utf-8"),
 }
 
-_STORY = re.compile(r"/api/stories/([^/]+)(?:/(open|check))?")
+_STORY = re.compile(r"/api/stories/([^/]+)(?:/(open|check|publish|withdraw))?")
 _VOICE = re.compile(r"/api/stories/([^/]+)/voices/([a-z0-9-]+)/(samples|samples/cancel|sound|record|record/cancel|use)")
 _SAMPLE = re.compile(r"/api/stories/([^/]+)/voices/([a-z0-9-]+)/samples/([0-9]{1,9})")
 _RECORD = re.compile(r"/api/stories/([^/]+)/record(/pause)?")
@@ -89,7 +95,7 @@ def json_object(body):
 class Api:
     """Answers each request as a status, a content type and the bytes to send."""
 
-    def __init__(self, folder, tool, genres, voice_studio, checker=None, open_file=None, mp3s=None):
+    def __init__(self, folder, tool, genres, voice_studio, checker=None, open_file=None, mp3s=None, publisher=None):
         self.stories = folder
         self.studio = voice_studio
         self.tool = tool
@@ -98,6 +104,8 @@ class Api:
         self.open_file = open_file or os.startfile
         self.mp3s = mp3s or recordings.Mp3s(folder, lambda: self.studio.ffmpeg())
         voice_studio.took = self.mp3s.want
+        self.publisher = publisher or publish.Publisher(publish.Gh(), os.path.join(folder.root, "_site", "publish"))
+        self.publishing = threading.Lock()
         self.uploading = threading.Lock()
         self.choosing = threading.Lock()
 
@@ -173,11 +181,63 @@ class Api:
         if action == "check":
             self.checks.again(folder)
             return answer(self.page(folder))
+        if action in ("publish", "withdraw"):
+            return self.send(folder, action, data)
         try:
             self.open_file(os.path.join(folder, stories.DOCUMENT))
         except OSError as e:
             return refused(409, f"Windows did not open {stories.DOCUMENT}: {e.strerror or e}")
         return answer({})
+
+    def send(self, folder, action, data):
+        """Publishes the story, or answers what that would send, or withdraws it. One of these runs at a time."""
+        if action == "withdraw" and data.get("confirm") is not True:
+            return refused(400, "Withdraw asks first. Send \"confirm\": true.")
+        if not self.publishing.acquire(blocking=False):
+            return refused(409, "A publish or a withdraw is running. Wait for it to end.")
+        story = os.path.basename(folder)
+        try:
+            if action == "withdraw":
+                self.publisher.withdraw(story)
+                return answer({"withdrawn": story})
+            built = self.prepare(folder)
+            plan = self.publisher.plan(built)
+            if data.get("confirm") != plan["token"]:
+                return answer({"plan": plan, "changed": "confirm" in data})
+            return answer({"published": {"id": story, "number": self.publisher.send(built)}})
+        except publish.Refused as e:
+            return 409, JSON, json.dumps({"error": str(e), "items": e.items}, ensure_ascii=False).encode("utf-8")
+        except (studio.Busy, recordings.Running) as e:
+            return refused(409, str(e))
+        except recordings.EncodeError as e:
+            return refused(409, f"The MP3s could not be made: {e}")
+        except publish.Failed as e:
+            return refused(502, str(e))
+        except OSError as e:
+            return refused(409, f"The story's files could not be read: {e.strerror or e}")
+        finally:
+            self.publishing.release()
+
+    def prepare(self, folder):
+        """The story's files to send, in a folder of their own, once the story has no fault and lacks nothing."""
+        state = self.checks.state(folder)
+        report = state["report"]
+        if state["checking"] or (report is None and state["error"] is None):
+            raise studio.Busy("The story is being checked. Try again in a moment.")
+        if state["error"] is not None:
+            raise publish.Refused("The story could not be checked.", [f"story.md could not be checked: {state['error']}"])
+        if self.studio.recording(folder)["status"] is not None:
+            raise studio.Busy("Lines are being recorded. Pause the recording and let it end first.")
+        if self.mp3s.is_running(folder):
+            raise recordings.Running("The MP3s of the story are being made. Try again when they are.")
+        with self.uploading:
+            pictures.restore(folder)
+        lines = self.stories.lines(folder, stories.speakers(report), report["assets"])
+        found = publish.problems(report, self.stories.needs(os.path.basename(folder), report, lines), lines)
+        if found:
+            raise publish.Refused(f"{len(found)} {'thing stops' if len(found) == 1 else 'things stop'} it being published.", found)
+        self.mp3s.finish(folder)
+        return publish.build(folder, os.path.join(self.publisher.work, os.path.basename(folder)), report, lines)
 
     def picture(self, art):
         """The JPEG made from a story's picture."""
@@ -468,6 +528,8 @@ class Api:
         needs = self.stories.needs(story, report, lines) if report else None
         more = {}
         if whole:
+            if not self.publishing.locked():
+                self.publisher.look(story)
             more = {"voices": self.voices(folder), "recordings": self.recordings(folder, lines) if report else None}
         return {
             "id": story,
@@ -480,6 +542,8 @@ class Api:
             "needs": needs,
             "missing": stories.missing(needs) if needs else None,
             "chapters": report.get("chapters"),
+            "published": self.publisher.number(story),
+            "publishing": self.publishing.locked(),
             **more,
         }
 

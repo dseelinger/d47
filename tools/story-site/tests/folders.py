@@ -66,6 +66,11 @@ def build(folder, said):
         write(folder, "build/lines.json", json.dumps([
             {"id": line["id"], "speaker": line["speaker"], "words": "Say " + line["text"]} for line in lines.values()]))
         write(folder, "build/assets.json", json.dumps(said["assets"]))
+        story = os.path.basename(folder)
+        write(folder, "build/card.json", json.dumps({
+            "format": 2, "id": story, "title": said["title"], "tagline": "A tagline.", "genre": "Whydunit",
+            "blurb": "A blurb.", "core": "kex", "cast": [{"id": "pat", "name": "Pat Sample", "role": "A pilot"}]}))
+        write(folder, "build/story.json", json.dumps({"format": 2, "id": story, "title": said["title"], "chapters": []}))
 
 
 def set_voice(home, name):

@@ -32,6 +32,11 @@
     <button id="open" type="button">Open story.md</button>
     <button id="check" type="button">Check again</button>
   </p>
+  <p>
+    <button id="publish" type="button">Publish</button>
+    <button id="withdraw" type="button" hidden>Withdraw</button>
+    <span id="published" class="quiet"></span>
+  </p>
   <div id="report"></div>
   <section id="voices" hidden>
     <h2>Voices</h2>
@@ -52,5 +57,16 @@
     <div id="lines"></div>
   </section>
 </main>
+
+<dialog id="box" aria-labelledby="box-heading">
+  <h2 id="box-heading"></h2>
+  <p id="box-text" class="said"></p>
+  <ul id="box-list" class="rows"></ul>
+  <p id="box-problem" class="missing said" role="alert" hidden></p>
+  <p>
+    <button id="box-go" type="button"></button>
+    <button id="box-close" type="button">Close</button>
+  </p>
+</dialog>
 </body>
 </html>

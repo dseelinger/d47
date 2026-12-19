@@ -4,10 +4,12 @@ import os
 import threading
 
 import checks
+import publish
 import recordings
 import server
 import stories
 import studio
+from tests.fake_gh import FakeGh
 from tests.folders import FakeTool, FolderCase, report, write
 
 JSON = {"Content-Type": "application/json"}
@@ -23,10 +25,12 @@ class SiteCase(FolderCase):
         self.encoded = []
         self.ffmpeg_fails = False
         self.now = 0.0
+        self.gh = FakeGh()
         self.site = server.Server(0)
         self.port = self.site.server_address[1]
         self.site.api = server.Api(self.stories, self.tool, ["Whydunit"],
                                    studio.Studio(None, self.above, "There is no book-nar."), open_file=self.opened.append,
+                                   publisher=publish.Publisher(self.gh, os.path.join(self.root, "_site", "publish"), look=False),
                                    checker=checks.Checks(lambda folder: self.tool.read(folder), start=lambda work: work()),
                                    mp3s=recordings.Mp3s(self.stories, lambda: "ffmpeg", encode=self.encode,
                                                         start=lambda work: work(), clock=lambda: self.now))

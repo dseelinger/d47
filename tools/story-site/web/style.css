@@ -182,3 +182,15 @@ label {
   grid-template-columns: 1fr auto auto;
   align-items: center;
 }
+
+#box {
+  width: min(40rem, 90vw);
+}
+
+#box h2 {
+  margin-top: 0;
+}
+
+#box-list > li {
+  grid-template-columns: 1fr auto;
+}

@@ -34,7 +34,7 @@ async function ask(path, data) {
     throw new Error("The site is not running. Start it again with: python tools/story-site");
   }
   const answer = await response.json();
-  if (!response.ok) throw new Error(answer.error);
+  if (!response.ok) throw Object.assign(new Error(answer.error), { items: answer.items || [] });
   return answer;
 }
 
@@ -94,6 +94,7 @@ async function refresh() {
   }
   if (!story) return player.stop();
   $("summary").textContent = progress(answer);
+  drawPublish(answer);
   drawVoices(answer, voices);
   drawRecordings(answer, recordings);
 }
@@ -524,6 +525,96 @@ function lineRow(story, line) {
 
   return { element, line, recording, show };
 }
+
+const bytes = size => size >= 1048576 ? `${(size / 1048576).toFixed(1)} MB` : size >= 1024 ? `${(size / 1024).toFixed(1)} KB` : `${size} bytes`;
+
+function drawPublish(story) {
+  $("publish").textContent = story.published ? "Publish again" : "Publish";
+  $("publish").disabled = story.publishing;
+  $("withdraw").hidden = !story.published;
+  $("withdraw").disabled = story.publishing;
+  $("published").textContent = story.publishing ? "Publishing…" : story.published ? `Published as number ${story.published}.` : "";
+}
+
+/** What pressing the box's main button does; it throws an `Error` to say why it could not. */
+let boxGo = null;
+
+/** Shows the box. Without `go` it only says something. Nothing is sent until its main button is pressed. */
+function openBox({ heading, text, items = [], go = null, label = "" }) {
+  boxGo = go;
+  $("box-heading").textContent = heading;
+  $("box-text").textContent = text;
+  $("box-list").replaceChildren(...items);
+  $("box-problem").hidden = true;
+  $("box-go").hidden = !go;
+  $("box-go").disabled = false;
+  $("box-go").textContent = label;
+  if (!$("box").open) $("box").showModal();
+}
+
+function refusal(error) {
+  openBox({ heading: "Not sent", text: error.message, items: (error.items || []).map(item => el("li", "", item)) });
+}
+
+function offer(plan, url, changed) {
+  const text = [
+    changed ? "What would be sent has changed since the list was made. This is the list now." : "",
+    `${plan.title} goes to the release ${plan.release}. ${plan.published ? `It is already published as number ${plan.number}, and its files are replaced.` : `It is published as number ${plan.number}.`}`,
+    "index.json is sent last.",
+  ].filter(Boolean).join("\n");
+  openBox({
+    heading: plan.published ? "Publish again" : "Publish",
+    text,
+    items: plan.files.map(file => el("li", "", el("span", "", file.name), el("span", "quiet", bytes(file.size)))),
+    label: plan.published ? "Publish again" : "Publish",
+    async go() {
+      const answer = await ask(url, { confirm: plan.token });
+      if (answer.plan) return offer(answer.plan, url, true);
+      $("box").close();
+    },
+  });
+}
+
+async function publishStory() {
+  const url = `${storyUrl(current())}/publish`;
+  try {
+    offer((await ask(url, {})).plan, url, false);
+  } catch (error) {
+    refusal(error);
+  }
+}
+
+function withdrawStory() {
+  const url = `${storyUrl(current())}/withdraw`;
+  openBox({
+    heading: "Withdraw",
+    text: "The story's card is taken off the list d47 downloads from. Its files stay in the release.",
+    label: "Withdraw",
+    async go() {
+      await ask(url, { confirm: true });
+      $("box").close();
+    },
+  });
+}
+
+$("publish").addEventListener("click", publishStory);
+$("withdraw").addEventListener("click", withdrawStory);
+$("box-close").addEventListener("click", () => $("box").close());
+$("box").addEventListener("close", () => {
+  boxGo = null;
+  refresh();
+});
+$("box-go").addEventListener("click", async () => {
+  const go = boxGo;
+  $("box-go").disabled = true;
+  try {
+    await go();
+  } catch (error) {
+    $("box-problem").textContent = [error.message, ...error.items || []].join("\n");
+    $("box-problem").hidden = false;
+    $("box-go").disabled = false;
+  }
+});
 
 $("new").addEventListener("submit", event => {
   event.preventDefault();

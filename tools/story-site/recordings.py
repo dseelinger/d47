@@ -47,6 +47,10 @@ def encode(ffmpeg, flac, path):
         raise EncodeError(f"ffmpeg ended with code {done.returncode}: {(done.stderr.strip().splitlines() or [''])[-1]}")
 
 
+class Running(Exception):
+    """The MP3s of the story are being made already. The message is for the author."""
+
+
 class _Entry:
     def __init__(self):
         self.running = False
@@ -85,6 +89,35 @@ class Mp3s:
         with self._lock:
             entry = self._entries.get(story) or _Entry()
             return {"left": entry.left, "failed": entry.failed}
+
+    def is_running(self, story):
+        """Whether the MP3s of the story are being made."""
+        with self._lock:
+            return story in self._entries and self._entries[story].running
+
+    def finish(self, story):
+        """Brings the MP3s in the story folder `story` up to date before it returns, whether or not any are being made
+        elsewhere. Raises `Running` when they are, and the error that stopped one being made."""
+        with self._lock:
+            entry = self._entries.setdefault(story, _Entry())
+            if entry.running:
+                raise Running("The MP3s of the story are being made. Try again when they are.")
+            entry.running = True
+            entry.again = False
+        failed = None
+        try:
+            self._update(story, entry)
+        except Exception as e:
+            failed = str(e) or type(e).__name__
+            raise
+        finally:
+            with self._lock:
+                entry.left = 0
+                entry.failed = failed
+                entry.running = False
+                again = entry.again
+            if again:
+                self.want(story)
 
     def _keep(self, story, entry):
         while True:
