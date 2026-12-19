@@ -371,6 +371,11 @@ public sealed partial class StoryDirector
             };
         }
 
+        if (string.Equals(speaker, WrittenStory.CommanderSpeaker, StringComparison.Ordinal))
+        {
+            return new StoryLineVoice(VoiceRole.Crew, WrittenStory.CommanderName) { IsCommander = true, Recording = recording, Picture = picture };
+        }
+
         if (written?.Member(speaker) is not { } member)
         {
             return new StoryLineVoice(VoiceRole.Narrator, MessageStore.Narrator) { Recording = recording, Picture = picture };
@@ -426,10 +431,13 @@ public sealed partial class StoryDirector
     }
 
     /// <summary>The speaker <paramref name="castId"/> of a written story as the panel shows them, or null.</summary>
-    private static StorySpeakerShown? Shown(WrittenStory written, string castId) =>
-        castId == WrittenStory.CoreSpeaker && written.Core is { } core
-            ? new StorySpeakerShown(castId, PersonaCatalog.Resolve(core).Name, SpeakerPictures.Core(core)) { Primary = true }
-            : written.Member(castId) is { } member ? StorySpeakerShown.Of(written.Id, member) : null;
+    private static StorySpeakerShown? Shown(WrittenStory written, string castId) => castId switch
+    {
+        WrittenStory.CoreSpeaker when written.Core is { } core =>
+            new StorySpeakerShown(castId, PersonaCatalog.Resolve(core).Name, SpeakerPictures.Core(core)) { Primary = true },
+        WrittenStory.CommanderSpeaker => new StorySpeakerShown(castId, WrittenStory.CommanderName, SpeakerPictures.StoryCommander) { Primary = true },
+        _ => written.Member(castId) is { } member ? StorySpeakerShown.Of(written.Id, member) : null,
+    };
 
     /// <summary>The cast member, of any story on this PC, whose <see cref="Configuration.D47Settings.StoryVoices"/> key is <paramref name="key"/>, or null.</summary>
     public StoryCastMember? CastMember(string key)

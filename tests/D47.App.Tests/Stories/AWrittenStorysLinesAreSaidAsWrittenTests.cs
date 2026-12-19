@@ -34,6 +34,7 @@ public sealed class AWrittenStorysLinesAreSaidAsWrittenTests
                     new WrittenLine { Id = "a", Speaker = WrittenStory.Narrator, Text = "Narrator line." },
                     new WrittenLine { Id = "b", Speaker = WrittenStory.CoreSpeaker, Text = "Core line." },
                     new WrittenLine { Id = "c", Speaker = "pat", Text = "Cast line." },
+                    new WrittenLine { Id = "d", Speaker = WrittenStory.CommanderSpeaker, Text = "Commander line." },
                 ],
             },
         ],
@@ -102,11 +103,11 @@ public sealed class AWrittenStorysLinesAreSaidAsWrittenTests
             said.Add(Assert.Single(await built.Writer.WriteAsync(line)));
         }
 
-        Assert.Equal(["Narrator line.", "Core line.", "Cast line."], said.Select(line => line.Text));
-        Assert.Equal([VoiceRole.Narrator, VoiceRole.Crew, VoiceRole.Crew], said.Select(line => line.Voice));
-        Assert.Equal([null, PersonaCatalog.Kex.Name, "Pat Sample"], said.Select(line => line.Speaker));
-        Assert.Equal([null, SpeakerPictures.Core("kex"), "pictures/the-test-story.pat.jpg"], said.Select(line => line.Picture));
-        Assert.Equal(["a", "b", "c"], said.Select(line => line.Recording!.Line));
+        Assert.Equal(["Narrator line.", "Core line.", "Cast line.", "Commander line."], said.Select(line => line.Text));
+        Assert.Equal([VoiceRole.Narrator, VoiceRole.Crew, VoiceRole.Crew, VoiceRole.Crew], said.Select(line => line.Voice));
+        Assert.Equal([null, PersonaCatalog.Kex.Name, "Pat Sample", "Commander"], said.Select(line => line.Speaker));
+        Assert.Equal([null, SpeakerPictures.Core("kex"), "pictures/the-test-story.pat.jpg", SpeakerPictures.StoryCommander], said.Select(line => line.Picture));
+        Assert.Equal(["a", "b", "c", "d"], said.Select(line => line.Recording!.Line));
         Assert.All(said, line => Assert.Null(line.Pinned));
         Assert.Empty(built.Model.Requests);
     }
@@ -135,12 +136,36 @@ public sealed class AWrittenStorysLinesAreSaidAsWrittenTests
         Assert.DoesNotContain("pat", built.Director.Stories.Current(null)!.Introduced);
 
         built.Records.RecordAdventure(lines[2], null);
-
         Assert.Contains("pat", built.Director.Stories.Current(null)!.Introduced);
+
+        built.Records.RecordAdventure(lines[3], null);
+
         var told = built.Book.Store.Find(null, built.Chapter)!.Told;
-        Assert.Equal(["Narrator line.", "Core line.", "Cast line."], told.Select(line => line.Text));
+        Assert.Equal(["Narrator line.", "Core line.", "Cast line.", "Commander line."], told.Select(line => line.Text));
         Assert.Equal("Pat Sample", told[2].Speaker);
         Assert.Empty(built.Book.Standing(null, built.Chapter)!.Unsaid());
+    }
+
+    [Fact]
+    public async Task TheCommandersLineIsKeptUnderTheirNameAndPutsNobodyOnTheChannel()
+    {
+        var built = await BuildAsync(PersonaCatalog.Kex);
+        var line = Opening(built)[3];
+        var said = Assert.Single(await built.Writer.WriteAsync(line));
+
+        Assert.False(Announcer.IsChatter(said));
+        Assert.Null(said.Cast);
+        Assert.Null(said.Recording!.Link);
+
+        built.Records.RecordAdventure(line, null);
+
+        Assert.Empty(built.Director.Stories.Current(null)!.Introduced);
+
+        var told = Assert.Single(built.Book.Store.Find(null, built.Chapter)!.Told);
+        Assert.Equal(("Commander", SpeakerPictures.StoryCommander), (told.Speaker, told.Picture));
+
+        var posted = Assert.Single(built.Messages.All);
+        Assert.Equal(("Commander", SpeakerPictures.StoryCommander, null), (posted.From, posted.Picture, posted.Cast));
     }
 
     [Fact]

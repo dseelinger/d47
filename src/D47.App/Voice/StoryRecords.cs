@@ -51,7 +51,7 @@ internal sealed class StoryRecords(
         var story = adventures.Store.Find(commander, key);
         var reached = beat >= 0 ? story?.Beats.ElementAtOrDefault(beat) : null;
         var voice = story?.StoryId is null ? null : stories.LineVoice(commander, story, beat, line);
-        var picture = voice?.Picture ?? (voice?.Core is { } core ? D47.Core.Interface.SpeakerPictures.Core(core.Id) : pictureOf(voice?.Cast));
+        var picture = voice?.Picture ?? voice?.Portrait ?? pictureOf(voice?.Cast);
 
         D47.Core.Adventures.AdventureMessages.Post(
             messages,

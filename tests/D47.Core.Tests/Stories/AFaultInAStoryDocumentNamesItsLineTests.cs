@@ -31,6 +31,11 @@ public class AFaultInAStoryDocumentNamesItsLineTests
     [InlineData("pat: B1 starts", "pat: B1 {starts}", "pat: B1 {starts}", "cannot have { or }")]
     [InlineData("say: oh six ends", "say: oh six {ends}", "say: oh six {ends}", "cannot have { or }")]
     [InlineData("boards: pat", "boards: pat, sam", "boards: pat, sam", "\"sam\" is not the id")]
+    [InlineData("pat: B1 starts", "cmdr: B1 starts", "cmdr: B1 starts", "the Commander's line, and the cast has no \"### cmdr\" block")]
+    [InlineData("### pat", "### cmdr\n\nname: Sample\n\n### pat", "name: Sample", "\"name\" is not a key here; the Commander's block takes none")]
+    [InlineData("boards: pat", "boards: pat, cmdr", "boards: pat, cmdr", "\"cmdr\" is not the id")]
+    [InlineData("leaves: pat", "leaves: pat, cmdr", "leaves: pat, cmdr", "\"cmdr\" is not the id")]
+    [InlineData("starts:\n\nnarrator: story starts", "cmdr: story starts", "cmdr: story starts", "neither \"starts:\" nor \"ends:\"")]
     [InlineData("## Beat: B2", "## Beat: Empty\n\n## Beat: B2", "## Beat: Empty", "\"Empty\" has no chapter")]
     [InlineData("### Chapter: C3", "### Chapter: Empty\n\n### Chapter: C3", "### Chapter: Empty", "\"Empty\" has no objective")]
     [InlineData("### Chapter: C3\n\n", "", "#### Objective: O5", "an objective goes under a chapter")]
@@ -67,6 +72,14 @@ public class AFaultInAStoryDocumentNamesItsLineTests
         var fault = Assert.Single(StoryDocument.Parse(document).Faults);
 
         Assert.Contains("\"pat\" is used twice", fault.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheCommandersBlockIsThereOnce()
+    {
+        var fault = Assert.Single(StoryDocument.Parse(WrittenStories.With("### pat", "### cmdr\n\n### cmdr\n\n### pat")).Faults);
+
+        Assert.Contains("\"cmdr\" is used twice", fault.Text, StringComparison.Ordinal);
     }
 
     [Fact]

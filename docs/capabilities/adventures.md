@@ -246,7 +246,7 @@ body in a story is checked against the galaxy when the story is built.
 
 **A stock story's cast can be talked to.** A character of the running stock story is on the Story
 [comms channel](comms.md#choose-who-your-comms-key-reaches) once a line of theirs has played. The narrator is not
-on it, and the story's core is talked to as your core when it is the one aboard. While a character is selected, what you
+on it, the Commander who speaks in a story is not on it either, and the story's core is talked to as your core when it is the one aboard. While a character is selected, what you
 say on the comms push-to-talk goes to them, with no time limit and no limit on replies. They speak only when you speak to them,
 and answer in the first person, in the [voice chosen for them](#cast-voices), with their picture shown and their comms signal as
 weak as it is on their recorded lines. Push-to-talk still goes to the ship.
@@ -553,6 +553,9 @@ called, so a line costs nothing and needs no key, and no voice you set in Settin
 - **The narrator's** lines show the Narrator's name and portrait.
 - **The story's core** shows its own name and avatar, whichever core is aboard. The **Guardian Voice Effects** you set
   for the ship are not applied to it.
+- **The Commander's** lines, in a story that gives them some, show the name "Commander" and a portrait that is the same in
+  every story: a pilot in a black helmet, with no face visible. It is not your own picture. They are heard in person, in one
+  recorded voice for every player, because D47 does not know whether you are a man or a woman.
 - **A character's** lines show their name and portrait. While they are away from your ship they are heard over a comms link
   where the author gave them one, and in person while they are aboard. D47 never introduces a character; their own first
   line does.
@@ -577,7 +580,7 @@ to None, speech is switched off: the story can still be picked, its lines are sh
 ### Cast voices {#cast-voices}
 
 The voice chosen here is only for talking to a character: it is the one they answer you in on comms. It never changes a line of the story, which
-plays the author's recording. A recording is never used for an answer. The narrator and the story's core have no voice here.
+plays the author's recording. A recording is never used for an answer. The narrator, the story's core and the Commander have no voice here.
 
 While a story is yours, its page has a **Cast** section listing the characters whose lines you have heard, and no one else. Each block, two across, shows the character's picture at 120 by 120, name, their role (who they are to you in the
 story, such as "The search-and-rescue coordinator at Ebbrells Watch") and **Change picture**. It has no voice line, **Play sample** or

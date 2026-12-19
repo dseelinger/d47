@@ -368,14 +368,14 @@ internal sealed class LineWriter
     internal static Func<string, bool> HasFileFor(Func<D47.Core.Stories.StoryCatalog?> catalog, D47.Core.Interface.SpeakerPictures pictures) =>
         picture => catalog()?.UnpublishedPictureFiles(picture) is not { Count: > 0 } || pictures.Find(picture) is not null;
 
-    /// <summary>A story line as its speaker says it: the role, and for a cast member the name and the pinned voice.</summary>
+    /// <summary>A story line as its speaker says it: the role, the name for anyone but the narrator, and a cast member's pinned voice.</summary>
     internal Announcement Voiced(Announcement line, D47.Core.Stories.StoryLineVoice voice) => line with
     {
         Voice = voice.Role,
         Speaker = voice.Name,
         Cast = voice.Cast?.Id,
         Pinned = voice.Pinned,
-        Picture = voice.Picture is { } own && HasPicture(own) ? own : (voice.Core is { } core ? D47.Core.Interface.SpeakerPictures.Core(core.Id) : PictureOf(voice.Cast)),
+        Picture = voice.Picture is { } own && HasPicture(own) ? own : voice.Portrait ?? PictureOf(voice.Cast),
         Recording = voice.Recording,
     };
 

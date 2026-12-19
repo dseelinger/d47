@@ -163,6 +163,31 @@ public class AWrittenStoryIsBuiltFromItsDocumentTests
     }
 
     [Fact]
+    public void TheCommanderNeedsAVoiceAndIsNotInTheCast()
+    {
+        var story = Built(WrittenStories.WithCommander());
+        using var assets = JsonDocument.Parse(StoryDocument.AssetsJson(story));
+        var root = assets.RootElement;
+
+        Assert.Equal("cmdr", story.Chapters[0].OpeningLines[1].Speaker);
+        Assert.Equal(["pat"], story.Cast.Select(member => member.Id));
+        Assert.Equal(["pat"], root.GetProperty("portraits").EnumerateArray().Select(portrait => portrait.GetProperty("id").GetString()));
+        Assert.Equal(
+            ["narrator", "core", "cmdr", "pat"], root.GetProperty("voices").EnumerateArray().Select(voice => voice.GetProperty("speaker").GetString()));
+    }
+
+    [Fact]
+    public void ACommanderWithNoLineChangesNoFile()
+    {
+        var (with, without) = (Built(WrittenStories.With("### pat", "### cmdr\n\n### pat")), Built());
+
+        foreach (var json in new Func<WrittenStory, string>[] { StoryDocument.CardJson, StoryDocument.StoryJson, StoryDocument.LinesJson, StoryDocument.AssetsJson })
+        {
+            Assert.Equal(json(without), json(with));
+        }
+    }
+
+    [Fact]
     public void LinesWithTheSameImageWordsShareAPicture()
     {
         var story = Built(WrittenStories.With("pat: B2 starts", "pat: B2 starts\nimage: a sample\n  door"));

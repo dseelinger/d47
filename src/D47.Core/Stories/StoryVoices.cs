@@ -1,5 +1,6 @@
 using D47.Core.Audio;
 using D47.Core.Configuration;
+using D47.Core.Interface;
 
 namespace D47.Core.Stories;
 
@@ -15,6 +16,9 @@ public sealed record StoryLineVoice(VoiceRole Role, string From, StorySpeakerSho
     /// <summary>The story's core, when it speaks; null otherwise.</summary>
     public Persona.Persona? Core { get; init; }
 
+    /// <summary>Whether the story's Commander speaks, who is not a cast member.</summary>
+    public bool IsCommander { get; init; }
+
     /// <summary>The recording the line plays; null for a reply to the Commander.</summary>
     public StoryRecording? Recording { get; init; }
 
@@ -22,7 +26,10 @@ public sealed record StoryLineVoice(VoiceRole Role, string From, StorySpeakerSho
     public string? Picture { get; init; }
 
     /// <summary>The name the line is said and shown under; null for the narrator.</summary>
-    public string? Name => Cast?.Name ?? Core?.Name;
+    public string? Name => Cast?.Name ?? Core?.Name ?? (IsCommander ? WrittenStory.CommanderName : null);
+
+    /// <summary>The picture name of the core's or the Commander's portrait; null for the narrator and a cast member.</summary>
+    public string? Portrait => Core is { } core ? SpeakerPictures.Core(core.Id) : IsCommander ? SpeakerPictures.StoryCommander : null;
 }
 
 /// <summary>

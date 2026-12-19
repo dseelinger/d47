@@ -7,11 +7,11 @@
 `POST /api/stories/<id>/check` checks it again without a save.
 `POST /api/stories/<id>/art/cover`, `.../art/cast/<cast id>` and `.../art/lines/<picture id>` take a picture as the body.
 `GET` of the same address answers the JPEG made from it. Pictures made on this PC have addresses under the same one:
-`POST .../make` with `{"prompt", "cast"}`, the cast ids whose portraits the model is shown, makes candidates, and
+`POST .../make` with `{"prompt", "cast"}`, the ids whose portraits the model is shown, makes candidates, and
 `.../make/cancel` stops making them. `GET .../candidates/<n>` answers a candidate's PNG, and `POST .../use` with `{"candidate"}`
 makes one the story's picture.
 
-A voice's addresses start with `/api/stories/<id>/voices/<speaker>`, the speaker being `narrator`, `core` or a cast id:
+A voice's addresses start with `/api/stories/<id>/voices/<speaker>`, the speaker being `narrator`, `core`, `cmdr` or a cast id:
 `POST .../samples` with `{"description", "text"}` makes samples, and `.../samples/cancel` stops making them.
 `POST .../sound?name=<file name>&start=<seconds>` makes a sample from the sound file in the body.
 `POST .../record` records what Windows plays, and `.../record/cancel` ends that with no sample.
@@ -128,15 +128,17 @@ def place(route):
 
 
 class Api:
-    """Answers each request as a status, a content type and the bytes to send."""
+    """Answers each request as a status, a content type and the bytes to send. `commander` is the file of the Commander's
+    portrait, which d47 ships and every story shares."""
 
     def __init__(self, folder, tool, genres, voice_studio, checker=None, open_file=None, mp3s=None, publisher=None,
-                 template=None):
+                 template=None, commander=None):
         self.stories = folder
         self.template = template
         self.studio = voice_studio
         self.tool = tool
         self.genres = genres
+        self.commander = commander
         self.checks = checker or checks.Checks(tool.read)
         self.open_file = open_file or os.startfile
         self.mp3s = mp3s or recordings.Mp3s(folder, lambda: self.studio.ffmpeg())
@@ -367,19 +369,30 @@ class Api:
             return refused(409, f"The pictures could not be changed: {e.strerror or e}")
         return answer({})
 
+    def shown_to_model(self, folder, report):
+        """Who can be chosen for a picture, in the order the page lists them: the Commander and each cast member with a
+        portrait."""
+        commander = [{"id": stories.COMMANDER, "name": stories.speaker_name(report, stories.COMMANDER)}]
+        return (commander if self.commander and os.path.isfile(self.commander) else []) + [
+            {"id": member["id"], "name": member["name"] or member["id"]} for member in report["assets"]["portraits"]
+            if pictures.current(folder, pictures.CAST, member["id"])]
+
     def portraits(self, folder, report, cast):
-        """The portraits of the cast members chosen, in the order the page lists them."""
+        """The portraits of those chosen, in the order the page lists them."""
         if not isinstance(cast, list) or not all(isinstance(member, str) for member in cast):
             raise pictures.Refused("The cast is a list of cast ids.")
-        members = [member["id"] for member in report["assets"]["portraits"]]
+        members = [stories.COMMANDER] + [member["id"] for member in report["assets"]["portraits"]]
         if len(set(cast)) > studio.MOST_PORTRAITS:
             raise pictures.Refused(f"At most {studio.MOST_PORTRAITS} cast members can be chosen for a picture.")
         if not set(cast) <= set(members):
             raise pictures.Refused("A chosen cast member is not in the story.")
+        if stories.COMMANDER in cast and not (self.commander and os.path.isfile(self.commander)):
+            raise pictures.Refused("The Commander has no portrait in this checkout of d47.")
         found = []
         for member in members:
             if member in cast:
-                sha256, png = pictures.reference(folder, member)
+                sha256, png = (pictures.shared_reference(self.commander) if member == stories.COMMANDER
+                               else pictures.reference(folder, member))
                 found.append({"cast": member, "sha256": sha256, "png": png})
         return found
 
@@ -407,9 +420,10 @@ class Api:
             return False
 
     def drawings(self, folder, report):
-        """For each place a picture goes, by its address: its candidates, what is being made, and the prompt and cast members to
-        start with, which are those last used there."""
-        there = [member["id"] for member in report["assets"]["portraits"] if pictures.current(folder, pictures.CAST, member["id"])]
+        """Who can be chosen for a picture, and for each place a picture goes, by its address: its candidates, what is being made,
+        and the prompt and cast members to start with, which are those last used there."""
+        members = self.shown_to_model(folder, report)
+        there = [member["id"] for member in members]
         said = {}
         for route, words in places(report).items():
             home = candidates.home(folder, *place(route))
@@ -420,7 +434,7 @@ class Api:
                 cast=[portrait["cast"] for portrait in last["portraits"] if portrait["cast"] in there],
                 candidates=[{"n": record["seed"], "prompt": record["prompt"], "used": self.is_used(folder, route, record)}
                             for record in made])
-        return {"problem": self.studio.picture_problem(), "most": studio.MOST_PORTRAITS, "places": said}
+        return {"problem": self.studio.picture_problem(), "most": studio.MOST_PORTRAITS, "cast": members, "places": said}
 
     def voices(self, folder):
         """Each speaker's voice, its samples and what is being made, or None before the first check."""

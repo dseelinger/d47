@@ -53,7 +53,8 @@ def serve(root, no_browser):
         template = os.path.join(REPOSITORY, "tools", "D47.StoryBuild", "story-template.md")
         genres = stories.genres(template)
         voices = voice_studio(root)
-        site.api = server.Api(stories.Stories(root), tool, genres, voices, template=template)
+        site.api = server.Api(stories.Stories(root), tool, genres, voices, template=template,
+                              commander=os.path.join(REPOSITORY, "assets", "portraits", "commander.jpg"))
         print(f"Serving {root} at {address}. Press Ctrl+C to stop.", flush=True)
         if not no_browser:
             webbrowser.open(address)

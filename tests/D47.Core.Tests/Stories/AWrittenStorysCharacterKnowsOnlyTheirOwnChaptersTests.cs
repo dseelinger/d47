@@ -3,6 +3,7 @@ using D47.Core.Audio;
 using D47.Core.Callouts;
 using D47.Core.Configuration;
 using D47.Core.Conversation;
+using D47.Core.Interface;
 using D47.Core.Persona;
 using D47.Core.Stories;
 using D47.Core.Tests.Conversation;
@@ -133,6 +134,27 @@ public class AWrittenStorysCharacterKnowsOnlyTheirOwnChaptersTests
         Assert.Equal("Pat Sample", world.Director.Answering(Commander, "pat")!.Name);
         Assert.Equal("Pat Sample", Assert.Single(world.Director.IntroducedCast(Commander)).Shown.Name);
         Assert.Equal("pat", Assert.Single(world.Director.CurrentCastToPair(Commander)!.Members).Id);
+    }
+
+    [Fact]
+    public async Task TheCommanderCannotBeTalkedToAndIsNamedInWhatIsKnown()
+    {
+        var world = new WrittenStoryWorld(WrittenStories.WithCommander("cmdr: B1 starts\n\npat: B1 goes on"));
+        await world.PickAsync();
+
+        while (world.Current!.Introduced.Count == 0)
+        {
+            await world.TickAsync();
+        }
+
+        Assert.Contains("B1 starts", world.Said);
+        Assert.Equal(["pat"], world.Current!.Introduced);
+        Assert.Null(world.Director.Answering(Commander, WrittenStory.CommanderSpeaker));
+        Assert.Null(world.Director.ReplyVoice(Commander, WrittenStory.CommanderSpeaker));
+        Assert.Null(world.Director.CastMember(SpeakerPictures.StoryCommander));
+        Assert.Null(world.Director.CastMember($"{world.Written.Id}.{WrittenStory.CommanderSpeaker}"));
+        Assert.Contains("Commander: B1 starts", world.Director.KnownTo(Commander, "pat")!);
+        Assert.Contains(world.Director.Played(Commander).SelectMany(part => part.Lines), line => line is { Speaker: "Commander", Text: "B1 starts" });
     }
 
     [Theory]

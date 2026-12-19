@@ -17,6 +17,9 @@ public sealed partial class SpeakerPictures(IFileSystem files, string chosenFold
     /// <summary>The Narrator's picture name.</summary>
     public const string Narrator = "narrator";
 
+    /// <summary>The picture name of the Commander who speaks in stories. The player's own picture is <see cref="Commander"/>.</summary>
+    public const string StoryCommander = "commander";
+
     /// <summary>The shipped portrait every core the Commander wrote shares.</summary>
     public const string CustomCore = "core.custom";
 

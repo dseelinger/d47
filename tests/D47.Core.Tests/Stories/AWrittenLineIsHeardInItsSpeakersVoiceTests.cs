@@ -71,6 +71,31 @@ public sealed class AWrittenLineIsHeardInItsSpeakersVoiceTests
     }
 
     [Fact]
+    public async Task TheCommanderIsHeardInPersonAndIsNotACastMember()
+    {
+        var world = new WrittenStoryWorld(WrittenStories.WithCommander());
+        Assert.Null(await world.PickAsync());
+
+        var voice = Voice(world, -1, 1);
+
+        Assert.Equal((VoiceRole.Crew, "Commander", "Commander"), (voice.Role, voice.Name, voice.From));
+        Assert.Equal(SpeakerPictures.StoryCommander, voice.Portrait);
+        Assert.Equal(new StoryRecording(world.Written.Id, world.Written.Chapters[0].OpeningLines[1].Id), voice.Recording);
+        Assert.Null(voice.Picture);
+        Assert.Null(voice.Cast);
+        Assert.Null(voice.Pinned);
+    }
+
+    [Fact]
+    public async Task TheCommandersLineMayHaveAPictureOfItsOwn()
+    {
+        var world = new WrittenStoryWorld(WrittenStories.WithCommander("cmdr: B1 starts\nimage: a gate"));
+        Assert.Null(await world.PickAsync());
+
+        Assert.Equal(StoryMedia.PictureName(world.Written.Id, world.Written.Chapters[0].OpeningLines[1].Picture!), Voice(world, -1, 1).Picture);
+    }
+
+    [Fact]
     public async Task ALineWithAPictureIsShownWithItsOwn()
     {
         var world = new WrittenStoryWorld(WrittenStories.With("narrator: story starts", "narrator: story starts\nimage: a gate"));

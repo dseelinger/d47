@@ -50,6 +50,27 @@ class PictureCase(VoiceCase):
         self.assertEqual(self.ask("POST", f"{ART}/cast/{member}", data, BYTES)[0], 200)
         return data
 
+    def ship_commander(self):
+        """Puts the portrait of the Commander where this checkout of d47 has it, in white."""
+        self.site.api.commander = os.path.join(self.above, "commander.jpg")
+        data = png(512, 512, "white")
+        with open(self.site.api.commander, "wb") as f:
+            f.write(data)
+        return data
+
+    def offered(self):
+        """Who the page offers for a picture."""
+        return self.get("/api/stories/sample")["drawings"]["cast"]
+
+    def colors(self, shown):
+        """The color of each portrait the model was shown, each of them the size of a portrait."""
+        colors = []
+        for data in shown:
+            with Image.open(io.BytesIO(data)) as image:
+                self.assertEqual(image.size, (1024, 1024))
+                colors.append(image.getpixel((5, 5)))
+        return colors
+
     def refusal(self, route, body, action="make"):
         status, data = self.post(f"{ART}/{route}/{action}", body)
         return status, json.loads(data)["error"]
@@ -100,12 +121,7 @@ class PicturesMadeHere(PictureCase):
         self.make("cover", cast=["ash", "kit"])
         self.make("cover")
         shown, none = self.nar.painter.portraits
-        colors = []
-        for data in shown:
-            with Image.open(io.BytesIO(data)) as image:
-                self.assertEqual(image.size, (1024, 1024))
-                colors.append(image.getpixel((5, 5)))
-        self.assertEqual((colors, none), ([(0, 255, 0), (0, 0, 255)], []))
+        self.assertEqual((self.colors(shown), none), ([(0, 255, 0), (0, 0, 255)], []))
 
     def test_take_at_most_two_cast_members_who_have_a_portrait(self):
         for member in ("pat", "kit", "ash"):
@@ -117,6 +133,26 @@ class PicturesMadeHere(PictureCase):
         for cast in ("pat", [3], ["stranger"], ["../pat"], None):
             self.assertEqual(self.refusal("cover", {"prompt": "x", "cast": cast})[0], 400, cast)
         self.assertEqual(self.nar.commands, [])
+
+    def test_can_show_the_commander_in_the_portrait_d47_ships(self):
+        portrait = self.ship_commander()
+        self.add_portrait("pat", color="blue")
+        self.add_portrait("kit")
+        self.assertEqual([member["id"] for member in self.offered()], ["cmdr", "pat", "kit"])
+        self.assertEqual(self.offered()[0]["name"], "Commander")
+        self.make("cover", cast=["pat", "cmdr"])
+        self.assertEqual(self.colors(self.nar.painter.portraits[0]), [(255, 255, 255), (0, 0, 255)])
+        self.assertEqual(self.place("cover")["cast"], ["cmdr", "pat"])
+        with open(self.art("candidates", "cover", "1.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["portraits"][0], {"cast": "cmdr", "sha256": hashlib.sha256(portrait).hexdigest()})
+        self.assertEqual(self.refusal("cover", {"prompt": "x", "cast": ["cmdr", "pat", "kit"]}),
+                         (400, "At most 2 cast members can be chosen for a picture."))
+
+    def test_cannot_show_the_commander_without_that_portrait(self):
+        self.site.api.commander = os.path.join(self.above, "commander.jpg")
+        self.assertEqual(self.offered(), [])
+        self.assertEqual(self.refusal("cover", {"prompt": "x", "cast": ["cmdr"]}),
+                         (400, "The Commander has no portrait in this checkout of d47."))
 
     def test_take_a_prompt(self):
         for prompt in (None, "", " \n", 3, "x" * (studio.MOST_TEXT + 1)):
@@ -138,7 +174,8 @@ class PicturesMadeHere(PictureCase):
         self.assertEqual(os.listdir(os.path.join(self.root, "_site", "pictures")), [])
 
     def test_have_no_place_the_story_does_not_have(self):
-        for route in ("cast/narrator", "cast/stranger", "lines/" + "f" * 32, "cast/.."):
+        self.ship_commander()
+        for route in ("cast/narrator", "cast/cmdr", "cast/stranger", "lines/" + "f" * 32, "cast/.."):
             for action in ("make", "make/cancel", "use"):
                 self.assertEqual(self.post(f"{ART}/{route}/{action}", {"prompt": "x", "candidate": 1})[0], 404, route)
             self.assertEqual(self.ask("GET", f"{ART}/{route}/candidates/1")[0], 404, route)

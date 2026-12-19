@@ -80,10 +80,19 @@ def reference(story, name):
     path = current(story, CAST, name)
     if path is None:
         raise Refused("A chosen cast member has no portrait.")
+    return _reference(path, lambda image: shaped(image, CAST))
+
+
+def shared_reference(path):
+    """`reference` for the square portrait in the file `path`, which d47 ships smaller than `SQUARE`."""
+    return _reference(path, lambda image: image.convert("RGB").resize((SQUARE, SQUARE), Image.Resampling.LANCZOS))
+
+
+def _reference(path, shape):
     with open(path, "rb") as f:
         data = f.read()
     out = io.BytesIO()
-    shaped(decode(data)[0], CAST).save(out, "PNG")
+    shape(decode(data)[0]).save(out, "PNG")
     return hashlib.sha256(data).hexdigest(), out.getvalue()
 
 

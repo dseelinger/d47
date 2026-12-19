@@ -183,6 +183,10 @@ internal static class WrittenStories
         return document.Replace(old, replacement, StringComparison.Ordinal);
     }
 
+    /// <summary>The document with the Commander as a speaker, who says <paramref name="line"/> in place of the first line of the beat B1.</summary>
+    public static string WithCommander(string line = "cmdr: B1 starts") =>
+        With("### pat", "### cmdr\n\n### pat").Replace("pat: B1 starts", line, StringComparison.Ordinal);
+
     /// <summary>The number of the line of <paramref name="document"/> that is <paramref name="line"/>.</summary>
     public static int LineOf(string document, string line) =>
         Array.IndexOf(document.ReplaceLineEndings("\n").Split('\n'), line) + 1;

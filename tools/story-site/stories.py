@@ -14,6 +14,7 @@
         lines/<picture id>/<n>.png, <n>.json
       art/replaced/                      each picture that another took the place of
       voices/<cast id>/                  candidates/, voice.wav and voice.json, as in _voices (see voices.py)
+      voices/cmdr/                       the Commander's voice in this story, the same way
       takes/<line id>/                   the line's recordings (see takes.py)
       build/                             can be deleted and made again
         card.json story.json lines.json assets.json places.json
@@ -42,6 +43,7 @@ PICTURES = (".png", ".jpg", ".jpeg", ".webp")
 
 NARRATOR = "narrator"
 CORE = "core"
+COMMANDER = "cmdr"
 
 # The byte of the lock file that is locked, past the text that says who holds it.
 _LOCK_AT = 1024
@@ -192,6 +194,8 @@ def speaker_name(report, speaker):
     if speaker == CORE:
         core = next((voice.get("core") for voice in report["assets"]["voices"] if voice["speaker"] == CORE), None)
         return f"Core ({core})" if core else "Core"
+    if speaker == COMMANDER:
+        return "Commander"
     return next((member["name"] for member in report["cast"] if member["id"] == speaker), None) or speaker
 
 

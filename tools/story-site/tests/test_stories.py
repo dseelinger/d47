@@ -97,6 +97,15 @@ class WhatAStoryNeeds(FolderCase):
         set_voice(home, "first")
         self.assertEqual(self.needs()["recorded"], 1)
 
+    def test_has_the_commanders_voice_in_the_story_and_no_portrait_of_theirs(self):
+        needs = self.needs(voices=[{"speaker": "cmdr"}])
+        self.assertEqual([voice["there"] for voice in needs["voices"]], [False])
+        set_voice(os.path.join(self.sample, "voices", "cmdr"), "cmdr")
+        needs = self.needs(voices=[{"speaker": "cmdr"}])
+        self.assertEqual([voice["there"] for voice in needs["voices"]], [True])
+        self.assertEqual([portrait["id"] for portrait in needs["portraits"]], ["pat"])
+        self.assertEqual(stories.speaker_name(report(), "cmdr"), "Commander")
+
     def test_keeps_a_voice_missing_while_the_core_is_not_named(self):
         self.assertFalse(self.needs(voices=[{"speaker": "core"}])["voices"][0]["there"])
 

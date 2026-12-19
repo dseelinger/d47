@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: the Commander can speak in a stock story. Their lines are recordings by the story's author, like every other line, shown under the name "Commander" with a portrait that is the same in every story: a pilot in a black helmet, with no face visible. Every player hears the same voice. The Commander is not on the Story comms channel and has no row in Cast voices.
+
 Removed: the Narrator's own remarks while a story runs, which a language model wrote, and everything that went with them. The Narrator row and the least and most time between narrations are gone, with "start calling out the narrator" and "stop calling out the narrator". Break the fourth wall is gone, and the Narrator is no longer on the Story comms channel, so it cannot be talked to. The Backstory reminder after a turn in a story is gone. The Narrator still reads a stock story, in the author's recordings. The Narrator voice setting stays, for a Narrator line with no recording, such as the one when a chapter fails with a stock core aboard. With a stock core aboard, nothing speaks in place of its idle remarks. A settings file that holds the removed settings still loads.
 
 Removed: Japanese speech. No story has a Japanese line now, so the Japanese download for Chatterbox, Kokoro's five Japanese voices and the dictionary they read with are gone. If you had downloaded them, D47 deletes them the next time it starts. A story character set to one of those Kokoro voices answers in the voice they had by default.

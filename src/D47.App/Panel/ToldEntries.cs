@@ -68,11 +68,12 @@ internal sealed class ToldEntries(AdventureSurface surface, Func<SpeakerPortrait
         return stack;
     }
 
-    /// <summary>The name a story speaker id is shown under: the cast member's, "Narrator", or null for the ship.</summary>
+    /// <summary>The name a story speaker id is shown under: the cast member's, "Narrator", "Commander", or null for the ship.</summary>
     public string? SpeakerName(string? storyId, string? speaker) => speaker switch
     {
         null or D47.Core.Stories.WrittenStory.ShipSpeaker => null,
         D47.Core.Stories.WrittenStory.Narrator => D47.Core.Audio.VoiceRoles.Called(D47.Core.Audio.VoiceRole.Narrator),
+        D47.Core.Stories.WrittenStory.CommanderSpeaker => D47.Core.Stories.WrittenStory.CommanderName,
         _ => (storyId is null ? null : surface.Stories?.Speaker(storyId, speaker))?.Name ?? speaker,
     };
 
@@ -85,16 +86,16 @@ internal sealed class ToldEntries(AdventureSurface surface, Func<SpeakerPortrait
         }
 
         return voice.Picture
-            ?? (voice.Core is { } core ? D47.Core.Interface.SpeakerPictures.Core(core.Id)
-                : voice.Cast is { } cast ? surface.Pictures?.For(cast)
-                : D47.Core.Interface.SpeakerPictures.Narrator);
+            ?? voice.Portrait
+            ?? (voice.Cast is { } cast ? surface.Pictures?.For(cast) : D47.Core.Interface.SpeakerPictures.Narrator);
     }
 
-    /// <summary>The picture a story speaker id is shown with: the Narrator's, the core's for the ship, or the cast member's.</summary>
+    /// <summary>The picture a story speaker id is shown with: the Narrator's, the story's Commander's, the core's for the ship, or the cast member's.</summary>
     public string? PictureOf(string? storyId, string? speaker) => speaker switch
     {
         null or D47.Core.Stories.WrittenStory.ShipSpeaker => surface.ShipPicture?.Invoke(),
         D47.Core.Stories.WrittenStory.Narrator => D47.Core.Interface.SpeakerPictures.Narrator,
+        D47.Core.Stories.WrittenStory.CommanderSpeaker => D47.Core.Interface.SpeakerPictures.StoryCommander,
         _ => storyId is null ? null : surface.Pictures?.For(surface.Stories?.Speaker(storyId, speaker)),
     };
 

@@ -21,6 +21,12 @@ public sealed record WrittenStory
     /// <summary>The speaker id of the story's core, whichever core <see cref="Core"/> names.</summary>
     public const string CoreSpeaker = "core";
 
+    /// <summary>The speaker id of the Commander.</summary>
+    public const string CommanderSpeaker = "cmdr";
+
+    /// <summary>The name the Commander's lines are shown under.</summary>
+    public const string CommanderName = "Commander";
+
     internal static readonly JsonSerializerOptions Json = new(StoreJson.OmittingNulls)
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
@@ -42,7 +48,7 @@ public sealed record WrittenStory
     /// <summary>The persona id of the core <see cref="CoreSpeaker"/> speaks as; null when the story has none.</summary>
     public string? Core { get; init; }
 
-    /// <summary>The author's own characters; the narrator and the core are not among them.</summary>
+    /// <summary>The author's own characters; the narrator, the core and the Commander are not among them.</summary>
     public IReadOnlyList<WrittenMember> Cast { get; init; } = [];
 
     public IReadOnlyList<WrittenChapter> Chapters { get; init; } = [];
@@ -77,7 +83,7 @@ public sealed record WrittenStory
             ? story
             : null;
 
-    /// <summary>The cast member <paramref name="speaker"/> names; null for the narrator, the core and an id the story does not have.</summary>
+    /// <summary>The cast member <paramref name="speaker"/> names; null for the narrator, the core, the Commander and an id the story does not have.</summary>
     public WrittenMember? Member(string? speaker) => Cast.FirstOrDefault(member => string.Equals(member.Id, speaker, StringComparison.Ordinal));
 
     /// <summary>
@@ -251,7 +257,7 @@ public sealed record WrittenLine
     /// <summary>The name of the line's recording: a hash of the speaker and the spoken words.</summary>
     public required string Id { get; init; }
 
-    /// <summary><see cref="WrittenStory.Narrator"/>, <see cref="WrittenStory.CoreSpeaker"/> or a cast id.</summary>
+    /// <summary><see cref="WrittenStory.Narrator"/>, <see cref="WrittenStory.CoreSpeaker"/>, <see cref="WrittenStory.CommanderSpeaker"/> or a cast id.</summary>
     public required string Speaker { get; init; }
 
     /// <summary>The line as the panel shows it.</summary>

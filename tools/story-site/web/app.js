@@ -233,6 +233,7 @@ function speakerName(story, speaker) {
     const core = story.needs.voices.find(voice => voice.speaker === "core")?.core;
     return core ? `Core (${core})` : "Core";
   }
+  if (speaker === "cmdr") return "Commander";
   return story.cast.find(member => member.id === speaker)?.name || speaker;
 }
 
@@ -300,7 +301,7 @@ function needs(story) {
 
 function drawMakers(story, drawings) {
   for (const [route, drawing] of Object.entries(drawings?.places || {})) {
-    makers.get(artUrl(story, route))?.show(story, drawings, drawing);
+    makers.get(artUrl(story, route))?.show(drawings, drawing);
   }
 }
 
@@ -344,7 +345,7 @@ function pictureMaker(url) {
       input.type = "checkbox";
       input.checked = picked.includes(member.id);
       input.addEventListener("change", number);
-      return { id: member.id, name: member.name || member.id, input, which: el("span", "quiet") };
+      return { id: member.id, name: member.name, input, which: el("span", "quiet") };
     });
     cast.replaceChildren(el("legend", "", "Cast members in the picture"),
       ...boxes.map(box => el("label", "", box.input, box.name, box.which)));
@@ -372,9 +373,9 @@ function pictureMaker(url) {
     };
   }
 
-  function show(story, drawings, drawing) {
+  function show(drawings, drawing) {
     most = drawings.most;
-    const members = story.needs.portraits.filter(member => member.there);
+    const members = drawings.cast;
     const key = JSON.stringify(members.map(member => [member.id, member.name]));
     if (!started || key !== listed) list(members, started ? chosen().map(box => box.id) : drawing.cast);
     if (!started) prompt.value = drawing.prompt;

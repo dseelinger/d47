@@ -104,6 +104,7 @@ public sealed class TheStoryPageShowsEachSpeakersPictureTests
         fixture.Ship("the-test-story.ren", Colors.Green);
         fixture.Ship(Ship, Colors.Red);
         fixture.Ship(SpeakerPictures.Narrator, Colors.Blue);
+        fixture.Ship(SpeakerPictures.StoryCommander, Colors.White);
         return fixture;
     }
 
@@ -167,6 +168,20 @@ public sealed class TheStoryPageShowsEachSpeakersPictureTests
         Assert.Equal(2, drawn.Count);
         AssertShows(fixture, drawn[0], "the-test-story.ren");
         AssertShows(fixture, drawn[1], Ship);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheCommandersLineIsDrawnWithTheirNameAndThePortraitD47Ships(bool scripted)
+    {
+        var fixture = Fixture($"d47-story-page-commander-{scripted}");
+        var line = new AdventureLine { Text = "I see it.", Speaker = WrittenStory.CommanderSpeaker };
+
+        var (_, panel) = Open(Story([line], []) with { Scripted = scripted }, fixture);
+
+        AssertShows(fixture, Assert.Single(Pictures(panel)), SpeakerPictures.StoryCommander);
+        Assert.Contains(panel.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Commander");
     }
 
     [AvaloniaFact]

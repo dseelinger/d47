@@ -20,6 +20,7 @@ A spoken line is one paragraph that starts with who says it:
 
     narrator: The Narrator speaks.
     core: The story's core speaks.
+    cmdr: The Commander speaks.
     mara: One of your characters speaks. "mara" is the id you give them under Cast.
 
 Where this file says <speaker>, put any of these.
@@ -199,6 +200,10 @@ The narrator and the core have the same voice and portrait in every story, so th
 characters do. The core block names which core it is:
 warden, cora, analyst-prime, llamo, sentinel, kex, mender, cartographer, quartermaster, archivist
 
+cmdr is the Commander. Nothing goes under that heading. They look the same in every story: a pilot in a basic flight
+suit and a black helmet with dark glass, with no face visible. d47 has that portrait. You give them one voice for this
+story, and every player hears it, whether the player is a man or a woman. They cannot be in boards or leaves.
+
 d47 does not introduce your characters. Have someone say who they are in a line.
 
 Each of your own characters has a block with these:
@@ -216,6 +221,8 @@ link     optional. How strong their comms signal is, from 0 (barely there) to 1 
 ### core
 
 which: <core id>
+
+### cmdr
 
 ### <cast-id>
 

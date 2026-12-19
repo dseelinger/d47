@@ -75,7 +75,7 @@ There are three kinds:
 | Kind | Shape | How many |
 | --- | --- | --- |
 | Cover | 2:3, at least 1024 × 1536 | One |
-| Portrait | Square, at least 1024 | One for each cast member. The Narrator and the core have none. |
+| Portrait | Square, at least 1024 | One for each cast member. The Narrator, the core and the Commander have none. |
 | Line picture | Square, at least 1024 | One for each line that asks for one. The author's note says what it shows. Lines with the same note share one picture. |
 
 A line without its own picture shows its speaker's portrait in d47.
@@ -83,15 +83,15 @@ A line without its own picture shows its speaker's portrait in d47.
 Each picture can be:
 
 - Added or replaced from a file, by choosing it or dropping it on the place. A picture of the wrong shape or size is refused with a sentence that gives its size. Pictures are never cropped, on the site or in the design.
-- Made on the PC, from a prompt and up to two cast members whose portraits the model is shown. The first one chosen is "first reference image" and the second is "second reference image", because the prompt refers to them by those names. Only cast members who have a portrait can be chosen.
+- Made on the PC, from a prompt and up to two cast members whose portraits the model is shown. The first one chosen is "first reference image" and the second is "second reference image", because the prompt refers to them by those names. Only cast members who have a portrait can be chosen. The Commander is listed with them in every story, has a portrait that d47 ships, and counts as one of the two.
 
 Make three pictures adds three candidates, newest first. Earlier candidates stay. Each has Use or In use, and opens at full size.
 
 **Voices**
 
-Each speaker who has lines needs a voice: the Narrator, the story's core, and cast members. A cast member with no lines needs none.
+Each speaker who has lines needs a voice: the Narrator, the story's core, the Commander, and cast members. A speaker with no lines needs none.
 
-- The Narrator's voice and each core's voice are shared by every story. A cast member's voice belongs to this story.
+- The Narrator's voice and each core's voice are shared by every story. The Commander's voice and a cast member's voice belong to this story.
 - A voice comes from a sample. There are three ways to make one:
   - From a sound file, with a start time.
   - Record from Windows, which records what the PC is playing until it has heard enough speech. It shows the device and the seconds of speech so far, and can be cancelled.

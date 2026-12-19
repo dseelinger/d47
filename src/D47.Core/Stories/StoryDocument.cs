@@ -79,7 +79,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
     public static string LinesJson(WrittenStory story) =>
         JsonText(LinesOf(story).DistinctBy(line => line.Id).Select(line => new { line.Id, line.Speaker, line.Words }));
 
-    /// <summary><c>assets.json</c>: every file the author supplies. The narrator's and the core's portraits are d47's own.</summary>
+    /// <summary><c>assets.json</c>: every file the author supplies. The narrator's, the core's and the Commander's portraits are d47's own.</summary>
     public static string AssetsJson(WrittenStory story) => JsonText(Assets(story));
 
     /// <summary>Every line in the order it is said.</summary>
@@ -97,7 +97,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
     {
         var lines = LinesOf(story).DistinctBy(line => line.Id).ToList();
         var speakers = lines.Select(line => line.Speaker).ToHashSet(StringComparer.Ordinal);
-        IEnumerable<string> order = [WrittenStory.Narrator, WrittenStory.CoreSpeaker, .. story.Cast.Select(member => member.Id)];
+        IEnumerable<string> order = [WrittenStory.Narrator, WrittenStory.CoreSpeaker, WrittenStory.CommanderSpeaker, .. story.Cast.Select(member => member.Id)];
 
         return new
         {
@@ -215,7 +215,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
             var placeholder = StoryOutline.Placeholder().IsMatch(node.Name);
             IReadOnlyList<string> keys = id switch
             {
-                WrittenStory.Narrator => [],
+                WrittenStory.Narrator or WrittenStory.CommanderSpeaker => [],
                 WrittenStory.CoreSpeaker => ["which"],
                 _ => ["name", "role", "who", "link"],
             };
@@ -223,7 +223,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
             foreach (var (key, value) in node.Keys.Where(entry => !keys.Contains(entry.Key, StringComparer.OrdinalIgnoreCase)))
             {
                 Fault(value.Line, keys.Count == 0
-                    ? $"\"{key}\" is not a key here; the narrator's block takes none."
+                    ? $"\"{key}\" is not a key here; {(id == WrittenStory.Narrator ? "the narrator's" : "the Commander's")} block takes none."
                     : $"\"{key}\" is not a key here; {(id == WrittenStory.CoreSpeaker ? "the core's block" : "a character")} takes {string.Join(", ", keys)}.");
             }
 
@@ -236,6 +236,11 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
             }
 
             if (id == WrittenStory.Narrator && !outline.Cast.Exists(other => other.Line < node.Line && Same(other.Name, node.Name)))
+            {
+                return;
+            }
+
+            if (id == WrittenStory.CommanderSpeaker && _speakers.TryAdd(id, id))
             {
                 return;
             }
@@ -306,7 +311,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
 
         private void Stray(OutlineNode node, string token, int line)
         {
-            if (_speakers.ContainsKey(token) || Same(token, WrittenStory.CoreSpeaker))
+            if (_speakers.ContainsKey(token) || Same(token, WrittenStory.CoreSpeaker) || Same(token, WrittenStory.CommanderSpeaker))
             {
                 Fault(line, "This line is under neither \"starts:\" nor \"ends:\".");
                 return;
@@ -634,7 +639,9 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
                 {
                     Fault(line.Text.Line, Same(line.Speaker, WrittenStory.CoreSpeaker)
                         ? "This is the core's line, and the cast has no \"### core\" block."
-                        : $"\"{line.Speaker}\" is not a speaker; a line starts with narrator, core or a cast id.");
+                        : Same(line.Speaker, WrittenStory.CommanderSpeaker)
+                            ? "This is the Commander's line, and the cast has no \"### cmdr\" block."
+                            : $"\"{line.Speaker}\" is not a speaker; a line starts with narrator, core, cmdr or a cast id.");
                 }
 
                 if (line.Text.Value.Length == 0)
