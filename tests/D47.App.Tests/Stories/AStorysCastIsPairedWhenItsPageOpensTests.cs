@@ -39,7 +39,7 @@ public sealed class AStorysCastIsPairedWhenItsPageOpensTests
         [.. control.GetVisualDescendants().OfType<TextBlock>().Select(block => block.Text ?? string.Empty)];
 
     [AvaloniaFact]
-    public async Task TheCastRowShowsThePairedVoiceOnceThePairingLands()
+    public async Task TheCastIsPairedWhenThePageOpensAndTheStorysPageDrawsNoVoice()
     {
         var paths = new AppPaths(TempFolders.Create("d47-cast-paired-on-open"));
         paths.EnsureCreated();
@@ -93,16 +93,8 @@ public sealed class AStorysCastIsPairedWhenItsPageOpensTests
         {
             await landed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-
-            while (!Drawn(page).Contains("ElevenLabs · George (the story's voice)"))
-            {
-                Assert.True(DateTime.UtcNow < deadline, string.Join(" | ", Drawn(page)));
-                Dispatcher.UIThread.RunJobs();
-                await Task.Delay(20, TestContext.Current.CancellationToken);
-            }
-
-            Assert.DoesNotContain(Drawn(page), text => text.Contains("the crew voice", StringComparison.Ordinal));
+            Dispatcher.UIThread.RunJobs();
+            Assert.DoesNotContain(Drawn(page), text => text.Contains("George", StringComparison.Ordinal));
 
             lock (asked)
             {

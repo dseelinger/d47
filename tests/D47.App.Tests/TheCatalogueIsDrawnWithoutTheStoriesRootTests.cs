@@ -8,7 +8,7 @@ using Xunit;
 
 namespace D47.App.Tests;
 
-/// <summary>The Catalogue is a root of the Stories tab, so a story drilled below it is drawn beside it and nothing sits above.</summary>
+/// <summary>The Catalogue is a root of the Stories tab, so another page drilled below it is drawn beside it and nothing sits above, and a story's page opens alone (#2943).</summary>
 [Trait("Category", "Integration")]
 public sealed class TheCatalogueIsDrawnWithoutTheStoriesRootTests
 {
@@ -55,6 +55,28 @@ public sealed class TheCatalogueIsDrawnWithoutTheStoriesRootTests
         var panel = Wide();
         panel.Tab = PanelTab.Stories;
         panel.Nav.SelectRoot(StoriesView.RootKey);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["Catalogue"], Panes(panel));
+    }
+
+    [AvaloniaFact]
+    public void AStorysPageOpensAloneAndABreadcrumbBackReturnsToTheCatalogue()
+    {
+        var panel = Wide();
+        panel.Tab = PanelTab.Stories;
+        panel.Nav.SelectRoot(StoriesView.RootKey);
+        panel.Nav.GoTo(StoriesView.Crumb, StoriesView.PageCrumb("mayday", "My Own Mayday"));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["My Own Mayday"], Panes(panel));
+
+        panel.Nav.GoTo(StoriesView.Crumb, StoriesView.PageCrumb("mayday", "My Own Mayday"), new NavCrumb("chapter", "Chapter one"));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["Chapter one"], Panes(panel));
+
+        panel.Nav.GoTo(StoriesView.Crumb);
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(["Catalogue"], Panes(panel));

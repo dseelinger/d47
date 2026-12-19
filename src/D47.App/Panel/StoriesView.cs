@@ -24,6 +24,9 @@ public sealed class StoriesView : UserControl, IPageSummary
 
     public const string ReadPrefix = "story.read.";
 
+    /// <summary>The crumb of a story's page, which opens alone.</summary>
+    internal static NavCrumb PageCrumb(string id, string title) => new(ReadPrefix + id, title) { Level = ReadPrefix, Alone = true };
+
     public string Summary => "Stock stories, three days to a year, told a chapter at a time.";
 
     event EventHandler? IPageSummary.SummaryChanged
@@ -270,30 +273,50 @@ public sealed class StoriesView : UserControl, IPageSummary
     private Border CardFor(StoryCard card, StoryRatings? ratings)
     {
         var finished = _director.Stories.Find(_surface.Commander(), card.Id) is { State: StoryState.Finished };
-        var parts = new List<Control>();
+        var blurb = new ClampedText { FullText = card.Blurb, Lines = 4, TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = TypeScale.Tip };
+        ThemeInk.Bind(blurb, TextBlock.ForegroundProperty, ThemeManager.GreyKey);
 
-        if (CastStrip.For(card, _director.Gender(), _surface.Pictures) is { } cast)
-        {
-            parts.Add(cast);
-        }
+        var text = new StoryCardText(
+            CardName(card.Title),
+            AdventuresPage.RowSecondary($"{RowFacts(card)}{(finished ? " · Finished" : string.Empty)}"),
+            Tagline(card, TypeScale.Body),
+            blurb,
+            ratings is null ? null : Average(ratings.Get(card.Id)));
 
-        var name = AdventuresPage.RowName(card.Title);
+        return CardRow(card, text, PageCrumb(card.Id, card.Title));
+    }
+
+    private static TextBlock CardName(string title)
+    {
+        var name = AdventuresPage.RowName(title);
         name.FontSize = TypeScale.Subheading;
         name.LetterSpacing = TypeScale.Subheading * 0.03;
-        parts.Add(name);
-        parts.Add(AdventuresPage.RowSecondary($"{RowFacts(card)}{(finished ? " · Finished" : string.Empty)}"));
+        return name;
+    }
 
-        var blurb = new ClampedText { FullText = card.Blurb, TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = TypeScale.Tip };
-        ThemeInk.Bind(blurb, TextBlock.ForegroundProperty, ThemeManager.GreyKey);
-        parts.Add(blurb);
+    private static TextBlock? Tagline(StoryCard? card, double size) =>
+        card?.Tagline is { Length: > 0 } tagline ? AdventuresPage.Text(tagline, size) : null;
 
-        if (ratings is not null)
+    /// <summary>A pressable card: <paramref name="card"/>'s cover flush at the left when it is on disk, then <paramref name="text"/>.</summary>
+    private Border CardRow(StoryCard? card, Control text, NavCrumb crumb)
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+
+        if (card is not null
+            && StoryCover.For(_surface.Pictures, card.Cover, card.Title, StoryCover.CardWidth, StoryCover.CardHeight) is { } cover)
         {
-            parts.Add(Average(ratings.Get(card.Id)));
+            grid.Children.Add(cover);
         }
 
-        var row = Row(6, [.. parts]);
-        var crumb = new NavCrumb(ReadPrefix + card.Id, card.Title) { Level = ReadPrefix };
+        Grid.SetColumn(text, 1);
+        grid.Children.Add(text);
+
+        var row = ListRow.Dress(new Border
+        {
+            Child = grid,
+            Padding = new Thickness(0),
+            Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
+        });
 
         ListRow.Opens(row, () => _nav.Drill(crumb));
         return row;
@@ -665,8 +688,11 @@ public sealed class StoriesView : UserControl, IPageSummary
     private static void Discard(StoryDirector director, string? commander, string adventureKey) =>
         director.DiscardAdventureObjective(commander, adventureKey);
 
-    /// <summary>The objective of <paramref name="chapterKey"/>, the chapter or detour the story waits on, with Change objective under it, and Never ask this for a chapter or Mark done for a detour.</summary>
-    private Control? ObjectiveGroup(string? commander, string chapterKey)
+    /// <summary>
+    /// The objective of <paramref name="chapterKey"/>, the chapter or detour the story waits on, and its buttons: Change objective, and
+    /// Never ask this for a chapter or Mark done for a detour.
+    /// </summary>
+    private (Control Objective, Control[] Buttons)? ObjectiveGroup(string? commander, string chapterKey)
     {
         if (_director.ChangeableBeat(commander) is null
             || _director.IsRewriting(commander)
@@ -724,15 +750,13 @@ public sealed class StoriesView : UserControl, IPageSummary
                 }
             }));
 
-        var group = new StackPanel { Spacing = 6, Margin = new Thickness(0, 6, 0, 0) };
         var current = _surface.Book.Standing(commander, chapterKey)?.CurrentTrigger;
-        group.Children.Add(AdventuresPage.Trigger(
-            AdventuresPage.Sentence(next), _surface.State()?.Location?.StarSystem, current?.System, _copy?.Invoke()));
+        var objective = AdventuresPage.Trigger(
+            AdventuresPage.Sentence(next), _surface.State()?.Location?.StarSystem, current?.System, _copy?.Invoke());
 
         var ship = ShipObjectiveButtons.For(_surface, current, _nav, _prompts);
 
-        group.Children.Add(ship is null ? AdventuresPage.Buttons(change, write, refuse) : AdventuresPage.Buttons(ship, change, write, refuse));
-        return group;
+        return (objective, ship is null ? [change, write, refuse] : [ship, change, write, refuse]);
     }
 
     /// <summary>Asks whether to mark the detour <paramref name="key"/> done, and on yes fires it.</summary>
@@ -775,7 +799,7 @@ public sealed class StoriesView : UserControl, IPageSummary
     {
         var commander = _surface.Commander();
         var buttons = AdventuresPage.Buttons();
-        buttons.Margin = new Thickness(0, 6, 0, 0);
+        var card = _director.Catalog.Find(story.Id);
 
         if (story.CurrentChapter is { } key && _surface.Book.Store.Find(commander, key) is { } chapter)
         {
@@ -791,6 +815,30 @@ public sealed class StoriesView : UserControl, IPageSummary
         {
             buttons.Children.Add(Act(AgainLabel(story), () => IfShown(commander, _status, () => Run(
                 AgainDoing(story), () => _director.WriteNextAsync(commander, _surface.Now(), CancellationToken.None)))));
+        }
+
+        var body = new StackPanel { Spacing = 6 };
+
+        if (_director.IsWriting(commander) && _director.Progress(commander) is { } writing)
+        {
+            var progress = new WriteProgressBar("Writing the chapter", () => _director.Progress(commander));
+            progress.Show(writing);
+            body.Children.Add(progress);
+        }
+
+        if (story.Refused.Count > 0)
+        {
+            body.Children.Add(AdventuresPage.Muted(RefusedLine(story)));
+        }
+
+        if ((story.Detour?.Key ?? story.CurrentChapter) is { } waitedOn && ObjectiveGroup(commander, waitedOn) is { } objective)
+        {
+            body.Children.Add(objective.Objective);
+
+            foreach (var button in objective.Buttons)
+            {
+                buttons.Children.Add(button);
+            }
         }
 
         buttons.Children.Add(StoryOnBox(_surface, _director, story, commander, _status));
@@ -809,32 +857,19 @@ public sealed class StoriesView : UserControl, IPageSummary
                 }
             }), destructive: true));
 
-        var parts = new List<Control> { AdventuresPage.RowName(story.Title), AdventuresPage.RowSecondary(Standing(story, commander)) };
+        var text = new StoryCardText(
+            CardName(story.Title),
+            AdventuresPage.RowSecondary(Standing(story, commander)),
+            Tagline(card, TypeScale.Body),
+            body.Children.Count > 0 ? body : null,
+            null);
 
-        if (_director.IsWriting(commander) && _director.Progress(commander) is { } writing)
-        {
-            var progress = new WriteProgressBar("Writing the chapter", () => _director.Progress(commander));
-            progress.Show(writing);
-            parts.Add(progress);
-        }
+        var row = CardRow(card, text, PageCrumb(story.Id, story.Title));
+        var stack = new StackPanel { Spacing = Gaps.Tile, Margin = new Thickness(0, 0, 0, 10) };
 
-        if (story.Refused.Count > 0)
-        {
-            parts.Add(AdventuresPage.Muted(RefusedLine(story)));
-        }
-
-        if ((story.Detour?.Key ?? story.CurrentChapter) is { } waitedOn && ObjectiveGroup(commander, waitedOn) is { } objective)
-        {
-            parts.Add(objective);
-        }
-
-        parts.Add(buttons);
-
-        var row = Row([.. parts]);
-
-        row.Margin = new Thickness(0, 0, 0, 10);
-        ListRow.Opens(row, () => _nav.Drill(new NavCrumb(ReadPrefix + story.Id, story.Title) { Level = ReadPrefix }));
-        return row;
+        stack.Children.Add(row);
+        stack.Children.Add(buttons);
+        return stack;
     }
 
     /// <summary>The activities the Commander refused in this story, in words.</summary>
@@ -997,34 +1032,78 @@ public sealed class StoriesView : UserControl, IPageSummary
     /// <summary>Everything on a story's page above its status line.</summary>
     private StackPanel ReadingBody(StoryCard card, StatusLine status, string? commander)
     {
-        var page = new StackPanel { Spacing = 8 };
+        var page = new StackPanel { Spacing = 24, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left };
+        var text = new StackPanel { Spacing = 12 };
+        var slot = new ContentControl { VerticalAlignment = VerticalAlignment.Top };
+        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
 
-        page.Children.Add(RoutingKit.Title(card.Title).Row);
-
-        if (_ratings is { Enabled: true } client)
+        void ShowCover()
         {
-            page.Children.Add(RatingSection(client, card.Id, status, commander));
+            var shown = _director.Catalog.Find(card.Id) ?? card;
+            var cover = StoryCover.For(_surface.Pictures, shown.Cover, shown.Title, StoryCover.PageWidth, StoryCover.PageHeight);
+
+            slot.Content = cover;
+            text.Margin = new Thickness(cover is null ? 0 : 24, 0, 0, 0);
         }
 
-        page.Children.Add(AdventuresPage.Muted(card.Genre));
+        void Arrived() => Dispatcher.UIThread.Post(() =>
+        {
+            if (slot.Content is null)
+            {
+                ShowCover();
+            }
+        });
+
+        top.AttachedToVisualTree += (_, _) =>
+        {
+            if (_downloads is not null)
+            {
+                _downloads.Landed += Arrived;
+            }
+
+            Arrived();
+        };
+        top.DetachedFromVisualTree += (_, _) =>
+        {
+            if (_downloads is not null)
+            {
+                _downloads.Landed -= Arrived;
+            }
+        };
+
+        ShowCover();
+        Grid.SetColumn(text, 1);
+        top.Children.Add(slot);
+        top.Children.Add(text);
+        page.Children.Add(top);
+
+        var title = RoutingKit.Title(card.Title).Row;
+        title.Margin = new Thickness(0);
+        text.Children.Add(title);
+
+        var finished = _director.Stories.Find(commander, card.Id) is { State: StoryState.Finished };
+        text.Children.Add(Typeset.Chrome(
+            $"{RowFacts(card)}{(finished ? " · Finished" : string.Empty)}".ToUpperInvariant(),
+            ListRow.SubSize, ThemeManager.AKey, Avalonia.Media.FontWeight.Medium, ListRow.SubSize * 0.04, wrap: true));
 
         if (card.Tagline is { Length: > 0 } tagline)
         {
-            page.Children.Add(AdventuresPage.Text(tagline, TypeScale.Body));
+            text.Children.Add(AdventuresPage.Text(tagline, TypeScale.PageTagline));
         }
 
-        if (card.Core is not null)
-        {
-            page.Children.Add(AdventuresPage.Muted($"Core: {card.CoreName}"));
-        }
+        text.Children.Add(AdventuresPage.Muted(card.Blurb));
 
-        page.Children.Add(AdventuresPage.Text(card.Blurb, TypeScale.Body));
         if (!_director.Remembers(commander, card))
         {
-            page.Children.Add(Labelled("The beacon", card.Beacon));
+            text.Children.Add(Labelled("The beacon", card.Beacon));
         }
 
-        var cast = new StackPanel { Spacing = 8, Margin = new Thickness(0, 4, 0, 0) };
+        if (_ratings is { Enabled: true } client)
+        {
+            text.Children.Add(RatingSection(client, card.Id, status, commander));
+        }
+
+        var cast = new StackPanel { Spacing = 8 };
         ShowCast(cast, card.Id, commander);
         page.Children.Add(cast);
 
@@ -1032,14 +1111,14 @@ public sealed class StoriesView : UserControl, IPageSummary
 
         if (withoutOdyssey)
         {
-            page.Children.Add(AdventuresPage.Text(StoryDirector.NeedsOdyssey, TypeScale.Body));
+            text.Children.Add(AdventuresPage.Text(StoryDirector.NeedsOdyssey, TypeScale.Body));
         }
 
         Button? gated = null;
 
         if (_director.NeedsGenderFor(card.Id))
         {
-            page.Children.Add(GenderChoice(() =>
+            text.Children.Add(GenderChoice(() =>
             {
                 gated?.IsEnabled = !withoutOdyssey && _director.VoicesMissing(card.Id).Count == 0;
                 ShowCast(cast, card.Id, commander);
@@ -1050,11 +1129,11 @@ public sealed class StoriesView : UserControl, IPageSummary
 
         if (missing.Count > 0)
         {
-            page.Children.Add(AdventuresPage.Text("Before this story can start, its voices need:", TypeScale.Small, ThemeManager.GreyKey));
+            text.Children.Add(AdventuresPage.Text("Before this story can start, its voices need:", TypeScale.Small, ThemeManager.GreyKey));
 
             foreach (var need in missing)
             {
-                page.Children.Add(AdventuresPage.Text(need, TypeScale.Body));
+                text.Children.Add(AdventuresPage.Text(need, TypeScale.Body));
             }
         }
 
@@ -1091,7 +1170,7 @@ public sealed class StoriesView : UserControl, IPageSummary
         };
 
         Draw();
-        page.Children.Add(actions);
+        text.Children.Add(actions);
 
         return page;
     }
@@ -1278,7 +1357,7 @@ public sealed class StoriesView : UserControl, IPageSummary
     }
 
     /// <summary>
-    /// The Cast section: each primary member with its picture, name and voice, and the controls that change them. On the
+    /// The Cast section: each primary member as a block with its picture, name, role and Change picture, two across. On the
     /// Commander's current story, the introduced members who are not primary follow.
     /// </summary>
     private void ShowCast(StackPanel holder, string storyId, string? commander)
@@ -1298,52 +1377,42 @@ public sealed class StoriesView : UserControl, IPageSummary
             return;
         }
 
-        holder.Children.Add(AdventuresPage.Text("Cast", TypeScale.Small, ThemeManager.GreyKey));
+        holder.Children.Add(StarSystemPage.GroupHead("Cast", string.Empty, members.Count.ToString(CultureInfo.InvariantCulture)));
+
+        var grid = new CardGrid { ColumnWidth = CastColumnWidth };
 
         foreach (var member in members)
         {
-            var row = new StackPanel { Spacing = 4 };
-            row.Children.Add(AdventuresPage.Text(member.Shown.Name, TypeScale.Body));
+            var heading = new List<Control> { AdventuresPage.Text(member.Shown.Name, TypeScale.Body) };
 
             if (member.Role is { Length: > 0 } role)
             {
-                row.Children.Add(AdventuresPage.Text(char.ToUpperInvariant(role[0]) + role[1..], TypeScale.Body));
-            }
-
-            row.Children.Add(AdventuresPage.Text(CastVoiceChooser.Describe(member), TypeScale.Small, ThemeManager.GreyKey));
-
-            if (member.Speaks.Key is { } chosen && _surface.CastVoices?.Failure(chosen) is { } failed)
-            {
-                row.Children.Add(AdventuresPage.Text($"The chosen voice failed, so the story's own spoke instead: {failed}", TypeScale.Small));
-            }
-
-            var buttons = new List<Control>();
-
-            if (_surface.CastVoices is { } voices)
-            {
-                buttons.Add(Act("Play sample", () => voices.PlaySample(member.Shown, member.Speaks)));
-                buttons.Add(Act("Change voice", () => CastVoiceChooser.Open(_prompts, voices, member.Key, () => ShowCast(holder, storyId, commander))));
+                heading.Add(AdventuresPage.Text(char.ToUpperInvariant(role[0]) + role[1..], TypeScale.Tip, ThemeManager.GreyKey));
             }
 
             if (_surface.Pictures is { } pictures)
             {
-                row.Children.Add(new PictureChooser(pictures, member.Shown.Picture, 240, null, [.. buttons]));
+                grid.Children.Add(PictureChooser.Block(pictures, member.Shown.Picture, [.. heading]));
+                continue;
             }
-            else
+
+            var text = new StackPanel { Spacing = 4, Margin = new Thickness(14, 10, 14, 8) };
+
+            foreach (var line in heading)
             {
-                var bar = AdventuresPage.Buttons();
-
-                foreach (var button in buttons)
-                {
-                    bar.Children.Add(button);
-                }
-
-                row.Children.Add(bar);
+                text.Children.Add(line);
             }
 
-            holder.Children.Add(row);
+            var block = new Border { Child = text };
+            ThemeInk.Bind(block, Border.BackgroundProperty, ThemeManager.SlabKey);
+            grid.Children.Add(block);
         }
+
+        holder.Children.Add(grid);
     }
+
+    /// <summary>The least width of a cast block on a story's page.</summary>
+    internal const double CastColumnWidth = 320;
 
     /// <summary>
     /// Pairs the story's unpinned cast on the ship's provider off the UI thread, and draws the Cast section again when a
@@ -1588,24 +1657,6 @@ public sealed class StoriesView : UserControl, IPageSummary
                     IfShown(drawnFor, status, act);
                 }
             });
-    }
-
-    private static Border Row(params Control[] children) => Row(2, children);
-
-    private static Border Row(double spacing, Control[] children)
-    {
-        var stack = new StackPanel { Spacing = spacing };
-
-        foreach (var child in children)
-        {
-            stack.Children.Add(child);
-        }
-
-        return ListRow.Dress(new Border
-        {
-            Child = stack,
-            Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
-        });
     }
 
     private static Control Labelled(string label, string? text)

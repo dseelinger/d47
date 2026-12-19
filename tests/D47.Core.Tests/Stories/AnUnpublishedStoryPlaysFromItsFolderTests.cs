@@ -133,6 +133,11 @@ public sealed class AnUnpublishedStoryPlaysFromItsFolderTests
 
         Assert.Equal(Path.Combine(Build, StoryFolder.CastFolder, "pat.jpg"), pictures.Find("sample-title.pat"));
         Assert.Equal(Path.Combine(Build, StoryFolder.MediaFolder, "door.jpg"), pictures.Find("sample-title.door"));
+
+        Assert.Equal("sample-title.cover", catalog.Find("sample-title")!.Cover);
+        Assert.Null(pictures.Find("sample-title.cover"));
+        files.WriteBytes(Path.Combine(Build, StoryFolder.CoverFile), [1]);
+        Assert.Equal(Path.Combine(Build, StoryFolder.CoverFile), pictures.Find("sample-title.cover"));
         Assert.Empty(catalog.UnpublishedPictureFiles("other.pat"));
         Assert.Empty(catalog.UnpublishedPictureFiles("sample-title..x"));
         Assert.Empty(catalog.UnpublishedPictureFiles("sample-title.a/b"));

@@ -19,8 +19,7 @@ using Xunit;
 namespace D47.App.Tests;
 
 /// <summary>
-/// The card's reading page lists the story's primary cast, and no one else, each with its voice, Play sample and Change
-/// voice; a waiting message from any cast member, primary or not, carries Change voice (#737).
+/// The card's reading page lists the story's primary cast, and no one else, with no voice controls (#2943); a waiting message from any cast member, primary or not, carries Change voice (#737).
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
@@ -37,8 +36,8 @@ public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
             {
                 Cast =
                 [
-                    new StorySpeaker { Id = "juno", Name = "Juno", Who = "A stowaway.", Provider = StorySpeaker.Kokoro, Voice = "af_river", Primary = true },
-                    new StorySpeaker { Id = "harrow", Name = "Harrow", Who = "A broker.", Provider = StorySpeaker.Kokoro, Voice = "bm_george", Primary = true },
+                    new StorySpeaker { Id = "juno", Name = "Juno", Who = "A stowaway.", Role = "the stowaway aboard", Provider = StorySpeaker.Kokoro, Voice = "af_river", Primary = true },
+                    new StorySpeaker { Id = "harrow", Name = "Harrow", Who = "A broker.", Role = "the broker", Provider = StorySpeaker.Kokoro, Voice = "bm_george", Primary = true },
                     new StorySpeaker { Id = "teller", Name = "Quill", Who = "A bank teller.", Provider = StorySpeaker.Kokoro, Voice = "am_michael" },
                 ],
             },
@@ -101,7 +100,23 @@ public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
     {
         var paths = new AppPaths(TempFolders.Create("d47-cast-voices"));
         paths.EnsureCreated();
-        var (surface, director, choices) = Open(paths);
+        using var look = AppLook.Put(ThemeCatalog.Elite, null);
+        var (opened, director, choices) = Open(paths);
+        var pictures = new SpeakerPictures(new MemoryFileSystem(), paths);
+
+        foreach (var who in new[] { "juno", "harrow" })
+        {
+            var square = new Border { Width = 64, Height = 64, Background = Avalonia.Media.Brushes.Goldenrod };
+            square.Measure(new Avalonia.Size(64, 64));
+            square.Arrange(new Avalonia.Rect(0, 0, 64, 64));
+            using var bitmap = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize(64, 64));
+            bitmap.Render(square);
+            using var png = new MemoryStream();
+            bitmap.Save(png, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+            pictures.Files.WriteBytes(pictures.Default($"{StoryFixture.Story.Id}.{who}"), png.ToArray());
+        }
+
+        var surface = opened with { Pictures = pictures };
         choices[$"{StoryFixture.Story.Id}.harrow"] = new StoryVoiceChoice(TtsProviderCatalog.ElevenLabsId, "JBFqnCBsd6RMkjVDRZzb") { VoiceName = "George" };
 
         var view = new StoriesView(surface, director, new PanelNavigator(), new PanelPrompts(new PanelNavigator(), new Avalonia.Controls.Panel()));
@@ -112,12 +127,14 @@ public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
 
         Assert.Contains("Juno", drawn);
         Assert.Contains("Harrow", drawn);
+        Assert.Contains("The stowaway aboard", drawn);
+        Assert.Contains("The broker", drawn);
         Assert.DoesNotContain(drawn, text => text.Contains("Quill", StringComparison.Ordinal));
-        Assert.Contains("Kokoro · af_river (the story's voice)", drawn);
-        Assert.Contains("ElevenLabs · George", drawn);
-        Assert.DoesNotContain(drawn, text => text.Contains("JBFqnCBsd6RMkjVDRZzb", StringComparison.Ordinal));
-        Assert.Equal(2, Buttons(page).Count(label => label == "Change voice"));
-        Assert.Equal(2, Buttons(page).Count(label => label == "Play sample"));
+        Assert.DoesNotContain(drawn, text => text.Contains("George", StringComparison.Ordinal) || text.Contains("af_river", StringComparison.Ordinal));
+        Assert.DoesNotContain("Change voice", Buttons(page));
+        Assert.DoesNotContain("Play sample", Buttons(page));
+        Assert.Equal(2, Buttons(page).Count(label => label == "Change picture"));
+        Assert.Equal(2, page.GetVisualDescendants().OfType<Image>().Count(image => image.Bounds.Width == 120 && image.Bounds.Height == 120));
     }
 
     [AvaloniaFact]

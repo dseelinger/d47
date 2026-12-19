@@ -339,7 +339,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         }
 
         card.Margin = new Thickness(0, 0, 0, 10);
-        ListRow.Opens(card, () => _nav.Drill(new NavCrumb(StoriesView.ReadPrefix + story.Id, story.Title) { Level = StoriesView.ReadPrefix, Whole = true }));
+        ListRow.Opens(card, () => _nav.Drill(StoriesView.PageCrumb(story.Id, story.Title)));
         return card;
     }
 

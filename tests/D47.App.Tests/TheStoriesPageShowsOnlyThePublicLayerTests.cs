@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using D47.App.Controls;
 using D47.App.Panel;
 using D47.App.Tests.Stories;
 using D47.App.Theming;
@@ -159,9 +160,8 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         Dispatcher.UIThread.RunJobs();
 
         Assert.Contains("Begin story", Buttons(panel));
-        Assert.True(Shows(panel, "Buddy Love"));
+        Assert.True(Shows(panel, "Buddy Love · Archivist"));
         Assert.False(Shows(panel, "1 year · For a new commander: no engineering done yet."));
-        Assert.True(Shows(panel, "Core: Archivist"));
         Assert.True(Shows(panel, StoryFixture.Other.Blurb));
         Assert.False(Shows(panel, "In your words"));
         Assert.True(Shows(panel, "The beacon"));
@@ -184,56 +184,114 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         files.WriteBytes(path, png.ToArray());
     }
 
-    private static List<Image> CastStrip(PanelView panel) =>
-        [.. panel.GetVisualDescendants().OfType<Avalonia.Controls.Panel>()
-            .Where(strip => Avalonia.Automation.AutomationProperties.GetName(strip) == "Cast")
-            .SelectMany(strip => strip.Children.OfType<Image>())];
+    private static List<Image> Covers(PanelView panel) =>
+        [.. panel.GetVisualDescendants().OfType<Image>()
+            .Where(image => Avalonia.Automation.AutomationProperties.GetName(image)?.StartsWith("Cover of ", StringComparison.Ordinal) == true)];
 
     [AvaloniaFact]
-    public void ACardShowsThePicturesOfItsPrimaryCastThatAreOnDisk()
+    public void ACardShowsItsCoverWholeAndNoCastAndNothingWhenTheCoverIsNotOnDisk()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
-        var paths = new AppPaths(Path.Combine(Path.GetTempPath(), "d47-cast-strip"));
+        var paths = new AppPaths(Path.Combine(Path.GetTempPath(), "d47-card-cover"));
+        var pictures = new SpeakerPictures(new MemoryFileSystem(), paths);
+        var id = StoryFixture.Story.Id;
+
+        WriteSquare(pictures.Files, pictures.Default($"{id}.cast"));
+        WriteSquare(pictures.Files, pictures.Default($"{id}.cover"));
+
+        var card = StoryFixture.Story with { Cover = $"{id}.cover", CastPictures = [$"{id}.cast"] };
+        var catalog = new StoryCatalog([card, StoryFixture.Other with { Cover = "the-other-story.cover" }], () => [StoryFixture.Secret]);
+
+        var shown = Open(running: false, catalog, () => CommanderGender.Woman, pictures);
+        var covers = Covers(shown.Panel);
+
+        var cover = Assert.Single(covers);
+        var slot = Assert.IsType<Border>(cover.Parent);
+        Assert.Equal(160, slot.Bounds.Width);
+        Assert.Equal(240, slot.Bounds.Height);
+        Assert.Equal(Avalonia.Media.Stretch.Uniform, cover.Stretch);
+        Assert.Equal(0, slot.Bounds.X);
+        Assert.Equal(0, slot.Bounds.Y);
+        Assert.DoesNotContain(shown.Panel.GetVisualDescendants().OfType<Image>(), image => image.Bounds.Width == 44);
+        Save(shown.Window, "stories-cover.png");
+        shown.Window.Close();
+    }
+
+    private static readonly string LongBlurb = string.Join(" ", Enumerable.Repeat("A voice in the cockpit knows a song it should not, and the song is older than the ship.", 8));
+
+    private static void WriteCover(IFileSystem files, string path)
+    {
+        var cover = new Border { Width = 80, Height = 120, Background = Avalonia.Media.Brushes.Goldenrod };
+        cover.Child = new Border { Margin = new Avalonia.Thickness(8), Background = Avalonia.Media.Brushes.SaddleBrown };
+        cover.Measure(new Avalonia.Size(80, 120));
+        cover.Arrange(new Avalonia.Rect(0, 0, 80, 120));
+
+        using var bitmap = new RenderTargetBitmap(new Avalonia.PixelSize(80, 120));
+        bitmap.Render(cover);
+        using var png = new MemoryStream();
+        bitmap.Save(png, new PngBitmapEncoderOptions());
+        files.WriteBytes(path, png.ToArray());
+    }
+
+    [AvaloniaTheory]
+    [InlineData(1280, 1160, true)]
+    [InlineData(1280, 1160, false)]
+    [InlineData(1024, 640, true)]
+    [InlineData(1024, 640, false)]
+    public void TheCatalogueAndAStorysPageAreCapturedWithAndWithoutACover(int width, int height, bool withCover)
+    {
+        using var look = AppLook.Put(ThemeCatalog.Elite, null);
+
+        var paths = new AppPaths(Path.Combine(Path.GetTempPath(), "d47-card-captures"));
         var pictures = new SpeakerPictures(new MemoryFileSystem(), paths);
         var id = StoryFixture.Story.Id;
 
         WriteSquare(pictures.Files, pictures.Default($"{id}.ren"));
-        WriteSquare(pictures.Files, pictures.Default($"{id}.cray.for-woman"));
-        WriteSquare(pictures.Files, pictures.Chosen($"{id}.ila"));
 
-        var card = StoryFixture.Story with
+        if (withCover)
         {
-            CastPictures = [$"{id}.ren", $"{id}.cray.for-man", $"{id}.cray.for-woman", $"{id}.ila", $"{id}.absent"],
+            WriteCover(pictures.Files, pictures.Default($"{id}.cover"));
+            WriteCover(pictures.Files, pictures.Default("the-other-story.cover"));
+        }
+
+        var cards = new[]
+        {
+            StoryFixture.Story with { Cover = $"{id}.cover", Tagline = "A short sentence that sells the story.", Blurb = LongBlurb, CastPictures = [$"{id}.ren"] },
+            StoryFixture.Other with { Cover = "the-other-story.cover", Tagline = "Another sentence.", Blurb = LongBlurb, Title = "A Title Long Enough To Wrap Onto A Second Line At Four Hundred And Eighty Pixels Wide Or Narrower" },
         };
-        var catalog = new StoryCatalog([card, StoryFixture.Other], () => [StoryFixture.Secret]);
+        var catalog = new StoryCatalog(cards, () => [StoryFixture.Secret]);
+        var shown = Open(running: false, catalog, () => CommanderGender.Woman, pictures);
 
-        var woman = Open(running: false, catalog, () => CommanderGender.Woman, pictures);
-        var strip = CastStrip(woman.Panel);
+        shown.Window.Width = width;
+        shown.Window.Height = height;
+        Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(3, strip.Count);
-        Assert.All(strip.Skip(1), image => Assert.Equal(44, image.Bounds.Width));
-        Assert.All(strip.Skip(1), image => Assert.Equal(44, image.Bounds.Height));
-        Assert.Equal(strip[0].Bounds.Width, strip[0].Bounds.Height);
-        Assert.True(strip[0].Bounds.Width > 44);
-        var largeWidth = strip[0].Bounds.Width;
-        Save(woman.Window, "stories-cast-strip.png");
-        woman.Window.Close();
+        var suffix = $"{width}x{height}-{(withCover ? "cover" : "no-cover")}";
+        var row = shown.Panel.GetVisualDescendants().OfType<CardGrid>().Single().Children;
 
-        var unset = Open(running: false, catalog, () => null, pictures);
-        Assert.Equal(2, CastStrip(unset.Panel).Count);
-        unset.Window.Close();
+        Assert.Equal(withCover ? 2 : 0, Covers(shown.Panel).Count);
+        Assert.All(Covers(shown.Panel), image => Assert.Equal(240, ((Border)image.Parent!).Bounds.Height));
 
-        var lone = Open(running: false, new StoryCatalog([StoryFixture.Story with { CastPictures = [$"{id}.ren"] }, StoryFixture.Other], () => [StoryFixture.Secret]), () => CommanderGender.Woman, pictures);
-        var one = CastStrip(lone.Panel);
-        Assert.Single(one);
-        Assert.Equal(one[0].Bounds.Width, one[0].Bounds.Height);
-        Assert.Equal(largeWidth, one[0].Bounds.Width);
-        lone.Window.Close();
+        if (width >= 1280)
+        {
+            Assert.Equal(row.Count, row.Count(card => card.Bounds.Top == 0));
 
-        var none = Open(running: false, new StoryCatalog([StoryFixture.Story, StoryFixture.Other], () => [StoryFixture.Secret]), () => CommanderGender.Woman, pictures);
-        Assert.Empty(CastStrip(none.Panel));
-        none.Window.Close();
+            var blurbs = shown.Panel.GetVisualDescendants().OfType<ClampedText>().ToList();
+            Assert.Equal([4, 3], blurbs.Select(blurb => blurb.Lines));
+            Assert.All(blurbs, blurb => Assert.EndsWith("…", blurb.Text));
+        }
+
+        Save(shown.Window, $"stories-catalogue-{suffix}.png");
+
+        shown.Panel.Nav.GoTo(StoriesView.PageCrumb(id, StoryFixture.Story.Title));
+        Dispatcher.UIThread.RunJobs();
+
+        var page = Covers(shown.Panel).Where(image => ((Border)image.Parent!).Width == 288).ToList();
+        Assert.Equal(withCover ? 1 : 0, page.Count);
+        Assert.All(page, image => Assert.Equal(432, ((Border)image.Parent!).Bounds.Height));
+        Save(shown.Window, $"stories-page-{suffix}.png");
+        shown.Window.Close();
     }
 
     [AvaloniaFact]

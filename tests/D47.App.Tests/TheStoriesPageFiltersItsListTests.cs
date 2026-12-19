@@ -226,7 +226,7 @@ public class TheStoriesPageFiltersItsListTests
     }
 
     [AvaloniaFact]
-    public void TheBigPanelAtItsDefaultSizeShowsThreeCardsInItsFirstRow()
+    public void TheBigPanelAtItsDefaultSizeShowsTwoCardsInItsFirstRow()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
@@ -246,11 +246,40 @@ public class TheStoriesPageFiltersItsListTests
         var grid = vr.Board.View.GetVisualDescendants().OfType<CardGrid>().Single();
         var firstRow = grid.Children.Where(card => card.Bounds.Top == 0).ToList();
 
-        Assert.Equal(3, firstRow.Count);
+        Assert.Equal(2, firstRow.Count);
         Assert.True(grid.Bounds.Width <= 940 + 1);
         Assert.All(grid.Children, card => Assert.True(card.Bounds.Right <= grid.Bounds.Width + 0.5));
 
         vr.Board.Render().SaveCapture("stories-catalogue-vr-big-panel.png");
+    }
+
+    [AvaloniaFact]
+    public void AStorysPageOpensAloneOnTheBigPanel()
+    {
+        using var look = AppLook.Put(ThemeCatalog.Elite, null);
+
+        var (surface, _) = Build(NewPaths());
+        var (settings, _, _) = TestSurface.Create();
+        settings.Apply(D47.Core.Capabilities.Builtin.VrCapability.ModeKey, "full", SettingsCaller.Panel);
+
+        using var vr = new D47.App.Headset.VrPanelSurface(new PanelViewModel(), settings, _ => null, gameState: () => null, adventures: surface);
+
+        vr.Nav.Select(PanelTab.Stories);
+        vr.Nav.SelectRoot(StoriesView.RootKey);
+        Dispatcher.UIThread.RunJobs();
+        vr.Board.Render();
+
+        var card = surface.Stories!.Catalog.Cards[0];
+        Assert.True(vr.Nav.GoTo(StoriesView.Crumb, StoriesView.PageCrumb(card.Id, card.Title)));
+        Dispatcher.UIThread.RunJobs();
+        vr.Board.Render();
+        Dispatcher.UIThread.RunJobs();
+
+        var strip = vr.Board.View.GetVisualDescendants().OfType<DrillView>().Single();
+        Assert.Equal(1, strip.Panes);
+        Assert.DoesNotContain(vr.Board.View.GetVisualDescendants().OfType<CardGrid>(), grid => grid.IsEffectivelyVisible && grid.Bounds.Width > 0);
+
+        vr.Board.Render().SaveCapture("stories-page-vr-big-panel.png");
     }
 
     [AvaloniaFact]
@@ -289,10 +318,12 @@ public class TheStoriesPageFiltersItsListTests
     }
 
     [AvaloniaFact]
-    public void ThreeCardsFitAcrossTheBigPanelsDefaultPage()
+    public void CardsAreAtLeast460WideSoTwoNeed922()
     {
-        Assert.Equal(3, CardGrid.ColumnsAt(940));
+        Assert.Equal(2, CardGrid.ColumnsAt(930));
+        Assert.Equal(1, CardGrid.ColumnsAt(920));
+        Assert.Equal(2, CardGrid.ColumnsAt(922));
         Assert.Equal(1, CardGrid.ColumnsAt(300));
-        Assert.Equal(2, CardGrid.ColumnsAt(600));
+        Assert.Equal(2, CardGrid.ColumnsAt(1240));
     }
 }

@@ -6,25 +6,28 @@ namespace D47.App.Controls;
 
 /// <summary>
 /// Equal-width cards in rows, <see cref="Gaps.Tile"/> apart, as many across as fit with each at least
-/// <see cref="MinCardWidth"/> wide. A row is as tall as its tallest card.
+/// <see cref="ColumnWidth"/> wide. A row is as tall as its tallest card.
 /// </summary>
 public sealed class CardGrid : Avalonia.Controls.Panel
 {
-    public const double MinCardWidth = 260;
+    public const double MinCardWidth = 460;
+
+    /// <summary>The least width of a card.</summary>
+    public double ColumnWidth { get; init; } = MinCardWidth;
 
     private const double Gap = Gaps.Tile;
 
     /// <summary>How many cards across at this width.</summary>
-    public static int ColumnsAt(double width) =>
-        double.IsInfinity(width) ? 1 : Math.Max(1, (int)Math.Floor((width + Gap) / (MinCardWidth + Gap)));
+    public static int ColumnsAt(double width, double minimum = MinCardWidth) =>
+        double.IsInfinity(width) ? 1 : Math.Max(1, (int)Math.Floor((width + Gap) / (minimum + Gap)));
 
-    private static double CardWidth(double width, int columns) =>
-        double.IsInfinity(width) ? MinCardWidth : Math.Max(0, (width - ((columns - 1) * Gap)) / columns);
+    private double CardWidth(double width, int columns) =>
+        double.IsInfinity(width) ? ColumnWidth : Math.Max(0, (width - ((columns - 1) * Gap)) / columns);
 
     protected override Size MeasureOverride(Size availableSize)
     {
         var shown = Children.Where(child => child.IsVisible).ToList();
-        var columns = ColumnsAt(availableSize.Width);
+        var columns = ColumnsAt(availableSize.Width, ColumnWidth);
         var card = CardWidth(availableSize.Width, columns);
 
         foreach (var child in shown)
@@ -41,7 +44,7 @@ public sealed class CardGrid : Avalonia.Controls.Panel
     protected override Size ArrangeOverride(Size finalSize)
     {
         var shown = Children.Where(child => child.IsVisible).ToList();
-        var columns = ColumnsAt(finalSize.Width);
+        var columns = ColumnsAt(finalSize.Width, ColumnWidth);
         var card = CardWidth(finalSize.Width, columns);
         var rows = RowHeights(shown, columns);
         var y = 0.0;

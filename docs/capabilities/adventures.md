@@ -539,7 +539,7 @@ time D47 runs.
 Open **Catalogue** on the Stories tab for the stock stories. Each one is written by a person from its first line to
 its last, and D47 plays it as it was written: no language model writes, changes or adds a line. Until stories are
 added to the catalog the page says "No stories yet." Each story is a card with its title, its genre, its core if it has
-one, and a blurb. A story's page adds its tagline. The sentence at the top reads "Show all stories with ANY RATING sorted by CATALOGUE ORDER". It narrows the list by star rating and sorts it by catalogue order, by genre or by highest rating; a story has no level, length or setting to narrow by. The sort by genre puts the genres in order from A to Z, and keeps catalogue order within a genre.
+one, its tagline and a blurb. Each card has the story's cover at its left, 160 by 240 and never cropped or stretched, then the title, the genre line, the tagline, the blurb cut at four lines (three when the title or genre line wraps) and the rating; the cast is not on the card. A card is at least 460 wide, so two stand side by side in a window 922 wide or more, and on the VR panel at its default size. A story's page shows the cover at 288 by 432 beside the title, genre line, tagline, the whole blurb, the rating and **Begin story**, with the cast under it. A story's page opens alone, the full width of the page up to 900 wide, with the breadcrumb leading back to the Catalogue; no list is drawn beside it. A story whose cover is not on disk is drawn with no cover and no gap, and the cover appears when it arrives. The current story's card on **Your story** has the same cover, where the story stands, the tagline and the next objective, with its buttons in a row under the card. The sentence at the top reads "Show all stories with ANY RATING sorted by CATALOGUE ORDER". It narrows the list by star rating and sorts it by catalogue order, by genre or by highest rating; a story has no level, length or setting to narrow by. The sort by genre puts the genres in order from A to Z, and keeps catalogue order within a genre.
 
 A story is a row of chapters. Each chapter has objectives, and each objective is met by something the journal
 records, as in any story on this tab. **Begin story** starts chapter one. The next chapter starts as soon as the one
@@ -652,7 +652,7 @@ Stories page shows no ratings.
 
 ### Cast pictures
 
-A character has a portrait, downloaded with the list as `<story-id>.<cast-id>.jpg` into `data\stories`. A line may also
+A story's cover is downloaded with the list as `<story-id>.cover.jpg` into `data\stories`, named by `cover` on its card; an unpublished story's cover is `cover.jpg` in its folder's `build` folder. A character has a portrait, downloaded with the list as `<story-id>.<cast-id>.jpg` into `data\stories`. A line may also
 have a picture of its own, which comes in the story's media file. Wherever a line is shown with a picture, D47 shows the
 line's own when it has one and its speaker's portrait when it has not: on the chapter's page, on Your story, on the
 story's page on the Story bench and on the Conversation page. Pressing the picture opens it full size.
@@ -662,12 +662,12 @@ avatar shows the same picture whole in place of the core aboard: in the main win
 VR panels. When the line ends, the core shows again. A speaker whose picture is not on disk leaves the avatar
 showing the core.
 
-Under a character's portrait on the story's page, **Change picture** opens a file picker for a PNG, JPEG, BMP or WebP file under 10 MB.
+Beside a character's portrait in the Cast section of the story's page, **Change picture** opens a file picker for a PNG, JPEG, BMP or WebP file under 10 MB.
 D47 reads it, scales it to at most 1024 px on the longer side and keeps it as
 `data\pictures\<story-id>.<cast-id>.png`. A file
 that cannot be read as a picture is refused with the reason, and nothing is written. From then on every
 message with that portrait, earlier ones included, shows your file. It replaces the portrait only: a line with a picture
-of its own keeps it. **Use the default** deletes it, and the
+of its own keeps it. **Use the default**, on Commander › Assets › Characters, deletes it, and the
 story's own picture shows again. Your pictures stay on this PC; nothing is sent anywhere, and the model
 has no tool for them.
 
@@ -735,16 +735,14 @@ to None, speech is switched off: the story can still be picked, its lines are sh
 The voice chosen here is the one a character speaks in when they talk with you. It never changes a line of the story, which
 plays the author's recording.
 
-A story's card page has a **Cast** section listing its primary characters, and no one else, before you
+A story's page has a **Cast** section listing its primary characters, and no one else, before you
 pick the story. While it runs, the characters it has introduced follow them. A character in two versions is listed once **Your Commander is** is set,
-as your version. Each row shows the character's picture, name, their role (who they are to you in the
-story, such as "The search-and-rescue coordinator at Ebbrells Watch"), and the provider and voice it speaks in,
-with "(the story's voice)" while it is the one it speaks in without your choice: the story's pinned voice, or
-the voice paired with it for the ship's provider. **Play sample** speaks the character's name
-and one fixed sentence in that voice. **Change picture** and **Use the default** work as they do on a
-message.
-
-**Change voice**, on the row, opens a picker
+as your version. Each block, two across, shows the character's picture at 120 by 120, name, their role (who they are to you in the
+story, such as "The search-and-rescue coordinator at Ebbrells Watch") and **Change picture**. It has no voice line, **Play sample** or
+**Change voice**: the story's lines are recordings, and the voice a character speaks in when you talk with it is chosen on Commander › Assets › Characters.
+There each character shows the provider and voice it speaks in, with "(the story's voice)" while it is the one it speaks in without your choice:
+the story's pinned voice, or the voice paired with it for the ship's provider. **Play sample** speaks the character's name
+and one fixed sentence in that voice. **Change voice** opens a picker
 of every provider that speaks, then of every voice that provider lists, of either gender. The story's own
 voice is marked in the list. The story's text is not rewritten for the voice you choose. Each voice in the
 list can be played first; on a paid provider each sample is billed like any line. **Use the default**
@@ -755,7 +753,7 @@ The choice is kept in `settings.json` under `storyVoices`, keyed `<story-id>.<ca
 `.for-man` or `.for-woman` for a character in two versions. Lines spoken through a paid provider count in
 the speech spend with every other line. If the chosen provider fails a sentence, that sentence is spoken
 in the character's own voice, which for a character that is not pinned is its voice on the ship's provider,
-and the character's row on the card page says why.
+and the character's row on Commander › Assets › Characters says why.
 
 A character that is not pinned is given a voice from the ship's provider's list the first time you open the
 story's page on that provider, even before you begin it; when the story starts or resumes; and again when you
@@ -766,7 +764,7 @@ with no language model, a voice of that gender is picked from the list. While th
 two characters of one story share one, and none shares the ship's or the Narrator's. The pairing is kept in
 `settings.json` under `storyVoicePairings`, by provider, so changing back to a provider reuses its
 pairing. Your choice wins over it, and **Reset voices** forgets every pairing. Until a character is paired,
-it speaks in the crew voice, and its row on the card page says so until the pairing arrives. The request sends the cast's names and descriptions and the provider's voice
+it speaks in the crew voice, and its row on Commander › Assets › Characters says so until the pairing arrives. The request sends the cast's names and descriptions and the provider's voice
 list to the language model, which the **Language model** entry under **Privacy and egress** says, and its
 cost counts in the spend as the cores' pairing does.
 

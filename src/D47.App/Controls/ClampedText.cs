@@ -9,8 +9,23 @@ public sealed class ClampedText : TextBlock
 {
     private string _full = string.Empty;
     private double _width = double.NaN;
+    private int _lines = 3;
 
-    public int Lines { get; init; } = 3;
+    public int Lines
+    {
+        get => _lines;
+        set
+        {
+            if (_lines == value)
+            {
+                return;
+            }
+
+            _lines = value;
+            _width = double.NaN;
+            InvalidateMeasure();
+        }
+    }
 
     /// <summary>The whole text; <see cref="TextBlock.Text"/> holds what fits.</summary>
     public string FullText

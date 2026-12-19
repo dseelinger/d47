@@ -123,7 +123,7 @@ public sealed class AWrittenStorysPagesOfferOnlyWhatItDoesTests
         Go(built, StoriesView.ReadPrefix + Card.Id);
 
         var drawn = Drawn(built.Panel);
-        Assert.Contains(Card.Genre, drawn);
+        Assert.Contains(drawn, text => text.StartsWith(Card.Genre, StringComparison.OrdinalIgnoreCase));
         Assert.Contains(Card.Tagline, drawn);
         Assert.Contains(StoriesView.WrittenPickingLine, drawn);
         Assert.DoesNotContain(drawn, text => text.Contains("1 year", StringComparison.OrdinalIgnoreCase));

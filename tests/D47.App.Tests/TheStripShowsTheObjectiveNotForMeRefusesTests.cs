@@ -8,12 +8,12 @@ using static D47.App.Tests.NotForMeGroupFixture;
 
 namespace D47.App.Tests;
 
-/// <summary>The Stories tab's current-story strip draws the objective with Change objective and Never ask this under it, above the story controls, and draws no group without a refusable objective.</summary>
+/// <summary>The Stories tab's current-story strip draws the objective on the card and Change objective and Never ask this in the one row of buttons under it (#2943), and draws no group without a refusable objective.</summary>
 [Trait("Category", "Integration")]
 public sealed class TheStripShowsTheObjectiveNotForMeRefusesTests
 {
     [AvaloniaFact]
-    public void TheObjectiveAndNotForMeSitAboveTheStoryRow()
+    public void TheObjectiveIsOnTheCardAndNotForMeIsInItsRowOfButtons()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
@@ -25,7 +25,7 @@ public sealed class TheStripShowsTheObjectiveNotForMeRefusesTests
         var read = Assert.IsAssignableFrom<Button>(Pressable(surface.Panel, "Read the chapter"));
 
         Assert.True(Bottom(objective, surface.Window) <= Top(refuse, surface.Window));
-        Assert.True(Bottom(refuse, surface.Window) <= Top(read, surface.Window));
+        Assert.Same(read.Parent, refuse.Parent);
 
         surface.Window.Close();
     }

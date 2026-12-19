@@ -13,8 +13,8 @@ public sealed record UnpublishedStory(StoryCard Card, WrittenStory Story, string
     public string RecordingFile(string line) => Path.Combine(Build, StoryFolder.MediaFolder, line + ".mp3");
 
     /// <summary>
-    /// The files <paramref name="picture"/> may be in, nearest first: a line picture, then a cast portrait. Empty when the
-    /// name is not one of this story's pictures.
+    /// The files <paramref name="picture"/> may be in, nearest first: the cover, else a line picture, then a cast portrait.
+    /// Empty when the name is not one of this story's pictures.
     /// </summary>
     public IReadOnlyList<string> PictureFiles(string picture)
     {
@@ -23,6 +23,11 @@ public sealed record UnpublishedStory(StoryCard Card, WrittenStory Story, string
         if (!picture.StartsWith(prefix, StringComparison.Ordinal) || !Interface.SpeakerPictures.IsName(picture))
         {
             return [];
+        }
+
+        if (string.Equals(picture, Card.Cover, StringComparison.Ordinal))
+        {
+            return [Path.Combine(Build, StoryFolder.CoverFile)];
         }
 
         var name = picture[prefix.Length..] + ".jpg";
@@ -44,6 +49,8 @@ public static class StoryFolder
     public const string CastFolder = "cast";
 
     public const string CardFile = "card.json";
+
+    public const string CoverFile = "cover.jpg";
 
     public const string StoryFile = "story.json";
 
@@ -77,7 +84,7 @@ public static class StoryFolder
 
             var cast = story.Cast.Select(member => StoryMedia.PictureName(card.Id, member.Id));
 
-            return new(new UnpublishedStory(card with { Unpublished = true, CastPictures = [.. cast] }, story, build), null);
+            return new(new UnpublishedStory(card with { Unpublished = true, Cover = card.Cover ?? StoryMedia.PictureName(card.Id, "cover"), CastPictures = [.. cast] }, story, build), null);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
