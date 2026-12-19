@@ -711,7 +711,7 @@ Put the system of the objective the Commander's story is waiting on on the clipb
 Clear **Story on**, on the Stories page or on the chapter's page, or say "pause the story", and the
 running stock story goes quiet until you switch it on again. While it is off no objective is said and
 nothing from the story is posted.
-Narration and chatter work as they always do, and your Backstory, cores and persona are unchanged.
+Chatter works as it always does, and your Backstory, cores and persona are unchanged.
 
 A place you visit while the story is off does not count. Its objective waits for the next visit. The
 switch is kept in `data/story.json`, so it lasts across restarts. Say "resume the story" or tick
@@ -755,7 +755,7 @@ line ends the playback. The replies are "Playing.", "Paused." and "Next line.". 
 
 #### `pause_story`
 
-Pause the Commander's running story: no objectives, nudges or story lines until it is resumed.
+Pause the Commander's running story: no objectives or story lines until it is resumed.
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}

@@ -744,8 +744,8 @@ public static class EgressDisclosure
             OwnVoice,
             NameOf(OwnVoice),
             "A recording of your voice, if you make one, is kept in data\\voice\\own.bin on this PC, encrypted "
-            + "for your Windows user, and never sent anywhere. It is decrypted into memory only, to speak story "
-            + "lines in your voice through Chatterbox. A message spoken in your voice keeps its clip in "
+            + "for your Windows user, and never sent anywhere. It is decrypted into memory only, to speak the "
+            + "replies of a story character you gave it to, through Chatterbox. A message spoken in your voice keeps its clip in "
             + "data\\messages\\, encrypted the same way, and deleting the recording deletes those clips.",
             summary: "Kept on this PC, encrypted for your Windows user, and never sent anywhere."),
 
@@ -1333,7 +1333,6 @@ public static class EgressDisclosure
 
         var destination = settings.Llm.Endpoint ?? provider.DefaultEndpoint ?? provider.Name;
         var commander = CommanderTextSent(settings.Llm);
-        var narration = Narrates(settings) ? $"The Narrator sends {NarratorSends(settings.Llm, commander)}" : null;
         var scenes = Scenes(settings);
 
         // The first time in d47's life that the accurate answer to *what is leaving* is *nothing* (Phase 29).
@@ -1354,7 +1353,6 @@ public static class EgressDisclosure
                 + (settings.Debrief.Enabled ? " " + DebriefRewordingSent : string.Empty)
                 + " " + TypedChecklistLineSent
                 + " " + CommanderLogSent
-                + (narration is null ? string.Empty : $" {narration} to that address each time it narrates.")
                 + (scenes ? $" {SceneChatter} to that address, whatever Who knows about it is set to." : string.Empty),
                 summary: $"Pointed at {destination}, this machine — nothing leaves it.");
         }
@@ -1376,7 +1374,6 @@ public static class EgressDisclosure
             + " " + TypedChecklistLineSent
             + " " + CommanderLogSent
             + (commander is null ? string.Empty : $" Every turn also carries {commander}.")
-            + (narration is null ? string.Empty : $" {narration} each time it narrates.")
             + (scenes ? $" {SceneChatter}, whatever Who knows about it is set to." : string.Empty),
             Active: true,
             Summary: $"{provider.Name} receives your question, the game state from your journal, "
@@ -1430,17 +1427,6 @@ public static class EgressDisclosure
             Summary: "Once per launch, system, station and ship names and counts from your last session.");
     }
 
-    /// <summary>Whether the Narrator can speak, and so send the Commander's texts.</summary>
-    private static bool Narrates(D47Settings settings) =>
-        settings.Callouts is { Enabled: true, Narrator: true, NarratorSeconds: > 0 }
-        && settings.Llm.PersonalityEnabled;
-
-    /// <summary>What a narration carries beyond the game state: the Commander's texts, and with no sheet, the journal name.</summary>
-    private static string NarratorSends(LlmSettings llm, string? commander) =>
-        !string.IsNullOrWhiteSpace(llm.CharacterSheet) ? commander!
-        : commander is null ? JournalName
-        : $"{commander} and {JournalName}";
-
     /// <summary>What asking about the event selected on the Journal page sends.</summary>
     internal const string JournalEventSent =
         "Asking about a journal event sends that event as Elite wrote it, with message text typed by players withheld.";
@@ -1459,8 +1445,6 @@ public static class EgressDisclosure
         "Asking about a Commander you have met sends that Commander's name and your encounters with them: when, "
         + "where, their ship and what happened. \"Have I met this commander\" with no name is answered on this "
         + "machine and sends none of it.";
-
-    private const string JournalName = "your Commander name from the journal";
 
     private const string SceneChatter = "Scene chatter at a settlement, in a ship fight or over a mission sends your current scenario";
 

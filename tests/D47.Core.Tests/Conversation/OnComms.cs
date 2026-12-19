@@ -12,8 +12,6 @@ public static class OnComms
 
     public static CommsSelection Tower { get; } = new(CommsChannel.Carrier, new CommsSubChannel(CommsChannels.TowerKey, "Tower"));
 
-    public static CommsSelection Narrator { get; } = new(CommsChannel.Story, new CommsSubChannel(CommsChannels.NarratorKey, "Narrator"));
-
     public static CommsSelection Target(string name) => new(CommsChannel.Target, new CommsSubChannel(CommsChannels.TargetKey, name));
 
     public static CommsSelection System(string name) => new(CommsChannel.System, new CommsSubChannel(name, name));

@@ -114,22 +114,17 @@ public class CommsChannelsFollowWhoIsReachableTests
         var channels = With(new CommsInputs
         {
             StoryCast = [new AdventureSpeaker("ilse", "Ilse Varga", "a salvager")],
-            NarratorAnswers = true,
         });
 
         Assert.Empty(channels.Available);
     }
 
     [Fact]
-    public void TheNarratorIsOfferedOnlyWhenItAnswers()
+    public void TheStoryChannelOffersTheCast()
     {
-        var cast = new AdventureSpeaker("ilse", "Ilse Varga", "a salvager");
+        var channels = With(new CommsInputs { StoryRunning = true, StoryCast = [new AdventureSpeaker("ilse", "Ilse Varga", "a salvager")] });
 
-        var off = With(new CommsInputs { StoryRunning = true, StoryCast = [cast] });
-        var on = With(new CommsInputs { StoryRunning = true, StoryCast = [cast], NarratorAnswers = true });
-
-        Assert.Equal(["Ilse Varga"], off.SubChannels(CommsChannel.Story).Select(party => party.Name));
-        Assert.Equal(["Ilse Varga", "Narrator"], on.SubChannels(CommsChannel.Story).Select(party => party.Name));
+        Assert.Equal(["Ilse Varga"], channels.SubChannels(CommsChannel.Story).Select(party => party.Name));
     }
 
     [Fact]

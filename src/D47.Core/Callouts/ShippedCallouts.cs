@@ -340,8 +340,6 @@ public static class ShippedCallouts
             // A beat of the Commander's story, when they reach it (Phase 47).
             .Add(new D47.Core.Adventures.AdventureCallout(sources.Adventures)
             {
-                HasBackstory = () => !string.IsNullOrWhiteSpace(settings.Current.Llm.AboutMe),
-                NudgeBackstory = () => settings.Current.Callouts.BackstoryNudge,
                 Log = loggers.CreateLogger<D47.Core.Adventures.AdventureCallout>(),
             })
 
@@ -353,11 +351,6 @@ public static class ShippedCallouts
             // composed like chatter.
             .Add(sceneCallout)
             .Add(new AmbientCallout())
-
-            // The Commander's story, told during a lull: the marker only, written by the model or not said.
-            .Add(new NarratorCallout(sources.Fight) { Adventures = () => sources.Adventures.Audible(gameState.Active?.Identity.FrontierId, SystemWallClock.Instance.UtcNow)
-                .Where(standing => standing.Adventure is { IsActive: true, Scripted: false } && !standing.IsDone)
-                .ToList() })
 
             .Add(new IncomingMessages
             {
@@ -515,10 +508,6 @@ public static class ShippedCallouts
                 case D47.Core.Adventures.AdventureCallout adventure:
                     adventure.StockCoreAboard = services.StockCoreAboard;
                     break;
-
-                case NarratorCallout narrator:
-                    narrator.StockCoreAboard = services.StockCoreAboard;
-                    break;
             }
         }
     }
@@ -622,7 +611,6 @@ public static class ShippedCallouts
         engine.SetEnabled("crime-committed", callouts.CrimeCommitted, now);
         engine.SetEnabled("checklist", callouts.Checklist, now);
         engine.SetEnabled("ambient", callouts.Ambient, now);
-        engine.SetEnabled("narrator", callouts.Narrator, now);
         engine.SetEnabled("continuity", callouts.Continuity, now);
         engine.SetEnabled("recap", callouts.Recap, now);
         engine.SetEnabled("adventure", callouts.Adventure, now);
@@ -747,12 +735,6 @@ public static class ShippedCallouts
                 case SceneCallout scene:
                     scene.Enabled = () => settings.Current.Callouts.Scenes && settings.Current.Llm.PersonalityEnabled;
                     scene.Scenario = () => settings.Current.Llm.Scenario;
-                    break;
-
-                case NarratorCallout narrator:
-                    narrator.Interval = TimeSpan.FromSeconds(callouts.NarratorSeconds);
-                    narrator.Longest = TimeSpan.FromSeconds(callouts.NarratorMaxSeconds);
-                    narrator.Enabled = () => settings.Current.Callouts.Narrator && settings.Current.Llm.PersonalityEnabled;
                     break;
 
                 case SessionLengthCallout length:

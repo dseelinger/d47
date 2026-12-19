@@ -122,13 +122,11 @@ public static class SettingsLayout
 
     /// <summary>
     /// The download row of each voice that runs on this computer, each shown while its provider is the Voice provider, or
-    /// while another slot or a story needs it and it is not downloaded; and Chatterbox Japanese's, shown while a story
-    /// needs it and it is not downloaded.
+    /// while another slot or a story needs it and it is not downloaded.
     /// </summary>
     public static bool IsLocalVoiceDownloadFamily(string key) =>
         key is Capabilities.Builtin.SpeechCapability.LocalVoiceKey
-            or Capabilities.Builtin.SpeechCapability.ChatterboxVoiceKey
-            or Capabilities.Builtin.SpeechCapability.ChatterboxJapaneseKey;
+            or Capabilities.Builtin.SpeechCapability.ChatterboxVoiceKey;
 
     public static bool IsVoiceProviderSlotFamily(string key) =>
         key.StartsWith("speech.provider.", StringComparison.Ordinal);
@@ -396,27 +394,22 @@ public static class SettingsLayout
                 new SettingsPlace(
                     "narrator-and-stories",
                     "Narrator and stories",
-                    "The Narrator telling your story, and when D47 offers a story.",
+                    "The voice of a story's Narrator, and the story's objectives.",
                     "callouts",
                     [],
                     false,
                     [
                         G(
                             "Narrator",
-                            $"Who tells your story, and how often. {OtherVoicesSwitchHelp}",
+                            "Who tells your story.",
                             [
-                                E("callouts.narrator"),
-                                E("callouts.narratorSeconds", under: true),
-                                E("callouts.narratorMaxSeconds", under: true),
                                 E("speech.narratorVoice"),
-                                E("speech.narratorFourthWall"),
                             ]),
                         G(
                             "Stories",
-                            $"Whether D47 offers a story, and nudges you about one. {OtherVoicesSwitchHelp}",
+                            $"Whether a story's objectives are said. {OtherVoicesSwitchHelp}",
                             [
                                 E("callouts.adventure"),
-                                E("callouts.backstoryNudge", under: true),
                             ]),
                     ]),
                 new SettingsPlace(

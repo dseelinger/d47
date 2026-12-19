@@ -198,16 +198,6 @@ public static class FlavourBriefs
             };
         }
 
-        if (NarratorCallout.Nudged(announcement.Key) is not null)
-        {
-            return Nudge(announcement.Text);
-        }
-
-        if (announcement.Key.StartsWith(NarratorCallout.KeyPrefix, StringComparison.Ordinal))
-        {
-            return Narration;
-        }
-
         if (announcement.Liaison is { } liaison)
         {
             return Campaigns.CampaignLiaison.Brief(liaison);
@@ -685,38 +675,6 @@ public static class FlavourBriefs
 
         return null;
     }
-
-    /// <summary>The Narrator's brief: the Commander's story told in the third person, from the texts they wrote.</summary>
-    public static FlavourBrief Narration { get; } = new()
-    {
-        Speaker =
-            "You are the narrator of this Commander's story, writing as a novel's narrator does. You are not "
-            + "the core and you do not speak to the Commander. Never mention being an AI.",
-        Instruction =
-            "Narrate this moment in the Commander's story. Two or three sentences, in the third person and the "
-            + "past tense, the way a novel's narrator writes. Refer to the Commander by the name the character "
-            + "sheet gives, with the pronouns it gives; where it gives no pronouns, use the name and no pronouns. "
-            + "Draw on the backstory and the scenario where they are given, and connect them to where the Commander is "
-            + "now; with neither, narrate the moment itself. Say only "
-            + "what the game state and these texts say: invent no events, write no dialogue, ask no question and "
-            + "give no advice.",
-        NeedsPersona = false,
-        NeedsGameState = true,
-        NeedsAboutMe = true,
-        NeedsStory = true,
-        NeedsScenario = true,
-    };
-
-    /// <summary>The narration for an adventure that has waited too long at its next beat.</summary>
-    public static FlavourBrief Nudge(string facts) => Narration with
-    {
-        Instruction =
-            Narration.Instruction
-            + " The Commander's story has waited a long time at its next objective. Let this narration lean "
-            + "toward it: you may hint at where it waits, but do not order the Commander there and do not say "
-            + "what happens there. Mention fuel, jump range, cargo, credits, danger or rank only as the game "
-            + $"state gives them. {Stories.PlainWords.Rule} What you know of the story: {facts}",
-    };
 
     /// <summary>
     /// Phrases that mean a model has answered a rewording brief by talking about itself (GitHub issue

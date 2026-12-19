@@ -22,13 +22,13 @@ public sealed class AQuickCalloutIsSpokenInTheOrderQueuedTests
     {
         var first = new Announcement("cargo.full", "Cargo hold full.");
         var urgent = new Announcement("danger.interdicted", "Interdiction.", CalloutUrgency.Urgent);
-        var narration = new Announcement(NarratorCallout.Key, string.Empty);
+        var hail = new Announcement(NpcChatter.KeyPrefix + "hail", string.Empty);
         var second = new Announcement("fuel.scooped", "Tanks full.");
 
-        var (urgentLines, composed, ordered) = CalloutDispatch.Split([first, urgent, Scene, narration, second]);
+        var (urgentLines, composed, ordered) = CalloutDispatch.Split([first, urgent, Scene, hail, second]);
 
         Assert.Equal([urgent], urgentLines);
-        Assert.Equal([Scene, narration], composed);
+        Assert.Equal([Scene, hail], composed);
         Assert.Equal([first, second], ordered);
     }
 

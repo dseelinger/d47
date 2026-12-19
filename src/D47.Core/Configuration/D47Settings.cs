@@ -869,15 +869,6 @@ public sealed record CalloutSettings
     /// </summary>
     public int AmbientMaxSeconds { get; init; } = 600;
 
-    /// <summary>The Narrator telling the Commander's story during a lull.</summary>
-    public bool Narrator { get; init; } = true;
-
-    /// <summary>The shortest gap between two narrations, in seconds. 0 silences them.</summary>
-    public int NarratorSeconds { get; init; } = 1800;
-
-    /// <summary>The longest gap between two narrations, in seconds.</summary>
-    public int NarratorMaxSeconds { get; init; } = 3600;
-
     /// <summary>The running session total after every sale of the Community Goal commodity (#296).</summary>
     public bool CommunityGoalSales { get; init; } = true;
 
@@ -974,9 +965,6 @@ public sealed record CalloutSettings
 
     /// <summary>A beat of the Commander's adventure, said when it is reached (Phase 47).</summary>
     public bool Adventure { get; init; } = true;
-
-    /// <summary>A reminder after a turning beat that the Backstory may no longer fit the story.</summary>
-    public bool BackstoryNudge { get; init; } = true;
 }
 
 public sealed record LlmSettings
@@ -1152,9 +1140,6 @@ public sealed record SpeechSettings
     /// another voice").
     /// </summary>
     public bool SpeakIncomingMessages { get; init; }
-
-    /// <summary>Whether the Narrator takes replies on the STORY channel and may address the Commander in them.</summary>
-    public bool NarratorFourthWall { get; init; }
 
     /// <summary>The chance, 0-100, that an accented NPC line is written to suit its accent. Clamped where it is read.</summary>
     public int AccentPercent { get; init; } = 50;

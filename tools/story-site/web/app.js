@@ -128,6 +128,7 @@ function drawStory(story) {
   $("title").textContent = story.title || story.id;
   const parts = [];
   if (story.error) parts.push(el("p", "missing", `story.md could not be checked: ${story.error}`));
+  if (story.wrongId) parts.push(el("p", "missing", story.wrongId));
   if (story.faults?.length) parts.push(...numbered("Faults", story.faults));
   if (story.warnings?.length) parts.push(...numbered("Warnings", story.warnings));
   if (story.needs) parts.push(...needs(story));

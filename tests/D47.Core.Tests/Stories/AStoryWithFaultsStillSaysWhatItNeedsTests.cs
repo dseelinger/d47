@@ -23,6 +23,10 @@ public class AStoryWithFaultsStillSaysWhatItNeedsTests
     }
 
     [Fact]
+    public void TheReportHasTheStorysId() =>
+        Assert.Equal(StoryDocument.Parse(WrittenStories.Document).Story.Id, Report(WrittenStories.Document).GetProperty("id").GetString());
+
+    [Fact]
     public void TheReportHasTheFilesAndLinesOfAStoryWithAFault()
     {
         var report = Report(WrittenStories.With("genre: Whydunit", "genre: Western"));

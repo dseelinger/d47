@@ -75,7 +75,6 @@ public sealed class AWrittenStorysLinesAreSaidAsWrittenTests
             NullLogger.Instance,
             director,
             surface.Book,
-            () => null,
             new NearbyFight(),
             new SceneTracker(),
             () => GameStatus.Unknown,

@@ -195,6 +195,13 @@ class WhatStopsIt(PublishCase):
         self.assertEqual(said["error"], "5 things stop it being published.")
         self.assertEqual(self.gh.requests, [])
 
+    def test_an_id_that_is_not_the_folders_name_is_refused_in_the_words_of_the_storys_page(self):
+        self.tool.report = report(id="another")
+        self.post(f"{STORY}/check", {})
+        self.assertEqual(self.refused()["items"], [self.get(STORY)["wrongId"]])
+        self.assertIn("Make them the same.", self.get(STORY)["wrongId"])
+        self.assertEqual(self.gh.requests, [])
+
     def test_a_story_being_checked_recorded_or_given_its_mp3s_is_refused_and_says_so(self):
         api = self.site.api
         api.studio.recording = lambda folder: {"status": "Recording."}

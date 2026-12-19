@@ -304,13 +304,13 @@ public static class AdventureCapability
 
         Tools =
         [
-            Switch(PauseTool, "Pause the Commander's running story: no objectives, nudges or story lines until it is resumed.", false, ["pause the story", "pause my story"], storySwitch)
+            Switch(PauseTool, "Pause the Commander's running story: no objectives or story lines until it is resumed.", false, ["pause the story", "pause my story"], storySwitch)
                 with
                 {
                     Exercise =
                         "With a story running, say \"pause the story\". The reply is \"The story is "
                         + "paused. Say 'resume the story' when you want it back.\" and no objectives "
-                        + "or nudges come until it is resumed. With no story running it is "
+                        + "or story lines come until it is resumed. With no story running it is "
                         + "refused with \"No story is running.\" The model cannot do this: it is "
                         + "refused if it asks.",
                 },

@@ -68,7 +68,6 @@ public class ACommsTurnReachesTheSelectedPartyTests
             new CrewLine(() => Crew, () => "Warden's Reach"),
             chatter,
             new TargetLine(() => Target),
-            new NarratorLine(),
             new CastLine(castId => castId == Mara.Id ? Mara : null, _ => []),
         ]);
 
@@ -82,7 +81,6 @@ public class ACommsTurnReachesTheSelectedPartyTests
         { "target", VoiceRole.Comms, "Jessa Corvane" },
         { "system", VoiceRole.Comms, "Odalys Fenn" },
         { "cast", VoiceRole.Crew, "Mara Quell" },
-        { "narrator", VoiceRole.Narrator, NarratorLine.Name },
         { "crew", VoiceRole.Crew, "Vance" },
         { "character", VoiceRole.Crew, "Juno" },
     };
@@ -94,7 +92,6 @@ public class ACommsTurnReachesTheSelectedPartyTests
         "target" => OnComms.Target("Jessa Corvane"),
         "system" => OnComms.System("Odalys Fenn"),
         "cast" => OnComms.Cast(Mara.Id, Mara.Name),
-        "narrator" => OnComms.Narrator,
         "crew" => OnComms.Crew(1, "Vance"),
         "character" => OnComms.Character(Juno.Id, Juno.Name),
         _ => throw new ArgumentOutOfRangeException(nameof(party)),

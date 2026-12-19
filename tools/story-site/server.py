@@ -233,11 +233,12 @@ class Api:
         with self.uploading:
             pictures.restore(folder)
         lines = self.stories.lines(folder, stories.speakers(report), report["assets"])
-        found = publish.problems(report, self.stories.needs(os.path.basename(folder), report, lines), lines)
+        story = os.path.basename(folder)
+        found = publish.problems(story, report, self.stories.needs(story, report, lines), lines)
         if found:
             raise publish.Refused(f"{len(found)} {'thing stops' if len(found) == 1 else 'things stop'} it being published.", found)
         self.mp3s.finish(folder)
-        return publish.build(folder, os.path.join(self.publisher.work, os.path.basename(folder)), report, lines)
+        return publish.build(folder, os.path.join(self.publisher.work, story), report, lines)
 
     def picture(self, art):
         """The JPEG made from a story's picture."""
@@ -537,6 +538,7 @@ class Api:
             "checking": state["checking"],
             "error": state["error"],
             "faults": report.get("faults"),
+            "wrongId": stories.wrong_id(story, report),
             "warnings": report.get("warnings"),
             "cast": report.get("cast"),
             "needs": needs,

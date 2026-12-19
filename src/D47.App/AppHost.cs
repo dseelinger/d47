@@ -128,7 +128,6 @@ public sealed class AppHost : IDisposable
             _logger,
             stories,
             adventures,
-            () => Galaxy,
             fight,
             scenes,
             liveStatus,
@@ -1736,6 +1735,9 @@ public sealed class AppHost : IDisposable
             logger.LogWarning(ex, "Could not delete the retired {Path}", retiredHabits);
         }
 
+        // Models, a dictionary and voices that nothing reads.
+        D47.Core.Speech.RetiredJapaneseSpeech.Delete(files, Path.Combine(paths.Data, "models"), logger);
+
         // The Commander's long arcs (Phase 34).
         var goals = new D47.Core.Goals.GoalStore(foundations.Data("goals.json"), files, foundations.Log<D47.Core.Goals.GoalStore>());
 
@@ -2727,9 +2729,6 @@ public sealed class AppHost : IDisposable
                     DownloadChatterbox = () => speech.DownloadChatterbox,
                     ChatterboxInstalled = () => D47.Core.Speech.ChatterboxAssets.IsInstalled(files, speech.ChatterboxFolder()),
                     StoryCastUses = providerId => late.Host?.Stories?.CastUses(providerId) == true,
-                    ChatterboxJapaneseState = speech.ChatterboxJapaneseState,
-                    DownloadChatterboxJapanese = () => speech.DownloadChatterboxJapanese,
-                    ChatterboxJapaneseInstalled = speech.ChatterboxJapaneseInstalled,
                     OutputDevices = () => [.. audioSink.Devices().Select(device => device.Id)],
                     DeviceLabel = id => audioSink.Devices()
                         .FirstOrDefault(device => device.Id == id).Name ?? id,
@@ -3521,20 +3520,6 @@ public sealed class AppHost : IDisposable
             loggerFactory.CreateLogger<ShuttleLine>(),
             StrangerAsk(loggerFactory.CreateLogger<ShuttleLine>()),
             heardAs => late.Host?.AddressedVoices.AccentHeardAs(heardAs)));
-
-        // The Narrator, while the STORY channel offers it.
-        turns.Lines.Add(new NarratorLine(
-            () => string.IsNullOrWhiteSpace(settings.Current.Llm.CharacterSheet)
-                ? CommanderStory.SheetOrName(null, gameState.Active?.Identity.Name)
-                : null,
-            () => turns.BackgroundModel,
-            () => ShipFacts.Of(gameState.Active),
-            loggerFactory.CreateLogger<NarratorLine>(),
-            () => settings.Current.Speech.NarratorFourthWall)
-        {
-            Said = reply => late.Host?.Messages?.Post(
-                D47.Core.Messages.MessageStore.Narrator, "Narration", reply, DateTimeOffset.Now),
-        });
 
         // A stock story picked on the Stories page; each chapter is an adventure its author wrote.
         var storyDirector = new D47.Core.Stories.StoryDirector(
@@ -5986,12 +5971,6 @@ public sealed class AppHost : IDisposable
         {
             StoryVoices = new Dictionary<string, StoryVoiceChoice>(current.StoryVoices, StringComparer.Ordinal) { [key] = choice },
         });
-
-        if (string.Equals(providerId, D47.Core.Audio.TtsProviderCatalog.KokoroId, StringComparison.OrdinalIgnoreCase)
-            && D47.Core.Speech.KokoroAssets.JapaneseVoice(voiceId) is not null)
-        {
-            Speech.FetchJapaneseVoice(voiceId);
-        }
     }
 
     private D47.Core.Characters.CharacterStore? _characters;
@@ -6186,36 +6165,24 @@ public sealed class AppHost : IDisposable
             return null;
         }
 
-        return new D47.App.Panel.RunningCast(story.Id, story.Title, director.IntroducedCast(frontierId)) { Written = story.IsWritten };
+        return new D47.App.Panel.RunningCast(story.Id, story.Title, director.IntroducedCast(frontierId));
     }
 
     /// <summary>The line a story character's Play sample speaks after its name.</summary>
     internal const string CastSampleSentence = "This is the voice you will hear me speak in.";
 
-    /// <summary><see cref="CastSampleSentence"/> in Japanese, for a voice that speaks Japanese and no English.</summary>
-    internal const string CastSampleSentenceJapanese = "これが、私の話す声です。";
-
-    /// <summary>
-    /// Speaks the character's name and <see cref="CastSampleSentence"/> in <paramref name="voice"/>, with their picture, on the pool;
-    /// in Japanese, captioned in English, for a voice that speaks no English.
-    /// </summary>
+    /// <summary>Speaks the character's name and <see cref="CastSampleSentence"/> in <paramref name="voice"/>, with their picture, on the pool.</summary>
     internal void PlayCastSample(D47.Core.Stories.StorySpeakerShown shown, D47.Core.Stories.PinnedVoice voice) =>
         _ = Task.Run(async () =>
         {
             try
             {
-                var provider = D47.Core.Audio.TtsProviderCatalog.Selected(voice.ProviderId);
-                var english = $"{shown.Name}. {CastSampleSentence}";
-                var japanese = !provider.SpeaksIn(null, voice.VoiceId) && provider.SpeaksIn(D47.Core.Audio.SpokenLanguage.Japanese, voice.VoiceId);
-
-                await Voice.AnnounceAsync(new Announcement("story-cast-sample", japanese ? $"{shown.Name}。{CastSampleSentenceJapanese}" : english)
+                await Voice.AnnounceAsync(new Announcement("story-cast-sample", $"{shown.Name}. {CastSampleSentence}")
                 {
                     Voice = VoiceRole.Crew,
                     Speaker = shown.Name,
                     Pinned = voice,
                     Picture = SpeakerPictures.For(shown),
-                    Language = japanese ? D47.Core.Audio.SpokenLanguage.Japanese : null,
-                    Translation = japanese ? english : null,
                 }).ConfigureAwait(false);
             }
             catch (Exception ex)
@@ -6342,8 +6309,7 @@ public sealed class AppHost : IDisposable
 
         _commsSelection?.Follow(fid);
 
-        channels.Update(D47.App.Voice.CommsFeed.Inputs(active, Announcer.NpcsHere.Present, RunningCast(fid), Characters.CharactersOf(fid),
-            Settings.Current.Speech.NarratorFourthWall));
+        channels.Update(D47.App.Voice.CommsFeed.Inputs(active, Announcer.NpcsHere.Present, RunningCast(fid), Characters.CharactersOf(fid)));
 
         if (Interlocked.Exchange(ref _hailedBy, null) is { } hailer)
         {

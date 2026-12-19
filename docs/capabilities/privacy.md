@@ -518,7 +518,7 @@ bounty, a message received, damage), a change in the ship's status, anything you
 and anything Directive 47 says. The log says when you become away and when you are back.
 
 While you are away, Directive 47 sends no model call you did not start to a model that is not on
-this computer: no reworded callout (it is spoken as written), no NPC chatter, no Narrator line, no
+this computer: no reworded callout (it is spoken as written), no NPC chatter, no
 ambient remark and no lore lookup. A name's accent, a Chronicler's passage or a Nemesis secret not
 asked for while you were away is asked for at the next chance. These still go out while you are
 away:

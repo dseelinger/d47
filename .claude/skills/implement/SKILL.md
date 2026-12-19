@@ -241,7 +241,7 @@ AGENTS.md has the full set. These are the ones a change trips over:
     `ModelChoiceTests.EverySwitchableDestinationCanStillBeTurnedOffWithListeningConfigured`
     (`tests/D47.Core.Tests/Listening/ModelChoiceTests.cs`).
 - **Never make two real timers race in a test.** Use a `TimeProvider` — `ManualTime`, as
-  `tests/D47.Core.Tests/Adventures/ASlowOrSilentStoryCallIsStoppedTests.cs` does — or make one
+  `tests/D47.Core.Tests/Adventures/ASearchOutageIsRetriedNotRefusedTests.cs` does — or make one
   timer far longer than the other. An area filter does not catch this: the test fails only when
   many tests run at once.
 - **Find the repository root with `d47.slnx`.** Not with a documentation file.
@@ -671,7 +671,7 @@ with a failure banner: a level-one heading in bold, as its first line, before an
 Use the first stage that did not happen:
 
 - **NOT FINISHED** — the change is not complete: a prerequisite is not done, it is bigger than it
-  looked, the build or tests cannot be made green, the chapter comparison fell short, a design is
+  looked, the build or tests cannot be made green, a design is
   missing, a lane merge stopped at the rebase or the checks, or the session stopped to ask before
   the change was complete.
 - **NOT COMMITTED** — the change is complete but no commit holds it, or a lane's commit could not be

@@ -4378,12 +4378,6 @@ public partial class PanelView : UserControl, IPanelTabHost, IFullScreenHost
                         run.FontWeight = FontWeight.SemiBold;
                     }
 
-                    if (segment.IsTranslation)
-                    {
-                        run.FontSize = Theming.TypeScale.Translation;
-                        ThemeInk.Bind(run, Avalonia.Controls.Documents.TextElement.ForegroundProperty, Theming.ThemeManager.GreyKey);
-                    }
-
                     // Before the search marks, so the current hit's ink is drawn over the link's.
                     if (place is not null)
                     {
@@ -4502,12 +4496,6 @@ public partial class PanelView : UserControl, IPanelTabHost, IFullScreenHost
                 text, segment.Marker, segment.Voice, span.Style,
                 segment.Speaker ?? shipName, segment.SourceKey, segment.Time, segment.Kind, segment.ProposalId,
                 direction, segment.Provenance, segment.Picture, segment.SettingKey));
-        }
-
-        if (segment.Translation is { Length: > 0 } english && drawn.Count > 0)
-        {
-            drawn[^1] = drawn[^1] with { Text = drawn[^1].Text.TrimEnd() };
-            drawn.Add(drawn[^1] with { Text = "\n\n" + english.Trim(), Style = MarkupStyle.None, Direction = null, Provenance = null, IsTranslation = true });
         }
 
         return drawn;
@@ -5105,8 +5093,7 @@ internal readonly record struct DrawnSegment(
     IReadOnlyList<string>? Direction = null,
     TurnProvenance? Provenance = null,
     string? Picture = null,
-    string? SettingKey = null,
-    bool IsTranslation = false);
+    string? SettingKey = null);
 
 /// <summary>One side's uninterrupted stretch of the conversation — a bubble's worth.</summary>
 internal sealed record DrawnTurn(

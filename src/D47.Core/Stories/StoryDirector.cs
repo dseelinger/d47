@@ -521,7 +521,7 @@ public sealed partial class StoryDirector(
             return (null, refusal);
         }
 
-        return book.Standing(frontierId, key) is { } standing && AdventureNudge.Destination(standing) is { } system
+        return book.Standing(frontierId, key) is { } standing && standing.Destination is { } system
             ? (system, null)
             : (null, "That objective has no system to go to.");
     }

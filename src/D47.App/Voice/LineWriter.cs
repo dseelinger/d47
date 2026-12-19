@@ -33,8 +33,6 @@ internal sealed class LineWriter
 
     private D47.Core.Adventures.AdventureBook Adventures { get; }
 
-    private Func<D47.Core.Knowledge.IGalaxyService?> Galaxy { get; }
-
     private NearbyFight Fight { get; }
 
     private SceneTracker Scenes { get; }
@@ -58,7 +56,6 @@ internal sealed class LineWriter
         ILogger logger,
         D47.Core.Stories.StoryDirector stories,
         D47.Core.Adventures.AdventureBook adventures,
-        Func<D47.Core.Knowledge.IGalaxyService?> galaxy,
         NearbyFight fight,
         SceneTracker scenes,
         Func<GameStatus> liveStatus,
@@ -75,7 +72,6 @@ internal sealed class LineWriter
         _logger = logger;
         Stories = stories;
         Adventures = adventures;
-        Galaxy = galaxy;
         Fight = fight;
         Scenes = scenes;
         LiveStatus = liveStatus;
@@ -147,7 +143,7 @@ internal sealed class LineWriter
                         : SpeakerAccent.Join(
                             brief.Speaker,
                             SpeakerAccent.For(CastFor(announcement), announcement, _accent, Settings.Current.Speech.AccentPercent)),
-                    StoryFor(brief, announcement.Voice),
+                    StoryFor(brief),
                     ask,
                     brief.NeedsGameState ? Turns.LiveGameState?.Invoke() : null,
                     Spend,
@@ -160,7 +156,7 @@ internal sealed class LineWriter
                         ? HumorFor(group, directed)
                         : null,
                     scenario: ScenarioFor(brief, announcement.Voice),
-                    thinking: Rewording.IsNarration(announcement),
+                    thinking: false,
                     recentDelivery: Noted(speaker, directed)));
             },
             stockCoreAboard: () => Personas.Current.Stock,
@@ -403,15 +399,12 @@ internal sealed class LineWriter
     }
 
     /// <summary>
-    /// Position 4 for a flavour line, to the depth the brief asked for (Phase 43). The Narrator, given no
-    /// character sheet, names the Commander from the journal.
+    /// Position 4 for a flavour line, to the depth the brief asked for (Phase 43).
     /// </summary>
-    internal string? StoryFor(FlavourBrief brief, VoiceRole speaker = VoiceRole.ShipAi) =>
+    internal string? StoryFor(FlavourBrief brief) =>
         brief.NeedsAboutMe
             ? CommanderStory.Compose(
-                speaker == VoiceRole.Narrator
-                    ? CommanderStory.SheetOrName(Settings.Current.Llm.CharacterSheet, GameState.Active?.Identity.Name)
-                    : Settings.Current.Llm.CharacterSheet,
+                Settings.Current.Llm.CharacterSheet,
                 Settings.Current.Llm.AboutMe,
                 withStory: brief.NeedsStory)
             : null;
@@ -428,12 +421,11 @@ internal sealed class LineWriter
     }
 
     /// <summary>
-    /// Whether <see cref="ComposeAsync"/> hands the line to a model or a galaxy lookup: a chatter marker or a
-    /// narrator line. A story chapter line said as written is not composed.
+    /// Whether <see cref="ComposeAsync"/> hands the line to a model: a chatter marker. A story chapter line said as
+    /// written is not composed.
     /// </summary>
     internal static bool IsComposed(Announcement announcement) =>
-        announcement.Key.StartsWith(NpcChatter.KeyPrefix, StringComparison.Ordinal)
-        || announcement.Key.StartsWith(NarratorCallout.KeyPrefix, StringComparison.Ordinal);
+        announcement.Key.StartsWith(NpcChatter.KeyPrefix, StringComparison.Ordinal);
 
     private async Task<IReadOnlyList<Announcement>> ComposeAsync(Announcement announcement)
     {
@@ -456,7 +448,7 @@ internal sealed class LineWriter
             return [voiced];
         }
 
-        var varied = await VaryAsync(await RoutedAsync(announcement).ConfigureAwait(false)).ConfigureAwait(false);
+        var varied = await VaryAsync(announcement).ConfigureAwait(false);
 
         // Nothing true left to say (#338): the model's line and the authored one both contradicted
         // what the ship knows about itself, and both were logged on the way out.
@@ -465,11 +457,10 @@ internal sealed class LineWriter
             return [];
         }
 
-        // An ambient remark or a narration the model did not write is not spoken (#245), nor a line with no text.
+        // An ambient remark the model did not write is not spoken (#245), nor a line with no text.
         if (string.IsNullOrWhiteSpace(varied.Text)
             || (ReferenceEquals(varied, announcement)
-                && (announcement.Key.StartsWith(AmbientCallout.KeyPrefix, StringComparison.Ordinal)
-                    || announcement.Key.StartsWith(NarratorCallout.KeyPrefix, StringComparison.Ordinal))))
+                && announcement.Key.StartsWith(AmbientCallout.KeyPrefix, StringComparison.Ordinal)))
         {
             return [];
         }
@@ -485,34 +476,4 @@ internal sealed class LineWriter
             ? announcement with { Text = $"{announcement.Text} {LoreLookup.CannotSearch}" }
             : announcement;
 
-    /// <summary>A nudge with the route distance to the adventure's next beat added, when it can be found.</summary>
-    internal async Task<Announcement> RoutedAsync(Announcement announcement)
-    {
-        if (D47.Core.Callouts.NarratorCallout.Nudged(announcement.Key) is not { } key
-            || Adventures.Standing(GameState.Active?.Identity.FrontierId, key) is not { } standing)
-        {
-            return announcement;
-        }
-
-        double? distance = null;
-
-        if (Galaxy() is { } galaxy
-            && GameState.Active?.Location.StarSystem is { Length: > 0 } here
-            && D47.Core.Adventures.AdventureNudge.Destination(standing) is { } there)
-        {
-            try
-            {
-                using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                distance = string.Equals(here, there, StringComparison.OrdinalIgnoreCase)
-                    ? 0
-                    : await galaxy.DistanceAsync(here, there, budget.Token).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogInformation("No route distance for the nudge toward {Name}: {Reason}", standing.Adventure.Name, ex.Message);
-            }
-        }
-
-        return announcement with { Text = D47.Core.Adventures.AdventureNudge.Facts(standing, distance) };
-    }
 }

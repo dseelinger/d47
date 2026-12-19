@@ -30,7 +30,7 @@ public sealed record CommsSelection(CommsChannel Channel, CommsSubChannel? SubCh
     /// <summary>Whether the selection is <see cref="CommsChannels.AllKey"/>.</summary>
     public bool IsAll => SubChannel?.Key == CommsChannels.AllKey;
 
-    /// <summary>The named parties All reaches, in channel order, narrator left out; empty unless <see cref="IsAll"/>.</summary>
+    /// <summary>The named parties All reaches, in channel order; empty unless <see cref="IsAll"/>.</summary>
     public IReadOnlyList<CommsSubChannel> Everyone { get; init; } = [];
 
     public bool Equals(CommsSelection? other) =>
@@ -59,9 +59,6 @@ public sealed record CommsInputs
 
     /// <summary>The running story's cast members the Commander has been introduced to.</summary>
     public IReadOnlyList<AdventureSpeaker> StoryCast { get; init; } = [];
-
-    /// <summary>Whether the narrator takes replies on the STORY channel.</summary>
-    public bool NarratorAnswers { get; init; }
 
     public ShipCrew Crew { get; init; } = ShipCrew.Empty;
 
@@ -107,8 +104,6 @@ public sealed class CommsChannels
     public const string TowerKey = "tower";
 
     public const string TargetKey = "target";
-
-    public const string NarratorKey = ":narrator";
 
     /// <summary>The reserved party key for everyone named on the channel.</summary>
     public const string AllKey = ":all";
@@ -438,10 +433,10 @@ public sealed class CommsChannels
 
     private List<CommsSubChannel> PartiesOn(CommsChannel channel)
     {
-        var parties = NamedAndNarrator(channel);
+        var parties = NamedOn(channel);
 
         if (channel is CommsChannel.Carrier or CommsChannel.System or CommsChannel.Story or CommsChannel.Characters
-            && parties.Count(party => party.Key != NarratorKey) >= 2)
+            && parties.Count >= 2)
         {
             parties.Add(new CommsSubChannel(AllKey, "All"));
         }
@@ -450,9 +445,9 @@ public sealed class CommsChannels
     }
 
     private static List<CommsSubChannel> Named(List<CommsSubChannel> parties) =>
-        [.. parties.Where(party => party.Key is not (AllKey or NarratorKey))];
+        [.. parties.Where(party => party.Key is not AllKey)];
 
-    private List<CommsSubChannel> NamedAndNarrator(CommsChannel channel)
+    private List<CommsSubChannel> NamedOn(CommsChannel channel)
     {
         if (!IsAvailable(channel))
         {
@@ -465,11 +460,7 @@ public sealed class CommsChannels
             CommsChannel.Target when NpcTarget() is { } target =>
                 [new(TargetKey, target.PilotName is { Length: > 0 } pilot ? pilot : target.Ship ?? "Target")],
             CommsChannel.System => [.. _inputs.Heard.Select(npc => new CommsSubChannel(npc.Name, npc.Name))],
-            CommsChannel.Story =>
-            [
-                .. _inputs.StoryCast.Select(member => new CommsSubChannel(member.Id, member.Name)),
-                .. _inputs.NarratorAnswers ? [new CommsSubChannel(NarratorKey, "Narrator")] : (CommsSubChannel[])[],
-            ],
+            CommsChannel.Story => [.. _inputs.StoryCast.Select(member => new CommsSubChannel(member.Id, member.Name))],
             CommsChannel.Crew =>
             [
                 .. _inputs.Crew.Members

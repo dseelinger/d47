@@ -91,8 +91,6 @@ internal sealed class AddressedVoices(
         pipeline.Voice = addressed.Role switch
         {
             VoiceRole.Comms => AddressedVoiceOf(addressed, writer().NpcCast, provider),
-            VoiceRole.Narrator => CastFor(new Announcement(NarratorCallout.KeyPrefix, string.Empty) { Voice = VoiceRole.Narrator })
-                .For(VoiceRole.Narrator),
             _ => AddressedVoiceOf(addressed, speech.Cast, provider),
         };
         pipeline.Picture = AddressedPicture(addressed);
@@ -145,7 +143,6 @@ internal sealed class AddressedVoices(
         VoiceRole.CarrierCaptain or VoiceRole.TowerControl =>
             D47.Core.Interface.SpeakerPictures.ByVoice(addressed.Role, RoleGender(addressed.Role), Flying),
         VoiceRole.Crew => Announcer.CrewPicture(addressed.Name, gameState.Active?.Crew),
-        VoiceRole.Narrator => D47.Core.Interface.SpeakerPictures.Narrator,
         _ => null,
     };
 
@@ -179,7 +176,7 @@ internal sealed class AddressedVoices(
         }
 
         var role = line.From == D47.Core.Messages.MessageStore.Narrator ? VoiceRole.Narrator : VoiceRole.ShipAi;
-        var said = new Announcement(role == VoiceRole.Narrator ? NarratorCallout.KeyPrefix : string.Empty, string.Empty) { Voice = role };
+        var said = new Announcement(string.Empty, string.Empty) { Voice = role };
 
         return new StoryLineSpeech(role, CastFor(said).For(role));
     }

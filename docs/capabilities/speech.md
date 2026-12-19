@@ -875,10 +875,11 @@ is what you are actually listening for when you cast one.
 
 #### Narrator voice {#narrator-voice}
 
-Who tells your story, for the [Narrator](callouts.md#narrator). It is picked from the voices of the
-provider that speaks for your ship, because the Narrator is heard in the cockpit rather than over
-the radio. Left empty, or set to the ship's own voice, the Narrator takes the first voice on that
-list that is not the ship's, so a narration is never mistaken for your core talking to you.
+Who speaks a Narrator line that has no recording, such as the line when a chapter fails with a stock core aboard. The
+Narrator's lines in a story are the author's [recordings](adventures.md#story-speakers), and this voice does not
+change them. It is picked from the voices of the provider that speaks for your ship, because the Narrator is
+heard in the cockpit rather than over the radio. Left empty, or set to the ship's own voice, the Narrator takes
+the first voice on that list that is not the ship's, so it is never mistaken for your core talking to you.
 
 #### Liaison voice {#liaison-voice}
 
@@ -886,13 +887,6 @@ Who speaks for your campaign faction, for the [campaign Liaison](callouts.md#bgs
 picked from the NPC voices, because the Liaison is heard over comms. Left empty, or set to a voice that
 provider no longer offers, the Liaison takes a voice picked by the campaign faction's name, so it sounds
 the same in every session.
-
-#### Break the fourth wall {#narrator-fourth-wall}
-
-Off by default. When on, the [Narrator](callouts.md#narrator) joins the STORY channel while a story is
-running, and you can talk to it there. Its reply may speak to you as "you". With the row off the Narrator
-is not on the channel, and a reply that addressed you would be dropped. The Narrator's own narration and
-the story's lines stay in the third person either way.
 
 #### How often an accent flavours the words {#accent-percent}
 
@@ -1116,8 +1110,8 @@ A line due in a voice that is not here yet waits up to 3 seconds for the fetch. 
 
 #### Your voice {#your-voice}
 
-A story can cast a line in your own voice. Chatterbox speaks it from one recording of you, made in
-**Settings**, under **Providers**, **Speech synthesis**, on the [Custom voices](#custom-voices) page, where
+You can pick your own voice for a story character you talk to, on **Commander**, **Assets**, **Characters**. The
+character then answers you in it. Chatterbox makes it from one recording of you, made in **Settings**, under **Providers**, **Speech synthesis**, on the [Custom voices](#custom-voices) page, where
 **Your voice** is the first row.
 
 - **Record** records from the microphone chosen under **Voice Input**. Any words will do. Press
@@ -1132,7 +1126,7 @@ A story can cast a line in your own voice. Chatterbox speaks it from one recordi
 The row says this while nothing is recorded:
 
 ```text
-Not recorded. Story lines in your voice need a recording.
+Not recorded. Record it to pick it for a story character you talk to.
 ```
 
 The recording is resampled to 24 kHz mono and kept in `data\voice\own.bin`, encrypted with Windows
@@ -1142,8 +1136,8 @@ It is decrypted into memory only, and no WAV of it is written. It is never sent 
 recorder either. A message spoken in your voice keeps its clip encrypted the same way; see
 [Spoken messages keep their clip](#kept-clips).
 
-A story's cast names your voice as the voice `own`. A line cast in it with no recording saved is
-not spoken. 
+It is offered for a character only while a recording is saved. If you delete the recording, a character set to
+it answers in the voice they had by default.
 
 #### Custom voices {#custom-voices}
 
@@ -1187,7 +1181,7 @@ Nothing on the page is a tool: D47's model cannot record, import, rename or dele
 
 #### Spoken messages keep their clip {#kept-clips}
 
-A story line that is posted as it is said, such as a story beat or a nudge, keeps the audio that was played. Press **Play** beside it, on the story's page on the Story bench or
+A story line that is posted as it is said, such as a story beat, keeps the audio that was played. Press **Play** beside it, on the story's page on the Story bench or
 on Your story, to hear it again, on the speech channel and captioned with the message's text. Pressing **Play** on another
 message stops the first. A message that was not spoken has no **Play** button. Playing back a story with
 **Play all**, or a single line with its **Play**, on its page silences other speech until it is paused or stopped; see

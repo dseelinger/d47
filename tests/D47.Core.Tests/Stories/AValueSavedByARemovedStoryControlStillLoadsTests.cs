@@ -6,7 +6,7 @@ using Xunit;
 
 namespace D47.Core.Tests.Stories;
 
-/// <summary>Files that hold the Cast reactions switch, the beacon checkbox or the answers of an ending load, and everything else in them is read.</summary>
+/// <summary>Files that hold a removed setting, the beacon checkbox or the answers of an ending load, and everything else in them is read.</summary>
 public sealed class AValueSavedByARemovedStoryControlStillLoadsTests
 {
     private readonly MemoryInstall _install = new();
@@ -22,13 +22,18 @@ public sealed class AValueSavedByARemovedStoryControlStillLoadsTests
     }
 
     [Fact]
-    public void ASettingsFileWithTheCastReactionsSwitchLoads()
+    public void ASettingsFileWithTheRemovedStorySettingsLoads()
     {
-        _install.Files.WriteText(_install.Paths.SettingsFile, """{"callouts":{"castReactions":false,"backstoryNudge":false}}""");
+        _install.Files.WriteText(_install.Paths.SettingsFile, """
+            {"callouts":{"castReactions":false,"backstoryNudge":false,"narrator":true,"narratorSeconds":1800,"narratorMaxSeconds":3600,
+              "ambientSeconds":77},
+             "speech":{"narratorFourthWall":true,"narratorVoice":"en-GB-RyanNeural"}}
+            """);
 
         var settings = new SettingsStore(_install.Paths, _install.Files, _faults.For<SettingsStore>()).Load();
 
-        Assert.False(settings.Callouts.BackstoryNudge);
+        Assert.Equal(77, settings.Callouts.AmbientSeconds);
+        Assert.Equal("en-GB-RyanNeural", settings.Speech.NarratorVoice);
         Assert.Empty(_faults.Logged);
     }
 

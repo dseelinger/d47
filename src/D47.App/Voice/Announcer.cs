@@ -93,7 +93,7 @@ public sealed class Announcer : IDisposable
     /// said it, and the callout key, once the wording and the contradiction check have settled what was
     /// actually said.
     /// </summary>
-    public event Action<string, string, string, string?, string?, AnnouncementOrigin>? CalloutSaid;
+    public event Action<string, string, string, string?, AnnouncementOrigin>? CalloutSaid;
 
     private VoicePipeline Voice { get; }
 
@@ -146,12 +146,11 @@ public sealed class Announcer : IDisposable
                 && text.Contains(name, StringComparison.OrdinalIgnoreCase))
             .Select(name => name!)];
 
-    /// <summary>Whether the voice says a pronoun for a system the line names: not for a narration, a written story's line, a module's line, or a line in another language.</summary>
+    /// <summary>Whether the voice says a pronoun for a system the line names: not for a narration, a written story's line or a module's line.</summary>
     internal static bool TakesPronouns(Announcement announcement) =>
         !announcement.AsWritten
         && announcement.Voice != VoiceRole.Narrator
-        && !D47.Core.Modules.ModuleSpeechCallout.Owns(announcement.Key)
-        && SpokenLanguage.IsEnglish(announcement.Language);
+        && !D47.Core.Modules.ModuleSpeechCallout.Owns(announcement.Key);
 
     /// <summary>
     /// Says one announcement and returns what was queued to play, for a message to keep; null for a recorded line, whose
@@ -212,7 +211,7 @@ public sealed class Announcer : IDisposable
         }
 
         // The Transcript keeps the names the voice replaced with a pronoun.
-        CalloutSaid?.Invoke(unrecorded ? $"{written.Heard} ({NotRecorded})" : written.Heard, ConversationSpeaker(written, Personas.Current.Name), written.Key, picture, written.Translation, written.Origin);
+        CalloutSaid?.Invoke(unrecorded ? $"{written.Heard} ({NotRecorded})" : written.Heard, ConversationSpeaker(written, Personas.Current.Name), written.Key, picture, written.Origin);
         return clip;
     }
 
@@ -305,11 +304,6 @@ public sealed class Announcer : IDisposable
                     }
                 }
 
-                if (heard && announcement.Voice == VoiceRole.Narrator)
-                {
-                    Turns.LineHeard<D47.Core.Persona.NarratorLine>(line => line.Heard(announcement.Text));
-                }
-
                 if (heard && announcement.Cast is { } castId)
                 {
                     Turns.LineHeard<D47.Core.Persona.CastLine>(line => line.Heard(castId));
@@ -317,7 +311,6 @@ public sealed class Announcer : IDisposable
 
                 // What the Commander actually heard about a story, kept (asked for 2026-08-22).
                 Records.RecordAdventure(announcement, spoken);
-                Records.RecordNudge(announcement, spoken);
 
                 // After the fact has been spoken, and not awaited: the search is a round trip through
                 // somebody else's index, and the rest of this batch is where a danger callout would be

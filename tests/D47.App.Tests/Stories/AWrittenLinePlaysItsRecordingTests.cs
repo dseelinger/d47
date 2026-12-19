@@ -171,7 +171,6 @@ public sealed class AWrittenLinePlaysItsRecordingTests
             NullLogger.Instance,
             director,
             surface.Book,
-            () => null,
             new NearbyFight(),
             new SceneTracker(),
             () => GameStatus.Unknown,
@@ -234,7 +233,7 @@ public sealed class AWrittenLinePlaysItsRecordingTests
                 rig.Played.Add(request);
             }
         };
-        announcer.CalloutSaid += (text, speaker, _, picture, _, _) => rig.Shown.Add((text, speaker, picture));
+        announcer.CalloutSaid += (text, speaker, _, picture, _) => rig.Shown.Add((text, speaker, picture));
         return rig;
     }
 
@@ -328,7 +327,7 @@ public sealed class AWrittenLinePlaysItsRecordingTests
     public async Task ALineThatFailsIsStillKeptAndTheNextOnesPlay()
     {
         var rig = await BuildAsync();
-        rig.Announcer.CalloutSaid += (text, _, _, _, _, _) =>
+        rig.Announcer.CalloutSaid += (text, _, _, _, _) =>
         {
             if (text == "Narrator line.")
             {

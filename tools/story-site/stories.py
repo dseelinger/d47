@@ -190,6 +190,15 @@ def speaker_name(report, speaker):
     return next((member["name"] for member in report["cast"] if member["id"] == speaker), None) or speaker
 
 
+def wrong_id(story, report):
+    """What to put right when the `id:` in story.md is not `story`, the name of its folder, or None. An id that is no id at all
+    is one of the check's own faults."""
+    said = report.get("id")
+    if not is_id(said) or said == story:
+        return None
+    return f"The id in story.md is \"{said}\", but the story's folder is called \"{story}\". Make them the same."
+
+
 def is_built(folder):
     """Whether the files the recordings follow are in the story's `build` folder. A check with no faults writes them."""
     return all(os.path.isfile(os.path.join(folder, BUILD, name)) for name in (LINES, ASSETS))

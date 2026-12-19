@@ -34,9 +34,6 @@ public sealed record AdventureStanding
     /// <summary>Every step that fired so far, oldest first; a beat's last step is the one that fired the beat.</summary>
     public IReadOnlyList<StepFire> StepFires { get; init; } = [];
 
-    /// <summary>When each <c>LoadGame</c> since acceptance was written, oldest first.</summary>
-    public IReadOnlyList<DateTimeOffset> Loads { get; init; } = [];
-
     /// <summary>The system the Commander is in, from the last <c>FSDJump</c>, <c>Location</c> or <c>CarrierJump</c> folded, acceptance or not.</summary>
     public long? SystemAddress { get; init; }
 
@@ -114,6 +111,10 @@ public sealed record AdventureStanding
     /// <summary>The trigger of the step the story is waiting on.</summary>
     public AdventureTrigger? CurrentTrigger => CurrentObjective?.Trigger;
 
+    /// <summary>The system the step the story is waiting on is in, or null for a rank or a step tied to no system.</summary>
+    public string? Destination =>
+        CurrentTrigger is { Kind: not TriggerKind.Rank, System: { Length: > 0 } system } ? system : null;
+
     /// <summary>Whether the step the story is waiting on is its beat's last.</summary>
     public bool OnLastStep => CurrentBeat is not null && CurrentStep >= StepsOf(Current).Count - 1;
 
@@ -186,11 +187,6 @@ public sealed record AdventureStanding
 
     private string? CurrentBeatTitle() =>
         Current < Adventure.Beats.Count ? Adventure.Beats[Current].Title : null;
-
-    /// <summary>Whether a beat's function marks the story turning: the same words as <see cref="TurnReached"/>, plus "all is lost" and "setback".</summary>
-    public static bool IsTurning(string? function) =>
-        function is not null
-        && new[] { "midpoint", "turn", "all is lost", "setback" }.Any(word => function.Contains(word, StringComparison.OrdinalIgnoreCase));
 
     private bool FunctionReached(params string[] functions)
     {
@@ -655,7 +651,7 @@ public static class AdventureFold
 
         if (journalEvent.StartsSession)
         {
-            return standing with { Loads = [.. standing.Loads, journalEvent.Timestamp] };
+            return standing;
         }
 
         var current = standing.CurrentBeat;

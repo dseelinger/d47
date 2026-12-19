@@ -343,8 +343,7 @@ public sealed class VoicePipeline(
         VoiceRole role = VoiceRole.ShipAi,
         bool overheard = false,
         Func<IPcmFilter>? runningColour = null,
-        string? picture = null,
-        string? utteranceCaption = null)
+        string? picture = null)
     {
         if (_held || Speaker(slot) is not { } provider || Refuses(provider))
         {
@@ -354,7 +353,7 @@ public sealed class VoicePipeline(
         var applied = colour ?? Colour(role, overheard: overheard);
         var running = runningColour ?? (colour is null ? Running(role, applied, overheard: overheard) : null);
 
-        return await SpeakAsync(provider, text, channel, voice, group, applied, running, speaker, captioned, captionSpeaker, role, pinned: false, picture, utteranceCaption)
+        return await SpeakAsync(provider, text, channel, voice, group, applied, running, speaker, captioned, captionSpeaker, role, pinned: false, picture)
             .ConfigureAwait(false);
     }
 
@@ -460,7 +459,7 @@ public sealed class VoicePipeline(
         else if (pinned is not null)
         {
             provider = CastSpeaker(pinned);
-            voice = new VoiceSelection(pinned.VoiceId) { Language = voice.Language };
+            voice = new VoiceSelection(pinned.VoiceId);
             colour = D47.Core.Stories.CastVoice.Treatment(pinned);
         }
         else
@@ -531,8 +530,7 @@ public sealed class VoicePipeline(
         string? captionSpeaker,
         VoiceRole role,
         bool pinned,
-        string? picture = null,
-        string? utteranceCaption = null)
+        string? picture = null)
     {
         // The voice is a parameter rather than always the ship AI's, because Phase 11 has several things to
         // say that are not the ship AI speaking — a re-voiced in-game message, a carrier's tower, a crew
@@ -555,7 +553,6 @@ public sealed class VoicePipeline(
             running: running,
             voiceRow: SpeechCapability.VoiceRowFor(role),
             picture: picture,
-            utteranceCaption: utteranceCaption,
             levels: Levels,
             place: PlaceOf(role, speaker, (voice ?? Voice).VoiceId, inCabin: false));
 
@@ -625,11 +622,6 @@ public sealed class VoicePipeline(
         _logger.LogDebug(
             "Speaking callout {Key} as {Role}", announcement.Key, announcement.Voice);
 
-        if (announcement.Language is { } language)
-        {
-            voice = (voice ?? Voice) with { Language = language };
-        }
-
         // A story's cast member, in the voice the story pinned and with the treatment the story gave them.
         if (announcement.Pinned is { IsCrewVoice: true, Fallback: null } crew)
         {
@@ -645,8 +637,7 @@ public sealed class VoicePipeline(
                     announcement.Speaker,
                     announcement.Voice,
                     runningColour: D47.Core.Stories.CastVoice.Running(crew),
-                    picture: announcement.Picture,
-                    utteranceCaption: announcement.Translation)
+                    picture: announcement.Picture)
                 .ConfigureAwait(false);
         }
 
@@ -662,7 +653,7 @@ public sealed class VoicePipeline(
                     client,
                     announcement.Text,
                     announcement.Channel,
-                    new VoiceSelection(pinned.VoiceId) { Language = announcement.Language },
+                    new VoiceSelection(pinned.VoiceId),
                     announcement.Group,
                     D47.Core.Stories.CastVoice.Treatment(pinned),
                     D47.Core.Stories.CastVoice.Running(pinned),
@@ -671,8 +662,7 @@ public sealed class VoicePipeline(
                     announcement.Speaker,
                     announcement.Voice,
                     pinned: true,
-                    announcement.Picture,
-                    announcement.Translation)
+                    announcement.Picture)
                 .ConfigureAwait(false);
         }
 
@@ -704,8 +694,7 @@ public sealed class VoicePipeline(
                 captionSpeaker: VoiceRoles.Called(announcement.Voice),
 
                 // The speaker's picture, shown in the avatar while the line plays.
-                picture: announcement.Picture,
-                utteranceCaption: announcement.Translation)
+                picture: announcement.Picture)
             .ConfigureAwait(false);
     }
 

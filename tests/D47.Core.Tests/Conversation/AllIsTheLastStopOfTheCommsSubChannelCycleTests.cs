@@ -78,16 +78,12 @@ public sealed class AllIsTheLastStopOfTheCommsSubChannelCycleTests
     }
 
     [Fact]
-    public void StoryCountsCastMembersOnly()
+    public void StoryShowsAllOnceTwoCastMembersAreMet()
     {
-        var narrated = new CommsInputs { StoryRunning = true, StoryId = "s", NarratorAnswers = true, StoryCast = [Cast("mara")] };
-        var channels = With(narrated);
+        var one = new CommsInputs { StoryRunning = true, StoryId = "s", StoryCast = [Cast("mara")] };
 
-        Assert.Equal(["MARA", "Narrator", "MARA"], Cycle(channels, 2));
-
-        channels = With(narrated with { StoryCast = [Cast("mara"), Cast("juno")] });
-
-        Assert.Equal(["MARA", "JUNO", "Narrator", "All", "MARA"], Cycle(channels, 4));
+        Assert.Equal(["MARA", "MARA"], Cycle(With(one), 1));
+        Assert.Equal(["MARA", "JUNO", "All", "MARA"], Cycle(With(one with { StoryCast = [Cast("mara"), Cast("juno")] }), 3));
     }
 
     [Fact]
@@ -117,13 +113,12 @@ public sealed class AllIsTheLastStopOfTheCommsSubChannelCycleTests
     }
 
     [Fact]
-    public void AllReachesTheNamedPartiesWithoutTheNarrator()
+    public void AllOnStoryReachesEveryCastMember()
     {
         var channels = With(new CommsInputs
         {
             StoryRunning = true,
             StoryId = "s",
-            NarratorAnswers = true,
             StoryCast = [Cast("mara"), Cast("juno")],
         });
 

@@ -101,7 +101,7 @@ public sealed class EveryLateServiceReachesItsCalloutTests
             .ToList();
 
         Assert.Superset(
-            new HashSet<Type> { typeof(AmbientCallout), typeof(ContinuityCallout), typeof(RecapCallout), typeof(SessionCallout), typeof(NarratorCallout) },
+            new HashSet<Type> { typeof(AmbientCallout), typeof(ContinuityCallout), typeof(RecapCallout), typeof(SessionCallout) },
             asking.Select(pair => pair.Callout.GetType()).ToHashSet());
 
         foreach (var (callout, property) in asking)

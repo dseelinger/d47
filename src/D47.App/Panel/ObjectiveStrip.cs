@@ -66,7 +66,7 @@ internal sealed class ObjectiveStrip : UserControl
         var sentence = AdventuresPage.Sentence(next);
         sentence = sentence.EndsWith('.') ? sentence[..^1] : sentence;
 
-        var system = AdventureNudge.Destination(shown.Standing);
+        var system = shown.Standing.Destination;
 
         if (AdventuresPage.Naming(sentence, system) is not { } at)
         {

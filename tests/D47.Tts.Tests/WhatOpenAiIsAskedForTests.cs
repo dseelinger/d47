@@ -80,7 +80,7 @@ public class WhatOpenAiIsAskedForTests
     [Fact]
     public async Task NoLanguageIsSentBecauseThereIsNothingToSend()
     {
-        var connection = await SentAsync(new VoiceSelection("cedar") { Language = "ja" });
+        var connection = await SentAsync(new VoiceSelection("cedar"));
 
         Assert.DoesNotContain(
             "\"language\"", string.Concat(connection.Sent.Select(sent => sent.GetRawText())), StringComparison.Ordinal);

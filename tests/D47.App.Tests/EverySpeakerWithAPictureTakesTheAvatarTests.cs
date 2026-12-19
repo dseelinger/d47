@@ -38,7 +38,7 @@ public sealed class EverySpeakerWithAPictureTakesTheAvatarTests
 
     [Fact]
     public void TheNarratorShowsTheNarratorsPicture() =>
-        Assert.Equal("narrator", AvatarPicture(new Announcement("narrator.lull", "The stars wait.") { Voice = VoiceRole.Narrator }));
+        Assert.Equal("narrator", AvatarPicture(new Announcement("adventure.failed", "The chapter failed.") { Voice = VoiceRole.Narrator }));
 
     [Fact]
     public void TheCaptainShowsTheirPicture() =>

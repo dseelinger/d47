@@ -41,6 +41,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
         {
             Faults,
             Warnings,
+            story.Id,
             story.Title,
             Cast = story.Cast.Select(member => new { member.Id, member.Name }),
             Assets = Assets(story),

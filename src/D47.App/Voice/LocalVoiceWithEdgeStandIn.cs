@@ -22,15 +22,6 @@ internal sealed class LocalVoiceWithEdgeStandIn(
 
     private ITtsProvider Speaker => installed() ? local : edge;
 
-    /// <summary>
-    /// Whether the local provider takes this line: once installed, and always for a line not in English or a voice that
-    /// speaks no English, which Edge's English stand-in voice cannot replace.
-    /// </summary>
-    private bool LocalSpeaks(VoiceSelection voice) =>
-        installed()
-        || !SpokenLanguage.IsEnglish(voice.Language)
-        || !TtsProviderCatalog.Selected(local.Id).SpeaksIn(null, voice.VoiceId);
-
     private VoiceSelection Voice(VoiceSelection voice) =>
         installed() ? voice : voice with { VoiceId = LocalVoiceStandIn.EdgeVoice, Rate = edgeRate() };
 
@@ -41,17 +32,13 @@ internal sealed class LocalVoiceWithEdgeStandIn(
         string text,
         VoiceSelection voice,
         CancellationToken cancellationToken = default) =>
-        LocalSpeaks(voice)
-            ? local.SynthesizeAsync(text, voice, cancellationToken)
-            : edge.SynthesizeAsync(text, Voice(voice), cancellationToken);
+        Speaker.SynthesizeAsync(text, Voice(voice), cancellationToken);
 
     public Task<ArrivingClip> StreamAsync(
         string text,
         VoiceSelection voice,
         CancellationToken cancellationToken = default) =>
-        LocalSpeaks(voice)
-            ? local.StreamAsync(text, voice, cancellationToken)
-            : edge.StreamAsync(text, Voice(voice), cancellationToken);
+        Speaker.StreamAsync(text, Voice(voice), cancellationToken);
 
     public Task<AudioClip?> PreviewAsync(string voiceId, CancellationToken cancellationToken = default) =>
         local.PreviewAsync(voiceId, cancellationToken);

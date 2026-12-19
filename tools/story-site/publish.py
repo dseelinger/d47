@@ -114,10 +114,13 @@ def _short(text):
     return text if len(text) <= 60 else text[:57] + "..."
 
 
-def problems(report, needs, lines):
-    """What stops the story being published, one sentence each. `report` is its check, `needs` what `Stories.needs` gives
-    and `lines` what `Stories.lines` gives."""
+def problems(story, report, needs, lines):
+    """What stops the story being published, one sentence each. `story` is the name of its folder, `report` its check,
+    `needs` what `Stories.needs` gives and `lines` what `Stories.lines` gives."""
     found = [f"story.md line {fault['line']}: {fault['text']}" for fault in report["faults"]]
+    wrong_id = stories.wrong_id(story, report)
+    if wrong_id:
+        found.append(wrong_id)
     if not needs["cover"]:
         found.append("The cover is missing.")
     found += [f"The portrait of {member['name']} ({member['id']}) is missing." for member in needs["portraits"]

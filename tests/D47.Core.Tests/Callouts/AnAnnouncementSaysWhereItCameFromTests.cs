@@ -104,12 +104,9 @@ public class AnAnnouncementSaysWhereItCameFromTests
     }
 
     [Fact]
-    public void ACalloutAndANarratorLineHaveNoOrigin()
+    public void ACalloutHasNoOrigin()
     {
         Assert.Equal(AnnouncementOrigin.None, new Announcement("fuel.low", "Fuel is low.").Origin);
-        Assert.Equal(
-            AnnouncementOrigin.None,
-            new Announcement(NarratorCallout.KeyPrefix, "The ship hums.") { Voice = VoiceRole.Narrator }.Origin);
     }
 
     private static CalloutContext Context(

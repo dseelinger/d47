@@ -11,11 +11,8 @@ namespace D47.Core.Tests;
 public class PackageLicenceGateTests
 {
     /// <summary>Copyleft packages the maintainer accepted, each pinned to its version and its exact licence expression.</summary>
-    private static readonly Dictionary<PackageId, string> Accepted = new()
-    {
-        // Accepted in #2533 (2026-11-17) and used under LGPL-2.1.
-        [new PackageId("MeCab.DotNet", "1.2.0")] = "GPL-2.0-only OR LGPL-2.1-only",
-    };
+    private static readonly Dictionary<PackageId, string> Accepted =
+        [];
 
     /// <summary>Every project the solution builds, each with its resolved graph.</summary>
     private static readonly Lazy<IReadOnlyList<ProjectPackages>> Graph = new(Load);

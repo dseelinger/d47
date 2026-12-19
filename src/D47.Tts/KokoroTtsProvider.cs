@@ -21,14 +21,9 @@ public sealed partial class KokoroTtsProvider : ITtsProvider, IDisposable
     private readonly Lock _gate = new();
     private readonly RunsInFlight _runs;
 
-    private readonly string? _dictionaryFolder;
-    private readonly Action<string>? _japaneseMissing;
-    private readonly JapanesePhonemiser _japanesePhonemiser;
-
     private InferenceSession? _session;
     private Dictionary<string, long>? _vocabulary;
     private Phonemiser? _phonemiser;
-    private JapaneseReader? _reader;
 
     /// <summary>
     /// <param name="folder">Where the model, the voices and the dictionary are.</param> <param
@@ -44,23 +39,16 @@ public sealed partial class KokoroTtsProvider : ITtsProvider, IDisposable
     /// The Commander's own corrections (#150), or null where nothing may override the ladder — which is
     /// what a provider built for an audition rather than for the app wants.
     /// </param>
-    /// <param name="japaneseDictionary">Where the IPAdic files are, or null where no Japanese voice may speak.</param>
-    /// <param name="japaneseMissing">Called with a Japanese voice asked to speak before its file or the dictionary is here.</param>
     public KokoroTtsProvider(
         IFileSystem files,
         string folder,
         ILogger<KokoroTtsProvider> logger,
-        string? pronunciations = null,
-        string? japaneseDictionary = null,
-        Action<string>? japaneseMissing = null)
+        string? pronunciations = null)
     {
         _files = files;
         _folder = folder;
         _logger = logger;
         _pronunciations = pronunciations;
-        _dictionaryFolder = japaneseDictionary;
-        _japaneseMissing = japaneseMissing;
-        _japanesePhonemiser = new JapanesePhonemiser(word => _logger.LogDebug("\"{Word}\" has no reading and is left out", word));
         _runs = new RunsInFlight(FreeSession);
     }
 
@@ -70,10 +58,9 @@ public sealed partial class KokoroTtsProvider : ITtsProvider, IDisposable
 
     /// <summary>The English voices, which are files on disk rather than an answer from a service.</summary>
     public Task<VoiceCatalogue> ListVoicesAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(Catalogue(KokoroAssets.IsInstalled(_files, _folder), null));
+        Task.FromResult(Catalogue(KokoroAssets.IsInstalled(_files, _folder)));
 
-    /// <summary>The voices that speak <paramref name="language"/>, null for English: the 28 English voices, or the five Japanese ones.</summary>
-    public static VoiceCatalogue Catalogue(bool installed, string? language)
+    private static VoiceCatalogue Catalogue(bool installed)
     {
         if (!installed)
         {
@@ -82,16 +69,11 @@ public sealed partial class KokoroTtsProvider : ITtsProvider, IDisposable
                 + "fetched once, and then nothing D47 speaks leaves this machine.");
         }
 
-        var ids = SpokenLanguage.IsEnglish(language) ? KokoroAssets.VoiceIds
-            : string.Equals(SpokenLanguage.Primary(language!), SpokenLanguage.Japanese, StringComparison.OrdinalIgnoreCase)
-                ? KokoroAssets.JapaneseVoiceIds
-                : [];
-
-        var voices = ids
+        var voices = KokoroAssets.VoiceIds
             .Select(id => new VoiceInfo(
                 id,
                 KokoroAssets.Name(id),
-                id[0] == 'j' ? "ja-JP" : SpokenLetters.AccentOf(id) == SpeechAccent.British ? "en-GB" : "en-US",
+                SpokenLetters.AccentOf(id) == SpeechAccent.British ? "en-GB" : "en-US",
                 id[1] == 'f' ? "Female" : "Male"))
             .ToList();
 
@@ -122,72 +104,17 @@ public sealed partial class KokoroTtsProvider : ITtsProvider, IDisposable
             phonemiser = LoadPhonemiser();
         }
 
-        return VoiceIdFor(voice) switch
-        {
-            { } japanese when IsJapanese(japanese) => JapaneseIsHere(japanese) ? JapanesePhonemes(text) : null,
-            { } voiceId => phonemiser.ToPhonemes(text, voiceId),
-            null => null,
-        };
+        return VoiceIdFor(voice) is { } voiceId ? phonemiser.ToPhonemes(text, voiceId) : null;
     }
 
     /// <summary>
-    /// The chosen voice where Kokoro has it, a chosen Japanese voice where this provider reads Japanese, the first
-    /// English voice when none is chosen and Kokoro is installed, or null.
+    /// The chosen voice where Kokoro has it, the first voice when none is chosen and Kokoro is installed, or null.
     /// </summary>
-    private string? VoiceIdFor(VoiceSelection voice)
-    {
-        if (_dictionaryFolder is not null && IsJapanese(voice.VoiceId))
-        {
-            return voice.VoiceId;
-        }
-
-        return InterimVoice.For(voice.VoiceId, KokoroAssets.IsInstalled(_files, _folder) ? KokoroAssets.VoiceIds : [])
+    private string? VoiceIdFor(VoiceSelection voice) =>
+        InterimVoice.For(voice.VoiceId, KokoroAssets.IsInstalled(_files, _folder) ? KokoroAssets.VoiceIds : [])
             is { } chosen && KokoroAssets.VoiceIds.Contains(chosen)
             ? chosen
             : null;
-    }
-
-    private static bool IsJapanese(string? voiceId) => KokoroAssets.JapaneseVoice(voiceId) is not null;
-
-    /// <summary>Whether the Japanese voice's file and the dictionary are both on this machine.</summary>
-    private bool JapaneseIsHere(string voiceId) =>
-        _dictionaryFolder is { } dictionary
-        && KokoroAssets.JapaneseVoice(voiceId) is { } asset
-        && _files.Stat(Path.Combine(_folder, "voices", voiceId + ".bin")) is { } file && file.Length == asset.Bytes
-        && JapaneseDictionaryAssets.IsInstalled(_files, dictionary);
-
-    /// <summary>Throws where a Japanese voice cannot speak yet, reporting the voice as missing first.</summary>
-    private void EnsureJapanese(string voiceId)
-    {
-        if (!KokoroAssets.IsInstalled(_files, _folder))
-        {
-            throw new TtsException("The local voice is not downloaded, so Kokoro has no Japanese voice to speak in.");
-        }
-
-        if (JapaneseIsHere(voiceId))
-        {
-            return;
-        }
-
-        _japaneseMissing?.Invoke(voiceId);
-
-        throw new TtsException(
-            $"Kokoro's Japanese voice {KokoroAssets.Name(voiceId)} or the dictionary it reads Japanese with was not on this PC "
-            + "when a line was due, so the story's own voice spoke it. Both are downloaded once.");
-    }
-
-    /// <summary>The phonemes for a line of Japanese, read with the dictionary.</summary>
-    private string JapanesePhonemes(string text)
-    {
-        JapaneseReader reader;
-
-        lock (_gate)
-        {
-            reader = _reader ??= new JapaneseReader(_files, _dictionaryFolder!);
-        }
-
-        return _japanesePhonemiser.ToPhonemes(reader.Read(JapanesePhonemiser.Normalise(text)));
-    }
 
     private AudioClip Speak(string text, VoiceSelection voice, CancellationToken cancellationToken)
     {
@@ -202,18 +129,11 @@ public sealed partial class KokoroTtsProvider : ITtsProvider, IDisposable
                 settingKey: SpeechCapability.LocalVoiceKey);
         }
 
-        var japanese = IsJapanese(voiceId);
-
-        if (japanese)
-        {
-            EnsureJapanese(voiceId);
-        }
-
         var (session, vocabulary, phonemiser) = Load();
 
         try
         {
-            var phonemes = japanese ? JapanesePhonemes(text) : phonemiser.ToPhonemes(text, voiceId);
+            var phonemes = phonemiser.ToPhonemes(text, voiceId);
             var samples = Pieces(phonemes)
                 .Select(piece => Encode(piece, vocabulary))
                 .Where(tokens => tokens.Length > 2)
@@ -466,7 +386,5 @@ public sealed partial class KokoroTtsProvider : ITtsProvider, IDisposable
     {
         _session?.Dispose();
         _session = null;
-        _reader?.Dispose();
-        _reader = null;
     }
 }

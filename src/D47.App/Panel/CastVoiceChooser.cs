@@ -54,7 +54,7 @@ public static class CastVoiceChooser
             return;
         }
 
-        var providers = TtsProviderCatalog.All.Where(provider => provider.Speaks && provider.CanSpeak(null)).ToList();
+        var providers = TtsProviderCatalog.All.Where(provider => provider.Speaks).ToList();
 
         prompts.Pick(
             $"story.voice.{key}.provider",

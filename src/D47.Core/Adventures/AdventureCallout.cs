@@ -24,8 +24,6 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
     /// </summary>
     public const string AckPrefix = "adventure-ack.";
 
-    public const string BackstoryPrefix = "adventure-backstory.";
-
     public const string CrimePrefix = "adventure-crime.";
 
     /// <summary>The hand-off after a beat whose line is not the ship's, said by the ship.</summary>
@@ -42,15 +40,6 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
 
     /// <summary>The running total of a counted objective, keyed <c>adventure-progress.&lt;story&gt;.&lt;total&gt;</c>.</summary>
     public const string ProgressPrefix = "adventure-progress.";
-
-    public const string BackstoryLine =
-        "The story has turned. Your Backstory still describes where it began, and it is yours to change.";
-
-    /// <summary>Whether the Commander has a Backstory set.</summary>
-    public Func<bool> HasBackstory { get; init; } = () => false;
-
-    /// <summary>Whether the Backstory nudge is switched on.</summary>
-    public Func<bool> NudgeBackstory { get; init; } = () => true;
 
     /// <summary>Whether the core aboard is a stock core, whose Narrator tells a failure instead of the ship.</summary>
     public Func<bool> StockCoreAboard { get; set; } = () => false;
@@ -386,18 +375,6 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
                     Urgency = CalloutUrgency.Routine,
                     Voice = Audio.VoiceRole.Narrator,
                     WhileAnotherFlies = moment.IsOpening,
-                };
-            }
-
-            if (!moment.IsOpening
-                && moment.Beat < moment.Adventure.Beats.Count
-                && AdventureStanding.IsTurning(moment.Adventure.Beats[moment.Beat].Function)
-                && NudgeBackstory()
-                && HasBackstory())
-            {
-                yield return new Announcement($"{BackstoryPrefix}{moment.Adventure.Key}.{moment.Beat}", BackstoryLine)
-                {
-                    Urgency = CalloutUrgency.Routine,
                 };
             }
         }

@@ -28,7 +28,6 @@ public sealed class SpeechClients : IDisposable
     private readonly OwnVoice _ownVoice;
     private readonly CustomVoices _customVoices;
     private readonly IFileSystem _files;
-    private readonly KokoroJapaneseFetch _kokoroJapanese;
 
     internal SpeechClients(
         SettingsService settings,
@@ -53,7 +52,6 @@ public sealed class SpeechClients : IDisposable
         _audio = audio;
         _ownVoice = ownVoice;
         _customVoices = customVoices;
-        _kokoroJapanese = new KokoroJapaneseFetch(files, KokoroFolder(), JapaneseDictionaryFolder(), loggers);
         NameAccents = new NameAccents(files, paths.NameAccentsFile, _logger, paths.GivenNameSexesFile, FirstNames.Shipped);
 
         D47.Core.Speech.LocalVoiceStandIn.Installed = id => string.Equals(id, TtsProviderCatalog.KokoroId, StringComparison.OrdinalIgnoreCase)
@@ -143,20 +141,12 @@ public sealed class SpeechClients : IDisposable
     /// <summary>The folder holding the local voice's model files.</summary>
     internal string KokoroFolder() => Path.Combine(_paths.Data, "models", "kokoro");
 
-    /// <summary>The folder holding the dictionary Kokoro reads Japanese with.</summary>
-    private string JapaneseDictionaryFolder() => Path.Combine(_paths.Data, "models", "ipadic");
-
-    /// <summary>Starts fetching a Kokoro Japanese voice and the dictionary, where either is missing, even after a failed fetch. Never waits.</summary>
-    internal void FetchJapaneseVoice(string voiceId) => _kokoroJapanese.Start(voiceId, retry: true);
-
     private KokoroTtsProvider Kokoro() =>
         new(
             _files,
             KokoroFolder(),
             _loggers.CreateLogger<KokoroTtsProvider>(),
-            _paths.PronunciationsFile,
-            JapaneseDictionaryFolder(),
-            voiceId => _kokoroJapanese.Start(voiceId));
+            _paths.PronunciationsFile);
 
     /// <summary>Whether the local voice is here, and what it would cost if not.</summary>
     internal string LocalVoiceState() =>
@@ -243,70 +233,6 @@ public sealed class SpeechClients : IDisposable
             ? "Installed. Nothing D47 speaks through this provider leaves this machine."
             : $"Not downloaded. About {D47.Core.Speech.ChatterboxAssets.TotalMegabytes:0} MB, fetched "
               + "once from huggingface.co. Edge speaks until the download finishes.";
-
-    /// <summary>The folder holding Chatterbox Multilingual, which speaks Japanese story lines.</summary>
-    internal string ChatterboxMultilingualFolder() => Path.Combine(_paths.Data, "models", "chatterbox-multilingual");
-
-    /// <summary>Whether Chatterbox Multilingual and the dictionary it reads Japanese with are both on this PC.</summary>
-    internal bool ChatterboxJapaneseInstalled() =>
-        D47.Core.Speech.ChatterboxMultilingualAssets.IsInstalled(_files, ChatterboxMultilingualFolder())
-        && D47.Core.Speech.JapaneseDictionaryAssets.IsInstalled(_files, JapaneseDictionaryFolder());
-
-    internal string ChatterboxJapaneseState() =>
-        ChatterboxJapaneseInstalled()
-            ? "Installed. A story character's Japanese lines are spoken on this machine."
-            : $"Not downloaded. About {D47.Core.Speech.ChatterboxMultilingualAssets.TotalMegabytesText} MB, fetched once "
-              + "from huggingface.co. Until then a story character's Japanese lines are spoken in the story's own voice.";
-
-    /// <summary>Fetches the dictionary where it is missing, then Chatterbox Multilingual, off the UI thread.</summary>
-    internal async Task<string?> DownloadChatterboxJapanese(
-        IProgress<double> progress,
-        CancellationToken cancellationToken)
-    {
-        if (Interlocked.Exchange(ref _fetchingVoice, 1) == 1)
-        {
-            return "A download is already running.";
-        }
-
-        try
-        {
-            using var dictionary = new JapaneseDictionaryInstaller(
-                _files, JapaneseDictionaryFolder(), _loggers.CreateLogger<JapaneseDictionaryInstaller>());
-            using var multilingual = new ChatterboxMultilingualInstaller(
-                _files, ChatterboxMultilingualFolder(), _loggers.CreateLogger<ChatterboxMultilingualInstaller>());
-
-            double dictionaryBytes = dictionary.IsInstalled ? 0 : D47.Core.Speech.JapaneseDictionaryAssets.All.Sum(asset => asset.Bytes);
-            double modelBytes = D47.Core.Speech.ChatterboxMultilingualAssets.All.Sum(asset => asset.Bytes);
-            var share = dictionaryBytes / (dictionaryBytes + modelBytes);
-
-            var result = await Task.Run(
-                () => dictionary.InstallAsync(new Progress<KokoroProgress>(step => progress.Report(step.Fraction * share)), cancellationToken),
-                cancellationToken).ConfigureAwait(false);
-
-            if (result.Outcome is KokoroInstall.Installed or KokoroInstall.AlreadyPresent)
-            {
-                result = await Task.Run(
-                    () => multilingual.InstallAsync(
-                        new Progress<KokoroProgress>(step => progress.Report(share + (step.Fraction * (1 - share)))), cancellationToken),
-                    cancellationToken).ConfigureAwait(false);
-            }
-
-            _logger.LogInformation("The Chatterbox Japanese download ended as {Outcome}", result.Outcome);
-
-            return result.Outcome is KokoroInstall.Installed or KokoroInstall.AlreadyPresent
-                ? null
-                : result.Detail ?? "Chatterbox Japanese could not be downloaded.";
-        }
-        catch (Exception ex) when (ex is IOException or HttpRequestException)
-        {
-            _logger.LogWarning(ex, "Chatterbox Japanese could not be downloaded");
-            return $"Chatterbox Japanese could not be downloaded: {ex.Message}";
-        }
-        finally
-        {
-            Interlocked.Exchange(ref _fetchingVoice, 0);
-        }
-    }
 
     /// <summary>The download setup offers for a voice provider, or null where it is not local or already installed.</summary>
     internal D47.App.Settings.LocalVoiceDownload? LocalVoiceToFetch(string providerId)
@@ -595,9 +521,7 @@ public sealed class SpeechClients : IDisposable
             _loggers.CreateLogger<ChatterboxTtsProvider>(),
             _ownVoice,
             _customVoices,
-            _paths.PronunciationsFile,
-            ChatterboxMultilingualFolder(),
-            JapaneseDictionaryFolder())),
+            _paths.PronunciationsFile)),
             () => D47.Core.Speech.ChatterboxAssets.IsInstalled(_files, ChatterboxFolder())),
 
         _ => null,
@@ -1179,7 +1103,5 @@ public sealed class SpeechClients : IDisposable
         {
             (client as IDisposable)?.Dispose();
         }
-
-        _kokoroJapanese.Dispose();
     }
 }

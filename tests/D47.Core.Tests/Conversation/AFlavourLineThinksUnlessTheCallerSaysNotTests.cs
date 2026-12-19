@@ -58,19 +58,8 @@ public class AFlavourLineThinksUnlessTheCallerSaysNotTests
     }
 
     [Fact]
-    public void ARewordedLineHasFourSecondsAndANarrationFifteen()
+    public void ARewordedLineHasFourSeconds()
     {
-        var rewording = new Rewording(new RewordChance(), logger: null);
-
-        Assert.Equal(TimeSpan.FromSeconds(4), rewording.Budget);
-        Assert.Equal(TimeSpan.FromSeconds(15), rewording.NarrationBudget);
-    }
-
-    [Fact]
-    public void OnlyANarrationIsAskedWithThinking()
-    {
-        Assert.True(Rewording.IsNarration(new Announcement($"{NarratorCallout.KeyPrefix}opening", "It began.")));
-        Assert.False(Rewording.IsNarration(new Announcement("recap.last-session", "Welcome back.")));
-        Assert.False(Rewording.IsNarration(new Announcement("continuity.resume", "Resuming.")));
+        Assert.Equal(TimeSpan.FromSeconds(4), new Rewording(new RewordChance(), logger: null).Budget);
     }
 }

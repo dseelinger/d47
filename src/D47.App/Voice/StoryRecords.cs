@@ -90,27 +90,4 @@ internal sealed class StoryRecords(
         });
     }
 
-    /// <summary>A spoken nudge, posted to Messages from the narrator and kept on the story's feed.</summary>
-    internal void RecordNudge(Announcement announcement, SpokenClip? spoken)
-    {
-        if (NarratorCallout.Nudged(announcement.Key) is not { } key)
-        {
-            return;
-        }
-
-        var commander = gameState.Active?.Identity.FrontierId;
-        var story = adventures.Standing(commander, key);
-        var now = DateTimeOffset.Now;
-
-        messages.Post("narrator", story?.Adventure.Name ?? key, announcement.Text, now, key, spoken: spoken);
-
-        adventures.Told(commander, key, new D47.Core.Adventures.AdventureTold
-        {
-            Kind = D47.Core.Adventures.AdventureToldKind.Nudge,
-            Text = announcement.Text,
-            At = now,
-            Title = story?.CurrentBeat?.Title,
-            Trigger = story?.CurrentTrigger?.Describe(),
-        });
-    }
 }

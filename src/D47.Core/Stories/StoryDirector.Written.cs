@@ -539,7 +539,7 @@ public sealed partial class StoryDirector
                 }
 
                 known.AddRange(HeardLines(chapter.Adventure, beat)
-                    .Select(heard => $"{(heard.Line.Speaker is { } speaker ? Shown(written, speaker)?.Name : null) ?? NarratorLine.Name}: {heard.Line.Text.Trim()}"));
+                    .Select(heard => $"{(heard.Line.Speaker is { } speaker ? Shown(written, speaker)?.Name : null) ?? Audio.VoiceRoles.Called(Audio.VoiceRole.Narrator)}: {heard.Line.Text.Trim()}"));
             }
         }
 

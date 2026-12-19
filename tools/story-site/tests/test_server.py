@@ -162,6 +162,17 @@ class AStorysPage(SiteCase):
         self.assertEqual([(line["speaker"], line["text"]) for line in page["chapters"][0]["lines"]],
                          [("pat", "first"), ("core", "second"), ("pat", "first")])
 
+    def test_says_when_the_id_is_not_the_folders_name(self):
+        self.assertIsNone(self.get("/api/stories/sample")["wrongId"])
+        self.tool.report = report(id="another")
+        self.post("/api/stories/sample/check", {})
+        self.assertEqual(self.get("/api/stories/sample")["wrongId"],
+                         "The id in story.md is \"another\", but the story's folder is called \"sample\". Make them the same.")
+
+    def test_leaves_an_id_that_is_no_id_to_the_check(self):
+        self.tool.report = report(id="", faults=[{"line": 1, "text": "The story has no id."}])
+        self.assertIsNone(self.get("/api/stories/sample")["wrongId"])
+
     def test_follows_a_save(self):
         self.get("/api/stories/sample")
         self.tool.report = report(title="New Title")
