@@ -164,8 +164,11 @@ class PicturesMadeHere(PictureCase):
         self.wait(lambda: self.place("cover")["candidates"])
         place = self.place("cover")
         self.assertEqual(([made["n"] for made in place["candidates"]], place["making"]), ([1], "1 of 3 pictures made."))
+        self.assertEqual((place["made"], place["asked"], place["counting"]), (1, 3, True))
         self.nar.step.release(2)
         self.wait(lambda: self.place("cover")["making"] is None)
+        place = self.place("cover")
+        self.assertEqual((place["made"], place["asked"], place["counting"]), (None, None, False))
         self.assertEqual(len(self.place("cover")["candidates"]), 3)
 
     def test_leave_nothing_behind_in_the_sites_own_folder(self):
@@ -257,6 +260,8 @@ class TheQueue(PictureCase):
         self.ask_for("cover")
         self.assertTrue(self.nar.looked.wait(10))
         self.assertEqual(self.place("cover")["making"], "Elite Dangerous is running. The pictures wait until it closes.")
+        place = self.place("cover")
+        self.assertEqual((place["made"], place["asked"], place["counting"]), (0, 3, False))
         self.assertEqual(self.nar.commands, [])
         self.nar.running = []
         self.wait(lambda: self.place("cover")["making"] is None)

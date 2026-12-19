@@ -193,70 +193,39 @@ dialog.d47-modal h2 {
   color: var(--d47-red);
 }
 
-.picture img {
-  display: block;
-  max-width: 10rem;
-  max-height: 10rem;
-  margin-bottom: 0.25rem;
-}
-
-.d47-site-work.over {
-  outline: 2px dashed var(--d47-blue);
-}
-
-.choose {
-  display: block;
-}
-
-.maker {
-  grid-column: 1 / -1;
-}
-
-.maker .wide {
-  flex-basis: 100%;
-}
-
-.maker fieldset {
+.d47-site-tools {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  flex-basis: 100%;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.d47-site-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.d47-site-stack > .d47-site-drop {
+  flex: none;
+}
+
+.d47-site-form fieldset {
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.maker fieldset[hidden] {
-  display: none;
-}
-
-.maker fieldset label {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.maker input {
-  height: 1rem;
-}
-
-.candidates {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin: 0.75rem 0;
-  padding: 0;
-  list-style: none;
-}
-
-.candidates li {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.candidates img {
+.d47-site-form label {
   display: block;
-  height: 12rem;
+}
+
+.d47-site-cand {
+  margin: 0;
+}
+
+.d47-site-work.over {
+  outline: 2px dashed var(--d47-blue);
 }
 
 .speaker form,

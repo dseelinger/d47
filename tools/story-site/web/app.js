@@ -40,7 +40,7 @@ async function ask(path, data) {
     throw new Error("The site is not running. Start it again with: python tools/story-site");
   }
   const answer = await response.json();
-  if (!response.ok) throw Object.assign(new Error(answer.error), { items: answer.items || [], field: answer.field });
+  if (!response.ok) throw Object.assign(new Error(answer.error), { items: answer.items || [], field: answer.field, status: response.status });
   return answer;
 }
 
@@ -259,33 +259,136 @@ function workplace() {
   };
 }
 
-/** A picture's place: the lines it is for, the picture, a file to choose or drop to add one, and what makes one. `show` does not
- * touch what is typed or chosen. */
+/** The size a picture is drawn at, from the end of its address. */
+const pictureSize = url => url.includes("/art/cover") ? "cover" : url.includes("/art/cast/") ? "portrait" : "line";
+
+const SHAPES = {
+  cover: "2 wide to 3 high, at least 1024 × 1536.",
+  portrait: "Square, at least 1024 × 1024.",
+  line: "Square, at least 1024 × 1024.",
+};
+
+/** A picture drawn whole, which opens at full size when it is pressed. `kind` is its size's class. */
+function pictureButton(kind) {
+  const image = el("img");
+  image.draggable = false;
+  const made = el("button", `d47-site-pic ${kind}`.trim(), image);
+  made.type = "button";
+  made.addEventListener("click", () => window.open(image.src, "_blank", "noopener"));
+  return {
+    element: made,
+    image,
+    show(src, alt, label) {
+      if (image.getAttribute("src") !== src) image.src = src;
+      if (image.alt !== alt) image.alt = alt;
+      made.setAttribute("aria-label", label);
+    },
+  };
+}
+
+/** A cast member's tile. `change` is called when the author flips it. */
+function checkboxTile(change) {
+  const words = el("span");
+  const element = el("div", "d47-checkbox", el("span", "d47-checkbox__box"), words);
+  element.setAttribute("role", "checkbox");
+  let on = false, off = false;
+
+  function draw() {
+    mark(element, `d47-checkbox${on ? " checked" : ""}${off ? " disabled" : ""}`);
+    element.setAttribute("aria-checked", String(on));
+    element.setAttribute("aria-disabled", String(off));
+    element.tabIndex = off ? -1 : 0;
+  }
+
+  function flip() {
+    if (off) return;
+    on = !on;
+    draw();
+    change();
+  }
+
+  element.addEventListener("click", flip);
+  element.addEventListener("keydown", event => {
+    if (event.key !== " " && event.key !== "Enter") return;
+    event.preventDefault();
+    flip();
+  });
+  return {
+    element,
+    get checked() {
+      return on;
+    },
+    show(checked, disabled, text) {
+      [on, off] = [checked, disabled];
+      say(words, text);
+      draw();
+    },
+  };
+}
+
+/** A picture's place: the lines it is for, the picture, a file to choose or drop to add one, and what makes one. A finished picture
+ * shows itself and one tile that opens the tools. `show` does not touch what is typed or chosen. */
 function picturePlace(url) {
-  let about = "";
-  const maker = pictureMaker(url);
-  makers.set(url, maker);
+  const size = pictureSize(url);
+  let about = "", seen = null, tools = false, was = null, sending = false, refusal = "", crowded = false, making = false;
   const work = workplace();
   const lines = el("div", "d47-site-rows");
   const note = el("p", "d47-hint");
-  const shown = el("img");
-  const missing = el("span", "missing", "Missing");
-  const send = file => file && act(() => ask(url, file));
+  const whole = pictureButton(size);
+  const change = tile("Change the picture", () => {
+    tools = true;
+    draw();
+  });
+  const beside = el("div", "d47-site-beside", whole.element,
+    el("div", "", el("span", "d47-site-state met", "✓ Picture chosen"), change));
+  const close = tile("Close the tools", () => {
+    [tools, refusal] = [false, ""];
+    draw();
+  });
+
   const choose = el("input");
   choose.type = "file";
   choose.accept = "image/png,image/jpeg,image/webp";
+  choose.hidden = true;
   choose.addEventListener("change", () => {
     send(choose.files[0]);
     choose.value = ""; // So that the same file can be chosen again.
   });
-  const add = el("span");
-  work.element.append(lines, note, el("div", "d47-site-old",
-    el("div", "picture", shown, missing),
-    el("label", "choose", add, choose),
-    el("p", "quiet", "A picture is added from a file, or made here from its prompt alone: nothing is added to what you write. "
-      + "The portraits of the cast members you choose are shown to the model. Say in the prompt which is which, such as "
-      + "“the woman from the first reference image”."),
-    maker.element));
+  const pick = tile("Choose a file", () => choose.click());
+  const dropWords = el("div", "", el("span", "d47-site-name", "Drop a picture here"), el("br"),
+    el("span", "d47-hint", SHAPES[size]));
+  const refusedState = el("span", "d47-site-state bad", "Not added");
+  const refusedWhy = el("span", "d47-site-say");
+  const drop = el("div", "d47-site-drop", dropWords, refusedState, refusedWhy, pick, choose);
+  const maker = pictureMaker(url, {
+    element: drop,
+    sending: () => sending,
+    update(candidates, working) {
+      [crowded, making] = [candidates, working];
+      if (seen) draw();
+    },
+  });
+  makers.set(url, maker);
+  const tiles = el("div", "d47-site-tiles", close);
+  work.element.append(lines, note, beside, maker.element, tiles);
+
+  /** Adds the picture in `file`. A file the site refuses is said in the drop, and anything else goes to the line under the title. */
+  async function send(file) {
+    if (!file || sending) return;
+    [sending, refusal] = [true, ""];
+    maker.redraw();
+    await act(async () => {
+      try {
+        await ask(url, file);
+      } catch (error) {
+        if (!error.status) throw error;
+        [refusal, tools] = [error.message, true];
+      } finally {
+        sending = false;
+      }
+    });
+  }
+
   work.element.addEventListener("dragover", event => {
     if (!event.dataTransfer.types.includes("Files")) return;
     event.preventDefault();
@@ -299,9 +402,12 @@ function picturePlace(url) {
     send(event.dataTransfer.files[0]);
   });
 
-  /** `users` is the lines the picture is for, and `words` the note for it in story.md. */
-  function show(story, title, there, stamp, users = [], words = "") {
-    work.head(title, there ? CHOSEN : NEEDED);
+  function draw() {
+    const [story, title, there, stamp, users, words] = seen;
+    if (was === false && there) [tools, refusal] = [false, ""]; // A picture that has just been chosen puts the tools away.
+    was = there;
+    const state = there ? CHOSEN : NEEDED;
+    work.head(title, making ? { ...state, edge: "plain" } : state);
     const key = JSON.stringify(users.map(line => [speakerName(story, line.speaker), line.text]));
     if (key !== about) {
       about = key;
@@ -310,12 +416,24 @@ function picturePlace(url) {
     }
     lines.hidden = !users.length;
     say(note, words && `${users.length > 1 ? "These lines have the same note" : "Your note"} in story.md: ${words}`);
-    const src = `${url}?${stamp}`;
-    if (there && shown.getAttribute("src") !== src) shown.src = src;
-    if (shown.alt !== title) shown.alt = title;
-    shown.hidden = !there;
-    missing.hidden = there;
-    say(add, there ? "Replace: " : "Add: ");
+    if (there) whole.show(`${url}?${stamp}`, title, "Open the picture at full size");
+    beside.hidden = !there;
+    change.hidden = tools;
+    maker.element.hidden = Boolean(there) && !tools;
+    tiles.hidden = !there || !tools;
+    const slim = Boolean(there) || crowded;
+    mark(drop, `d47-site-drop${slim && !refusal ? " slim" : ""}${refusal ? " bad" : ""}`);
+    drop.setAttribute("role", refusal ? "alert" : "group");
+    dropWords.hidden = Boolean(refusal);
+    say(refusedWhy, refusal);
+    refusedState.hidden = !refusal;
+    pick.textContent = refusal ? "Choose another file" : "Choose a file";
+  }
+
+  /** `users` is the lines the picture is for, and `words` the note for it in story.md. */
+  function show(story, title, there, stamp, users = [], words = "") {
+    seen = [story, title, there, stamp, users, words];
+    draw();
   }
 
   return { element: work.element, show };
@@ -328,66 +446,83 @@ function drawMakers(story, drawings) {
 }
 
 const ORDER = ["first", "second"];
+const NUMBERS = { 1: "one", 2: "two", 3: "three" };
 
-/** The prompt, the cast members to choose and the pictures made. `show` does not touch what is typed or chosen. */
-function pictureMaker(url) {
-  let most = 0, started = false, listed = "", boxes = [];
-  const prompt = el("textarea");
+/** The prompt, the cast members to choose and the pictures made, with `adding`, the place to drop a file. `show` does not touch
+ * what is typed or chosen. */
+function pictureMaker(url, adding) {
+  let most = 0, started = false, listed = "", boxes = [], busy = false, last = null, said = "";
+  const prompt = el("textarea", "d47-site-area");
   prompt.rows = 3;
   prompt.required = true;
+  prompt.placeholder = "What the picture shows.";
   const cast = el("fieldset");
-  const make = el("button", "", "Make three pictures");
-  const stop = button("Cancel", () => act(() => ask(`${url}/make/cancel`, {})));
-  const problem = el("p", "missing said");
-  const making = el("p", "said");
-  const failed = el("p", "missing said");
-  const made = el("ul", "candidates");
-  const rows = new Map();
-  const form = el("form", "", field("Prompt", prompt, "wide"), cast, make, stop);
+  const make = el("button", "d47-tile-button", "Make three pictures");
+  const form = el("form", "d47-site-form", el("label", "", el("span", "d47-site-label", "Or make one here, from a prompt"), prompt),
+    cast, el("div", "d47-site-tiles", make));
   form.addEventListener("submit", event => {
     event.preventDefault();
     act(() => ask(`${url}/make`, { prompt: prompt.value, cast: chosen().map(box => box.id) }));
   });
 
-  const chosen = () => boxes.filter(box => box.input.checked);
+  const problemText = el("span", "d47-notice__text");
+  const problem = el("div", "d47-notice", el("div", "d47-notice__main",
+    el("span", "d47-notice__label", "No pictures can be made here"), problemText));
+  problem.setAttribute("role", "alert");
+  const lonely = el("p", "d47-hint");
+
+  const stop = tile("Cancel", () => act(() => ask(`${url}/make/cancel`, {})));
+  const waitMark = wait();
+  waitMark.setAttribute("role", "img");
+  const waitText = el("span");
+  const waiting = el("div", "d47-wait-line", waitMark, waitText);
+  const countText = el("span");
+  const fill = el("div", "d47-gauge__fill");
+  const counted = el("div", "d47-site-count", countText, el("div", "d47-gauge", fill));
+  const failedText = el("span", "d47-notice__text");
+  const failed = el("div", "d47-notice inline", el("div", "d47-notice__main",
+    el("span", "d47-notice__label", "No pictures made"), failedText));
+  failed.setAttribute("role", "alert");
+  const line = el("div", "d47-site-slot__line", waiting, counted, failed, stop);
+  const slot = el("div", "d47-site-slot", line);
+
+  const made = el("div", "d47-site-cands");
+  const label = el("span", "d47-site-label", "Made here, newest first");
+  const rows = new Map();
+  const ahead = [];
+
+  const chosen = () => boxes.filter(box => box.tile.checked);
 
   /** Says which reference image each chosen portrait is, and lets no more than `most` be chosen. */
   function number() {
     const picked = chosen();
     for (const box of boxes) {
       const at = picked.indexOf(box);
-      box.input.disabled = at < 0 && picked.length >= most;
-      say(box.which, at < 0 ? "" : `${ORDER[at]} reference image`);
+      box.tile.show(at >= 0, busy || (at < 0 && picked.length >= most),
+        at < 0 ? box.name : `${box.name} · ${ORDER[at]} reference image`);
     }
   }
 
   function list(members, picked) {
     boxes = members.map(member => {
-      const input = el("input");
-      input.type = "checkbox";
-      input.checked = picked.includes(member.id);
-      input.addEventListener("change", number);
-      return { id: member.id, name: member.name, input, which: el("span", "quiet") };
+      const tile = checkboxTile(number);
+      tile.show(picked.includes(member.id), false, member.name);
+      return { id: member.id, name: member.name, tile };
     });
-    cast.replaceChildren(el("legend", "", "Cast members in the picture"),
-      ...boxes.map(box => el("label", "", box.input, box.name, box.which)));
+    cast.replaceChildren(el("legend", "d47-site-label", `Cast members in the picture · ${NUMBERS[most] || most} at most`),
+      el("div", "d47-checkbox-grid", ...boxes.map(box => box.tile.element)));
     cast.hidden = !boxes.length;
   }
 
   function row({ n, prompt: words }) {
-    const picture = el("img");
-    picture.src = `${url}/candidates/${n}`;
-    picture.alt = `Picture ${n}`;
-    picture.title = words;
-    picture.loading = "lazy";
-    picture.draggable = false;
-    const whole = el("a", "", picture);
-    whole.href = picture.src;
-    whole.target = "_blank";
-    const use = button("Use", () => act(() => ask(`${url}/use`, { candidate: n })));
-    const used = el("span", "there", "In use");
+    const picture = pictureButton("");
+    picture.image.loading = "lazy";
+    picture.show(`${url}/candidates/${n}`, `Picture ${n}`, `Open picture ${n} at full size`);
+    picture.element.title = words;
+    const use = tile("Use", () => act(() => ask(`${url}/use`, { candidate: n })));
+    const used = el("div", "d47-site-cand__used", el("span", "d47-site-state met", "✓ In use"));
     return {
-      element: el("li", "", whole, use, used),
+      element: el("figure", "d47-site-cand", picture.element, use, used),
       show(candidate) {
         use.hidden = candidate.used;
         used.hidden = !candidate.used;
@@ -395,29 +530,69 @@ function pictureMaker(url) {
     };
   }
 
+  /** The line under the prompt: how the pictures are going, what is sent, or why none were made. */
+  function drawSlot(drawing) {
+    const sending = adding.sending();
+    waiting.hidden = counted.hidden = failed.hidden = true;
+    if (drawing.making && drawing.counting) {
+      say(countText, drawing.making);
+      fill.style.width = `${Math.round(100 * drawing.made / drawing.asked)}%`;
+      counted.hidden = false;
+    } else if (drawing.making || sending) {
+      const text = drawing.making || "Sending the picture.";
+      say(waitText, text);
+      waitMark.setAttribute("aria-label", text);
+      waiting.hidden = false;
+    } else if (drawing.failed) {
+      say(failedText, drawing.failed);
+      failed.hidden = false;
+    }
+    stop.hidden = !drawing.making;
+    line.hidden = waiting.hidden && counted.hidden && failed.hidden;
+  }
+
+  function drawProblem(why) {
+    if (why === said) return;
+    said = why;
+    const [, before, command] = /^(.*\bwith: )(.+)$/s.exec(why || "") || [];
+    problemText.replaceChildren(...(command ? [before, el("span", "d47-site-mono", command)] : [why || ""]));
+  }
+
   function show(drawings, drawing) {
+    last = [drawings, drawing];
     most = drawings.most;
+    busy = Boolean(drawing.making);
     const members = drawings.cast;
     const key = JSON.stringify(members.map(member => [member.id, member.name]));
     if (!started || key !== listed) list(members, started ? chosen().map(box => box.id) : drawing.cast);
     if (!started) prompt.value = drawing.prompt;
     [started, listed] = [true, key];
     number();
-    say(problem, drawings.problem);
-    say(making, drawing.making);
-    say(failed, drawing.failed);
-    make.disabled = Boolean(drawings.problem || drawing.making);
-    stop.hidden = !drawing.making;
-    for (const candidate of [...drawing.candidates].reverse()) {
-      if (!rows.has(candidate.n)) {
-        rows.set(candidate.n, row(candidate));
-        made.prepend(rows.get(candidate.n).element);
-      }
+    drawProblem(drawings.problem);
+    wrap.className = drawings.problem ? "d47-site-stack" : "d47-site-maker";
+    form.hidden = Boolean(drawings.problem);
+    problem.hidden = !drawings.problem;
+    prompt.disabled = busy;
+    make.disabled = Boolean(drawings.problem || busy);
+    drawSlot(drawing);
+    const candidates = [...drawing.candidates].sort((a, b) => b.n - a.n);
+    for (const candidate of candidates) {
+      if (!rows.has(candidate.n)) rows.set(candidate.n, row(candidate));
       rows.get(candidate.n).show(candidate);
     }
+    for (const n of rows.keys()) if (!candidates.some(candidate => candidate.n === n)) rows.delete(n);
+    const to = busy ? Math.max(0, (drawing.asked || 0) - (drawing.made || 0)) : 0;
+    while (ahead.length < to) ahead.push(el("figure", "d47-site-cand", el("div", "d47-site-pic to-come", "To come"),
+      el("div", "d47-site-cand__used")));
+    arrange(made, [...ahead.slice(0, to), ...candidates.map(candidate => rows.get(candidate.n).element)]);
+    const pictured = candidates.length > 0 || to > 0;
+    label.hidden = made.hidden = !pictured;
+    say(lonely, pictured || busy ? "" : drawings.problem ? "A picture can still be added from a file." : "No pictures made here yet.");
+    adding.update(candidates.length > 0, busy);
   }
 
-  return { element: el("div", "maker", form, problem, making, failed, made), show };
+  const wrap = el("div", "d47-site-maker", adding.element, form, problem);
+  return { element: el("div", "d47-site-tools", wrap, slot, label, made, lonely), show, redraw: () => last && show(...last) };
 }
 
 function button(text, press) {

@@ -191,7 +191,13 @@ class Studio:
         """What is being made for the picture whose candidates are in `home`, for the page."""
         with self._changed:
             job = next((job for job in self._jobs if job.home == home), None)
-            return {"making": job and self._drawing(job), "failed": self._failed.get(home)}
+            return {"making": job and self._drawing(job), "made": job.made if job else None,
+                    "asked": len(job.seeds) if job else None, "counting": bool(job) and self._counting(job),
+                    "failed": self._failed.get(home)}
+
+    def _counting(self, job):
+        """Whether `_drawing` says how many pictures are made."""
+        return not (job.canceled.is_set() or job is not self._jobs[0] or job.guarded or not job.encoded or job.made == 0)
 
     def _drawing(self, job):
         if job.canceled.is_set():
