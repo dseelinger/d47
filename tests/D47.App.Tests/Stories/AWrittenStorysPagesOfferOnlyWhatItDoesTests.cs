@@ -156,30 +156,6 @@ public sealed class AWrittenStorysPagesOfferOnlyWhatItDoesTests
         built.Window.Close();
     }
 
-    [AvaloniaTheory]
-    [InlineData(AdventureCapability.ChangeObjectivePhrase)]
-    [InlineData(AdventureCapability.RefuseBeatPhrase)]
-    [InlineData("give me a different objective")]
-    [InlineData(AdventureCapability.RewriteChapterPhrase)]
-    public async Task AskingForAnotherObjectiveByVoiceIsAnsweredThatTheyAreFixed(string phrase)
-    {
-        using var look = AppLook.Put(ThemeCatalog.Elite, null);
-        var built = Open();
-        Assert.Null(await built.Director.PickAsync(Commander, Card.Id, Now, CancellationToken.None));
-        var registry = CapabilityRegistry.Build(
-        [
-            AdventureCapability.Create(
-                beatRefusal: new AdventureCapability.BeatRefusal { Refuse = token => built.Director.RefuseBeatAsync(Commander, token) },
-                desk: built.Desk),
-        ]);
-
-        var tool = new KeywordRouter(registry).MatchToolCommand(phrase)!.ToolName;
-        var reply = await registry.InvokeAsync(tool, ToolArguments.Empty, caller: ToolCaller.Commander, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Equal("This story's objectives are fixed. Say mark this objective done to move on.", reply.Content);
-        built.Window.Close();
-    }
-
     [AvaloniaFact]
     public async Task TheBenchAndTheRunPageNameNoLengthDayOrClue()
     {

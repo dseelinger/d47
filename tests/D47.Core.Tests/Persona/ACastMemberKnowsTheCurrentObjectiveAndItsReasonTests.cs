@@ -38,7 +38,7 @@ public class ACastMemberKnowsTheCurrentObjectiveAndItsReasonTests
     public async Task AnOffShipCastMemberIsToldTheCurrentObjectiveAndItsReason()
     {
         var standing = Standing("a-stock-story");
-        var line = new CastLine(_ => Mara, () => null, inCockpit: _ => false, objective: () => AdventureContext.StoryNowLine([standing]));
+        var line = new CastLine(_ => Mara, inCockpit: _ => false, objective: () => AdventureContext.StoryNowLine([standing]));
 
         var speaker = await Asked(line);
 
@@ -51,7 +51,7 @@ public class ACastMemberKnowsTheCurrentObjectiveAndItsReasonTests
     [Fact]
     public async Task ACastMemberIsToldNoObjectiveWhenNoStoryChapterIsRunning()
     {
-        var line = new CastLine(_ => Mara, () => null, inCockpit: _ => false, objective: () => AdventureContext.StoryNowLine([Standing(null)]));
+        var line = new CastLine(_ => Mara, inCockpit: _ => false, objective: () => AdventureContext.StoryNowLine([Standing(null)]));
 
         var state = Assert.IsType<Func<string?>>((await Asked(line)).LiveState)();
 
@@ -63,7 +63,7 @@ public class ACastMemberKnowsTheCurrentObjectiveAndItsReasonTests
     public async Task ACastMemberInTheCockpitIsNotGivenTheObjectiveTwice()
     {
         var standing = Standing("a-stock-story");
-        var line = new CastLine(_ => Mara, () => null, inCockpit: _ => true, objective: () => AdventureContext.StoryNowLine([standing]));
+        var line = new CastLine(_ => Mara, inCockpit: _ => true, objective: () => AdventureContext.StoryNowLine([standing]));
 
         Assert.Null((await Asked(line)).LiveState);
     }

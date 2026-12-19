@@ -10,11 +10,9 @@ namespace D47.Core.Persona;
 /// The Narrator, on the STORY channel, who answers what the Commander says with more narration.
 /// Thread-safe: <see cref="Heard"/> runs on the callout drain and <see cref="RouteAsync"/> on the turn loop.
 /// </summary>
-/// <param name="hiddenStory">The running story's hidden layer as the Narrator reads it, or null.</param>
 /// <param name="fourthWall">Whether replies may address the Commander; narration never does.</param>
 /// <param name="commander">How the Narrator names the Commander when there is no character sheet, or null.</param>
 public sealed partial class NarratorLine(
-    Func<string?> hiddenStory,
     Func<string?>? commander = null,
     Func<string?>? model = null,
     Func<ShipFacts>? facts = null,
@@ -81,8 +79,7 @@ public sealed partial class NarratorLine(
                 OffersTools: false,
                 Signal: 1,
                 Model: model?.Invoke(),
-                Screen: Screened,
-                HiddenStory: hiddenStory),
+                Screen: Screened),
             said.Length == 0 ? "The Commander waits." : said);
     }
 

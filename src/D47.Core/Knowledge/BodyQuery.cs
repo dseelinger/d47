@@ -615,12 +615,6 @@ public sealed record BodyQuery
         };
 
     /// <summary>
-    /// Every body in a handful of named systems, for the second half of a colonisation candidate search
-    /// — landability and rings, which the systems search's embedded bodies do not carry.
-    /// </summary>
-    public static BodyQuery Within(string system) => ForSystems(system, [system.Trim()], 1);
-
-    /// <summary>
     /// The landable bodies nearest a system, for proposing real places a story may land on or scan
     /// (Phase 47).
     /// </summary>

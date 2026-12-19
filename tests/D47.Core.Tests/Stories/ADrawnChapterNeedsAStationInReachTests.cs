@@ -222,31 +222,4 @@ public sealed class ADrawnChapterNeedsAStationInReachTests
         Assert.Single(galaxy.InReach);
         Assert.Equal(ChapterDraw.Slots, Assert.Single(fixtures.Asks).Story!.Slots!.Count);
     }
-
-    [Trait("Category", "Integration")]
-    [Fact]
-    public async Task ARedrawnSlotAfterNeverAskThisFollowsTheSameGate()
-    {
-        const string Key = "the-hard-way";
-
-        var galaxy = new Stations([]);
-
-        using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NewWords()), RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NoObjections)));
-        fixtures.Director.Game = () => Flying();
-        fixtures.Director.Galaxy = () => galaxy;
-        fixtures.SaveRunning(["chapter-one", Key], 2);
-
-        Assert.Null(fixtures.Book.Write("F1", StoryFixtures.GeneratedChapter(Key, "The Hard Way", Id, new AdventureSpine { Premise = "A debt.", Want = "To pay it.", Stake = "Whether it can be.", Turn = "It is owed.", Ending = "Forgiven." },
-            AdventureFixtures.Beat("The Lantern", "setup", new AdventureTrigger { Kind = TriggerKind.Arrive, SystemAddress = AdventureFixtures.Lantern, System = "Ossen's Lantern" }, "Scoop here."),
-            AdventureFixtures.Beat("First Blood", "catalyst", new AdventureTrigger { Kind = TriggerKind.Bounty, Count = 1 }, "One."),
-            AdventureFixtures.Beat("Home", "finale", new AdventureTrigger { Kind = TriggerKind.Arrive, SystemAddress = AdventureFixtures.Hollow, System = "Dyson's Hollow" }, "End."))));
-        Assert.Null(fixtures.Book.Begin("F1", Key, Now));
-        fixtures.Book.Observe(AdventureFixtures.Jump(AdventureFixtures.Lantern, Now.AddMinutes(1)), "F1");
-        fixtures.Director.Clock = () => Now.AddHours(1);
-
-        await fixtures.Director.RefuseBeatAsync("F1", TestContext.Current.CancellationToken);
-
-        Assert.Single(galaxy.InReach);
-        Assert.DoesNotContain(Assert.Single(fixtures.Asks).Story!.Slots!, slot => NeedStation.Contains(slot.Kind));
-    }
 }

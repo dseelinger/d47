@@ -407,7 +407,7 @@ public sealed class StoryRunRecord(
     {
         var frontierId = commander();
 
-        if (StoryLog.StoryIdOf(key) is { } storyId)
+        if (StoryLines.Parse(key) is var (storyId, _))
         {
             var current = stories.Current(frontierId);
             var run = current is not null && string.Equals(current.Id, storyId, StringComparison.OrdinalIgnoreCase)

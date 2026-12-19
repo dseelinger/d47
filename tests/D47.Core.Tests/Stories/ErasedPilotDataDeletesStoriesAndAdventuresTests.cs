@@ -40,7 +40,6 @@ public sealed class ErasedPilotDataDeletesStoriesAndAdventuresTests
         fixtures.Stories.Save(frontierId, Picked(Later, StoryState.Finished, Erased.AddHours(1), "later-chapter") with { StoppedAt = Erased.AddHours(3) });
         fixtures.Stories.SetDefaultBackstory(frontierId, "My own words.");
         fixtures.Stories.EnsureVoter(frontierId);
-        fixtures.Stories.SetBeaconForgotten(frontierId, true);
 
         Assert.Null(fixtures.Book.Store.Save(frontierId, Chapter("plain-adventure", null, Erased.AddDays(-1))));
         Assert.Null(fixtures.Book.Store.Save(frontierId, Chapter("running-chapter", Other.Id, Erased.AddDays(-4))));
@@ -63,7 +62,6 @@ public sealed class ErasedPilotDataDeletesStoriesAndAdventuresTests
         Assert.Equal(["later-chapter"], fixtures.Book.Store.For("F1").Select(adventure => adventure.Key));
         Assert.Equal(["later-archived"], fixtures.Director.Archive.For("F1").Select(chapter => chapter.Adventure.Key));
         Assert.Null(StoryFileVoters.Of(fixtures.Files, fixtures.StoryPath, "F1"));
-        Assert.False(fixtures.Stories.BeaconForgotten("F1"));
     }
 
     [Fact]
@@ -110,7 +108,6 @@ public sealed class ErasedPilotDataDeletesStoriesAndAdventuresTests
         Assert.Equal(4, fixtures.Book.Store.For("F2").Count);
         Assert.Equal(2, fixtures.Director.Archive.For("F2").Count);
         Assert.Equal(voter, StoryFileVoters.Of(fixtures.Files, fixtures.StoryPath, "F2"));
-        Assert.True(fixtures.Stories.BeaconForgotten("F2"));
     }
 
     [Fact]
@@ -122,7 +119,6 @@ public sealed class ErasedPilotDataDeletesStoriesAndAdventuresTests
         fixtures.Director.ForgetErased("F1", Erased);
 
         var voter = fixtures.Stories.EnsureVoter("F1");
-        fixtures.Stories.SetBeaconForgotten("F1", true);
         var files = new[] { fixtures.StoryPath, fixtures.AdventuresPath, fixtures.ArchivePath }.Select(fixtures.Files.ReadText).ToList();
         var changes = 0;
         fixtures.Stories.Changed += () => changes++;
@@ -133,7 +129,6 @@ public sealed class ErasedPilotDataDeletesStoriesAndAdventuresTests
         Assert.Equal(0, changes);
         Assert.Equal(files, new[] { fixtures.StoryPath, fixtures.AdventuresPath, fixtures.ArchivePath }.Select(fixtures.Files.ReadText));
         Assert.Equal(voter, fixtures.Stories.EnsureVoter("F1"));
-        Assert.True(fixtures.Stories.BeaconForgotten("F1"));
     }
 
     [Fact]

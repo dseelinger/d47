@@ -24,20 +24,6 @@ public static class AdventureCapability
 
     public const string PlayStoryPhrase = "play back ";
 
-    public const string AnswerEndingTool = "answer_story_ending";
-
-    public const string RefuseBeatTool = "refuse_story_beat";
-
-    public const string ChangeObjectiveTool = "change_story_objective";
-
-    public const string ChangeObjectivePhrase = "change this objective";
-
-    public const string RewriteChapterTool = "rewrite_story_chapter";
-
-    public const string RewriteChapterPhrase = "write this chapter again";
-
-    public const string RefuseBeatPhrase = "never ask this";
-
     public const string MarkDoneTool = "mark_objective_done";
 
     public const string SetCourseTool = "set_course_for_objective";
@@ -60,13 +46,14 @@ public static class AdventureCapability
 
     public const string StoryRatingsKey = "adventures.storyRatings";
 
-    public const string CastReactionsKey = "adventures.castReactions";
-
     public const string RatingKeyPrefix = "adventures.rating.";
 
     private const string RatingsGroup = "What you like doing";
 
     private const string NoStory = "No story is running.";
+
+    /// <summary>What is said when the story so far is asked for and no story is under way.</summary>
+    public const string NothingUnderWay = "No story is under way.";
 
     private const string NoDraft = "There is no draft short story.";
 
@@ -100,18 +87,6 @@ public static class AdventureCapability
         }
     }
 
-    /// <summary>Answers a finished story's ending by the option's position, one from the first, or null when there is one option.</summary>
-    public sealed class EndingAnswer
-    {
-        public Func<int?, StoryAnswer> Answer { get; set; } = _ => StoryAnswer.Refused("No ending is waiting for an answer.");
-    }
-
-    /// <summary>Replaces the beat the story is waiting on, returning a refusal or null. The app sets it once the story exists.</summary>
-    public sealed class BeatRefusal
-    {
-        public Func<CancellationToken, Task<string?>> Refuse { get; set; } = _ => Task.FromResult<string?>(NoStory);
-    }
-
     /// <summary>Fires the objective the Commander's story is waiting on as if the journal had shown it, returning a refusal or null. The app sets it once the story exists.</summary>
     public sealed class ObjectiveMark
     {
@@ -124,7 +99,7 @@ public static class AdventureCapability
         public Func<(string? System, string? Refusal)> Resolve { get; set; } = () => (null, NoStory);
     }
 
-    /// <summary>Asks for an adventure, acts on the draft in front of the Commander and opens the entry for a different objective, each returning a refusal or null. The app sets it once the Adventures page exists.</summary>
+    /// <summary>Asks for an adventure, acts on the draft in front of the Commander, each returning a refusal or null. The app sets it once the Adventures page exists.</summary>
     public sealed class AdventureDesk
     {
         public Func<bool> HasDraft { get; set; } = () => false;
@@ -151,12 +126,6 @@ public static class AdventureCapability
 
         /// <summary>Plays, pauses or skips the open playback (<c>play</c>, <c>pause</c>, <c>next</c>), returning a refusal or null.</summary>
         public Func<string, string?> Playback { get; set; } = _ => "No story is playing.";
-
-        /// <summary>Opens the entry that takes the Commander's words for a different objective.</summary>
-        public Func<string?> ChangeObjective { get; set; } = () => NoStory;
-
-        /// <summary>Sets the story chapter aside to be written again from where the Commander is.</summary>
-        public Func<string?> RewriteChapter { get; set; } = () => NoStory;
     }
 
     /// <summary>Says whether a story is waiting on a choice and chooses an option of it, from zero. The app sets it once the story exists.</summary>
@@ -168,14 +137,11 @@ public static class AdventureCapability
             _ => Adventures.AdventureChoiceOutcome.Refused(Adventures.AdventureChoiceOutcome.NoChoice);
     }
 
-    /// <summary>The recap of the story under way. The app sets it once the story exists.</summary>
+    /// <summary>The story so far. The app sets it once the story exists.</summary>
     public sealed class StoryRecapper
     {
-        /// <summary>Starts a written story's last lines playing again and returns what is said of it, or null when the story under way is not a written one.</summary>
+        /// <summary>Starts the last lines heard of the story under way playing again and returns what is said of it, or null when no story is under way.</summary>
         public Func<string?> Replay { get; set; } = () => null;
-
-        /// <summary>Writes the Narrator's recap, or null when no story is under way.</summary>
-        public Func<CancellationToken, Task<string?>> Write { get; set; } = _ => Task.FromResult<string?>(null);
     }
 
     private sealed record Rating(
@@ -309,8 +275,6 @@ public static class AdventureCapability
 
     public static CapabilityDescriptor Create(
         StorySwitch? storySwitch = null,
-        EndingAnswer? endingAnswer = null,
-        BeatRefusal? beatRefusal = null,
         AdventureDesk? desk = null,
         StoryRecapper? recapper = null,
         ObjectiveMark? objectiveMark = null,
@@ -324,8 +288,8 @@ public static class AdventureCapability
         Summary =
             "Stories the Commander flies, advanced by "
             + "their own journal. Driven from the Stories tab; nothing here is callable by the "
-            + "model. The Commander can pause and resume a running story by voice, refuse the objective it is waiting on, change it in their own words or mark it done, "
-            + "choose an option when a chapter offers a choice, and ask the Narrator for the story so far.",
+            + "model. The Commander can pause and resume a running story by voice, mark the objective it is waiting on done, "
+            + "choose an option when a chapter offers a choice, and hear the story's last lines again.",
 
         // The phrases that genuinely work.
         Examples =
@@ -337,14 +301,8 @@ public static class AdventureCapability
             "where am I up to",
             "recap the story",
             "what's happened in the story so far",
-            "accept the ending",
-            "choose ending two",
             "switch to the story <title>",
             "play back <title>",
-            "this objective is not for me",
-            RefuseBeatPhrase,
-            ChangeObjectivePhrase,
-            RewriteChapterPhrase,
             MarkDonePhrase,
             "set course for my next objective",
             "copy my next objective to my clipboard",
@@ -382,39 +340,18 @@ public static class AdventureCapability
                     s => s.Ui.StoryRatings,
                     (s, on) => s with { Ui = s.Ui with { StoryRatings = on } }),
             },
-            new SettingRow
-            {
-                Key = CastReactionsKey,
-                Exercise =
-                    "Open the Stories tab, settings strip, and find Cast reactions (on by default). Needs a stock "
-                    + "story running, personality on, a language model, and a play session in which something happens, "
-                    + "such as a death, an interdiction, a promotion or your largest sale: the next time you are docked"
-                    + " in your ship, one of the story's main characters says one line about it, at most one a play "
-                    + "session. Turn it off: no cast line is said; clues and chapter lines are unchanged.",
-                Label = "Cast reactions",
-                Help =
-                    "While a stock story runs, one of its main characters says one line about something you did, such as "
-                    + "a death, an interdiction, a promotion or your largest sale, the next time you are docked in your ship. "
-                    + "At most one a play session. Written by the model; with no model, or personality off, there are none. "
-                    + "Off, no story's cast reacts. Clues and chapter lines are unchanged.",
-                Kind = SettingKind.Toggle,
-                DocsAnchor = "cast-reactions",
-                Binding = SettingBinding.Toggle(
-                    s => s.Callouts.CastReactions,
-                    (s, on) => s with { Callouts = s.Callouts with { CastReactions = on } }),
-            },
             .. Ratings.Select(CareerRatingRow),
         ],
 
         Tools =
         [
-            Switch(PauseTool, "Pause the Commander's running story: no objectives, nudges, clues or story chatter until it is resumed.", false, ["pause the story", "pause my story"], storySwitch)
+            Switch(PauseTool, "Pause the Commander's running story: no objectives, nudges or story lines until it is resumed.", false, ["pause the story", "pause my story"], storySwitch)
                 with
                 {
                     Exercise =
                         "With a story running, say \"pause the story\". The reply is \"The story is "
-                        + "paused. Say 'resume the story' when you want it back.\" and no objectives, "
-                        + "nudges or clues come until it is resumed. With no story running it is "
+                        + "paused. Say 'resume the story' when you want it back.\" and no objectives "
+                        + "or nudges come until it is resumed. With no story running it is "
                         + "refused with \"No story is running.\" The model cannot do this: it is "
                         + "refused if it asks.",
                 },
@@ -425,49 +362,12 @@ public static class AdventureCapability
                         "With a story paused, say \"resume the story\". The reply is \"The story is "
                         + "back on.\" The model cannot do this: it is refused if it asks.",
                 },
-            Answer(endingAnswer)
-                with
-                {
-                    Exercise =
-                        "When a finished story offers its ending, say \"accept the ending\", or "
-                        + "\"choose ending two\" for the second option. The reply is \"Your answer is "
-                        + "recorded.\" With no ending waiting it is refused with \"No ending is waiting "
-                        + "for an answer.\" The model cannot do this: it is refused if it asks.",
-                },
-            Refuse(beatRefusal)
-                with
-                {
-                    Exercise =
-                        "With a story chapter waiting on an objective, say \"never ask this\". The "
-                        + "objective is replaced and the reply is \"That objective is replaced, and "
-                        + "the story will not ask for it again.\" With no story running it is refused "
-                        + "with \"No story is running.\" The model cannot do this: it is refused if it "
-                        + "asks.",
-                },
-            Desk(ChangeObjectiveTool, "Open the entry where the Commander says what they would rather do instead of the story chapter's current objective; the core then proposes a replacement for them to use, keep or reword.", [ChangeObjectivePhrase, "change the objective"], "What would you rather do?", desk, d => d.ChangeObjective, _ => null)
-                with
-                {
-                    Exercise =
-                        "With a story running, say \"change this objective\". An entry opens asking "
-                        + "\"What would you rather do?\"; say what you would rather do and the core "
-                        + "proposes a replacement for you to use, keep or reword. The model cannot do "
-                        + "this: it is refused if it asks.",
-                },
-            Desk(RewriteChapterTool, "Set the story's current chapter aside and write it again from where the Commander is now; objectives already done stay done.", [RewriteChapterPhrase], "Writing the chapter again…", desk, d => d.RewriteChapter, _ => null)
-                with
-                {
-                    Exercise =
-                        "With a story running, say \"write this chapter again\". The reply is "
-                        + "\"Writing the chapter again…\" and the chapter is written again from where you "
-                        + "are. With no story running it is refused with \"No story is running.\" The "
-                        + "model cannot do this: it is refused if it asks.",
-                },
             Recap(recapper)
                 with
                 {
                     Exercise =
-                        "With a story running, say \"where am I up to\". The Narrator speaks what has "
-                        + "happened so far and where the story waits. With no story under way it is "
+                        "With a story running, say \"where am I up to\". The last lines you heard "
+                        + "play again. With no story under way it is "
                         + "refused with \"No story is under way.\" The model cannot do this: it is "
                         + "refused if it asks.",
                 },
@@ -572,59 +472,6 @@ public static class AdventureCapability
                         + "story, as Go does. The model cannot do this: it is refused if it asks.",
                 },
         ],
-    };
-
-    private static ToolDefinition Answer(EndingAnswer? endingAnswer) => new()
-    {
-        Name = AnswerEndingTool,
-        Description = "Answer the ending of a finished story with one of its options, numbered from one. The Commander's choice alone.",
-        Parameters =
-        [
-            ToolParameter.Integer(
-                "option",
-                "The option's position in the ending message, from one. Leave out when the ending has one option."),
-        ],
-        Commands =
-        [
-            new ToolCommandPhrase("accept the ending", new Dictionary<string, string>(StringComparer.Ordinal)),
-            .. new[] { "one", "two", "three", "four" }.Select((word, index) => new ToolCommandPhrase(
-                $"choose ending {word}",
-                new Dictionary<string, string>(StringComparer.Ordinal) { ["option"] = (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) })),
-        ],
-
-        // The ending is the Commander's; the model is refused.
-        Protected = true,
-        Handler = (arguments, _) =>
-        {
-            int? option = arguments.TryGetInt32("option", out var number) ? number : null;
-            var answer = endingAnswer?.Answer(option) ?? StoryAnswer.Refused("No ending is waiting for an answer.");
-
-            return Task.FromResult(answer.Refusal is { } refusal ? ToolResult.Error(refusal) : ToolResult.Ok("Your answer is recorded."));
-        },
-    };
-
-    private static ToolDefinition Refuse(BeatRefusal? beatRefusal) => new()
-    {
-        Name = RefuseBeatTool,
-        Description =
-            "Refuse the objective the Commander's story chapter is waiting on and write a different one in its place. The story remembers "
-            + "the activity and does not ask for it again. The Commander's choice alone.",
-        Commands =
-        [
-            new ToolCommandPhrase("this objective is not for me", new Dictionary<string, string>(StringComparer.Ordinal)),
-            new ToolCommandPhrase(RefuseBeatPhrase, new Dictionary<string, string>(StringComparer.Ordinal)),
-            new ToolCommandPhrase("not for me", new Dictionary<string, string>(StringComparer.Ordinal)),
-            new ToolCommandPhrase("give me a different objective", new Dictionary<string, string>(StringComparer.Ordinal)),
-            new ToolCommandPhrase("this beat is not for me", new Dictionary<string, string>(StringComparer.Ordinal)),
-            new ToolCommandPhrase("give me a different beat", new Dictionary<string, string>(StringComparer.Ordinal)),
-        ],
-
-        // Skipping a beat is the Commander's decision; the model is refused.
-        Protected = true,
-        Handler = async (_, cancellationToken) =>
-            await (beatRefusal?.Refuse(cancellationToken) ?? Task.FromResult<string?>(NoStory)).ConfigureAwait(false) is { } refusal
-                ? ToolResult.Error(refusal)
-                : ToolResult.Ok("That objective is replaced, and the story will not ask for it again."),
     };
 
     private static ToolDefinition Mark(ObjectiveMark? objectiveMark) => new()
@@ -749,7 +596,7 @@ public static class AdventureCapability
     {
         Name = RecapTool,
         Description =
-            "Have the Narrator recap the story under way: what has happened so far and where it waits now. The Commander's choice alone.",
+            "Play the last lines the Commander heard of the story under way again. The Commander's choice alone.",
         Commands =
         [
             new ToolCommandPhrase("where am I up to", new Dictionary<string, string>(StringComparer.Ordinal)),
@@ -757,14 +604,10 @@ public static class AdventureCapability
             new ToolCommandPhrase("what's happened in the story so far", new Dictionary<string, string>(StringComparer.Ordinal)),
         ],
 
-        // The recap is the Commander's request alone; the model is refused, so the core cannot start the Narrator talking.
+        // The request is the Commander's alone; the model is refused, so the core cannot start the story playing.
         Protected = true,
-        Handler = async (_, cancellationToken) =>
-            recapper?.Replay() is { } replaying
-                ? ToolResult.Ok(replaying)
-                : recapper is not null && await recapper.Write(cancellationToken).ConfigureAwait(false) is { } said
-                    ? ToolResult.Ok(said) with { SpokenBy = new ToolSpeaker(Audio.VoiceRole.Narrator, Persona.NarratorLine.Name) }
-                    : ToolResult.Error(StoryRecap.NoStory),
+        Handler = (_, _) => Task.FromResult(
+            recapper?.Replay() is { } replaying ? ToolResult.Ok(replaying) : ToolResult.Error(NothingUnderWay)),
     };
 
     private static ToolDefinition RunTool(string name, string description, Func<string, CancellationToken, Task<string?>> act) => new()

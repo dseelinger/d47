@@ -15,8 +15,7 @@ public sealed class AQuickCalloutIsSpokenInTheOrderQueuedTests
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
 
-    private static readonly Announcement Reaction =
-        new(StoryReactionCallout.Key(new StoryReactionDue("respawn", 5)), string.Empty);
+    private static readonly Announcement Scene = new(NpcChatter.KeyPrefix, string.Empty);
 
     [Fact]
     public void UrgentAndComposedLinesLeaveTheOrderedBatchAndTheRestKeepTheirOrder()
@@ -26,10 +25,10 @@ public sealed class AQuickCalloutIsSpokenInTheOrderQueuedTests
         var narration = new Announcement(NarratorCallout.Key, string.Empty);
         var second = new Announcement("fuel.scooped", "Tanks full.");
 
-        var (urgentLines, composed, ordered) = CalloutDispatch.Split([first, urgent, Reaction, narration, second]);
+        var (urgentLines, composed, ordered) = CalloutDispatch.Split([first, urgent, Scene, narration, second]);
 
         Assert.Equal([urgent], urgentLines);
-        Assert.Equal([Reaction, narration], composed);
+        Assert.Equal([Scene, narration], composed);
         Assert.Equal([first, second], ordered);
     }
 
@@ -41,11 +40,11 @@ public sealed class AQuickCalloutIsSpokenInTheOrderQueuedTests
     }
 
     [Fact]
-    public async Task ARoutineLineDrainedLaterIsSpokenAfterOneDrainedBesideAReactionAndBeforeTheReaction()
+    public async Task ARoutineLineDrainedLaterIsSpokenAfterOneDrainedBesideASceneAndBeforeTheScene()
     {
-        var reactionWritten = new TaskCompletionSource<IReadOnlyList<Announcement>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sceneWritten = new TaskCompletionSource<IReadOnlyList<Announcement>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var (dispatch, spoken, turn) = Dispatch(announcement =>
-            announcement == Reaction ? reactionWritten.Task : Task.FromResult<IReadOnlyList<Announcement>>([announcement]));
+            announcement == Scene ? sceneWritten.Task : Task.FromResult<IReadOnlyList<Announcement>>([announcement]));
 
         using (turn)
         using (dispatch)
@@ -53,12 +52,12 @@ public sealed class AQuickCalloutIsSpokenInTheOrderQueuedTests
             var firstLine = new Announcement("cargo.full", "Cargo hold full.");
             var secondLine = new Announcement("fuel.scooped", "Tanks full.");
 
-            var firstBatch = dispatch.Dispatch([firstLine, Reaction]);
+            var firstBatch = dispatch.Dispatch([firstLine, Scene]);
             var secondBatch = dispatch.Dispatch([secondLine]);
 
             await WaitUntil(() => Spoken(spoken).Count == 2);
 
-            reactionWritten.SetResult([Reaction with { Text = "That landing will be remembered." }]);
+            sceneWritten.SetResult([Scene with { Text = "That landing will be remembered." }]);
             await Task.WhenAll(firstBatch, secondBatch).WaitAsync(Patience, TestContext.Current.CancellationToken);
 
             Assert.Equal(["Cargo hold full.", "Tanks full.", "That landing will be remembered."], Spoken(spoken));

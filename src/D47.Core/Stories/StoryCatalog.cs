@@ -126,14 +126,11 @@ public sealed record StoryCard
     /// <summary>The <see cref="GoalCatalogue"/> arc keys a Goals story works, or null for every arc.</summary>
     public IReadOnlyList<string>? GoalArcs { get; init; }
 
-    /// <summary>Whether the story's plot happens at the beacon scan: it flies to a beacon even when a scan is on record.</summary>
-    public bool BeaconTrip { get; init; }
-
     /// <summary>The picture names of the primary cast, in cast order, both version names for a member with versions.</summary>
     public IReadOnlyList<string> CastPictures { get; init; } = [];
 
-    /// <summary>The layer as the model reads it; without the beacon line for a story that opens with the scan behind it.</summary>
-    public string Describe(bool withBeacon = true)
+    /// <summary>The layer as the model reads it.</summary>
+    public string Describe()
     {
         var text = new StringBuilder();
         text.AppendLine(Tone is { Length: > 0 } tone ? $"{Title} — {tone}." : $"{Title}.");
@@ -142,36 +139,9 @@ public sealed record StoryCard
         Line(text, "Written for", LevelGuideline);
         Line(text, "The core aboard once the beacon is scanned", CoreName);
         text.AppendLine($"In the Commander's words: \"{InYourWords}\"");
-        if (withBeacon)
-        {
-            Line(text, "The beacon", Beacon);
-        }
+        Line(text, "The beacon", Beacon);
 
         return text.ToString().TrimEnd();
-    }
-
-    /// <summary>The most characters of the Commander's words an <see cref="Excerpt"/> carries, beyond the first sentence.</summary>
-    public const int ExcerptWords = 240;
-
-    /// <summary>A short excerpt of the layer: the title and tone, and the Commander's words cut to whole sentences.</summary>
-    public string Excerpt()
-    {
-        var sentences = Regex.Split(InYourWords.Trim(), @"(?<=[.!?])\s+");
-        var words = sentences[0];
-
-        foreach (var sentence in sentences.Skip(1))
-        {
-            if (words.Length + 1 + sentence.Length > ExcerptWords)
-            {
-                break;
-            }
-
-            words += " " + sentence;
-        }
-
-        var heading = Tone is { Length: > 0 } tone ? $"\"{Title}\" — {tone}." : $"\"{Title}\".";
-
-        return $"{heading} In the Commander's words: \"{words}\"";
     }
 
     internal static void Line(StringBuilder text, string label, string? value)
@@ -546,6 +516,8 @@ public sealed partial record StorySecret
 
         string? Maybe(string? text) => text is null ? null : Resolve(text);
 
+        StoryLine Named(StoryLine line) => new(Resolve(line.Text), line.Speaker) { Translation = line.Translation };
+
         return this with
         {
             Secret = Resolve(Secret),
@@ -568,10 +540,10 @@ public sealed partial record StorySecret
                 Finale = Maybe(Beats.Finale),
                 FinalImage = Maybe(Beats.FinalImage),
             },
-            Opening = Opening is null ? null : [.. Opening.Select(line => line with { Text = Resolve(line.Text) })],
-            Scan = Scan is null ? null : Scan with { Text = Resolve(Scan.Text) },
-            Clues = [.. Clues.Select(line => line with { Text = Resolve(line.Text) })],
-            Finale = [.. Finale.Select(line => line with { Text = Resolve(line.Text) })],
+            Opening = Opening is null ? null : [.. Opening.Select(Named)],
+            Scan = Scan is null ? null : Named(Scan),
+            Clues = [.. Clues.Select(Named)],
+            Finale = [.. Finale.Select(Named)],
             Options = [.. Options.Select(option => option with { Label = Resolve(option.Label), After = Resolve(option.After) })],
             Cast = [.. Cast.Select(speaker => speaker with { Who = Resolve(speaker.Who) })],
         };

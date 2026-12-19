@@ -6,8 +6,8 @@ using D47.Core.Messages;
 namespace D47.App.Panel;
 
 /// <summary>
-/// Everything the Stories tab reads and the few things it may do (Phase 47). <see cref="Recap"/> has the Narrator say the story
-/// so far, of the short story with the key given or else the story under way, returning a refusal or null. <see cref="Choose"/> runs the protected choose tool as the Commander for the option at the position given, from zero.
+/// Everything the Stories tab reads and the few things it may do (Phase 47). <see cref="Recap"/> plays the last lines
+/// heard of the story under way again, returning a refusal or null. <see cref="Choose"/> runs the protected choose tool as the Commander for the option at the position given, from zero.
 /// </summary>
 public sealed record AdventureSurface(
     AdventureBook Book,
@@ -21,7 +21,6 @@ public sealed record AdventureSurface(
     Action OpenSettings,
     MessageStore? Messages = null,
     D47.Core.Stories.StoryDirector? Stories = null,
-    Func<int?, string?>? AnswerEnding = null,
     StoryDownloader? Downloads = null,
     StoryFilterMemory? StoryFilters = null,
     D47.Core.Interface.SpeakerPictures? Pictures = null,
@@ -29,7 +28,7 @@ public sealed record AdventureSurface(
     CastVoiceSurface? CastVoices = null,
     StoryRatingClient? Ratings = null,
     CommanderSignal? Switched = null,
-    Func<string?, string?>? Recap = null,
+    Func<string?>? Recap = null,
     D47.Core.Stories.StoryBench? Bench = null,
     Func<IReadOnlyList<D47.Core.Ships.FleetEntry>>? Fleet = null,
     Func<string, D47.Core.Ships.ShipBuild?>? Intend = null,

@@ -36,33 +36,6 @@ public sealed class AShortStoryOpensAfterANarratedScanTests
 
         Assert.Equal(Now, story.BeaconScanAt);
         Assert.True(story.BeaconNarrated);
-        Assert.Null(StoryClues.Due(story, Now.AddDays(1).AddMinutes(-1)));
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(story, Now.AddDays(1)));
-    }
-
-    [Fact]
-    public async Task ThePickLeavesTheScanLineForTheTickOnce()
-    {
-        using var fixtures = Week();
-
-        Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
-
-        var due = fixtures.Director.TakeNarratedScan("F1");
-
-        Assert.Equal(new StoryScanDue(Id, Card.Title, WithScan.Scan), due);
-        Assert.Null(fixtures.Director.TakeNarratedScan("F1"));
-        Assert.Equal("archivist", fixtures.Director.CoreOf("F1")!.Id);
-    }
-
-    [Fact]
-    public async Task AnAbandonedPickSaysNoScan()
-    {
-        using var fixtures = Week();
-
-        Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
-        Assert.Null(fixtures.Director.Abandon("F1", Now.AddMinutes(1)));
-
-        Assert.Null(fixtures.Director.TakeNarratedScan("F1"));
     }
 
     [Fact]
@@ -134,7 +107,6 @@ public sealed class AShortStoryOpensAfterANarratedScanTests
 
         Assert.Null(story.BeaconScanAt);
         Assert.False(story.BeaconNarrated);
-        Assert.Null(fixtures.Director.TakeNarratedScan("F1"));
         Assert.Equal(BeaconAddress, Assert.Single(fixtures.Asks).Story!.Beacon!.SystemAddress);
         Assert.Equal(TriggerKind.Beacon, fixtures.Book.Store.Find("F1", story.CurrentChapter!)!.Beats[^1].Trigger.Kind);
     }

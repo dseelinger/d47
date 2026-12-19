@@ -63,7 +63,6 @@ public sealed class AWrittenStorysLinesAreSaidAsWrittenTests
         var personas = new PersonaHost();
         var gameState = new GameStateStore();
         var messages = new MessageStore(Path.Combine(paths.Data, "messages.json"), new MemoryFileSystem(), NullLogger<MessageStore>.Instance);
-        var reactions = new StoryReactionCallout(new NearbyFight()) { Window = () => director.ReactionWindow(null) };
 
         static string? PictureOf(StorySpeakerShown? cast) => cast is null ? null : $"pictures/{cast.Picture}.jpg";
 
@@ -81,12 +80,10 @@ public sealed class AWrittenStorysLinesAreSaidAsWrittenTests
             new SceneTracker(),
             () => GameStatus.Unknown,
             _ => false,
-            _ => null,
             _ => throw new InvalidOperationException("No crew are looked up for a story line."),
             () => false,
-            PictureOf,
-            reactions);
-        var records = new StoryRecords(messages, director, surface.Book, personas, gameState, PictureOf, reactions);
+            PictureOf);
+        var records = new StoryRecords(messages, director, surface.Book, personas, gameState, PictureOf);
 
         return new Built(writer, records, director, surface.Book, model, stories.Current(null)!.CurrentChapter!, messages);
     }

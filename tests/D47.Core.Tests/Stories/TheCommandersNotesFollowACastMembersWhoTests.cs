@@ -43,7 +43,7 @@ public sealed class TheCommandersNotesFollowACastMembersWhoTests
 
     private static async Task<string> BriefOf(AdventureSpeaker member)
     {
-        var line = new CastLine(_ => member, () => null);
+        var line = new CastLine(_ => member);
 
         line.Heard(member.Id, "Hold the course.");
 

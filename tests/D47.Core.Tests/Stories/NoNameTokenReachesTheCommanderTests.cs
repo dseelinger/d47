@@ -25,23 +25,6 @@ public sealed class NoNameTokenReachesTheCommanderTests
         Assert.DoesNotContain("{name:", prompt);
     }
 
-    [Trait("Category", "Integration")]
-    [Fact]
-    public async Task TheHiddenBriefHoldsNoToken()
-    {
-        using var fixtures = new StoryFixtures(
-            new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying(Lines())),
-            Versioned);
-        fixtures.Director.Gender = () => CommanderGender.Man;
-
-        Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
-
-        var brief = fixtures.Director.HiddenBrief("F1");
-
-        Assert.Contains("Ellie is the Commander's sister.", brief);
-        Assert.DoesNotContain("{name:", brief);
-    }
-
     [Fact]
     public void EveryHiddenTextIsResolved()
     {

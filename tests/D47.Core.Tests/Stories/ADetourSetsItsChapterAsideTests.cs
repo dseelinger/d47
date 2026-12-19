@@ -54,7 +54,7 @@ public sealed class ADetourSetsItsChapterAsideTests
         var asks = fixtures.Asks.Count;
         fixtures.Book.Drain();
 
-        Assert.Null(fixtures.Director.SetDetour("F1", Arrive, "Fit a scoop", Words, Third.AddMinutes(2)));
+        DetourFixtures.Detour(fixtures, "F1", Arrive, "Fit a scoop", Words, Third.AddMinutes(2));
 
         var story = fixtures.Stories.Current("F1")!;
         Assert.Equal(3, story.Chapters.Count);
@@ -81,7 +81,6 @@ public sealed class ADetourSetsItsChapterAsideTests
         Assert.Null(fixtures.Director.Tick("F1", Third.AddMinutes(4)));
         Assert.Equal(asks, fixtures.Asks.Count);
         Assert.Equal("A detour is under way.", await fixtures.Director.WriteNextAsync("F1", Third.AddMinutes(4), CancellationToken.None));
-        Assert.Equal("A detour is already under way.", fixtures.Director.SetDetour("F1", Arrive, "Again", Words, Third.AddMinutes(5)));
     }
 
     [Fact]
@@ -91,7 +90,7 @@ public sealed class ADetourSetsItsChapterAsideTests
         using var _ = fixtures;
         var before = fixtures.Stories.Current("F1")!;
 
-        Assert.Null(fixtures.Director.SetDetour("F1", Arrive, "Fit a scoop", Words, Third.AddMinutes(2)));
+        DetourFixtures.Detour(fixtures, "F1", Arrive, "Fit a scoop", Words, Third.AddMinutes(2));
         var detour = fixtures.Stories.Current("F1")!.Detour!;
         var asked = fixtures.Provider.Requests.Count;
 
@@ -132,7 +131,7 @@ public sealed class ADetourSetsItsChapterAsideTests
         fixtures.Stories.Update("F1", Id, story => story with { FinaleFrom = 3 });
         Assert.Equal(1, fixtures.Stories.Current("F1")!.FinaleChapter);
 
-        Assert.Null(fixtures.Director.SetDetour("F1", Arrive, "Fit a scoop", Words, Third.AddMinutes(2)));
+        DetourFixtures.Detour(fixtures, "F1", Arrive, "Fit a scoop", Words, Third.AddMinutes(2));
 
         // The detour's opening has been said, as the callout does before Mark done is offered.
         fixtures.Book.Quiet("F1", fixtures.Stories.Current("F1")!.Detour!.Key);
@@ -152,7 +151,7 @@ public sealed class ADetourSetsItsChapterAsideTests
     {
         var (fixtures, third) = await OnChapterThree();
         using var _ = fixtures;
-        Assert.Null(fixtures.Director.SetDetour("F1", Arrive, "Fit a scoop", Words, Third.AddMinutes(2)));
+        DetourFixtures.Detour(fixtures, "F1", Arrive, "Fit a scoop", Words, Third.AddMinutes(2));
         var detour = fixtures.Stories.Current("F1")!.Detour!;
 
         using var reopened = new StoryFixtures(new RoundScriptedLlmProvider(Rounds(NextLines, NothingObjected)), reopening: fixtures);
@@ -184,7 +183,7 @@ public sealed class ADetourSetsItsChapterAsideTests
     {
         var (fixtures, third) = await OnChapterThree();
         using var _ = fixtures;
-        Assert.Null(fixtures.Director.SetDetour("F1", Arrive, "Fit a scoop", Words, Third.AddMinutes(2)));
+        DetourFixtures.Detour(fixtures, "F1", Arrive, "Fit a scoop", Words, Third.AddMinutes(2));
         var detour = fixtures.Stories.Current("F1")!.Detour!;
 
         Assert.Null(fixtures.Book.Abandon("F1", detour.Key, Third.AddMinutes(3)));
@@ -205,7 +204,7 @@ public sealed class ADetourSetsItsChapterAsideTests
     {
         var (fixtures, third) = await OnChapterThree(NextLines, NothingObjected);
         using var _ = fixtures;
-        Assert.Null(fixtures.Director.SetDetour("F1", Arrive, "Fit a scoop", Words, Third.AddMinutes(2)));
+        DetourFixtures.Detour(fixtures, "F1", Arrive, "Fit a scoop", Words, Third.AddMinutes(2));
         var asks = fixtures.Asks.Count;
 
         fixtures.Book.Remove("F1", fixtures.Stories.Current("F1")!.Detour!.Key);
@@ -221,20 +220,5 @@ public sealed class ADetourSetsItsChapterAsideTests
         Assert.Equal(3, story.Chapters.Count);
         Assert.NotEqual(third, story.CurrentChapter);
         Assert.Equal(third, fixtures.Asks[^1].SetAside!.Chapter.Previous.Key);
-    }
-
-    [Fact]
-    public async Task ADetourMayNotAskForARefusedActivity()
-    {
-        var (fixtures, third) = await OnChapterThree();
-        using var _ = fixtures;
-        fixtures.Stories.Update("F1", Id, story => story with { Refused = ["bounty"] });
-
-        var refusal = fixtures.Director.SetDetour("F1", new AdventureTrigger { Kind = TriggerKind.Bounty, Count = 3 }, "Hunt", Words, Third.AddMinutes(2));
-
-        Assert.NotNull(refusal);
-        Assert.Null(fixtures.Stories.Current("F1")!.Detour);
-        Assert.True(fixtures.Book.Standing("F1", third)!.Adventure.IsActive);
-        Assert.Equal(third, Assert.Single(fixtures.Book.Active("F1")).Adventure.Key);
     }
 }

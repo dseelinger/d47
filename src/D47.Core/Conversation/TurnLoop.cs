@@ -430,9 +430,6 @@ public sealed class TurnLoop(
 
     public ScenarioAudience ScenarioAudience { get; set; }
 
-    /// <summary>The running stock story's hidden layer, read once per turn, or null.</summary>
-    public Func<string?>? HiddenStory { get; set; }
-
     /// <summary>
     /// What d47 remembers about the Commander, already bounded and labelled by <see
     /// cref="Memory.MemoryRecall"/> (Phase 31).
@@ -1977,16 +1974,7 @@ public sealed class TurnLoop(
                 toolCommand.ToolName,
                 toolCommand.Phrase);
 
-            // With what was asked for, as above (#415).
-            if (!actioned.IsError && actioned.SpokenBy is { } speaker)
-            {
-                yield return new TurnEvent.Addressed(speaker.Role, speaker.Name, 1);
-                Record(actioned.Spoken, input, speaker.Name);
-            }
-            else
-            {
-                Said(actioned.Spoken, input);
-            }
+            Said(actioned.Spoken, input);
 
             yield return new TurnEvent.TextDelta(actioned.Spoken);
             yield return new TurnEvent.Completed(new TurnResult(
@@ -2153,7 +2141,6 @@ public sealed class TurnLoop(
         var persona = speaker?.Brief ?? Persona;
         var aboutMe = AboutMe;
         var scenario = ScenarioAudiences.Reaches(ScenarioAudience, speaker?.Role ?? Audio.VoiceRole.ShipAi) ? Scenario : null;
-        var hiddenStory = speaker is null ? HiddenStory?.Invoke() : speaker.HiddenStory?.Invoke();
         var recall = speaker is null ? Recall : null;
         var directions = speaker is null ? Directions : null;
 
@@ -2204,7 +2191,6 @@ public sealed class TurnLoop(
                         CanBeDirected = directed,
                         AboutMe = aboutMe,
                         Scenario = scenario,
-                        HiddenStory = hiddenStory,
                         Recall = recall,
                         Directions = directions,
                         History = trimmed ? [.. pending] : [.. transcript, .. pending],

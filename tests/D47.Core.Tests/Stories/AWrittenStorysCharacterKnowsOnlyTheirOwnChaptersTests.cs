@@ -32,7 +32,6 @@ public class AWrittenStorysCharacterKnowsOnlyTheirOwnChaptersTests
 
         var line = new CastLine(
             castId => world.Director.Answering(Commander, castId),
-            () => world.Director.HiddenBrief(Commander),
             () => ShipFacts.Unknown,
             carrierAway: castId => world.Director.CastCarrierAway(Commander, castId),
             inCockpit: castId => world.Director.CastInCockpit(Commander, castId),
@@ -81,7 +80,7 @@ public class AWrittenStorysCharacterKnowsOnlyTheirOwnChaptersTests
         return string.Join(
             '\n',
             [
-                prompt.Persona, prompt.AboutMe, prompt.Scenario, prompt.HiddenStory, prompt.Recall, prompt.Directions, prompt.LiveGameState,
+                prompt.Persona, prompt.AboutMe, prompt.Scenario, prompt.Recall, prompt.Directions, prompt.LiveGameState,
                 prompt.Humor, prompt.RecentDelivery, .. prompt.History.Select(message => message.Text),
             ]);
     }

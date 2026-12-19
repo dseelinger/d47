@@ -62,17 +62,6 @@ public sealed class AGoalsStoryWorksOnlyItsListedArcsTests
     }
 
     [Fact]
-    public void AnUnlistedUnfinishedArcHoldsNoClue()
-    {
-        var listed = GoalClimb.Listed(Standings(1, 0), Careers);
-        var picked = Picked with { GoalsAtPick = 0.6 };
-
-        Assert.Equal(1, GoalClimb.Overall(listed));
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(picked, Now.AddDays(30), () => GoalClimb.Overall(listed)));
-        Assert.Null(StoryClues.Due(picked, Now.AddDays(30), () => GoalClimb.Overall(Standings(1, 0))));
-    }
-
-    [Fact]
     public void AnUnlistedUnfinishedArcDoesNotHoldTheFinale()
     {
         var standings = Standings(1, 0);
@@ -129,14 +118,7 @@ public sealed class AGoalsStoryWorksOnlyItsListedArcsTests
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
 
         var story = fixtures.Stories.Current("F1")!;
-        var day = story.BeaconScanAt!.Value.AddDays(story.Pacing.ClueDays[0]);
-
         Assert.Equal(0.5, story.GoalsAtPick);
         Assert.Equal(Careers, fixtures.Director.GoalsOf(Id).Select(standing => standing.Arc.Key));
-        Assert.Null(fixtures.Director.ClueDue("F1", day));
-
-        goals = Standings(1, 0);
-
-        Assert.Equal(new StoryClueDue(Id, 0), fixtures.Director.ClueDue("F1", day));
     }
 }

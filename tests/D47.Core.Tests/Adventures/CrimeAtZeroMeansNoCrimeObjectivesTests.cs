@@ -19,11 +19,11 @@ public sealed class CrimeAtZeroMeansNoCrimeObjectivesTests
     [InlineData("MarketSell", "StolenGoods", "false", false)]
     [InlineData("Docked", "Stolen", "true", false)]
     public void AnEventStepIsACrimeOnlyWhenItTestsStolenGoodsAsTrue(string name, string field, string value, bool crime) =>
-        Assert.Equal(crime, CrimeObjectives.Is(new AdventureTrigger { Kind = TriggerKind.Event, Event = name, Where = Test(field, value) }));
+        Assert.Equal(crime, CrimeObjectives.Is(TriggerKind.Event, null, name, Test(field, value)));
 
     [Fact]
     public void AnEventStepWithNoStolenTestIsNotACrime() =>
-        Assert.False(CrimeObjectives.Is(new AdventureTrigger { Kind = TriggerKind.Event, Event = "CollectCargo" }));
+        Assert.False(CrimeObjectives.Is(TriggerKind.Event, null, "CollectCargo", new EventFilter([])));
 
     [Theory]
     [InlineData("Mission_Piracy", true)]
@@ -32,7 +32,7 @@ public sealed class CrimeAtZeroMeansNoCrimeObjectivesTests
     [InlineData("Mission_OnFoot_AssassinationIllegal_Covert_MB", true)]
     [InlineData("Mission_Courier", false)]
     public void AMissionIsACrimeWhenItsFamilyIs(string family, bool crime) =>
-        Assert.Equal(crime, CrimeObjectives.Is(new AdventureTrigger { Kind = TriggerKind.Mission, MissionFamily = family }));
+        Assert.Equal(crime, CrimeObjectives.Is(TriggerKind.Mission, family, null, new EventFilter([])));
 
     [Fact]
     public async Task AShortStoryWithCrimeRefusedPlansNoCrimeMissionAndStillPlansOtherMissions()

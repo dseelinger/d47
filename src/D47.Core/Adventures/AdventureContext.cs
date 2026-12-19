@@ -222,9 +222,7 @@ public static class AdventureContext
 
         if (standing.IsRefusable)
         {
-            return $"{Did}say \"{AdventureCapability.MarkDonePhrase}\" or press Mark done under NEXT on the story's page. To do something else, "
-                + $"say \"{AdventureCapability.ChangeObjectivePhrase}\" to say what they would rather do, or "
-                + $"\"{AdventureCapability.RefuseBeatPhrase}\" for a different one; or press Change objective or Never ask this under NEXT on the story's page.";
+            return $"{Did}say \"{AdventureCapability.MarkDonePhrase}\" or press Mark done under NEXT on the story's page.";
         }
 
         if (standing.Adventure.StoryId is not null)

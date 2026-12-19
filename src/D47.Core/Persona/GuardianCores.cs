@@ -12,9 +12,6 @@ public enum CoreWaking
 
     /// <summary>A second beacon, in another system: the Heretic.</summary>
     Heretic,
-
-    /// <summary>A story picked with a beacon scan from an earlier story on record: its core comes aboard at the pick.</summary>
-    Remembered,
 }
 
 /// <summary>Which Guardian cores a running story holds back.</summary>
@@ -178,11 +175,6 @@ public sealed class GuardianCores(Func<CoreHold>? hold = null)
         CoreWaking.Heretic =>
             "Data link complete. This beacon held one more core, kept apart from the others. "
             + "The Heretic is awake.",
-        CoreWaking.Remembered when aboard is not null =>
-            "The Guardian cores from your last beacon scan are still in the ship's systems. "
-            + $"{aboard.Name} has come aboard for this story.",
-        CoreWaking.Remembered =>
-            "The Guardian cores from your last beacon scan are still in the ship's systems.",
         _ => (Opening + IntroOf(aboard, facts)).TrimEnd(),
     };
 

@@ -1211,8 +1211,7 @@ Nothing on the page is a tool: D47's model cannot record, import, rename or dele
 
 #### Spoken messages keep their clip {#kept-clips}
 
-A story line that is posted as it is said, such as a story beat, a clue, a nudge, a beacon scan or an
-ending, keeps the audio that was played. Press **Play** beside it, on the story's page on the Story bench or
+A story line that is posted as it is said, such as a story beat or a nudge, keeps the audio that was played. Press **Play** beside it, on the story's page on the Story bench or
 on Your story, to hear it again, on the speech channel and captioned with the message's text. Pressing **Play** on another
 message stops the first. A message that was not spoken has no **Play** button. Playing back a story with
 **Play all**, or a single line with its **Play**, on its page silences other speech until it is paused or stopped; see

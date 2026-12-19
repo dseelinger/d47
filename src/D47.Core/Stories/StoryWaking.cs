@@ -6,7 +6,7 @@ namespace D47.Core.Stories;
 
 /// <summary>
 /// The story's part of the adventures tick: beacon scans and stepped beacons queue their wakings, a picked story's
-/// opening and narrated scan are said, and each waking is handed on once the line owed ahead of it has been said.
+/// opening is said, and each waking is handed on once the line owed ahead of it has been said.
 /// Not thread-safe: one caller, the tick.
 /// </summary>
 public sealed class StoryWaking(
@@ -16,12 +16,6 @@ public sealed class StoryWaking(
     GameStateStore gameState,
     IStoryWakingVoice voice)
 {
-    /// <summary>What a waking held behind a narrated scan line waits on, in place of a chapter key.</summary>
-    public const string NarratedScanKey = "story.scan";
-
-    /// <summary>What a waking held behind a story's opening lines waits on, in place of a chapter key.</summary>
-    public const string OpeningKey = "story.opening";
-
     private readonly WakingAfterTheBeat _wakings = new();
 
     /// <summary>Runs once a tick, after the callouts, with the journal events that arrived on it.</summary>
@@ -56,36 +50,12 @@ public sealed class StoryWaking(
             _wakings.Add(stepped, core, chapter is not null && adventureBook.IsStirring(commander, chapter) ? chapter : null, now);
         }
 
-        // The opening is said first, then a narrated scan, before the cores it wakes; the story's core comes aboard
-        // once the scan line has been said. A remembered scan says no line and boards the core once no opening is
-        // being said. It is taken before the opening, so it is never taken a tick ahead of the opening it waits for.
-        var remembered = storyDirector.TakeRememberedScan(commander);
-        var opening = storyDirector.TakeOpening(commander);
-        var narrated = storyDirector.TakeNarratedScan(commander);
-
-        if (opening is not null || narrated is not null)
+        if (storyDirector.TakeOpening(commander) is { } opening)
         {
-            voice.NarrateStart(opening, narrated, commander);
+            voice.NarrateStart(opening, commander);
         }
 
-        if (narrated is not null)
-        {
-            _wakings.Add(CoreWaking.Cores, storyDirector.CoreOf(commander), NarratedScanKey, now);
-        }
-
-        if (remembered is not null)
-        {
-            _wakings.Add(CoreWaking.Remembered, storyDirector.CoreOf(commander), OpeningKey, now);
-        }
-
-        foreach (var (waking, core) in _wakings.Due(
-                     owed => owed switch
-                     {
-                         NarratedScanKey => voice.IsNarratingScan,
-                         OpeningKey => voice.IsSayingOpening,
-                         _ => adventureBook.IsStirring(commander, owed),
-                     },
-                     now))
+        foreach (var (waking, core) in _wakings.Due(owed => adventureBook.IsStirring(commander, owed), now))
         {
             voice.CoresWoke(waking, core);
         }
@@ -108,6 +78,5 @@ public sealed class StoryWaking(
                 TaskContinuationOptions.OnlyOnRanToCompletion,
                 TaskScheduler.Default);
         }
-        voice.PostEndingIfDue(commander);
     }
 }

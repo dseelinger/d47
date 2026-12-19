@@ -182,15 +182,14 @@ public sealed class ADockBeatWithItsDocksOfflineIsWrittenAgainTests
     }
 
     [Fact]
-    public async Task TheResolverRefusesTheClosedStationAndAcceptsOthers()
+    public async Task TheNearestOpenDockIsNeverTheClosedStation()
     {
         var resolver = new AdventureResolver(new AdventureGeneratorTests.Galaxy()) { ClosedMarketId = Anchorage };
 
-        var closed = await resolver.ResolveAsync(TriggerKind.Dock, "Dyson's Hollow", "Maren Anchorage", null, "Beat 2", null, CancellationToken.None);
-        var open = await resolver.ResolveAsync(TriggerKind.Dock, "Ossen's Lantern", "Lantern Dock", null, "Beat 2", null, CancellationToken.None);
+        var inItsSystem = await resolver.OpenDockNearAsync("Dyson's Hollow", 15, null, (system, _) => system != "Dyson's Hollow", CancellationToken.None);
+        var nearby = await resolver.OpenDockNearAsync("Dyson's Hollow", 15, null, (_, _) => false, CancellationToken.None);
 
-        Assert.False(closed.Succeeded);
-        Assert.Contains("offline", closed.Refusal);
-        Assert.True(open.Succeeded);
+        Assert.Null(inItsSystem);
+        Assert.Equal("Lantern Dock", nearby?.Station);
     }
 }

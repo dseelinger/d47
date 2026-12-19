@@ -342,7 +342,7 @@ public sealed class StoryPlaybackDialog : ModalDialog
     /// <summary>The head's words: Playing 3 of 6 · Speaker, Paused · …, and the held and speaking-again forms, in capitals.</summary>
     internal static string LabelOf(StoryRunPlayback playback)
     {
-        var speaker = MessagesView.Sender(playback.Line.From);
+        var speaker = StoryRunPage.Sender(playback.Line.From);
         var one = playback.Lines.Count == 1;
         var place = one
             ? speaker
@@ -374,7 +374,7 @@ public sealed class StoryPlaybackDialog : ModalDialog
 
         var state = playback.IsPaused ? (StoryRunLineState?)null : playback.State;
         var line = playback.Line;
-        var speaker = MessagesView.Sender(line.From);
+        var speaker = StoryRunPage.Sender(line.From);
         var one = playback.Lines.Count == 1;
 
         _label.Text = LabelOf(playback);

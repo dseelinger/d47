@@ -137,26 +137,6 @@ public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
         Assert.Equal(2, page.GetVisualDescendants().OfType<Image>().Count(image => image.Bounds.Width == 120 && image.Bounds.Height == 120));
     }
 
-    [AvaloniaFact]
-    [Trait("Category", "Integration")]
-    public void AMessageFromAMemberThatIsNotPrimaryHasChangeVoice()
-    {
-        var paths = new AppPaths(TempFolders.Create("d47-cast-voices"));
-        paths.EnsureCreated();
-        var (surface, _, _) = Open(paths);
-
-        var messages = new MessageStore(Path.Combine(paths.Data, "messages.json"), new MemoryFileSystem(), NullLogger<MessageStore>.Instance);
-        var answers = new[] { new MessageAnswer("stay", "Stay") };
-        messages.Post("Quill", "The Test Story", "Your account is overdrawn.", DateTimeOffset.Now, cast: $"{StoryFixture.Story.Id}.teller", answers: answers);
-        messages.Post("archivist", "The Test Story", "A song.", DateTimeOffset.Now.AddMinutes(1), answers: answers);
-
-        var view = new MessagesView(messages, new PanelNavigator(), surface, new PanelPrompts(new PanelNavigator(), new Avalonia.Controls.Panel()));
-        var waiting = view.Waiting(view.Log())!;
-        using var window = new DisposableWindow(Show(waiting, "message-change-voice.png"));
-
-        Assert.Equal(1, Buttons(waiting).Count(label => label == "Change voice"));
-    }
-
     [Trait("Category", "Integration")]
     [AvaloniaFact]
     public void ChangeVoiceStaysBesideThePictureButtonsWhenThePictureIsShownAgain()

@@ -17,8 +17,6 @@ public class TheNarratorAnswersInNarrationTests
 
     private const string Narration = "Commander Vale did not know it yet, but the beacon had already seen her.";
 
-    private const string Hidden = "The beacon belongs to the Lantern Society.";
-
     internal sealed class World
     {
         public List<string> Posted { get; } = [];
@@ -32,7 +30,7 @@ public class TheNarratorAnswersInNarrationTests
     {
         var world = new World();
 
-        var line = new NarratorLine(() => Hidden, () => "Commander Vale.")
+        var line = new NarratorLine(() => "Commander Vale.")
         {
             Said = world.Posted.Add,
         };
@@ -48,7 +46,6 @@ public class TheNarratorAnswersInNarrationTests
         {
             Persona = ShipAiBrief,
             ShipAiNames = () => [ShipAi],
-            HiddenStory = () => "The ship AI's own reading.",
             CommsSelected = () => OnComms.Narrator,
         };
 
@@ -81,7 +78,6 @@ public class TheNarratorAnswersInNarrationTests
         Assert.Contains($"Narrator: {Narration}", prompt.Persona, StringComparison.Ordinal);
         Assert.Contains("Commander: what happened next?", prompt.Persona, StringComparison.Ordinal);
         Assert.Contains("Commander Vale.", prompt.Persona, StringComparison.Ordinal);
-        Assert.Equal(Hidden, prompt.HiddenStory);
         Assert.Equal([reply], world.Posted);
     }
 

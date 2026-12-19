@@ -101,7 +101,6 @@ public sealed class AShortStorysObjectiveCanBeRewrittenTests
         Assert.Equal("A bounty does the same.", proposal.Reply);
         Assert.Equal(["New One", "New Two"], proposal.Beats.Select(beat => beat.Title));
         Assert.Contains(proposal.Beats, beat => beat.Trigger is { Kind: TriggerKind.Bounty, Count: >= 3 and <= 8 });
-        Assert.Null(fixtures.Director.Detour("F1"));
         Assert.Equal(["The Lantern", "First Blood", "The Wing", "Home"], Titles(fixtures));
         Assert.Null(ask.Story);
         Assert.Equal("I would rather hunt a bounty.", ask.Rewrite!.Remark);

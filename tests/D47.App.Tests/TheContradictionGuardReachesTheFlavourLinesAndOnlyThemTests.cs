@@ -4,7 +4,7 @@ using Xunit;
 namespace D47.App.Tests;
 
 /// <summary>
-/// The guard between composition and speech runs on the five flavour paths and on nothing else. Four
+/// The guard between composition and speech runs on the four flavour paths and on nothing else. Three
 /// are in <c>AppHost.cs</c>; the announcement rewrite is in Core's <c>Rewording.cs</c>. An invented
 /// speaker's reply, the Narrator's reply and a story cast member's reply are screened by Core's
 /// <c>ChatterLine.cs</c>, <c>NarratorLine.cs</c>, <c>CastLine.cs</c> and <c>TargetLine.cs</c>, each with a ship reader from the app.
@@ -13,14 +13,14 @@ namespace D47.App.Tests;
 public class TheContradictionGuardReachesTheFlavourLinesAndOnlyThemTests
 {
     /// <summary>
-    /// The five flavour paths, exactly: the persona's return-after-a-gap line, its introduction, the
-    /// announcement rewrite that carries every ambient remark and carrier line, one line of an invented
-    /// exchange, and a stock story's clue. The Guardian cores waking line also screens the story core's authored intro, in Core's <c>GuardianCores.cs</c>, with a ship reader from <c>OnCoresWoke</c>.
+    /// The four flavour paths, exactly: the persona's return-after-a-gap line, its introduction, the
+    /// announcement rewrite that carries every ambient remark and carrier line, and one line of an invented
+    /// exchange. The Guardian cores waking line also screens the story core's authored intro, in Core's <c>GuardianCores.cs</c>, with a ship reader from <c>OnCoresWoke</c>.
     /// </summary>
-    private const int FlavourCallSites = 5;
+    private const int FlavourCallSites = 4;
 
     [Fact]
-    public void TheGuardWithItsOneRetryIsReachedFromTheFiveFlavourPaths()
+    public void TheGuardWithItsOneRetryIsReachedFromTheFourFlavourPaths()
     {
         var guarded = CodeLinesContaining("ContradictedClaims.SayableAsync(");
 
@@ -28,7 +28,7 @@ public class TheContradictionGuardReachesTheFlavourLinesAndOnlyThemTests
     }
 
     /// <summary>
-    /// Three of the five have an authored line behind the model's, and all three of those are checked
+    /// Three of the four have an authored line behind the model's, and all three of those are checked
     /// as well: an authored line asserting cargo that was not aboard is the incident this guard was
     /// reported for. The announcement path checks its fallback and its as-written line (#214) at one
     /// call site.
@@ -38,10 +38,10 @@ public class TheContradictionGuardReachesTheFlavourLinesAndOnlyThemTests
     {
         var checkedFallbacks = CodeLinesContaining("ContradictedClaims.Sayable(");
 
-        Assert.Equal(FlavourCallSites - 2, checkedFallbacks.Count);
+        Assert.Equal(FlavourCallSites - 1, checkedFallbacks.Count);
     }
 
-    /// <summary>And nowhere else: outside the app only the five Core files, inside it only three methods.</summary>
+    /// <summary>And nowhere else: outside the app only the five Core files, inside it only two methods.</summary>
     [Fact]
     public void NothingOutsideTheCompositionRootReachesTheGuard()
     {
@@ -60,7 +60,7 @@ public class TheContradictionGuardReachesTheFlavourLinesAndOnlyThemTests
 
         Assert.Equal(["CastLine.cs", "ChatterLine.cs", "ContradictedClaims.cs", "GuardianCores.cs", "NarratorLine.cs", "OtherHulls.cs", "Rewording.cs", "TargetLine.cs"], reaching);
 
-        string[] permitted = ["OnPersonaChanged", "ComposeNpcChatterAsync", "WriteStoryLineAsync"];
+        string[] permitted = ["OnPersonaChanged", "ComposeNpcChatterAsync"];
         var stray = AppSource.Files
             .SelectMany(file => file.Tree.GetRoot().DescendantNodes().OfType<IdentifierNameSyntax>()
                 .Where(identifier => identifier.Identifier.ValueText == "ContradictedClaims")
@@ -70,7 +70,7 @@ public class TheContradictionGuardReachesTheFlavourLinesAndOnlyThemTests
             .Select(pair => $"{pair.file.Name}:{pair.identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1}")
             .ToList();
 
-        Assert.True(stray.Count == 0, "ContradictedClaims is reached outside the three flavour methods:" + Environment.NewLine + string.Join(Environment.NewLine, stray));
+        Assert.True(stray.Count == 0, "ContradictedClaims is reached outside the two flavour methods:" + Environment.NewLine + string.Join(Environment.NewLine, stray));
     }
 
     /// <summary>
@@ -82,7 +82,7 @@ public class TheContradictionGuardReachesTheFlavourLinesAndOnlyThemTests
     {
         var read = CodeLinesContaining("ShipFacts.Of(");
 
-        // Four for the five paths — the two persona paths are branches of one switch and share a
+        // Three for the four paths — the two persona paths are branches of one switch and share a
         // snapshot — and the readers ChatterLine, NarratorLine, CastLine and TargetLine screen each reply against, and the one the Guardian cores waking line screens the intro against.
         Assert.Equal(FlavourCallSites + 4, read.Count);
         Assert.All(read, line => Assert.Contains(

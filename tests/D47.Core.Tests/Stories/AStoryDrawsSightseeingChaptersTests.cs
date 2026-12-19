@@ -59,15 +59,13 @@ public sealed class AStoryDrawsSightseeingChaptersTests
         {
             fixtures.Stories.Save("F1", new Story
             {
-                Id = Other.Id,
-                Title = Other.Title,
-                PublicLayer = Other.Describe(),
-                Length = StoryPacing.OneYear.Key,
-                State = StoryState.Finished,
-                PickedAt = Now.AddDays(-200),
-                BeaconScanAt = Now.AddDays(-199),
-                BeaconSystems = [BeaconAddress],
-                StoppedAt = Now.AddDays(-1),
+                Id = id,
+                Title = Card.Title,
+                PublicLayer = Card.Describe(),
+                Length = StoryPacing.ThreeMonths.Key,
+                PickedAt = Now,
+                BeaconScanAt = Now,
+                BeaconsRemembered = 1,
             });
         }
 
@@ -81,7 +79,9 @@ public sealed class AStoryDrawsSightseeingChaptersTests
 
     private static async Task<AdventureAsk> Asked(StoryFixtures fixtures, string id)
     {
-        await fixtures.Director.PickAsync("F1", id, Now, CancellationToken.None);
+        await (fixtures.Stories.Current("F1") is null
+            ? fixtures.Director.PickAsync("F1", id, Now, CancellationToken.None)
+            : fixtures.Director.WriteNextAsync("F1", Now, CancellationToken.None));
 
         return fixtures.Asks[0];
     }
@@ -282,7 +282,7 @@ public sealed class AStoryDrawsSightseeingChaptersTests
 
     private static async Task<AdventureAsk> FirstChapterAsk(string id, DrawnSpan? span, double x, double sightAt = 3000)
     {
-        using var fixtures = AfterTheScan(id, x);
+        using var fixtures = AfterTheScan(id, x, scanned: false);
 
         fixtures.Director.Places = () => new Places(() => [Sight("Veil", "Alpha", sightAt)]);
         fixtures.Director.Galaxy = () => new Waypoints();

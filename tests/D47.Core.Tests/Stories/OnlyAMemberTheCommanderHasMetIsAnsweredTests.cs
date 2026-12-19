@@ -5,8 +5,8 @@ using static D47.Core.Tests.Stories.StoryFixtures;
 
 namespace D47.Core.Tests.Stories;
 
-/// <summary>A cast member with a role neither reacts nor is answered until the narrator has introduced them.</summary>
-public sealed class OnlyAnIntroducedMemberReactsTests
+/// <summary>A cast member with a role is not answered until the Commander has met them.</summary>
+public sealed class OnlyAMemberTheCommanderHasMetIsAnsweredTests
 {
     private const string DockHand = "dock-hand";
 
@@ -26,26 +26,19 @@ public sealed class OnlyAnIntroducedMemberReactsTests
     }
 
     [Fact]
-    public void AMemberNotYetIntroducedNeitherReactsNorIsAnswered()
+    public void AMemberNotYetMetIsNotAnswered()
     {
         using var fixtures = Picked();
 
-        Assert.Null(fixtures.Director.ReactionWindow("F1"));
-        Assert.Empty(fixtures.Director.ReactionCast("F1", new StoryReactionDue(Id, 0)));
         Assert.Null(fixtures.Director.Answering("F1", DockHand));
     }
 
     [Fact]
-    public void OnceIntroducedTheMemberReactsAndIsAnswered()
+    public void OnceMetTheMemberIsAnswered()
     {
         using var fixtures = Picked();
 
         fixtures.Director.Introduced("F1", Id, DockHand);
-
-        var window = fixtures.Director.ReactionWindow("F1");
-
-        Assert.NotNull(window);
-        Assert.Equal(DockHand, Assert.Single(fixtures.Director.ReactionCast("F1", window.Due)).Id);
 
         var answering = fixtures.Director.Answering("F1", DockHand);
 

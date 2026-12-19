@@ -155,7 +155,6 @@ public sealed class AWrittenLinePlaysItsRecordingTests
         var (settings, _, _, registry, _) = TestSurface.CreateFull();
         var gameState = new GameStateStore();
         var messages = new MessageStore(Path.Combine(paths.Data, "messages.json"), new MemoryFileSystem(), NullLogger<MessageStore>.Instance);
-        var reactions = new StoryReactionCallout(new NearbyFight());
         var pictures = new SpeakerPictures(files, paths) { UnpublishedFiles = catalog.UnpublishedPictureFiles };
         files.WriteBytes(pictures.Default(Id + ".pat"), [1]);
         var sink = new SteppedSink();
@@ -179,12 +178,10 @@ public sealed class AWrittenLinePlaysItsRecordingTests
             new SceneTracker(),
             () => GameStatus.Unknown,
             _ => false,
-            _ => null,
             _ => throw new InvalidOperationException("No crew are looked up for a story line."),
             () => false,
-            pictures.For,
-            reactions);
-        var records = new StoryRecords(messages, director, surface.Book, personas, gameState, pictures.For, reactions);
+            pictures.For);
+        var records = new StoryRecords(messages, director, surface.Book, personas, gameState, pictures.For);
         var voice = new VoicePipeline(audio, CueLibrary.Load, NullLoggerFactory.Instance)
         {
             SpeakerFor = _ => throw new InvalidOperationException("A voice provider was asked for a recorded line."),

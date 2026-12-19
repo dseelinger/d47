@@ -113,14 +113,4 @@ public sealed class AWrittenLineIsHeardInItsSpeakersVoiceTests
         Assert.Empty(story.AboardAt(1, 1, 0));
         Assert.Empty(story.AboardAt(3, 0, 0));
     }
-
-    [Fact]
-    public async Task NobodyIntroducesACharacter()
-    {
-        var world = await PickedAsync();
-        await world.PlayOutAsync();
-
-        Assert.DoesNotContain(world.Said, line => line.Contains("sample mechanic", StringComparison.Ordinal));
-        Assert.Null(world.Director.Introduction(Commander, "pat"));
-    }
 }

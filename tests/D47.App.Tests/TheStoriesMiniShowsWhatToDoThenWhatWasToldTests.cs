@@ -206,7 +206,7 @@ public class TheStoriesMiniShowsWhatToDoThenWhatWasToldTests
 
         mini.Director.Stories.Save("F1", story.SwitchedOff(Now));
 
-        Assert.True(Until(() => Shows(mini, "Switched off. No objectives, nudges or clues until you switch it on.")));
+        Assert.True(Until(() => Shows(mini, "Switched off. No objectives or nudges until you switch it on.")));
         Assert.Null(Block(mini, said => said.StartsWith("Next: ", StringComparison.Ordinal)));
 
         mini.Window.Close();
@@ -237,7 +237,21 @@ public class TheStoriesMiniShowsWhatToDoThenWhatWasToldTests
         var mini = Open();
         var trigger = new AdventureTrigger { Kind = TriggerKind.Arrive, System = "Anlave", SystemAddress = 1 };
 
-        Assert.Null(mini.Director.SetDetour("F1", trigger, "Travel to Anlave", "Somewhere else first.", Now));
+        var story = mini.Director.Stories.Current("F1")!;
+        var chapter = mini.Surface.Book.Store.Find("F1", story.CurrentChapter!)!;
+
+        Assert.Null(mini.Surface.Book.Write("F1", new Adventure
+        {
+            Key = "detour",
+            Name = "Travel to Anlave",
+            Source = AdventureSource.Generated,
+            StoryId = story.Id,
+            Detour = true,
+            Beats = [new AdventureBeat { Title = "Travel to Anlave", Steps = [new BeatStep { Trigger = trigger, Reason = "Somewhere else first." }] }],
+        }));
+        Assert.Null(mini.Surface.Book.Begin("F1", "detour", Now));
+        Assert.Null(mini.Surface.Book.Store.Save("F1", chapter with { Ending = new AdventureEnding(AdventureEnding.SetAside, Now, "Somewhere else first.") }));
+        mini.Director.Stories.Save("F1", story with { Detour = new StoryDetour("detour", chapter.Key, "Somewhere else first.", Now, []) });
 
         Assert.True(Until(() => Block(mini, said => said.StartsWith("TRAVEL TO ANLAVE", StringComparison.OrdinalIgnoreCase)) is not null));
 

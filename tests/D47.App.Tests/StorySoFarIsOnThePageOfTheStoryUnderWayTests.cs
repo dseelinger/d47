@@ -14,21 +14,20 @@ using Xunit;
 namespace D47.App.Tests;
 
 /// <summary>
-/// Story so far is on the current stock story's page and on an active short story's page, and pressing it asks for the
-/// recap the phrase does: the stock story's, or that short story's by its key.
+/// Story so far is on the current stock story's page only, and pressing it plays the last lines heard again, as the phrase does.
 /// </summary>
-public sealed class StorySoFarIsOnBothStoryPagesTests
+public sealed class StorySoFarIsOnThePageOfTheStoryUnderWayTests
 {
     private static readonly DateTimeOffset Now = new(2026, 8, 24, 12, 0, 0, TimeSpan.Zero);
 
     private const string Label = "Story so far";
 
-    private static (PanelView Panel, Window Window, List<string?> Asked) Open(params Adventure[] adventures)
+    private static (PanelView Panel, Window Window, List<string> Asked) Open(params Adventure[] adventures)
     {
         var paths = new AppPaths(TestSurface.MemoryFolder("d47-story-so-far"));
         var surface = AdventureFixture.Surface(paths);
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), TestSurface.FilesFor(paths), NullLogger<StoryStore>.Instance);
-        var asked = new List<string?>();
+        var asked = new List<string>();
 
         foreach (var adventure in adventures)
         {
@@ -54,9 +53,9 @@ public sealed class StorySoFarIsOnBothStoryPagesTests
         panel.EnableAdventures(surface with
         {
             Stories = director,
-            Recap = key =>
+            Recap = () =>
             {
-                asked.Add(key);
+                asked.Add("again");
                 return null;
             },
         });
@@ -79,22 +78,12 @@ public sealed class StorySoFarIsOnBothStoryPagesTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    [AvaloniaFact]
-    public void AShortStoryUnderWayRecapsItselfByItsKey()
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AShortStoryHasNoStorySoFar(bool begun)
     {
-        var (panel, window, asked) = Open(AdventuresTabTests.Story(Now.AddHours(-1), AdventureSource.Generated));
-
-        Dispatcher.UIThread.RunJobs();
-        Assert.Single(Buttons(panel)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-
-        Assert.Equal(["the-lantern-route"], asked);
-        window.Close();
-    }
-
-    [AvaloniaFact]
-    public void ADraftShortStoryHasNoRecap()
-    {
-        var (panel, window, _) = Open(AdventuresTabTests.Story(null, AdventureSource.Generated));
+        var (panel, window, _) = Open(AdventuresTabTests.Story(begun ? Now.AddHours(-1) : null, AdventureSource.Generated));
 
         Go(panel, new NavCrumb(AdventuresPage.ReadPrefix + "the-lantern-route", "The Lantern Route"));
         Assert.Empty(Buttons(panel));
@@ -103,7 +92,7 @@ public sealed class StorySoFarIsOnBothStoryPagesTests
     }
 
     [AvaloniaFact]
-    public void TheStockStorysOwnPageRecapsTheStoryUnderWay()
+    public void TheStockStorysOwnPagePlaysTheStoryUnderWayAgain()
     {
         var chapter = AdventuresTabTests.Story(Now.AddHours(-1), AdventureSource.Generated) with { StoryId = StoryFixture.Story.Id };
         var (panel, window, asked) = Open(chapter);
@@ -111,7 +100,7 @@ public sealed class StorySoFarIsOnBothStoryPagesTests
         Go(panel, new NavCrumb(StoriesView.ReadPrefix + StoryFixture.Story.Id, StoryFixture.Story.Title));
         Assert.Single(Buttons(panel)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
-        Assert.Equal([null], asked);
+        Assert.Single(asked);
 
         Go(panel, new NavCrumb(StoriesView.ReadPrefix + StoryFixture.Other.Id, StoryFixture.Other.Title));
         Assert.Empty(Buttons(panel));

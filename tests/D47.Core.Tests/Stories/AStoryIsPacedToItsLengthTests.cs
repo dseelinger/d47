@@ -25,26 +25,6 @@ public sealed class AStoryIsPacedToItsLengthTests
     private static readonly Story ThreeDays = Week with { Length = StoryPacing.ThreeDays.Key };
 
     [Fact]
-    public void AWeeksFirstClueComesOnDayOne()
-    {
-        Assert.Null(StoryClues.Due(Week, Now.AddDays(1).AddMinutes(-1)));
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(Week, Now.AddDays(1)));
-    }
-
-    [Fact]
-    public void AWeeksSecondClueComesOnDayThreeAfterASessionAndAChapter()
-    {
-        var oneGiven = Week with { CluesGiven = 1, ClueSession = 1, ClueChapter = 1 };
-        var both = oneGiven with { Sessions = 2, Chapters = ["one", "two"] };
-
-        Assert.Null(StoryClues.Due(both, Now.AddDays(3).AddMinutes(-1)));
-        Assert.Null(StoryClues.Due(oneGiven with { Sessions = 2 }, Now.AddDays(3)));
-        Assert.Null(StoryClues.Due(oneGiven with { Chapters = ["one", "two"] }, Now.AddDays(3)));
-        Assert.Equal(new StoryClueDue(Id, 1), StoryClues.Due(both, Now.AddDays(3)));
-        Assert.Null(StoryClues.Due(both with { CluesGiven = 2 }, Now.AddDays(30)));
-    }
-
-    [Fact]
     public void AWeeksFinaleOpensOnDayFive()
     {
         var allGiven = Week with { CluesGiven = 2 };
@@ -61,8 +41,7 @@ public sealed class AStoryIsPacedToItsLengthTests
         var second = first with { Chapters = ["one", "two", "three"], CluesGiven = 4 };
 
         Assert.False(StoryClues.AtTheEnd(first));
-        Assert.Equal(new StoryClueDue(Id, 3), StoryClues.Due(second with { CluesGiven = 3 }, Now));
-        Assert.Null(StoryClues.Due(second, Now));
+        Assert.False(StoryClues.AtTheEnd(second with { CluesGiven = 3 }));
         Assert.True(StoryClues.AtTheEnd(second));
     }
 

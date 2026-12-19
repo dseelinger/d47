@@ -14,14 +14,6 @@ public static class CrimeObjectives
         !string.IsNullOrWhiteSpace(family)
         && (MissionFamilies.IsIllegal(family) || Families.Any(known => family.Trim().StartsWith(known, StringComparison.OrdinalIgnoreCase)));
 
-    /// <summary>Whether the step is a mission of a crime family, or an event step that tests stolen goods as true.</summary>
-    public static bool Is(AdventureTrigger trigger)
-    {
-        ArgumentNullException.ThrowIfNull(trigger);
-
-        return Is(trigger.Kind, trigger.MissionFamily, trigger.Event, trigger.Where);
-    }
-
     /// <summary>Whether a beat of this kind, mission family, event and field tests is a crime.</summary>
     public static bool Is(TriggerKind kind, string? family, string? eventName, EventFilter where)
     {

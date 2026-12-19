@@ -16,10 +16,10 @@ public sealed class ASearchOutageIsRetriedNotRefusedTests
         var galaxy = new AdventureGeneratorTests.Galaxy { StationOutages = 1 };
         var resolver = new AdventureResolver(galaxy) { Time = time };
 
-        var resolution = await PumpAsync(
-            resolver.ResolveAsync(TriggerKind.Dock, "Dyson's Hollow", "Maren Anchorage", null, "Beat 1", null, CancellationToken.None), time);
+        var station = await PumpAsync(
+            resolver.StationOfAsync(new AdventureTrigger { Kind = TriggerKind.Dock, System = "Dyson's Hollow", Station = "Maren Anchorage" }, CancellationToken.None), time);
 
-        Assert.True(resolution.Succeeded);
+        Assert.NotNull(station);
         Assert.Null(resolver.Outage);
     }
 

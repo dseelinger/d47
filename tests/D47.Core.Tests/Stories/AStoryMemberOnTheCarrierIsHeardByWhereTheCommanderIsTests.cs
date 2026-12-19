@@ -162,7 +162,7 @@ public sealed class AStoryMemberOnTheCarrierIsHeardByWhereTheCommanderIsTests
     {
         var member = new AdventureSpeaker(Quartermaster.Id, Quartermaster.Name!, Quartermaster.Who);
         double? away = 600;
-        var line = new CastLine(castId => castId == member.Id ? member : null, () => null, carrierAway: _ => away);
+        var line = new CastLine(castId => castId == member.Id ? member : null, carrierAway: _ => away);
         var selected = OnComms.Cast(member.Id, member.Name);
 
         var refused = Assert.IsType<LineDecision.Refused>(await line.RouteAsync(selected, "Status?", CancellationToken.None));

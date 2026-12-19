@@ -239,16 +239,10 @@ public static class BuiltinCapabilities
         // Pauses and resumes the Commander's running story by voice.
         AdventureCapability.StorySwitch? storySwitch = null,
 
-        // Answers a finished story's ending.
-        AdventureCapability.EndingAnswer? endingAnswer = null,
-
-        // Replaces the beat a story chapter is waiting on.
-        AdventureCapability.BeatRefusal? beatRefusal = null,
-
         // Acts on the draft adventure by voice.
         AdventureCapability.AdventureDesk? adventureDesk = null,
 
-        // Starts the Narrator's recap of the story under way.
+        // Plays the last lines of the story under way again.
         AdventureCapability.StoryRecapper? storyRecapper = null,
 
         // Marks the objective a story is waiting on done.
@@ -502,7 +496,7 @@ public static class BuiltinCapabilities
             colonisationProgress),
 
         // At the end of the run of ledgers, which is where the Commander put the tab itself (Phase 47).
-        AdventureCapability.Create(storySwitch, endingAnswer, beatRefusal, adventureDesk, storyRecapper, objectiveMark, storyChoice, objectiveCourse, navigation),
+        AdventureCapability.Create(storySwitch, adventureDesk, storyRecapper, objectiveMark, storyChoice, objectiveCourse, navigation),
 
         SystemNameCapability.Create(() => gameState.Active),
         LoreCapability.Create(

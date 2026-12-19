@@ -70,7 +70,6 @@ public sealed class EveryLateServiceReachesItsCalloutTests
             Galaxy = new AdventureGeneratorTests.Galaxy(),
             Trade = new FakeTrade(),
             StoryRunning = () => true,
-            StoryAsides = new StoryMissionAsides(),
             StockCoreAboard = () => wired!.StockCore,
             BgsLastTick = () => wired!.BgsTick,
             GalNetArrived = () => wired!.GalNetArrived,
@@ -165,27 +164,11 @@ public sealed class EveryLateServiceReachesItsCalloutTests
     }
 
     [Fact]
-    public void CastReactionsFollowTheirSwitch()
+    public void TheNarratorIsToldWhetherAStoryIsRunning()
     {
         var wired = Connected();
-        var reaction = wired.Shipped<StoryReactionCallout>();
 
-        Assert.True(reaction.Enabled());
-
-        wired.Settings.Replace("test", current => current with { Callouts = current.Callouts with { CastReactions = false } });
-
-        Assert.False(reaction.Enabled());
-    }
-
-    [Fact]
-    public void TheNarratorAndMissionsAreGivenTheStory()
-    {
-        var wired = Connected();
-        var narrator = wired.Shipped<NarratorCallout>();
-
-        Assert.Same(wired.Services.StoryRunning, narrator.StoryRunning);
-        Assert.Same(wired.Services.StoryAsides, narrator.StoryAsides);
-        Assert.Same(wired.Services.StoryAsides, wired.Shipped<MissionCallout>().StoryAsides);
+        Assert.Same(wired.Services.StoryRunning, wired.Shipped<NarratorCallout>().StoryRunning);
     }
 
     [Fact]

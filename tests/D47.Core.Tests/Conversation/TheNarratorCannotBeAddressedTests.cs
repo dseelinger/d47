@@ -34,7 +34,7 @@ public class TheNarratorCannotBeAddressedTests
         loop.Lines.Add(new CaptainLine(() => null, () => "Diaguandri", () => now));
         loop.Lines.Add(new CrewLine(() => null, () => "Vagrant"));
         loop.Lines.Add(new ChatterLine(() => "Diaguandri"));
-        loop.Lines.Add(new NarratorLine(() => null));
+        loop.Lines.Add(new NarratorLine());
 
         var events = await OnComms.AskAsync(loop, "Narrator, what happens next");
 

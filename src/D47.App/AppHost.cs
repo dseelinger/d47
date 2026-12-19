@@ -105,7 +105,6 @@ public sealed class AppHost : IDisposable
         var messages = stores.MessageStore;
         var fight = stores.Fight;
         var scenes = stores.Scenes;
-        var storyReaction = stores.StoryReaction;
         Func<Core.Journal.GameStatus> liveStatus = () => stores.Status.Current;
 
         Paths = paths;
@@ -134,12 +133,10 @@ public sealed class AppHost : IDisposable
             scenes,
             liveStatus,
             speech.DirectableIn,
-            speech.CastClient,
             AddressedVoices.CastFor,
             () => CanSearch,
-            cast => SpeakerPictures.For(cast),
-            storyReaction);
-        Records = new StoryRecords(messages, stories, adventures, personas, gameState, cast => SpeakerPictures.For(cast), storyReaction);
+            cast => SpeakerPictures.For(cast));
+        Records = new StoryRecords(messages, stories, adventures, personas, gameState, cast => SpeakerPictures.For(cast));
         Settings = settings;
         Secrets = secrets;
         ViewState = viewState;
@@ -1918,8 +1915,6 @@ public sealed class AppHost : IDisposable
         var scenes = new SceneTracker();
         var handInOffer = new D47.Core.Conversation.HandInOffer();
         var neutronOffer = new D47.Core.Conversation.NeutronOffer();
-        var storyClue = new D47.Core.Stories.StoryClueCallout(fight);
-        var storyReaction = new D47.Core.Stories.StoryReactionCallout(fight);
 
         var callouts = ShippedCallouts.Build(
             new ShippedCallouts.Sources
@@ -1948,8 +1943,6 @@ public sealed class AppHost : IDisposable
                 MarketBook = marketBook,
                 PlanBook = planBook,
                 Expeditions = expeditions,
-                StoryClue = storyClue,
-                StoryReaction = storyReaction,
                 JournalReminders = journalReminders,
                 GuardianLogs = guardianLogs,
                 StandingWarnings = standingWarnings,
@@ -2067,9 +2060,7 @@ public sealed class AppHost : IDisposable
             StoryArchive = storyArchive,
             StoryBench = storyBench,
             StoryCatalog = () => storyCatalog,
-            StoryClue = storyClue,
             StoryDownloads = storyDownloads,
-            StoryReaction = storyReaction,
             StoryRatings = storyRatings,
             StoryStore = storyStore,
         };
@@ -2611,9 +2602,7 @@ public sealed class AppHost : IDisposable
         var offers = new OfferWindow();
 
         var storySwitch = new AdventureCapability.StorySwitch();
-        var endingAnswer = new AdventureCapability.EndingAnswer();
         var storyRecapper = new AdventureCapability.StoryRecapper();
-        var beatRefusal = new AdventureCapability.BeatRefusal();
         var objectiveMark = new AdventureCapability.ObjectiveMark();
         var storyChoice = new AdventureCapability.StoryChoice();
         var objectiveCourse = new AdventureCapability.ObjectiveCourse();
@@ -2630,7 +2619,6 @@ public sealed class AppHost : IDisposable
             Audio = audio,
             AudioSink = audioSink,
             Auditions = auditions,
-            BeatRefusal = beatRefusal,
             BindingProfiles = bindingProfiles,
             Binds = binds,
             BuildTalk = buildTalk,
@@ -2646,7 +2634,6 @@ public sealed class AppHost : IDisposable
             DropsLogger = dropsLogger,
             Echo = echo,
             EliteWindow = eliteWindow,
-            EndingAnswer = endingAnswer,
             StoryRecapper = storyRecapper,
             Galaxy = galaxy,
             GameInput = gameInput,
@@ -3192,8 +3179,6 @@ public sealed class AppHost : IDisposable
                 surveyedBiology: services.SurveyedBiology,
                 cartography: stores.Cartography,
                 storySwitch: services.StorySwitch,
-                endingAnswer: services.EndingAnswer,
-                beatRefusal: services.BeatRefusal,
                 adventureDesk: services.AdventureDesk,
                 storyRecapper: services.StoryRecapper,
                 objectiveMark: services.ObjectiveMark,
@@ -3501,8 +3486,7 @@ public sealed class AppHost : IDisposable
         // A hired pilot (#188).
         turns.Lines.Add(new CrewLine(
             () => gameState.Active?.Crew,
-            () => gameState.Active?.Ship.Name,
-            () => late.Host?.Writer.HiddenStory(VoiceRole.Crew)));
+            () => gameState.Active?.Ship.Name));
 
         Func<NpcHeard, CancellationToken, Task<string?>> StrangerAsk(Microsoft.Extensions.Logging.ILogger logger) =>
             (npc, cancellationToken) => FlavourTurn.AskAsync(
@@ -3562,7 +3546,6 @@ public sealed class AppHost : IDisposable
 
         // The Narrator, while the STORY channel offers it.
         turns.Lines.Add(new NarratorLine(
-            () => late.Host?.Writer.HiddenStory(VoiceRole.Narrator),
             () => string.IsNullOrWhiteSpace(settings.Current.Llm.CharacterSheet)
                 ? CommanderStory.SheetOrName(null, gameState.Active?.Identity.Name)
                 : null,
@@ -3615,18 +3598,6 @@ public sealed class AppHost : IDisposable
             Places = () => notablePlaces,
             Ledger = () => late.Host?.Activities,
             Bars = stores.ActivityBars,
-            Detours = new D47.Core.Stories.DetourProposer(
-                () => turns.Provider,
-                () => turns.Model,
-                () => personas.RenderBlock(settings.Current.Llm.PersonalityEnabled),
-                () => gameState.Active,
-                () => galaxy,
-                spend,
-                PriceTable.Default,
-                loggerFactory.CreateLogger<D47.Core.Stories.DetourProposer>())
-            {
-                HomeSystem = () => settings.Current.Callouts.HomeSystem,
-            },
             Engineers = () => late.Unlocks?.Report(),
             Mine = () => goalBook.Mine,
             PaidCallsStopped = () => late.Host is { PaidCallsStopped: true } && turns.Provider is { RunsOnThisMachine: false },
@@ -3698,7 +3669,6 @@ public sealed class AppHost : IDisposable
         storyDirector.Visited = address => services.VisitedStars.Find(gameState.Active?.Identity.FrontierId, address).State == D47.Core.Journal.VisitState.Visited;
 
         services.StorySwitch.Set = on => storyDirector.SetOn(gameState.Active?.Identity.FrontierId, on, DateTimeOffset.Now);
-        services.BeatRefusal.Refuse = cancellationToken => storyDirector.RefuseBeatAsync(gameState.Active?.Identity.FrontierId, cancellationToken);
         services.ObjectiveMark.Mark = () => storyDirector.MarkObjectiveDone(gameState.Active?.Identity.FrontierId, DateTimeOffset.Now);
         services.ObjectiveCourse.Resolve = () => storyDirector.ObjectiveSystem(gameState.Active?.Identity.FrontierId);
         services.StoryChoice.IsOpen = () => storyDirector.ChoiceOpen(gameState.Active?.Identity.FrontierId);
@@ -3708,18 +3678,12 @@ public sealed class AppHost : IDisposable
             storyDirector, gameState.Active?.Identity.FrontierId, title, DateTimeOffset.Now, cancellationToken);
         services.AdventureDesk.HasDraft = () => adventureBook.Standings(gameState.Active?.Identity.FrontierId).Any(standing => standing.Adventure.IsDraft);
 
-        stores.StoryClue.Due = now => storyDirector.ClueDue(gameState.Active?.Identity.FrontierId, now);
-        stores.StoryClue.VoiceOf = due => storyDirector.ClueVoice(gameState.Active?.Identity.FrontierId, due);
-        stores.StoryReaction.Window = () => storyDirector.ReactionWindow(gameState.Active?.Identity.FrontierId);
         storyDirector.Aboard = () => personas.Current;
         storyDirector.CastNotes = (fid, storyId, castId) => late.Host?.Characters.CastNotes(fid, storyId, castId);
-
-        storyDirector.MissionAsides.Excerpt = () => storyDirector.MissionExcerpt(gameState.Active?.Identity.FrontierId);
 
         // A running story's cast member the Commander has been introduced to.
         turns.Lines.Add(new CastLine(
             castId => storyDirector.Answering(gameState.Active?.Identity.FrontierId, castId),
-            () => storyDirector.HiddenBrief(gameState.Active?.Identity.FrontierId),
             () => ShipFacts.Of(gameState.Active),
             loggerFactory.CreateLogger<CastLine>(),
             castId => storyDirector.CastCarrierAway(gameState.Active?.Identity.FrontierId, castId),
@@ -3742,7 +3706,6 @@ public sealed class AppHost : IDisposable
             EarlierFinds = services.EarlierFinds,
             SurveyedBiology = services.SurveyedBiology,
             StoryRunning = () => storyDirector.IsRunning(gameState.Active?.Identity.FrontierId) && !storyDirector.IsWrittenStory(gameState.Active?.Identity.FrontierId),
-            StoryAsides = storyDirector.MissionAsides,
             StockCoreAboard = () => personas.Current.Stock,
             BgsLastTick = () => late.Host?.BgsTick?.Last,
             CampaignFaction = () => stores.Campaigns.For(gameState.Active?.Identity.FrontierId).FactionOr(D47.Core.Journal.SquadronFactionResolver.Resolve(gameState.Active, stores.SquadronFactions)),
@@ -4017,9 +3980,7 @@ public sealed class AppHost : IDisposable
                 host.CodexPictures.RemoveLocal));
         host.StoryRatings = stores.StoryRatings;
         host.StoryBench = stores.StoryBench;
-        services.EndingAnswer.Answer = host.Narration.AnswerEnding;
         services.StoryRecapper.Replay = host.Narration.Replay;
-        services.StoryRecapper.Write = cancellationToken => host.Narration.WriteRecapAsync(null, cancellationToken);
         host.AdventureDesk = services.AdventureDesk;
         services.AdventureDesk.PlaybackOpen = () => host.RunPlayer.Now is not null;
         services.AdventureDesk.Playback = action =>
@@ -5152,11 +5113,7 @@ public sealed class AppHost : IDisposable
 
         public required Func<D47.Core.Stories.StoryCatalog> StoryCatalog { get; init; }
 
-        public required D47.Core.Stories.StoryClueCallout StoryClue { get; init; }
-
         public required StoryDownloader StoryDownloads { get; init; }
-
-        public required D47.Core.Stories.StoryReactionCallout StoryReaction { get; init; }
 
         public required StoryRatingClient StoryRatings { get; init; }
 
@@ -5192,8 +5149,6 @@ public sealed class AppHost : IDisposable
 
         public required VoiceAuditions Auditions { get; init; }
 
-        public required D47.Core.Capabilities.Builtin.AdventureCapability.BeatRefusal BeatRefusal { get; init; }
-
         public required BindingProfiles BindingProfiles { get; init; }
 
         public required BindsWatch Binds { get; init; }
@@ -5223,8 +5178,6 @@ public sealed class AppHost : IDisposable
         public required EchoCanceller Echo { get; init; }
 
         public required EliteWindow EliteWindow { get; init; }
-
-        public required D47.Core.Capabilities.Builtin.AdventureCapability.EndingAnswer EndingAnswer { get; init; }
 
         public required D47.Core.Capabilities.Builtin.AdventureCapability.StoryRecapper StoryRecapper { get; init; }
 
@@ -5422,7 +5375,6 @@ public sealed class AppHost : IDisposable
         // What this Commander's own wording means, put right after (#169).
         Turns.LearnedPhraseFor = Wording.LearnedPhraseFor;
         Turns.CommanderId = () => Flying is { Length: > 0 } fid ? fid : null;
-        Turns.HiddenStory = () => Writer.HiddenStory(VoiceRole.ShipAi);
         Turns.LearnPhrase = Wording.LearnPhrase;
 
         // Position 3.5, and asked of the client that will speak rather than of the settings, so the prompt
@@ -5687,14 +5639,7 @@ public sealed class AppHost : IDisposable
     /// <summary>The story waking's voice: the host's narration, announcer and core boarding, read on each call.</summary>
     private sealed class StoryWakingVoice(AppHost host) : D47.Core.Stories.IStoryWakingVoice
     {
-        public bool IsNarratingScan => host.Narration.IsNarratingScan;
-
-        public bool IsSayingOpening => host.Narration.IsSayingOpening;
-
-        public void NarrateStart(D47.Core.Stories.StoryOpeningDue? opening, D47.Core.Stories.StoryScanDue? scan, string? commander) =>
-            host.Narration.NarrateStart(opening, scan, commander);
-
-        public void PostEndingIfDue(string? commander) => host.Narration.PostEndingIfDue(commander);
+        public void NarrateStart(D47.Core.Stories.StoryOpeningDue opening, string? commander) => host.Narration.NarrateStart(opening, commander);
 
         public void CoresWoke(CoreWaking waking, D47.Core.Persona.Persona? storyCore) => host.OnCoresWoke(waking, storyCore);
 
@@ -5837,8 +5782,7 @@ public sealed class AppHost : IDisposable
                         PriceTable.Default,
                         _logger,
                         purpose: SpendPurposes.CoreGreeting,
-                        humor: Writer.HumorFor(HumorGroup.Cores, canBeDirected: false),
-                        hiddenStory: Writer.HiddenStory(VoiceRole.ShipAi));
+                        humor: Writer.HumorFor(HumorGroup.Cores, canBeDirected: false));
 
                     // A stock core says its authored line and asks no model.
                     var generated = change.Current.Stock ? null : await AskAsync(instruction).ConfigureAwait(false);
@@ -5874,8 +5818,7 @@ public sealed class AppHost : IDisposable
                         _logger,
                         purpose: SpendPurposes.CoreGreeting,
                         humor: Writer.HumorFor(HumorGroup.Cores, canBeDirected: false),
-                        scenario: Writer.ScenarioFor(brief, VoiceRole.ShipAi),
-                        hiddenStory: Writer.HiddenStory(VoiceRole.ShipAi));
+                        scenario: Writer.ScenarioFor(brief, VoiceRole.ShipAi));
 
                     var generated = await AskAsync(brief.Instruction).ConfigureAwait(false);
 

@@ -23,43 +23,31 @@ public sealed class NoDockBeatAtASettlementInAWarTests
     [Fact]
     public async Task ASettlementInASystemWithAnActiveWarIsRefused()
     {
-        var resolution = await ResolveAsync(Settlement, Standings("war", "active", "2026-10-02T14:41:19Z"));
-
-        Assert.False(resolution.Succeeded);
-        Assert.Contains("Wolff's Haven", resolution.Refusal);
-        Assert.Contains("at war", resolution.Refusal);
+        Assert.Null(await DockAsync(Settlement, Standings("war", "active", "2026-10-02T14:41:19Z")));
     }
 
     [Fact]
     public async Task AStarportInTheSameSystemIsAccepted()
     {
-        var resolution = await ResolveAsync(Starport, Standings("war", "active", "2026-10-02T14:41:19Z"));
-
-        Assert.True(resolution.Succeeded);
+        Assert.NotNull(await DockAsync(Starport, Standings("war", "active", "2026-10-02T14:41:19Z")));
     }
 
     [Fact]
     public async Task ASettlementWhereTheOnlyConflictIsAnElectionIsAccepted()
     {
-        var resolution = await ResolveAsync(Settlement, Standings("election", "active", "2026-10-02T14:41:19Z"));
-
-        Assert.True(resolution.Succeeded);
+        Assert.NotNull(await DockAsync(Settlement, Standings("election", "active", "2026-10-02T14:41:19Z")));
     }
 
     [Fact]
     public async Task ANewerJournalReadingWithNoWarOverridesAnOlderGalaxyRecordOfOne()
     {
-        var resolution = await ResolveAsync(Settlement, Standings("civilwar", string.Empty, "2026-10-02T14:41:19Z"), galaxyAtWar: true);
-
-        Assert.True(resolution.Succeeded);
+        Assert.NotNull(await DockAsync(Settlement, Standings("civilwar", string.Empty, "2026-10-02T14:41:19Z"), galaxyAtWar: true));
     }
 
     [Fact]
     public async Task ANewerGalaxyRecordOfAWarOverridesAnOlderJournalReading()
     {
-        var resolution = await ResolveAsync(Settlement, Standings("election", "active", "2026-09-20T10:00:00Z"), galaxyAtWar: true);
-
-        Assert.False(resolution.Succeeded);
+        Assert.Null(await DockAsync(Settlement, Standings("election", "active", "2026-09-20T10:00:00Z"), galaxyAtWar: true));
     }
 
     private static SystemStandings Standings(string warType, string status, string timestamp)
@@ -75,9 +63,9 @@ public sealed class NoDockBeatAtASettlementInAWarTests
         return SystemStandings.Empty.Apply(new JournalEvent(DateTimeOffset.Parse(timestamp, CultureInfo.InvariantCulture), "Location", document.RootElement.Clone()));
     }
 
-    private static Task<Resolution> ResolveAsync(StationSummary station, SystemStandings standings, bool galaxyAtWar = false) =>
+    private static Task<AdventureTrigger?> DockAsync(StationSummary station, SystemStandings standings, bool galaxyAtWar = false) =>
         new AdventureResolver(new Galaxy(station, galaxyAtWar), standings)
-            .ResolveAsync(TriggerKind.Dock, Ltt, station.Name, null, "Beat 1", null, CancellationToken.None);
+            .OpenDockNearAsync(Ltt, 1, null, (_, _) => false, CancellationToken.None);
 
     private sealed class Galaxy(StationSummary station, bool atWar) : StubGalaxyService
     {

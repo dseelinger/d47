@@ -82,10 +82,9 @@ public sealed class ABeatIsKeptWithItsSpeakersPictureTests
 
         var personas = new PersonaHost();
         var messages = new MessageStore(Path.Combine(paths.Data, "messages.json"), new MemoryFileSystem(), NullLogger<MessageStore>.Instance);
-        var reactions = new StoryReactionCallout(new NearbyFight()) { Window = () => director.ReactionWindow(null) };
 
         var records = new StoryRecords(
-            messages, director, surface.Book, personas, new GameStateStore(), cast => cast is null ? null : $"{cast.Picture}", reactions);
+            messages, director, surface.Book, personas, new GameStateStore(), cast => cast is null ? null : $"{cast.Picture}");
 
         return (records, surface.Book, SpeakerPictures.Core(personas.Current.Id));
     }

@@ -19,7 +19,7 @@ public class AJapaneseCastMemberSpeaksJapaneseAndTheShipHearsEnglishTests
     private static (TurnLoop Loop, CastLine Line) Build(ILlmProvider provider)
     {
         var surface = TestSurface.For(new MemoryInstall());
-        var line = new CastLine(castId => castId == Sora.Id ? Sora : null, () => null, () => new ShipFacts { ScoopFitted = false });
+        var line = new CastLine(castId => castId == Sora.Id ? Sora : null, () => new ShipFacts { ScoopFitted = false });
 
         var loop = new TurnLoop(
             surface.Registry,

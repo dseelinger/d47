@@ -272,7 +272,6 @@ public sealed class TheCommanderCanMarkAnObjectiveDoneTests
         var router = new KeywordRouter(CapabilityRegistry.Build([AdventureCapability.Create()]));
 
         Assert.Equal(AdventureCapability.MarkDoneTool, router.MatchToolCommand(said)?.ToolName);
-        Assert.Equal(AdventureCapability.RefuseBeatTool, router.MatchToolCommand("this objective is not for me")?.ToolName);
     }
 
     [Fact]

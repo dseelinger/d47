@@ -78,24 +78,6 @@ public sealed class StoriesWaitForOdysseyTests
 
     [Trait("Category", "Integration")]
     [Fact]
-    public async Task NoClueIsOwedWithoutOdyssey()
-    {
-        using var fixtures = Fixtures();
-
-        await fixtures.PickAndScanTheBeaconAsync(Now);
-
-        var scan = fixtures.Stories.Current("F1")!.BeaconScanAt!.Value;
-
-        Assert.Equal(new StoryClueDue(Id, 0), fixtures.Director.ClueDue("F1", scan.AddDays(7)));
-
-        fixtures.Director.Observe(LoadGame(scan.AddDays(7), odyssey: false), "F1");
-
-        Assert.Null(fixtures.Director.ClueDue("F1", scan.AddDays(30)));
-        Assert.Null(fixtures.Director.Clue("F1", new StoryClueDue(Id, 0)));
-    }
-
-    [Trait("Category", "Integration")]
-    [Fact]
     public async Task AStorySwitchedOffStaysOffWhenOdysseyReturns()
     {
         using var fixtures = Fixtures();

@@ -55,26 +55,6 @@ public sealed class AStoryCanOpenWithFixedLinesTests
 
     [Trait("Category", "Integration")]
     [Fact]
-    public async Task AWeekLeavesItsOpeningAndItsScanLine()
-    {
-        var scan = new StoryLine("The data link completes.", StorySpeaker.Narrator);
-        var week = WithOpening with
-        {
-            Scan = scan,
-            Clues = [.. Secret.Clues.Take(2)],
-            Finale = [.. Secret.Finale.Take(2)],
-        };
-
-        using var fixtures = new StoryFixtures(Picks(1), week, Card with { Length = StoryPacing.OneWeek.Key });
-
-        await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None);
-
-        Assert.Equal(Opening, fixtures.Director.TakeOpening("F1")!.Lines);
-        Assert.Equal(scan, fixtures.Director.TakeNarratedScan("F1")!.Line);
-    }
-
-    [Trait("Category", "Integration")]
-    [Fact]
     public async Task ResumingAPausedStoryDoesNotOpenAgain()
     {
         using var fixtures = new StoryFixtures(Picks(1), WithOpening);

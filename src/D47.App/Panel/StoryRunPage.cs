@@ -9,8 +9,10 @@ using D47.App.Controls;
 using D47.App.Theming;
 using D47.App.Voice;
 using D47.Core.Adventures;
+using D47.Core.Audio;
 using D47.Core.Interface;
 using D47.Core.Messages;
+using D47.Core.Persona;
 using D47.Core.Stories;
 
 namespace D47.App.Panel;
@@ -41,6 +43,12 @@ public sealed class StoryRunPage : UserControl, IPageSummary
     public const string HeldText = "No voice to speak this. Play all moves on when the time is up.";
     public const string NoVoiceLabel = "No voice for this line";
     public const string GeneratingText = "GENERATING · voice provider";
+
+    /// <summary>Who a kept line is from, as its page names them.</summary>
+    internal static string Sender(string from) =>
+        from == MessageStore.Narrator
+            ? VoiceRoles.Called(VoiceRole.Narrator) ?? from
+            : PersonaCatalog.Knows(from) ? PersonaCatalog.Resolve(from).Name : from;
 
     /// <summary>What the playback box says under a line being spoken again.</summary>
     public static string SpeakingAgainText(string speaker) => $"Speaking again in {speaker}'s current voice. The new clip is kept.";
@@ -608,7 +616,7 @@ public sealed class StoryRunPage : UserControl, IPageSummary
         var playback = Playback;
         var playing = playback is not null && SameLine(playback.Line, line);
 
-        var who = Typeset.Chrome(MessagesView.Sender(line.From), TypeScale.ControlLarge, ThemeManager.WhiteKey, weight: FontWeight.Medium);
+        var who = Typeset.Chrome(Sender(line.From), TypeScale.ControlLarge, ThemeManager.WhiteKey, weight: FontWeight.Medium);
         var kind = Typeset.Mono(entry.Kind.ToUpperInvariant(), TypeScale.Caption, ThemeManager.GreyKey);
         var time = Typeset.Mono(StoryBenchPage.Minute(line.Sent), TypeScale.Meta, ThemeManager.GreyKey);
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { who, kind, time } };

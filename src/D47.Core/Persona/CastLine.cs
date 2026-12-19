@@ -15,7 +15,6 @@ namespace D47.Core.Persona;
 /// The running story's cast member with this id, as the Commander meets them; null when there is none, or the story
 /// is paused, switched off or without Odyssey.
 /// </param>
-/// <param name="hiddenStory">The running story's hidden layer, or null; the member is told to know it only as far as their character would.</param>
 /// <param name="carrierAway">
 /// The light years to the Commander's carrier when the member with this cast id is heard over its link, or null.
 /// </param>
@@ -33,7 +32,6 @@ namespace D47.Core.Persona;
 /// <param name="ship">The ship's live state with no story in it, given to a written story's member in the cockpit.</param>
 public sealed class CastLine(
     Func<string, AdventureSpeaker?> member,
-    Func<string?> hiddenStory,
     Func<ShipFacts>? facts = null,
     ILogger? logger = null,
     Func<string, double?>? carrierAway = null,
@@ -148,7 +146,6 @@ public sealed class CastLine(
                 Screen: SpeaksEnglish(speaking) ? reply => Screened(reply, castId, speaking.Name) : null,
                 ScreenReply: SpeaksEnglish(speaking) ? null : reply => ScreenedBilingual(reply, castId, speaking.Name),
                 LiveState: LiveStateOf(castId, told),
-                HiddenStory: told is null ? () => StoryClues.ForCast(hiddenStory()) : null,
                 Cast: speaking.Id),
             said.Length == 0 ? "The Commander is trying to get your attention." : said);
     }

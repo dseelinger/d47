@@ -12,23 +12,11 @@ using Microsoft.Extensions.Logging;
 
 namespace D47.Core.Stories;
 
-/// <summary>A story picked with a narrated beacon scan, waiting for the tick to say its scan line and wake the cores. <see cref="Line"/> is null when the entry has none.</summary>
-public sealed record StoryScanDue(string StoryId, string Title, StoryLine? Line) : IStoryDue;
-
-/// <summary>Something the tick takes once while the story it names is still running.</summary>
-internal interface IStoryDue
-{
-    string StoryId { get; }
-}
-
 /// <summary>An objective <see cref="StoryDirector.CurrentObjective"/> returns: its standing, its story's name, and whether the stock story is paused.</summary>
 public sealed record ShownObjective(AdventureStanding Standing, string StoryName, bool Paused);
 
 /// <summary>A story picked with fixed opening lines, waiting for the tick to say them before anything else of the story.</summary>
-public sealed record StoryOpeningDue(string StoryId, string Title, IReadOnlyList<StoryLine> Lines) : IStoryDue;
-
-/// <summary>A story picked with a beacon scan on record, waiting for the tick to bring its core aboard after the opening.</summary>
-public sealed record StoryRememberedDue(string StoryId, string Title) : IStoryDue;
+public sealed record StoryOpeningDue(string StoryId, string Title, IReadOnlyList<StoryLine> Lines);
 
 /// <summary>
 /// The current objective and the ones after it written again from the Commander's words, with the model's
@@ -66,31 +54,6 @@ public sealed record ObjectiveProposal(
 public sealed record ObjectiveProposalOutcome(ObjectiveProposal? Proposal, string? Refusal);
 
 /// <summary>
-/// A detour proposed for the objective the story waits on: <see cref="WaitedOn"/> is its adventure's key, <see cref="Beat"/>
-/// and <see cref="Step"/> where it stood, <see cref="Interrupted"/> its trigger. <see cref="Exchange"/> is every round so far,
-/// this one last, and <see cref="Questions"/> how many of them asked a question.
-/// </summary>
-public sealed record DetourProposal(
-    string StoryId,
-    DateTimeOffset PickedAt,
-    string WaitedOn,
-    int Beat,
-    int Step,
-    AdventureTrigger Interrupted,
-    DetourAnswer Answer,
-    IReadOnlyList<AdventureRemark> Exchange,
-    int Questions)
-{
-    public string Reply => Answer.Reply;
-
-    /// <summary>The Commander's words over every round, which the set-aside chapter is told.</summary>
-    public string Words => string.Join(" ", Exchange.Select(round => round.Remark.Trim()));
-}
-
-/// <summary>A detour proposal, or the refusal saying why none was made.</summary>
-public sealed record DetourOutcome(DetourProposal? Proposal, string? Refusal);
-
-/// <summary>
 /// Runs a stock story as a chain of adventures: Pick writes and begins chapter one, and a finished chapter has
 /// the next written and begun.
 /// </summary>
@@ -123,9 +86,6 @@ public sealed partial class StoryDirector(
     /// <summary>The activities Commanders have changed away from often enough to bar them, or null before it exists.</summary>
     public ActivityBars? Bars { get; set; }
 
-    /// <summary>What turns the Commander's words into a detour, or null; with none, a story objective cannot be changed.</summary>
-    public DetourProposer? Detours { get; set; }
-
     /// <summary>The engineer route a Goals story's engineers arc reads, or null; with none, that arc gives no step.</summary>
     public Func<EngineerReport?>? Engineers { get; set; }
 
@@ -145,24 +105,16 @@ public sealed partial class StoryDirector(
     /// <summary>Commanders with a replacement beat being written.</summary>
     private readonly HashSet<string> _rewriting = new(StringComparer.Ordinal);
 
-    /// <summary>Proposed detours held for a Commander, by Commander.</summary>
-    private readonly Dictionary<string, DetourProposal> _detours = new(StringComparer.Ordinal);
-
     /// <summary>Proposed objective changes held for a short story, by Commander and key.</summary>
     private readonly Dictionary<string, ObjectiveProposal> _adventureProposals = new(StringComparer.Ordinal);
 
     /// <summary>Adventures outside a story with a replacement beat being written, by Commander and key.</summary>
     private readonly HashSet<string> _rewritingAdventures = new(StringComparer.Ordinal);
 
-    /// <summary>Narrated scans picked and not yet taken by the tick, by Commander.</summary>
-    private readonly Dictionary<string, StoryScanDue> _scans = new(StringComparer.Ordinal);
     private readonly Dictionary<string, CoreWaking> _steppedWakings = new(StringComparer.Ordinal);
 
     /// <summary>Openings picked and not yet taken by the tick, by Commander.</summary>
     private readonly Dictionary<string, StoryOpeningDue> _openings = new(StringComparer.Ordinal);
-
-    /// <summary>Remembered scans picked and not yet taken by the tick, by Commander.</summary>
-    private readonly Dictionary<string, StoryRememberedDue> _remembered = new(StringComparer.Ordinal);
 
     /// <summary>Whether the story files are being swapped; the tick and journal events are skipped and every write is refused.</summary>
     private bool _switching;
@@ -469,12 +421,6 @@ public sealed partial class StoryDirector(
             }
             : WrittenAnswering(frontierId, castId);
 
-    /// <summary>The narrator's introduction owed before cast member <paramref name="castId"/> speaks in the current story, or null.</summary>
-    public string? Introduction(string? frontierId, string? castId) =>
-        stories.Current(frontierId) is { } story && Hidden(story.Id) is { } secret
-            ? StoryIntroductions.Line(story, secret, Gender(), castId)
-            : null;
-
     /// <summary>Records that the narrator said or posted the introduction of cast member <paramref name="castId"/> in story <paramref name="storyId"/>.</summary>
     public void Introduced(string? frontierId, string storyId, string castId)
     {
@@ -535,13 +481,6 @@ public sealed partial class StoryDirector(
     /// <summary>Whether a replacement beat is being written for this Commander.</summary>
     public bool IsRewriting(string? frontierId) => Holds(_rewriting, frontierId);
 
-    /// <summary>The beat of the running story's chapter that <see cref="RefuseBeatAsync"/> would replace, narrowed to the step it waits on, or null.</summary>
-    public AdventureBeat? RefusableBeat(string? frontierId) =>
-        stories.Current(frontierId) is { State: StoryState.Running, CurrentChapter: { } key }
-        && book.Standing(frontierId, key) is { IsRefusable: true } standing
-            ? standing.CurrentStepBeat
-            : null;
-
     /// <summary>Raised when a LoadGame changes whether the game runs with Odyssey.</summary>
     public event Action? OdysseyChanged;
 
@@ -580,7 +519,7 @@ public sealed partial class StoryDirector(
         }
     }
 
-    /// <summary>Forgets the failed writes, narrated and remembered scans, openings and standings of the files swapped out, and ends the hold.</summary>
+    /// <summary>Forgets the failed writes, openings and standings of the files swapped out, and ends the hold.</summary>
     public void ReleaseSwitch()
     {
         book.WalkAgain();
@@ -589,9 +528,7 @@ public sealed partial class StoryDirector(
         {
             _failed.Clear();
             _notStarted.Clear();
-            _scans.Clear();
             _openings.Clear();
-            _remembered.Clear();
             _switching = false;
         }
     }
@@ -672,18 +609,15 @@ public sealed partial class StoryDirector(
 
         setBackstory(card.InYourWords);
 
-        var narrated = card.Pacing.NarratedScan;
-        var remembered = narrated ? 0 : BeaconsOnRecord(frontierId, card);
         var story = new Story
         {
             Id = card.Id,
             Title = card.Title,
-            PublicLayer = card.Describe(withBeacon: remembered == 0),
+            PublicLayer = card.Describe(),
             Length = card.Pacing.Key,
             PickedAt = now,
-            BeaconScanAt = narrated || remembered > 0 ? now : null,
-            BeaconNarrated = narrated,
-            BeaconsRemembered = remembered,
+            BeaconScanAt = card.Pacing.NarratedScan ? now : null,
+            BeaconNarrated = card.Pacing.NarratedScan,
             GoalsAtPick = card.Goals ? GoalClimb.Overall(GoalClimb.Listed(Goals(), card.GoalArcs)) : null,
         };
 
@@ -705,54 +639,9 @@ public sealed partial class StoryDirector(
             {
                 _openings.Remove(who);
             }
-
-            if (narrated)
-            {
-                _scans[who] = new StoryScanDue(card.Id, card.Title, hidden?.Scan);
-            }
-
-            if (remembered > 0)
-            {
-                _remembered[who] = new StoryRememberedDue(card.Id, card.Title);
-            }
-            else
-            {
-                _remembered.Remove(who);
-            }
         }
 
         return WriteChapterAsync(frontierId, now, cancellationToken);
-    }
-
-    /// <summary>
-    /// The beacon scans a story picked now would open with, 1 or 2: the most scanned in any other story of this Commander
-    /// that recorded a real or remembered scan, in any state. 0 when none did, or the card sets <c>beaconTrip</c>, and the
-    /// story flies to its own beacon, and 0 for a written story.
-    /// </summary>
-    public int BeaconsOnRecord(string? frontierId, StoryCard card) =>
-        card.IsWritten || card.BeaconTrip || stories.BeaconForgotten(frontierId) ? 0 : ScansOnRecord(frontierId, card.Id);
-
-    /// <summary>Whether any story of this Commander recorded a real or remembered scan, whether or not they asked to fly to a beacon again.</summary>
-    public bool HasScanOnRecord(string? frontierId) => ScansOnRecord(frontierId, null) > 0;
-
-    private int ScansOnRecord(string? frontierId, string? pickingId)
-    {
-        var most = stories.For(frontierId)
-            .Where(story => !string.Equals(story.Id, pickingId, StringComparison.OrdinalIgnoreCase)
-                            && (story.BeaconSystems.Count > 0 || story.BeaconsRemembered > 0))
-            .Select(story => story.BeaconsScanned)
-            .DefaultIfEmpty(0)
-            .Max();
-
-        return most == 0 ? 0 : Math.Clamp(most, 1, 2);
-    }
-
-    /// <summary>Whether picking this card now opens with the beacon scan behind the Commander, without a narrated scan line.</summary>
-    public bool Remembers(string? frontierId, StoryCard card)
-    {
-        ArgumentNullException.ThrowIfNull(card);
-
-        return !card.Pacing.NarratedScan && BeaconsOnRecord(frontierId, card) > 0;
     }
 
     /// <summary>Shelves the current story and picks another, or makes the other's shelved run active again.</summary>
@@ -1150,15 +1039,6 @@ public sealed partial class StoryDirector(
             : Task.FromResult<string?>("No story is running.");
 
     /// <summary>
-    /// Replaces the beat the running story's chapter is waiting on, and every beat after it, with new ones, and remembers
-    /// the activity as refused for the rest of the story. Returns a refusal or null; on a refusal the chapter is as it was.
-    /// </summary>
-    public Task<string?> RefuseBeatAsync(string? frontierId, CancellationToken cancellationToken) =>
-        IsWrittenStory(frontierId)
-            ? Task.FromResult<string?>(FixedObjectives)
-            : RefuseObjectiveAsync(new ChapterObjective(this, frontierId), cancellationToken);
-
-    /// <summary>
     /// Has the current objective of the active short story <paramref name="key"/> and the ones after it written again from the
     /// Commander's remark, and holds the result as that story's proposal. Changes nothing in the adventure.
     /// </summary>
@@ -1193,473 +1073,11 @@ public sealed partial class StoryDirector(
         return key is null ? refusal : MarkObjectiveDone(frontierId, key, now);
     }
 
-    /// <summary>
-    /// Sets a detour on the running story's chapter: a one-step objective of <paramref name="trigger"/> with no lines, outside
-    /// the chapter count, and the chapter set aside with <paramref name="words"/> as its reason. Once the detour fires, the
-    /// chapter is written again at the same number. Writes files, so it never runs on the tick. Returns a refusal or null.
-    /// </summary>
-    public string? SetDetour(string? frontierId, AdventureTrigger trigger, string title, string words, DateTimeOffset now)
-    {
-        ArgumentNullException.ThrowIfNull(trigger);
-        ArgumentException.ThrowIfNullOrWhiteSpace(title);
-        ArgumentException.ThrowIfNullOrWhiteSpace(words);
-
-        if (IsWrittenStory(frontierId))
-        {
-            return FixedObjectives;
-        }
-
-        if (Switching)
-        {
-            return Swapping;
-        }
-
-        if (!Claim(frontierId))
-        {
-            return "An objective is being written.";
-        }
-
-        try
-        {
-            var story = stories.Current(frontierId);
-            var standing = story?.CurrentChapter is { } chapterKey ? book.Standing(frontierId, chapterKey) : null;
-
-            if (DetourRefusal(frontierId, story, standing, trigger) is { } refusal)
-            {
-                return refusal;
-            }
-
-            if (BeginDetour(frontierId, story!, trigger, title, words, now) is not { } key)
-            {
-                return "The detour could not be saved.";
-            }
-
-            var chapter = standing!.Adventure;
-            var done = chapter.Beats.Take(standing.Current).Select(beat => beat.Title).ToList();
-
-            // The detour is saved before the chapter is set aside, so the tick never sees a set-aside chapter with no detour and writes the next one.
-            stories.Save(frontierId, story! with
-            {
-                Detour = new StoryDetour(key, chapter.Key, words.Trim(), now, done),
-                ChangedChapters = story.ChangedChapters.Contains(chapter.Key) ? story.ChangedChapters : [.. story.ChangedChapters, chapter.Key],
-            });
-
-            if (book.SetAside(frontierId, chapter.Key, words.Trim(), now) is { } setAside)
-            {
-                stories.Save(frontierId, story);
-                book.Remove(frontierId, key);
-                return setAside;
-            }
-
-            logger.LogInformation("{Title}: {Chapter} was set aside for a detour", story.Title, chapter.Name);
-            return null;
-        }
-        finally
-        {
-            Release(frontierId);
-        }
-    }
-
-    /// <summary>
-    /// Sets the running story's current chapter aside to be written again, at the same number, from where the Commander is;
-    /// during an open detour, drops the detour instead. The tick writes the chapter. Works on any objective of the chapter.
-    /// Writes files, so it never runs on the tick. Returns a refusal or null.
-    /// </summary>
-    public string? RewriteChapter(string? frontierId, DateTimeOffset now)
-    {
-        if (IsWrittenStory(frontierId))
-        {
-            return FixedObjectives;
-        }
-
-        if (Switching)
-        {
-            return Swapping;
-        }
-
-        if (!Claim(frontierId))
-        {
-            return "An objective is being written.";
-        }
-
-        try
-        {
-            var story = stories.Current(frontierId);
-            var standing = story is not null && WaitedOn(story) is { } waitedOn ? book.Standing(frontierId, waitedOn) : null;
-
-            if (RewriteRefusal(frontierId, story, standing) is { } refusal)
-            {
-                return refusal;
-            }
-
-            if (story!.Detour is { } detour)
-            {
-                // The marker and the dropped detour are one save, so the tick never sees both a marker and a finished detour.
-                stories.Save(frontierId, story with { Detour = null, Rewrite = new StoryRewrite(detour.Chapter, now, detour.Done) });
-                book.Remove(frontierId, detour.Key);
-                logger.LogInformation("{Title}: the detour was dropped to write its chapter again", story.Title);
-                return null;
-            }
-
-            var chapter = standing!.Adventure;
-            var done = chapter.Beats.Take(standing.Current).Select(beat => beat.Title).ToList();
-
-            // The marker is saved before the chapter is set aside, so the tick never sees a set-aside chapter with no marker and writes the next one.
-            stories.Save(frontierId, story with
-            {
-                Rewrite = new StoryRewrite(chapter.Key, now, done),
-                ChangedChapters = story.ChangedChapters.Contains(chapter.Key) ? story.ChangedChapters : [.. story.ChangedChapters, chapter.Key],
-            });
-
-            if (book.SetAside(frontierId, chapter.Key, RewriteReason, now) is { } setAside)
-            {
-                stories.Save(frontierId, story);
-                return setAside;
-            }
-
-            logger.LogInformation("{Title}: {Chapter} was set aside to be written again", story.Title, chapter.Name);
-            return null;
-        }
-        finally
-        {
-            Release(frontierId);
-        }
-    }
-
-    /// <summary>The ending reason of a chapter set aside to be written again.</summary>
-    public const string RewriteReason = "The Commander asked for this chapter to be written again from where they are.";
-
-    /// <summary>Why the running story's chapter cannot be written again now, or null.</summary>
-    private string? RewriteRefusal(string? frontierId, Story? story, AdventureStanding? standing)
-    {
-        if (story is null)
-        {
-            return "No story is running.";
-        }
-
-        if (story.State != StoryState.Running)
-        {
-            return "Resume the story first.";
-        }
-
-        if (WithoutOdyssey(frontierId))
-        {
-            return NeedsOdyssey;
-        }
-
-        if (standing is not { Adventure.IsActive: true, IsDone: false, CurrentBeat: not null })
-        {
-            return "The story is not waiting on an objective.";
-        }
-
-        if (standing.InChoice)
-        {
-            return AdventureStanding.ChoiceRefusal;
-        }
-
-        if (IsWriting(frontierId))
-        {
-            return "A chapter is being written.";
-        }
-
-        return story.BeaconScanAt is null
-            && Reach() is { InReach: false, Why: { } why }
-            ? $"The ship you are in cannot reach a Guardian beacon: {why}."
-            : null;
-    }
-
     /// <summary>Whether the nearest Guardian beacon is in reach of the ship flown or any ship the Commander owns.</summary>
     private BeaconReach Reach() =>
         Game() is { } game
             ? BeaconReach.Of(here(), game.Ship, game.Carrier.Owned, game.Fleet, game.Loadouts)
             : BeaconReach.Of(here(), ShipLoadout.Unknown, false);
-
-    /// <summary>Writes and begins a detour adventure for <paramref name="story"/>; returns its key, or null when it could not be saved.</summary>
-    private string? BeginDetour(string? frontierId, Story story, AdventureTrigger trigger, string title, string words, DateTimeOffset now)
-    {
-        var key = UniqueKey(frontierId, story, "detour");
-        var detour = new Adventure
-        {
-            Key = key,
-            Name = title.Trim(),
-            Source = AdventureSource.Generated,
-            Written = now,
-            StoryId = story.Id,
-            Detour = true,
-            Beats = [new AdventureBeat { Title = title.Trim(), Steps = [new BeatStep { Trigger = trigger, Reason = words.Trim() }] }],
-        };
-
-        if ((book.Write(frontierId, detour) ?? book.Begin(frontierId, key, now)) is { } written)
-        {
-            logger.LogWarning("{Title}: the detour could not be saved: {Why}", story.Title, written);
-            book.Remove(frontierId, key);
-            return null;
-        }
-
-        return key;
-    }
-
-    /// <summary>
-    /// Replaces the open detour of the running story with a one-step objective of <paramref name="trigger"/>. The chapter
-    /// it interrupted stays set aside. Writes files, so it never runs on the tick. Returns a refusal or null.
-    /// </summary>
-    private string? ReplaceDetour(string? frontierId, AdventureTrigger trigger, string title, string words, DateTimeOffset now)
-    {
-        if (!Claim(frontierId))
-        {
-            return "An objective is being written.";
-        }
-
-        try
-        {
-            if (stories.Current(frontierId) is not { State: StoryState.Running, Detour: { } open } story)
-            {
-                return "The story changed while the objective was being written.";
-            }
-
-            if (DetourBarred(frontierId, story, trigger) is { } barred)
-            {
-                return barred;
-            }
-
-            if (BeginDetour(frontierId, story, trigger, title, words, now) is not { } key)
-            {
-                return "The detour could not be saved.";
-            }
-
-            // The new detour is saved before the old one is removed, so the tick never finds the story's detour missing and pauses it.
-            stories.Save(frontierId, story with { Detour = open with { Key = key, Words = words.Trim(), At = now } });
-            book.Remove(frontierId, open.Key);
-            logger.LogInformation("{Title}: the detour was replaced", story.Title);
-            return null;
-        }
-        finally
-        {
-            Release(frontierId);
-        }
-    }
-
-    /// <summary>Why <paramref name="trigger"/> may not be a detour of <paramref name="story"/>: an activity it refused or the Commander barred; null otherwise.</summary>
-    private string? DetourBarred(string? frontierId, Story story, AdventureTrigger trigger)
-    {
-        if (CrimeRefused() && CrimeObjectives.Is(trigger))
-        {
-            return "You set Crime to 0, so a detour cannot ask you to commit a crime.";
-        }
-
-        if (!RefusedActivities.Refuses(WithBar(frontierId, story).Refused, trigger.Kind, trigger.MissionFamily, trigger.Event, RefusedActivities.ToolOf(trigger.Where)))
-        {
-            return null;
-        }
-
-        return RefusedActivities.Key(trigger) is { } refused
-            ? $"This story no longer asks for {RefusedActivities.Phrase(refused)}, so a detour cannot either."
-            : "This story no longer asks for that.";
-    }
-
-    /// <summary>The detour proposal held for this Commander, or null.</summary>
-    public DetourProposal? Detour(string? frontierId) => Held(_detours, frontierId);
-
-    /// <summary>
-    /// The beat the running story waits on, narrowed to its step, when Change objective may replace it with a detour: the
-    /// open detour, or a chapter objective other than the beacon scan. Null otherwise.
-    /// </summary>
-    public AdventureBeat? ChangeableBeat(string? frontierId) =>
-        stories.Current(frontierId) is { State: StoryState.Running } story
-        && WaitedOn(story) is { } key
-        && book.Standing(frontierId, key) is { IsRefusable: true } standing
-            ? standing.CurrentStepBeat
-            : null;
-
-    /// <summary>Whether the running story waits on a detour rather than a chapter.</summary>
-    public bool OnDetour(string? frontierId) => stories.Current(frontierId)?.Detour is not null;
-
-    /// <summary>
-    /// Turns the Commander's <paramref name="words"/> into a detour for the objective the story waits on, with one small model
-    /// call, and holds it as the Commander's proposal. <paramref name="earlier"/> is the held proposal when they are answering
-    /// a question or saying something else. Changes nothing in the story.
-    /// </summary>
-    public async Task<DetourOutcome> ProposeDetourAsync(string? frontierId, string words, DetourProposal? earlier, CancellationToken cancellationToken)
-    {
-        if (IsWrittenStory(frontierId))
-        {
-            return new DetourOutcome(null, FixedObjectives);
-        }
-
-        if (string.IsNullOrWhiteSpace(words))
-        {
-            return new DetourOutcome(null, "Say what you would rather do.");
-        }
-
-        if (Detours is not { } detours)
-        {
-            return new DetourOutcome(null, "A different objective needs a language model to write it, and none is configured.");
-        }
-
-        if (Changeable(frontierId) is { Refusal: { } refusal })
-        {
-            return new DetourOutcome(null, refusal);
-        }
-
-        if (!Claim(frontierId))
-        {
-            return new DetourOutcome(null, "A different objective is already being written.");
-        }
-
-        try
-        {
-            if (Changeable(frontierId) is not { Story: { } story, Standing: { CurrentTrigger: { } current } standing })
-            {
-                return new DetourOutcome(null, "The story is not waiting on an objective.");
-            }
-
-            var trimmed = words.Trim();
-            var exchange = earlier?.Exchange ?? [];
-            var questions = earlier?.Questions ?? 0;
-            logger.LogInformation("Objective change asked: {Remark}", trimmed);
-
-            var answer = await detours.ProposeAsync(
-                new DetourAsk(trimmed, exchange, questions, current, WithBar(frontierId, story).Refused, CrimeRefused()), cancellationToken).ConfigureAwait(false);
-
-            var proposal = new DetourProposal(
-                story.Id, story.PickedAt, standing.Adventure.Key, standing.Current, standing.CurrentStep, current, answer,
-                [.. exchange, new AdventureRemark(trimmed, answer.Reply)], questions + (answer.IsQuestion ? 1 : 0));
-
-            if (DetourMoved(frontierId, proposal) is { } moved)
-            {
-                return new DetourOutcome(null, moved);
-            }
-
-            lock (_gate)
-            {
-                _detours[frontierId ?? AdventureStore.NoCommander] = proposal;
-            }
-
-            return new DetourOutcome(proposal, null);
-        }
-        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
-        {
-            logger.LogError(ex, "Proposing a detour failed");
-            return new DetourOutcome(null, "The objective could not be written. Say it again and I will try a new draft.");
-        }
-        finally
-        {
-            Release(frontierId);
-        }
-    }
-
-    /// <summary>
-    /// Sets the held proposal's detour, or the option at <paramref name="option"/> of its question, in place of the objective
-    /// the story waits on: setting the chapter aside, or replacing the open detour. Returns a refusal or null; the proposal is
-    /// dropped either way.
-    /// </summary>
-    public string? ApplyDetour(string? frontierId, int? option = null)
-    {
-        if (Detour(frontierId) is not { } proposal)
-        {
-            return "There is no change to apply.";
-        }
-
-        if (Switching)
-        {
-            return Swapping;
-        }
-
-        if (IsWriting(frontierId) || IsRewriting(frontierId))
-        {
-            return "An objective is being written.";
-        }
-
-        var step = option is { } index ? proposal.Answer.Options.ElementAtOrDefault(index) : proposal.Answer.Step;
-
-        if (step is null)
-        {
-            return "There is no change to apply.";
-        }
-
-        DiscardDetour(frontierId);
-
-        var words = option is null ? proposal.Words : $"{proposal.Words} {step.Title}.";
-        var refusal = DetourMoved(frontierId, proposal)
-            ?? (OnDetour(frontierId)
-                ? ReplaceDetour(frontierId, step.Trigger, step.Title, words, Clock())
-                : SetDetour(frontierId, step.Trigger, step.Title, words, Clock()));
-
-        if (refusal is null && RefusedActivities.Key(proposal.Interrupted) is { } interrupted)
-        {
-            Bars?.Count(frontierId, interrupted);
-        }
-
-        return refusal;
-    }
-
-    /// <summary>Drops the held detour proposal.</summary>
-    public void DiscardDetour(string? frontierId)
-    {
-        lock (_gate)
-        {
-            _detours.Remove(frontierId ?? AdventureStore.NoCommander);
-        }
-    }
-
-    /// <summary>The running story and the standing it waits on, or why its objective cannot be changed now.</summary>
-    private (Story? Story, AdventureStanding? Standing, string? Refusal) Changeable(string? frontierId)
-    {
-        var story = stories.Current(frontierId);
-        var standing = story is not null && WaitedOn(story) is { } key ? book.Standing(frontierId, key) : null;
-
-        var refusal = story is null ? "No story is running."
-            : story.State != StoryState.Running ? "Resume the story first."
-            : WithoutOdyssey(frontierId) ? NeedsOdyssey
-            : standing is not { Adventure.IsActive: true, IsDone: false, CurrentBeat: not null, CurrentTrigger: not null } ? "The story is not waiting on an objective."
-            : standing.InChoice ? AdventureStanding.ChoiceRefusal
-            : !standing.IsRefusable ? "The Guardian beacon scan ends act one, so that objective cannot be changed."
-            : IsWriting(frontierId) ? "A chapter is being written."
-            : null;
-
-        return refusal is null ? (story, standing, null) : (null, null, refusal);
-    }
-
-    /// <summary>Why <paramref name="proposal"/> no longer fits the objective the story waits on, or null.</summary>
-    private string? DetourMoved(string? frontierId, DetourProposal proposal)
-    {
-        if (stories.Current(frontierId) is not { State: StoryState.Running } story
-            || story.Id != proposal.StoryId
-            || story.PickedAt != proposal.PickedAt
-            || WaitedOn(story) != proposal.WaitedOn)
-        {
-            return "The story changed while the objective was being written.";
-        }
-
-        return book.Standing(frontierId, proposal.WaitedOn) is { Adventure.IsActive: true, IsDone: false, CurrentTrigger: { } trigger } standing
-               && standing.Current == proposal.Beat
-               && standing.CurrentStep == proposal.Step
-               && trigger.Describe() == proposal.Interrupted.Describe()
-            ? null
-            : "The story has moved on from that objective.";
-    }
-
-    /// <summary>Why a detour cannot be set on <paramref name="story"/>'s chapter now, or null.</summary>
-    private string? DetourRefusal(string? frontierId, Story? story, AdventureStanding? standing, AdventureTrigger trigger)
-    {
-        if (story is null)
-        {
-            return "No story is running.";
-        }
-
-        if (story.Detour is not null)
-        {
-            return "A detour is already under way.";
-        }
-
-        return story.State != StoryState.Running ? "Resume the story first."
-            : WithoutOdyssey(frontierId) ? NeedsOdyssey
-            : standing is not { Adventure.IsActive: true, IsDone: false, CurrentBeat: not null } ? "The story is not waiting on an objective."
-            : standing.InChoice ? AdventureStanding.ChoiceRefusal
-            : !standing.IsRefusable ? "The Guardian beacon scan ends act one, so that objective cannot be set aside."
-            : IsWriting(frontierId) ? "A chapter is being written."
-            : DetourBarred(frontierId, story, trigger);
-    }
 
     /// <summary>
     /// The system the objective <see cref="MarkObjectiveDone(string?, DateTimeOffset)"/> would mark is in, or a refusal:
@@ -1985,9 +1403,8 @@ public sealed partial class StoryDirector(
                 continue;
             }
 
-            var ending = isChapter && standing.Adventure.Scripted
+            var ending = isChapter
                 ? $"say \"{Capabilities.Builtin.AdventureCapability.MarkDonePhrase}\" to move on."
-                : isChapter ? "say \"never ask this\" for a different objective."
                 : "use Never ask this on its page.";
 
             Says?.Invoke(
@@ -2299,7 +1716,6 @@ public sealed partial class StoryDirector(
         : ObjectiveTarget(director, frontierId)
     {
         private Story _story = null!;
-        private StorySecret _secret = null!;
         private IReadOnlyList<NotablePlace> _sights = [];
 
         /// <summary>The running story, as <see cref="Unrewritable"/> found it.</summary>
@@ -2314,7 +1730,7 @@ public sealed partial class StoryDirector(
             (_story, Standing) = (story!, standing!);
 
             return story is null ? "No story is running."
-                : story.IsWritten ? FixedObjectives
+                : story.IsWritten ? "This story's objectives are fixed."
                 : story.State != StoryState.Running ? "Resume the story first."
                 : Director.WithoutOdyssey(FrontierId) ? NeedsOdyssey
                 : standing is not { Adventure.IsActive: true, IsDone: false, CurrentBeat: not null } ? "The story is not waiting on an objective."
@@ -2336,7 +1752,6 @@ public sealed partial class StoryDirector(
                 return (null, $"The hidden layer of {_story.Title} is missing from this build.");
             }
 
-            _secret = secret;
             var refused = !refusing || RefusedKey is not { } key || _story.Refused.Contains(key) ? _story.Refused : [.. _story.Refused, key];
             var ask = await Director.RewriteAskAsync(FrontierId, _story with { Refused = refused }, secret, Standing.Adventure, rewrite, now, cancellationToken).ConfigureAwait(false);
 
@@ -2354,7 +1769,7 @@ public sealed partial class StoryDirector(
             var chapter = Standing.Adventure;
             var from = Standing.Current;
 
-            if (Director.Replace(FrontierId, chapter.Key, Standing, StoryIntroductions.Introduce(draft, still, _secret, Director.Gender(), from)) is { } refusal)
+            if (Director.Replace(FrontierId, chapter.Key, Standing, draft) is { } refusal)
             {
                 return refusal;
             }
@@ -2761,7 +2176,6 @@ public sealed partial class StoryDirector(
             return null;
         }
 
-        // The write waits for RewriteChapter's claim to be released, so the chapter is set aside before it is replaced.
         if (story.Rewrite is not null)
         {
             return story.State != StoryState.Running || story.IsWithoutOdyssey || WriteFailed(frontierId) || IsWriting(frontierId) || IsRewriting(frontierId)
@@ -2995,7 +2409,6 @@ public sealed partial class StoryDirector(
     private CoreWaking? RecordScan(string? frontierId, string storyId, long address, DateTimeOffset at)
     {
         CoreWaking? woke = null;
-        var added = false;
 
         stories.Update(frontierId, storyId, story =>
         {
@@ -3003,8 +2416,6 @@ public sealed partial class StoryDirector(
             {
                 return story;
             }
-
-            added = true;
 
             var held = story.HeldCores;
             var scanned = story with
@@ -3022,11 +2433,6 @@ public sealed partial class StoryDirector(
 
             return scanned;
         });
-
-        if (added)
-        {
-            stories.SetBeaconForgotten(frontierId, false);
-        }
 
         return woke;
     }
@@ -3063,22 +2469,15 @@ public sealed partial class StoryDirector(
     public CoreWaking? TakeSteppedWaking(string? frontierId) => Removed(_steppedWakings, frontierId, out var waking) ? waking : null;
 
     /// <summary>
-    /// The narrated scan of the story just picked, once, while it is still the running story; the caller says the line
-    /// and then wakes the cores. Null when none waits.
-    /// </summary>
-    public StoryScanDue? TakeNarratedScan(string? frontierId) => Taken(_scans, frontierId, story => story.BeaconNarrated);
-
-    /// <summary>
-    /// The remembered scan of the story just picked, once, while it is still the running story; the caller brings the
-    /// story's core aboard after the opening. Null when none waits.
-    /// </summary>
-    public StoryRememberedDue? TakeRememberedScan(string? frontierId) => Taken(_remembered, frontierId, story => story.BeaconsRemembered > 0);
-
-    /// <summary>
     /// The opening of the story just picked, once, while it is still the running story; the caller says its lines before
-    /// the narrated scan and chapter one. Null when none waits.
+    /// chapter one. Null when none waits.
     /// </summary>
-    public StoryOpeningDue? TakeOpening(string? frontierId) => Taken(_openings, frontierId, _ => true);
+    public StoryOpeningDue? TakeOpening(string? frontierId) =>
+        Removed(_openings, frontierId, out var taken)
+        && stories.Current(frontierId) is { State: StoryState.Running } story
+        && string.Equals(story.Id, taken.StoryId, StringComparison.OrdinalIgnoreCase)
+            ? taken
+            : null;
 
     /// <summary>Whether an opening has been picked and not yet taken by <see cref="TakeOpening"/>.</summary>
     public bool OpeningWaits(string? frontierId) => Held(_openings, frontierId) is not null;
@@ -3119,269 +2518,8 @@ public sealed partial class StoryDirector(
         return null;
     }
 
-    /// <summary>The current story's hidden layer as every speaker reads it, or null when no story is current or it is switched off.</summary>
-    public string? HiddenBrief(string? frontierId) =>
-        stories.Current(frontierId) is { IsOff: false } story && Hidden(story.Id) is { } secret
-            ? StoryClues.Brief(story, secret)
-            : null;
-
-    /// <summary>The hidden layer as this speaker reads it, or null; a stock core's own voice never reads it.</summary>
-    public string? HiddenBrief(string? frontierId, VoiceRole speaker, Persona.Persona core) =>
-        StoryClues.ReadsHiddenStory(speaker, core) ? HiddenBrief(frontierId) : null;
-
-    /// <summary>
-    /// What a recap may say: of the active short story at <paramref name="adventureKey"/> when one is given; otherwise of the
-    /// current stock story, or else of the active short story whose objective fired last. Null when there is none.
-    /// </summary>
-    public RecapFacts? Recap(string? frontierId, string? adventureKey = null)
-    {
-        if (adventureKey is not null)
-        {
-            return book.Standing(frontierId, adventureKey) is { Adventure: { StoryId: null, IsActive: true }, IsDone: false } standing
-                ? StoryRecap.Of(standing)
-                : null;
-        }
-
-        if (stories.Current(frontierId) is { } story)
-        {
-            return Recap(frontierId, story);
-        }
-
-        return book.Active(frontierId)
-            .Where(standing => standing.Adventure.StoryId is null)
-            .MaxBy(standing => standing.LastFiredAt ?? standing.Adventure.AcceptedAt) is { } shortStory
-            ? StoryRecap.Of(shortStory)
-            : null;
-    }
-
-    private RecapFacts Recap(string? frontierId, Story story)
-    {
-        if (story.IsWritten)
-        {
-            return WrittenRecap(frontierId, story);
-        }
-
-        var secret = Hidden(story.Id);
-        var commander = Game()?.Identity.Name;
-
-        string? Named(string? speaker) => speaker switch
-        {
-            StorySpeaker.Narrator => null,
-            null or StorySpeaker.Ship => Aboard()?.Name ?? "The core",
-            _ => secret?.Cast.FirstOrDefault(member => string.Equals(member.Id, speaker, StringComparison.Ordinal))?.Shown(secret.Id, Gender()).Name,
-        };
-
-        var fired = new List<RecapObjective>();
-
-        foreach (var key in story.Chapters)
-        {
-            if (ChapterStanding(frontierId, story, key) is { } chapter)
-            {
-                fired.AddRange(StoryRecap.Fired(chapter.Adventure, chapter.Fired.Count, Named));
-            }
-        }
-
-        var current = story.CurrentChapter is { } at ? book.Standing(frontierId, at) : null;
-
-        return new RecapFacts
-        {
-            Title = story.Title,
-            Backstory = catalog().Find(story.Id)?.InYourWords,
-            Fired = fired,
-            Clues = secret is null
-                ? []
-                : [.. Enumerable.Range(0, Math.Min(story.CluesGiven, story.Pacing.Lines))
-                    .Select(index => StoryClues.Text(secret, story.Pacing, index))
-                    .Where(clue => !string.IsNullOrWhiteSpace(clue))
-                    .Select(clue => StorySecret.ForCommander(clue!, commander, Gender()))],
-            HandOff = current is { Adventure.IsAbandoned: false, CurrentTrigger: { } trigger } ? StoryRecap.HandOff(trigger, current.Counted) : null,
-            Paused = story.State == StoryState.Paused,
-        };
-    }
-
     /// <summary>Whether the current story is running and switched on.</summary>
     public bool IsRunning(string? frontierId) => stories.Current(frontierId) is { State: StoryState.Running, IsOff: false };
-
-    /// <summary>The asides that tie mission speech to the running story; the app sets its excerpt for the active Commander.</summary>
-    public StoryMissionAsides MissionAsides { get; } = new();
-
-    /// <summary>The running story's excerpt for mission speech, or null unless it is running, switched on and played with Odyssey; null for a written story.</summary>
-    public string? MissionExcerpt(string? frontierId) =>
-        stories.Current(frontierId) is { State: StoryState.Running, IsOff: false, IsWithoutOdyssey: false, IsWritten: false } story
-            ? catalog().Find(story.Id)?.Excerpt() ?? story.PublicLayer.Split('\n')[0].Trim()
-            : null;
-
-    /// <summary>The clue the running story owes now, or null.</summary>
-    public StoryClueDue? ClueDue(string? frontierId, DateTimeOffset now) =>
-        stories.Current(frontierId) is { IsOff: false, IsWithoutOdyssey: false } story && catalog().Secret(story.Id) is not null
-            ? StoryClues.Due(story, now, () => GoalClimb.Overall(GoalsOf(story.Id)))
-            : null;
-
-    /// <summary>The text of a clue that is still the next one owed, or null.</summary>
-    public (string Title, string Clue)? Clue(string? frontierId, StoryClueDue due)
-    {
-        ArgumentNullException.ThrowIfNull(due);
-
-        return stories.Current(frontierId) is { State: StoryState.Running, IsOff: false, IsWithoutOdyssey: false } story
-               && string.Equals(story.Id, due.StoryId, StringComparison.OrdinalIgnoreCase)
-               && story.CluesGiven == due.Index
-               && Hidden(story.Id) is { } secret
-               && StoryClues.Text(secret, story.Pacing, due.Index) is { Length: > 0 } clue
-            ? (story.Title, clue)
-            : null;
-    }
-
-    /// <summary>Who speaks a due clue, decided now; null when it is not the clue the running story owes.</summary>
-    public StoryLineVoice? ClueVoice(string? frontierId, StoryClueDue due)
-    {
-        ArgumentNullException.ThrowIfNull(due);
-
-        return Clue(frontierId, due) is not null
-               && stories.Current(frontierId) is { } story
-               && Hidden(story.Id) is { } secret
-               && StoryClues.Line(secret, story.Pacing, due.Index) is { } line
-            ? StoryVoices.Of(
-                line.Speaker, secret, Gender(), Aboard(), Choices(), Ship(), InCockpit(frontierId, story, secret), CastOnCarrier(frontierId, story, secret), Carrier())
-            : null;
-    }
-
-    /// <summary>Records that a clue was spoken, so the next waits for its day, a new session and a finished chapter.</summary>
-    public void ClueGiven(string? frontierId, StoryClueDue due)
-    {
-        ArgumentNullException.ThrowIfNull(due);
-
-        stories.Update(frontierId, due.StoryId, story => story.IsCurrent && story.CluesGiven == due.Index
-            ? story with { CluesGiven = due.Index + 1, ClueSession = story.Sessions, ClueChapter = story.Chapters.Count }
-            : story);
-    }
-
-    /// <summary>
-    /// The current story's window for cast reactions, or null unless it is running, switched on and played with Odyssey,
-    /// its chapter one has begun, and it has a primary cast member this Commander meets.
-    /// </summary>
-    public StoryReactionWindow? ReactionWindow(string? frontierId)
-    {
-        if (stories.Current(frontierId) is not { State: StoryState.Running, IsOff: false, IsWithoutOdyssey: false, CurrentChapter: not null } story
-            || Hidden(story.Id) is not { } secret
-            || Reactors(story, secret).Count == 0)
-        {
-            return null;
-        }
-
-        lock (_gate)
-        {
-            var who = frontierId ?? AdventureStore.NoCommander;
-
-            if (_openings.ContainsKey(who) || _scans.ContainsKey(who) || _remembered.ContainsKey(who))
-            {
-                return null;
-            }
-        }
-
-        return new StoryReactionWindow(frontierId, story.Id, story.Sessions, story.ReactionSession == story.Sessions);
-    }
-
-    /// <summary>The primary cast, as this Commander meets them, who may give a reaction still owed; empty once it is not.</summary>
-    public IReadOnlyList<StoryReactor> ReactionCast(string? frontierId, StoryReactionDue due)
-    {
-        ArgumentNullException.ThrowIfNull(due);
-
-        return ReactionWindow(frontierId) is { Reacted: false } window
-               && window.Due == due
-               && stories.Current(frontierId) is { } story
-               && Hidden(due.StoryId) is { } secret
-            ? Reactors(story, secret)
-            : [];
-    }
-
-    /// <summary>The primary cast this Commander meets who have been introduced or need no introduction.</summary>
-    private List<StoryReactor> Reactors(Story story, StorySecret secret)
-    {
-        var gender = Gender();
-
-        return [.. secret.Cast
-            .Where(member => member.Primary && !member.Recorded && (member.Versions is null || CommanderGender.IsSet(gender)) && StoryIntroductions.Met(story, secret, member.Id))
-            .Select(member => new StoryReactor(member.Id, member.Shown(secret.Id, gender).Name, member.Who) { Language = member.Language })];
-    }
-
-    /// <summary>Records that a reaction was spoken, so the story gives no other this session.</summary>
-    public void ReactionGiven(string? frontierId, StoryReactionDue due)
-    {
-        ArgumentNullException.ThrowIfNull(due);
-
-        stories.Update(frontierId, due.StoryId, story => story.IsCurrent && story.Sessions == due.Session
-            ? story with { ReactionSession = due.Session }
-            : story);
-    }
-
-    /// <summary>The most recently finished story the Commander has not answered, or null.</summary>
-    private Story? Unanswered(string? frontierId) => stories.For(frontierId)
-        .GroupBy(story => story.Id, StringComparer.OrdinalIgnoreCase)
-        .Select(runs => runs.MaxBy(run => run.PickedAt)!)
-        .Where(story => story is { State: StoryState.Finished, EndingChoice: null, IsWritten: false })
-        .OrderByDescending(story => story.StoppedAt)
-        .FirstOrDefault();
-
-    /// <summary>The ending to post, when a story has finished and its message has not been posted.</summary>
-    public StoryEndingDue? EndingDue(string? frontierId) =>
-        Unanswered(frontierId) is { EndingPostedAt: null } story && Hidden(story.Id) is { } secret
-            ? new StoryEndingDue(story.Id, story.Title, secret.End, secret.Options)
-            : null;
-
-    /// <summary>The title of the story whose posted ending waits for an answer, or null.</summary>
-    public string? EndingTitle(string? frontierId) => Unanswered(frontierId) is { EndingPostedAt: not null } story ? story.Title : null;
-
-    /// <summary>The id of the story whose posted ending waits for an answer, or null.</summary>
-    public string? EndingStoryId(string? frontierId) => Unanswered(frontierId) is { EndingPostedAt: not null } story ? story.Id : null;
-
-    /// <summary>Records that the ending message was posted, so it is not posted again.</summary>
-    public void EndingPosted(string? frontierId, string storyId, DateTimeOffset now) =>
-        stories.Update(frontierId, storyId, story => story is { State: StoryState.Finished, EndingPostedAt: null }
-            ? story with { EndingPostedAt = now }
-            : story);
-
-    /// <summary>
-    /// Records the Commander's answer to the ending, <paramref name="choice"/> counting from one, and returns the
-    /// story's last line and the waking line of each core the option adds. Only the Commander reaches this.
-    /// </summary>
-    public StoryAnswer Answer(string? frontierId, int? choice)
-    {
-        if (Unanswered(frontierId) is not { EndingPostedAt: not null } story || Hidden(story.Id) is not { } secret)
-        {
-            return StoryAnswer.Refused("No ending is waiting for an answer.");
-        }
-
-        var options = secret.Options;
-
-        if (choice is null && options.Count != 1)
-        {
-            return StoryAnswer.Refused($"Which ending? Choose a number from one to {options.Count}.");
-        }
-
-        var index = (choice ?? 1) - 1;
-
-        if (index < 0 || index >= options.Count)
-        {
-            return StoryAnswer.Refused($"There is no option {choice}. Choose a number from one to {options.Count}.");
-        }
-
-        var picked = options[index];
-        var recorded = false;
-
-        stories.Update(frontierId, story.Id, current =>
-        {
-            recorded = current.EndingChoice is null;
-            return recorded ? current with { EndingChoice = picked.Id } : current;
-        });
-
-        if (!recorded)
-        {
-            return StoryAnswer.Refused("That ending has been answered.");
-        }
-
-        logger.LogInformation("{Title}: the ending {Option} was chosen", story.Title, picked.Id);
-        return new StoryAnswer(null, picked.After, [.. picked.Add.Select(StoryEnding.Waking)]);
-    }
 
     private void Stop(string? frontierId, Story story, StoryState state, DateTimeOffset now, bool restoreBackstory)
     {
@@ -3935,10 +3073,6 @@ public sealed partial class StoryDirector(
 
         var key = UniqueKey(frontierId, still, draft.Key);
 
-        // The opening and the narrated scan are said before chapter one, introducing whoever speaks in them.
-        var saidFirst = number == 1 && !replacing ? (secret.Opening ?? []).Append(secret.Scan).OfType<StoryLine>().Select(line => line.Speaker) : [];
-        draft = StoryIntroductions.Introduce(draft, still with { Introduced = [.. still.Introduced, .. saidFirst] }, secret, Gender());
-
         if ((book.Write(frontierId, draft with { Key = key, StoryId = story.Id }) ?? book.Begin(frontierId, key, now)) is { } refusal)
         {
             return new(refusal);
@@ -4188,17 +3322,4 @@ public sealed partial class StoryDirector(
             return map.Remove(frontierId ?? AdventureStore.NoCommander, out value);
         }
     }
-
-    /// <summary>
-    /// This Commander's due, removed under the gate, when the running story is still the one it was picked with and
-    /// <paramref name="stillHolds"/> holds for it; null otherwise.
-    /// </summary>
-    private T? Taken<T>(Dictionary<string, T> due, string? frontierId, Func<Story, bool> stillHolds)
-        where T : class, IStoryDue =>
-        Removed(due, frontierId, out var taken)
-        && stories.Current(frontierId) is { State: StoryState.Running } story
-        && stillHolds(story)
-        && string.Equals(story.Id, taken.StoryId, StringComparison.OrdinalIgnoreCase)
-            ? taken
-            : null;
 }

@@ -12,43 +12,35 @@ public sealed class ADockBeatIsOnlyWhereTheShipFitsTests
     [Fact]
     public async Task AMediumShipIsRefusedAStationWithOnlySmallPads()
     {
-        var resolution = await ResolveAsync(new StationSummary { Name = "Pebble Dock", SystemName = "Dyson's Hollow", MarketId = 1, Type = "Outpost", SmallPads = 4, MediumPads = 0, LargePads = 0 }, PadSize.Medium);
-
-        Assert.False(resolution.Succeeded);
-        Assert.Contains("Pebble Dock", resolution.Refusal);
-        Assert.Contains("medium pad", resolution.Refusal);
+        Assert.Null(await DockAsync(new StationSummary { Name = "Pebble Dock", SystemName = "Dyson's Hollow", MarketId = 1, Type = "Outpost", SmallPads = 4, MediumPads = 0, LargePads = 0 }, PadSize.Medium));
     }
 
     [Fact]
     public async Task AMediumShipDocksWhereThereIsALargePad()
     {
-        var resolution = await ResolveAsync(new StationSummary { Name = "Maren Anchorage", SystemName = "Dyson's Hollow", MarketId = 2, Type = "Coriolis Starport", SmallPads = 0, MediumPads = 0, LargePads = 2 }, PadSize.Medium);
-
-        Assert.True(resolution.Succeeded);
+        Assert.NotNull(await DockAsync(new StationSummary { Name = "Maren Anchorage", SystemName = "Dyson's Hollow", MarketId = 2, Type = "Coriolis Starport", SmallPads = 0, MediumPads = 0, LargePads = 2 }, PadSize.Medium));
     }
 
     [Fact]
     public async Task AStationWithUnknownPadCountsIsNotRefused()
     {
-        var resolution = await ResolveAsync(new StationSummary { Name = "Mystery Port", SystemName = "Dyson's Hollow", MarketId = 3, Type = "Coriolis Starport" }, PadSize.Large);
-
-        Assert.True(resolution.Succeeded);
+        Assert.NotNull(await DockAsync(new StationSummary { Name = "Mystery Port", SystemName = "Dyson's Hollow", MarketId = 3, Type = "Coriolis Starport" }, PadSize.Large));
     }
 
     [Fact]
     public async Task AResolvedDockTriggerCarriesTheStationsLargestPad()
     {
-        var resolution = await ResolveAsync(new StationSummary { Name = "Pebble Dock", SystemName = "Dyson's Hollow", MarketId = 1, Type = "Outpost", SmallPads = 4, MediumPads = 2, LargePads = 0 }, PadSize.Small);
+        var dock = await DockAsync(new StationSummary { Name = "Pebble Dock", SystemName = "Dyson's Hollow", MarketId = 1, Type = "Outpost", SmallPads = 4, MediumPads = 2, LargePads = 0 }, PadSize.Small);
 
-        Assert.Equal(PadSize.Medium, resolution.Trigger!.LargestPad);
+        Assert.Equal(PadSize.Medium, dock!.LargestPad);
     }
 
     [Fact]
     public async Task AResolvedDockTriggerWithNoPadCountCarriesNoLargestPad()
     {
-        var resolution = await ResolveAsync(new StationSummary { Name = "Mystery Port", SystemName = "Dyson's Hollow", MarketId = 3, Type = "Coriolis Starport" }, PadSize.Large);
+        var dock = await DockAsync(new StationSummary { Name = "Mystery Port", SystemName = "Dyson's Hollow", MarketId = 3, Type = "Coriolis Starport" }, PadSize.Large);
 
-        Assert.Null(resolution.Trigger!.LargestPad);
+        Assert.Null(dock!.LargestPad);
     }
 
     [Fact]
@@ -67,14 +59,14 @@ public sealed class ADockBeatIsOnlyWhereTheShipFitsTests
             .Select(i => new StationSummary { Name = $"Dock {i}", SystemName = "Dyson's Hollow", MarketId = i, Type = "Coriolis Starport" })
             .ToArray();
 
-        var resolution = await new AdventureResolver(new Galaxy(stations))
-            .ResolveAsync(TriggerKind.Dock, "Dyson's Hollow", "Dock 25", null, "Beat 1", null, CancellationToken.None);
+        var station = await new AdventureResolver(new Galaxy(stations))
+            .StationOfAsync(new AdventureTrigger { Kind = TriggerKind.Dock, System = "Dyson's Hollow", Station = "Dock 25" }, CancellationToken.None);
 
-        Assert.True(resolution.Succeeded);
+        Assert.Equal(25, station?.MarketId);
     }
 
-    private static Task<Resolution> ResolveAsync(StationSummary station, PadSize needs) =>
-        new AdventureResolver(new Galaxy([station])).ResolveAsync(TriggerKind.Dock, "Dyson's Hollow", station.Name, null, "Beat 1", needs, CancellationToken.None);
+    private static Task<AdventureTrigger?> DockAsync(StationSummary station, PadSize needs) =>
+        new AdventureResolver(new Galaxy([station])).OpenDockNearAsync("Dyson's Hollow", 15, needs, (_, _) => false, CancellationToken.None);
 
     private sealed class Galaxy(StationSummary[] all) : StubGalaxyService
     {

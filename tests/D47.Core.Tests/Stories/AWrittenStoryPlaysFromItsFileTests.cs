@@ -308,32 +308,13 @@ public sealed class AWrittenStoryPlaysFromItsFileTests
     }
 
     [Fact]
-    public async Task EveryRequestToChangeAnObjectiveIsAnsweredThatTheyAreFixed()
-    {
-        const string Fixed = "This story's objectives are fixed. Say mark this objective done to move on.";
-        var world = new WrittenStoryWorld();
-        await world.PickAsync();
-
-        Assert.Equal(Fixed, await world.Director.RefuseBeatAsync(Commander, CancellationToken.None));
-        Assert.Equal(Fixed, world.Director.RewriteChapter(Commander, world.Now));
-        Assert.Equal(Fixed, (await world.Director.ProposeDetourAsync(Commander, "a bounty instead", null, CancellationToken.None)).Refusal);
-        Assert.Equal(Fixed, world.Director.SetDetour(Commander, new AdventureTrigger { Kind = TriggerKind.Bounty, Count = 1 }, "A bounty", "a bounty", world.Now));
-        Assert.Null(world.Director.RefusableBeat(Commander));
-        Assert.Null(world.Director.ChangeableBeat(Commander));
-        Assert.Equal("O1", world.Chapter.CurrentBeat!.Title);
-    }
-
-    [Fact]
-    public async Task ItOwesNoClueReactionOrNudgeEvenFromACharacterWhoHasSpoken()
+    public async Task ItSaysNothingMoreHoweverLongItWaitsOnAnObjective()
     {
         var world = new WrittenStoryWorld();
         await world.PickAsync();
         await world.TickAsync();
         Assert.Equal(["pat"], world.Current!.Introduced);
         world.Now += TimeSpan.FromDays(400);
-
-        Assert.Null(world.Director.ClueDue(Commander, world.Now));
-        Assert.Null(world.Director.ReactionWindow(Commander));
 
         var said = world.Said.Count;
         await world.TickAsync();
@@ -349,12 +330,10 @@ public sealed class AWrittenStoryPlaysFromItsFileTests
         Assert.Equal(
             "Sample Title\nWhydunit\nOne sample sentence.\n\nThe sample blurb runs on.\n\nIts second paragraph.",
             world.Current!.PublicLayer);
-        Assert.Null(world.Director.HiddenBrief(Commander));
-        Assert.Null(world.Director.MissionExcerpt(Commander));
     }
 
     [Fact]
-    public async Task TheRecapHoldsOnlyWhatWasSaidAndTheObjective()
+    public async Task WhatHasPlayedHoldsOnlyWhatWasSaidAndTheObjective()
     {
         var world = new WrittenStoryWorld();
         await world.PickAsync();
@@ -366,11 +345,7 @@ public sealed class AWrittenStoryPlaysFromItsFileTests
         Assert.Equal(
             [(null, "story starts"), ("Pat Sample", "B1 starts"), ("Kex", "C1 starts"), (null, "O1 starts"), (null, "O1 ends"), (null, "O2 starts")],
             played.SelectMany(part => part.Lines).Select(line => (line.Speaker, line.Text)));
-
-        var recap = world.Director.Recap(Commander)!;
-        Assert.Equal("Sample Title", recap.Title);
-        Assert.Null(recap.Backstory);
-        Assert.Equal(["Chapter 1, C1", "O1"], recap.Fired.Select(part => part.Title));
+        Assert.Equal(["Chapter 1, C1", "O1"], played.Take(2).Select(part => part.Title));
     }
 
     [Fact]

@@ -53,34 +53,6 @@ public sealed class ChaptersAreWrittenAroundDrawnActivitiesTests
 
     [Trait("Category", "Integration")]
     [Fact]
-    public async Task ARefusedSlotsObjectiveIsDrawnAgainForThatSlotOnly()
-    {
-        const string Key = "the-hard-way";
-
-        using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NewWords()), RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NoObjections)));
-        fixtures.SaveRunning(["chapter-one", Key], 2);
-
-        Assert.Null(fixtures.Book.Write("F1", StoryFixtures.GeneratedChapter(Key, "The Hard Way", Id, new AdventureSpine { Premise = "A debt.", Want = "To pay it.", Stake = "Whether it can be.", Turn = "It is owed.", Ending = "Forgiven." },
-            Beat("The Lantern", "setup", new AdventureTrigger { Kind = TriggerKind.Arrive, SystemAddress = Lantern, System = "Ossen's Lantern" }, "Scoop here."),
-            Beat("First Blood", "catalyst", new AdventureTrigger { Kind = TriggerKind.Bounty, Count = 1 }, "One."),
-            Beat("The Wing", "midpoint", new AdventureTrigger { Kind = TriggerKind.Bond, Count = 3 }, "Three bonds."),
-            Beat("Home", "finale", new AdventureTrigger { Kind = TriggerKind.Arrive, SystemAddress = Hollow, System = "Dyson's Hollow" }, "End."))));
-        Assert.Null(fixtures.Book.Begin("F1", Key, Now));
-        fixtures.Book.Observe(Jump(Lantern, Now.AddMinutes(1)), "F1");
-        fixtures.Book.Observe(AdventureFixtures.Event($$"""{ "timestamp":"{{Stamp(Now.AddMinutes(2))}}", "event":"Bounty", "TotalReward":100 }"""), "F1");
-        fixtures.Director.Clock = () => Now.AddHours(1);
-
-        await fixtures.Director.RefuseBeatAsync("F1", TestContext.Current.CancellationToken);
-
-        // The bounty was done before the refusal, so it is not planned again; the redraw is neither it nor the refused bond.
-        var slot = Assert.Single(Assert.Single(fixtures.Asks).Story!.Slots!);
-
-        Assert.NotEqual(TriggerKind.Bond, slot.Kind);
-        Assert.NotEqual(TriggerKind.Bounty, slot.Kind);
-    }
-
-    [Trait("Category", "Integration")]
-    [Fact]
     public async Task AChapterBeforeTheScanIsDrawnNothing()
     {
         using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying(Lines())));

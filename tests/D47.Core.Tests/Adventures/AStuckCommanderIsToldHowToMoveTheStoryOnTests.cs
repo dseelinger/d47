@@ -7,7 +7,7 @@ using static D47.Core.Tests.Adventures.AdventureFixtures;
 namespace D47.Core.Tests.Adventures;
 
 /// <summary>The story block tells the model what the Commander can say when an objective will not complete.</summary>
-public sealed class AStuckCommanderIsToldHowToChangeTheObjectiveTests
+public sealed class AStuckCommanderIsToldHowToMoveTheStoryOnTests
 {
     private static readonly DateTimeOffset Now = Accepted.AddHours(1);
 
@@ -24,38 +24,32 @@ public sealed class AStuckCommanderIsToldHowToChangeTheObjectiveTests
     }
 
     [Fact]
-    public void ARunningChapterNamesEachPhraseAndSaysTheModelCannotMoveIt()
+    public void ARunningChapterNamesOnlyMarkDoneAndSaysTheModelCannotMoveIt()
     {
         var block = Block(Chapter());
 
         Assert.Contains($"\"{AdventureCapability.MarkDonePhrase}\"", block);
         Assert.Contains("Mark done", block);
-        Assert.Contains($"\"{AdventureCapability.ChangeObjectivePhrase}\"", block);
-        Assert.Contains($"\"{AdventureCapability.RefuseBeatPhrase}\"", block);
-        Assert.Contains("Change objective", block);
-        Assert.Contains("Never ask this", block);
+        Assert.DoesNotContain("Change objective", block);
+        Assert.DoesNotContain("Never ask this", block);
         Assert.Contains("you cannot complete, skip or change one", block);
     }
 
     [Fact]
-    public void ABeaconScanNamesNeitherPhraseAndSaysTheScanIsNeeded()
+    public void ABeaconScanNamesNoPhraseAndSaysTheScanIsNeeded()
     {
         var beacon = new AdventureTrigger { Kind = TriggerKind.Beacon, SystemAddress = GuardianCores.Beacons.Keys.First(), System = "A beacon" };
         var block = Block(Chapter(beacon));
 
-        Assert.DoesNotContain(AdventureCapability.ChangeObjectivePhrase, block);
-        Assert.DoesNotContain(AdventureCapability.RefuseBeatPhrase, block);
         Assert.DoesNotContain(AdventureCapability.MarkDonePhrase, block);
         Assert.Contains("the scan itself is the only way past it", block);
     }
 
     [Fact]
-    public void TheOnlyShortStoryNamesTheMarkDonePhraseAndNoOther()
+    public void TheOnlyShortStoryNamesTheMarkDonePhrase()
     {
         var block = Block(LanternRoute(Accepted));
 
-        Assert.DoesNotContain(AdventureCapability.ChangeObjectivePhrase, block);
-        Assert.DoesNotContain(AdventureCapability.RefuseBeatPhrase, block);
         Assert.Contains($"\"{AdventureCapability.MarkDonePhrase}\"", block);
         Assert.Contains("Mark done", block);
     }
@@ -72,16 +66,12 @@ public sealed class AStuckCommanderIsToldHowToChangeTheObjectiveTests
         Assert.Contains("press Mark done under NEXT on the short story's page", block);
     }
 
-    [Theory]
-    [InlineData(AdventureCapability.ChangeObjectivePhrase, AdventureCapability.ChangeObjectiveTool)]
-    [InlineData(AdventureCapability.RefuseBeatPhrase, AdventureCapability.RefuseBeatTool)]
-    [InlineData(AdventureCapability.MarkDonePhrase, AdventureCapability.MarkDoneTool)]
-    public void EveryPhraseTheBlockNamesIsAPhraseOfItsTool(string phrase, string tool)
+    [Fact]
+    public void ThePhraseTheBlockNamesIsAPhraseOfItsTool()
     {
-        var descriptor = AdventureCapability.Create();
-        var definition = descriptor.Tools.Single(candidate => candidate.Name == tool);
+        var definition = AdventureCapability.Create().Tools.Single(candidate => candidate.Name == AdventureCapability.MarkDoneTool);
 
-        Assert.Contains(definition.Commands, command => command.Phrase == phrase);
-        Assert.Contains($"\"{phrase}\"", Block(Chapter()));
+        Assert.Contains(definition.Commands, command => command.Phrase == AdventureCapability.MarkDonePhrase);
+        Assert.Contains($"\"{AdventureCapability.MarkDonePhrase}\"", Block(Chapter()));
     }
 }

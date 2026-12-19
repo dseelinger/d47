@@ -9,8 +9,6 @@ namespace D47.Core.Tests.Adventures;
 
 public sealed class CarriersMegashipsAndConstructionSitesAreNeverStoryStopsTests
 {
-    private const string NeverStops = "Fleet carriers, megaships and construction sites are never story stops.";
-
     private static readonly DateTimeOffset Now = new(2026, 8, 22, 12, 0, 0, TimeSpan.Zero);
 
     private static readonly StationSummary[] NotStops =
@@ -22,16 +20,11 @@ public sealed class CarriersMegashipsAndConstructionSitesAreNeverStoryStopsTests
     ];
 
     [Fact]
-    public async Task ADockBeatAtAStationTheFilteredSearchDoesNotReturnIsRefused()
+    public async Task AStationTheFilteredSearchDoesNotReturnIsNotFound()
     {
         var galaxy = new AdventureGeneratorTests.Galaxy();
 
-        var resolution = await new AdventureResolver(galaxy)
-            .ResolveAsync(TriggerKind.Dock, "Dyson's Hollow", "K7Q-1HT", null, "Beat 1", null, CancellationToken.None);
-
-        Assert.False(resolution.Succeeded);
-        Assert.Contains("names a station, \"K7Q-1HT\", that is not in Dyson's Hollow.", resolution.Refusal);
-        Assert.Contains(NeverStops, resolution.Refusal);
+        Assert.Null(await new AdventureResolver(galaxy).StationOfAsync(Dock("K7Q-1HT"), CancellationToken.None));
         Assert.True(Assert.Single(galaxy.StationQueries).FixedOnly);
     }
 
@@ -41,27 +34,19 @@ public sealed class CarriersMegashipsAndConstructionSitesAreNeverStoryStopsTests
     [InlineData("Gnosis", "Mega ship")]
     [InlineData("Hale Depot", "Planetary Construction Depot")]
     [InlineData("Quiet Rest", null)]
-    public async Task AReturnedStationThatIsNotAFixedFinishedStationIsRefusedTheSameWay(string name, string? type)
+    public async Task AReturnedStationThatIsNotAFixedFinishedStationIsNotFound(string name, string? type)
     {
         var galaxy = new AdventureGeneratorTests.Galaxy { Extra = [Station(name, type)] };
 
-        var resolution = await new AdventureResolver(galaxy)
-            .ResolveAsync(TriggerKind.Dock, "Dyson's Hollow", name, null, "Beat 1", null, CancellationToken.None);
-
-        Assert.False(resolution.Succeeded);
-        Assert.Contains($"\"{name}\", that is not in Dyson's Hollow.", resolution.Refusal);
-        Assert.Contains(NeverStops, resolution.Refusal);
+        Assert.Null(await new AdventureResolver(galaxy).StationOfAsync(Dock(name), CancellationToken.None));
     }
 
     [Fact]
-    public async Task AFixedStationInTheSameSystemStillResolves()
+    public async Task AFixedStationInTheSameSystemIsFound()
     {
         var galaxy = new AdventureGeneratorTests.Galaxy { Extra = NotStops };
 
-        var resolution = await new AdventureResolver(galaxy)
-            .ResolveAsync(TriggerKind.Dock, "Dyson's Hollow", "Maren Anchorage", null, "Beat 1", null, CancellationToken.None);
-
-        Assert.True(resolution.Succeeded, resolution.Refusal);
+        Assert.NotNull(await new AdventureResolver(galaxy).StationOfAsync(Dock("Maren Anchorage"), CancellationToken.None));
     }
 
     [Fact]
@@ -84,6 +69,8 @@ public sealed class CarriersMegashipsAndConstructionSitesAreNeverStoryStopsTests
             Assert.DoesNotContain(PlannerWorld.Steps(PlannerWorld.Planned(inputs, places, seed)), step => step.Kind == TriggerKind.Dock && NotStops.Any(station => station.Name == step.Station));
         }
     }
+
+    private static AdventureTrigger Dock(string station) => new() { Kind = TriggerKind.Dock, System = "Dyson's Hollow", Station = station };
 
     private static StationSummary Station(string name, string? type) => new()
     {

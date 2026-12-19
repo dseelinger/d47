@@ -88,20 +88,6 @@ public class RoutineCalloutsAreSilentInsideAnOperationTests
     }
 
     [Fact]
-    public void AStoryClueDueInsideIsSaidOnTheFirstEligibleTickAfter()
-    {
-        var callout = new StoryClueCallout(new NearbyFight()) { Due = _ => new StoryClueDue("s", 0) };
-        var docked = GameStatus.Unknown with { Flags = StatusFlags.Docked | StatusFlags.InMainShip, ReadAt = Now };
-        var state = State(Enter);
-
-        Assert.Empty(callout.Examine(At(Now, state, docked)));
-
-        state.Apply(Event(Leave));
-
-        Assert.Single(callout.Examine(At(Now.AddSeconds(1), state, docked)));
-    }
-
-    [Fact]
     public void AnAdventureBeatReachedInsideIsKeptAndSaidAfterWithNoAcknowledgement()
     {
         var store = new AdventureStore(

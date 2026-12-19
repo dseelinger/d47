@@ -45,7 +45,6 @@ public sealed class TheFinaleWaitsForAYearTests
 
         var later = Now.AddDays(361);
 
-        Assert.Null(fixtures.Director.ClueDue("F1", later));
         Assert.Null(await fixtures.Director.WriteNextAsync("F1", later, CancellationToken.None));
 
         var story = fixtures.Stories.Current("F1")!;
@@ -54,16 +53,5 @@ public sealed class TheFinaleWaitsForAYearTests
         Assert.Equal(1, story.FinaleChapter);
         Assert.Equal(1, fixtures.Asks[^1].Story!.FinaleChapter);
         Assert.Contains("this is finale chapter 1 of 4.", fixtures.Provider.Requests[3].Prompt.History[0].Text);
-
-        // Due as the chapter begins, with no new session.
-        var due = fixtures.Director.ClueDue("F1", later);
-
-        Assert.Equal(new StoryClueDue(Id, 14), due);
-        Assert.Equal((Card.Title, Secret.Finale[0].Text), fixtures.Director.Clue("F1", due!));
-
-        fixtures.Director.ClueGiven("F1", due!);
-
-        Assert.Null(fixtures.Director.ClueDue("F1", later));
-        Assert.Contains(Secret.Finale[0].Text, fixtures.Director.HiddenBrief("F1")!);
     }
 }

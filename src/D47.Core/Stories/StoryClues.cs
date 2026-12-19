@@ -5,9 +5,6 @@ using D47.Core.Callouts;
 
 namespace D47.Core.Stories;
 
-/// <summary>A clue that is due: the story it belongs to and its place in the hidden layer, the clues first and then the finale lines.</summary>
-public sealed record StoryClueDue(string StoryId, int Index);
-
 /// <summary>Where a story stands in its beat sheet.</summary>
 public enum StoryStage
 {
@@ -32,77 +29,13 @@ public enum StoryBeatState
 /// <summary>A beat on the story's sheet: its key, name, 1-based number in story order and state.</summary>
 public sealed record StoryBeatStanding(string Key, string Name, int Number, StoryBeatState State);
 
-/// <summary>When the hidden layer's clues are spoken, and the hidden layer as every speaker reads it.</summary>
+/// <summary>Where a story's clues stand, and the hidden layer as the chapter writer reads it.</summary>
 public static class StoryClues
 {
-    /// <summary>Whether the Narrator speaks a clue: always while the core aboard is stock, otherwise when the Narrator is on.</summary>
-    public static bool Narrated(Persona.Persona? core, bool narratorOn) => core?.Stock == true || narratorOn;
-
-    /// <summary>
-    /// Whether a speaker reads the hidden layer: the ship AI unless it is a stock core, hired crew, the Narrator, story
-    /// cast, scene chatter and the chapter writer. Real comms NPCs, invented strangers, the targeted pilot and custom
-    /// characters read none.
-    /// </summary>
-    public static bool ReadsHiddenStory(VoiceRole speaker, Persona.Persona core)
-    {
-        ArgumentNullException.ThrowIfNull(core);
-
-        return !(speaker == VoiceRole.ShipAi && core.Stock);
-    }
-
-    /// <summary>The fewest play sessions between two clues before the finale.</summary>
-    public const int SessionsApart = 1;
-
-    /// <summary>Limits a cast member to what their character would know at this point in the story.</summary>
-    public const string CastKnowledge =
-        "You know the secret and the ending only as far as your character would at this point in the story. The "
-        + "clues given so far are the furthest the story has reached.";
-
-    /// <summary>The hidden layer for a cast member: <paramref name="brief"/> with <see cref="CastKnowledge"/>, or null when there is none.</summary>
-    public static string? ForCast(string? brief) =>
-        string.IsNullOrWhiteSpace(brief) ? null : $"{brief}{Environment.NewLine}{CastKnowledge}";
-
-    /// <summary>The rule every speaker of a hidden story follows.</summary>
+    /// <summary>The rule the writer of a hidden story follows.</summary>
     public const string Rule =
         "Hint at it; never state it. You may mislead the Commander about the story, never about the game: fuel, "
         + "cargo, credits, routes, rank and danger are always as the game state gives them.";
-
-    /// <summary>
-    /// The clue the running story owes the Commander now, or null. A clue before the finale waits for its day, a new
-    /// session and a chapter finished since the last, and in a Goals story for <paramref name="goals"/>, the overall
-    /// Goals progress, to reach its <see cref="GoalsThreshold"/>; a finale clue is due as its chapter begins.
-    /// <paramref name="goals"/> is read last, only for a Goals story, and none counts as 0.
-    /// </summary>
-    public static StoryClueDue? Due(Story story, DateTimeOffset now, Func<double>? goals = null)
-    {
-        ArgumentNullException.ThrowIfNull(story);
-
-        if (story.State != StoryState.Running)
-        {
-            return null;
-        }
-
-        var pacing = story.Pacing;
-
-        if (story.FinaleChapter is { } finale)
-        {
-            return story.CluesGiven < pacing.ClueDays.Count + Math.Min(finale, pacing.FinaleChapters)
-                ? new StoryClueDue(story.Id, story.CluesGiven)
-                : null;
-        }
-
-        if (story.CluesGiven >= pacing.ClueDays.Count
-            || story.SinceBeacon(now) is not { } since
-            || since < TimeSpan.FromDays(pacing.ClueDays[story.CluesGiven])
-            || (story.ClueSession is { } session && story.Sessions - session < SessionsApart)
-            || (story.ClueChapter is { } chapter && story.Chapters.Count <= chapter)
-            || (story.GoalsAtPick is not null && GoalsHeld(story, story.CluesGiven, goals?.Invoke() ?? 0)))
-        {
-            return null;
-        }
-
-        return new StoryClueDue(story.Id, story.CluesGiven);
-    }
 
     /// <summary>
     /// The overall Goals progress a Goals story's clue before the finale waits for, by its 0-based index: even steps
@@ -360,41 +293,4 @@ public static class StoryClues
 
         return text.ToString().TrimEnd();
     }
-
-    /// <summary>What the model is asked to write when a cast member of the story speaks a clue.</summary>
-    public static FlavourBrief Speaking(string clue, string name, string? who) => new()
-    {
-        Speaker = $"You are {name}, a character in the stock story the Commander is playing. {who} {StorySpeaker.MannerRule}".TrimEnd(),
-        Instruction =
-            $"Say one line to the Commander as {name}, in {name}'s own words, carrying a clue to the hidden story as a "
-            + "detail they could miss. Hint at what it points to; never state it. One to three sentences. Do not give "
-            + $"advice. The clue: \"{clue}\"",
-        NeedsPersona = false,
-        NeedsGameState = true,
-        NeedsAboutMe = false,
-        NeedsScenario = false,
-        NeedsStory = false,
-    };
-
-    /// <summary>What the model is asked to write when a clue is spoken.</summary>
-    public static FlavourBrief Speaking(string clue, bool narrated) => narrated
-        ? FlavourBriefs.Narration with
-        {
-            Instruction =
-                FlavourBriefs.Narration.Instruction
-                + " Let this narration carry a clue to the hidden story, as a detail the Commander could miss. "
-                + $"Hint at what it points to; never state it. The clue: \"{clue}\"",
-        }
-        : new FlavourBrief
-        {
-            Instruction =
-                "Pass the Commander a clue to the hidden story, in your own voice, as something they could miss. "
-                + "Hint at what it points to; never state it. One to three sentences. Do not ask a question and do "
-                + $"not give advice. The clue: \"{clue}\"",
-            NeedsPersona = true,
-            NeedsGameState = true,
-            NeedsAboutMe = true,
-            NeedsScenario = true,
-            NeedsStory = true,
-        };
 }

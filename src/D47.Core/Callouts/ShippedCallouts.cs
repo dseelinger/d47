@@ -68,10 +68,6 @@ public static class ShippedCallouts
 
         public required ExpeditionBook Expeditions { get; init; }
 
-        public required StoryClueCallout StoryClue { get; init; }
-
-        public required StoryReactionCallout StoryReaction { get; init; }
-
         public required JournalReminderStore JournalReminders { get; init; }
 
         public required StandingWarnings StandingWarnings { get; init; }
@@ -114,8 +110,6 @@ public static class ShippedCallouts
         public SurveyedBiology SurveyedBiology { get; init; } = new();
 
         public required Func<bool> StoryRunning { get; init; }
-
-        public required StoryMissionAsides StoryAsides { get; init; }
 
         public required Func<bool> StockCoreAboard { get; init; }
 
@@ -371,11 +365,6 @@ public static class ShippedCallouts
                 .Where(standing => standing.Adventure is { IsActive: true, Scripted: false } && !standing.IsDone)
                 .ToList() })
 
-            // A clue the running stock story owes: the marker only, written by the model from the hidden layer or not said.
-            .Add(sources.StoryClue)
-
-            // A cast member's line about what the Commander did, after the clue so a clue owed now is said first.
-            .Add(sources.StoryReaction)
             .Add(new IncomingMessages
             {
                 Enabled = () => settings.Current.Speech.SpeakIncomingMessages,
@@ -436,7 +425,6 @@ public static class ShippedCallouts
             {
                 case MissionCallout missions:
                     missions.Galaxy = () => galaxy;
-                    missions.StoryAsides = services.StoryAsides;
                     break;
 
                 case BgsTickCallout bgs:
@@ -536,7 +524,6 @@ public static class ShippedCallouts
 
                 case NarratorCallout narrator:
                     narrator.StoryRunning = services.StoryRunning;
-                    narrator.StoryAsides = services.StoryAsides;
                     narrator.StockCoreAboard = services.StockCoreAboard;
                     break;
             }
@@ -767,14 +754,6 @@ public static class ShippedCallouts
                 case SceneCallout scene:
                     scene.Enabled = () => settings.Current.Callouts.Scenes && settings.Current.Llm.PersonalityEnabled;
                     scene.Scenario = () => settings.Current.Llm.Scenario;
-                    break;
-
-                case D47.Core.Stories.StoryClueCallout clue:
-                    clue.Enabled = () => settings.Current.Llm.PersonalityEnabled;
-                    break;
-
-                case D47.Core.Stories.StoryReactionCallout reaction:
-                    reaction.Enabled = () => settings.Current.Callouts.CastReactions && settings.Current.Llm.PersonalityEnabled;
                     break;
 
                 case NarratorCallout narrator:

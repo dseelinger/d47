@@ -99,7 +99,7 @@ public class ASpeakerOffTheShipKnowsOnlyWhereTheCommanderIsTests
     public async Task ACastMemberOutsideTheCockpitKnowsOnlyWhereTheCommanderIs()
     {
         var mara = new AdventureSpeaker("mara", "Mara Quell", "A salvager.");
-        var line = new CastLine(id => mara, () => null, inCockpit: _ => false, system: () => System, station: () => Station);
+        var line = new CastLine(id => mara, inCockpit: _ => false, system: () => System, station: () => Station);
 
         var speaker = Taken(await line.RouteAsync(OnComms.Cast(mara.Id, mara.Name), "hi", TestContext.Current.CancellationToken));
 
@@ -110,7 +110,7 @@ public class ASpeakerOffTheShipKnowsOnlyWhereTheCommanderIsTests
     public async Task ACastMemberInTheCockpitReadsTheShipsLiveState()
     {
         var mara = new AdventureSpeaker("mara", "Mara Quell", "A salvager.");
-        var line = new CastLine(id => mara, () => null, inCockpit: id => id == mara.Id, system: () => System, station: () => Station);
+        var line = new CastLine(id => mara, inCockpit: id => id == mara.Id, system: () => System, station: () => Station);
 
         var speaker = Taken(await line.RouteAsync(OnComms.Cast(mara.Id, mara.Name), "hi", TestContext.Current.CancellationToken));
 

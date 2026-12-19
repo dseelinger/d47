@@ -103,64 +103,6 @@ public sealed class FiveChangedObjectivesBarAnActivityTests
     }
 
     [Fact]
-    public async Task AnAppliedDetourCountsTheActivityItInterruptedAndAKeptOneCountsNothing()
-    {
-        using var fixtures = AtTheBond();
-        var bars = Bars();
-        fixtures.Director.Bars = bars;
-        DetourFixtures.Give(fixtures, null, null, DetourFixtures.GoToAnlave, DetourFixtures.GoToAnlave);
-
-        await fixtures.Director.ProposeDetourAsync("F1", "Go to Anlave.", null, TestContext.Current.CancellationToken);
-        fixtures.Director.DiscardDetour("F1");
-        Assert.Equal(0, Counted("F1", "bond"));
-
-        await fixtures.Director.ProposeDetourAsync("F1", "Go to Anlave.", null, TestContext.Current.CancellationToken);
-        Assert.Null(fixtures.Director.ApplyDetour("F1"));
-        Assert.Equal(1, Counted("F1", "bond"));
-    }
-
-    [Fact]
-    public async Task FiveDetoursAwayFromOneActivityBarItAndTheNextProposalOfItIsRefused()
-    {
-        using var fixtures = AtTheBond();
-        var bars = Bars();
-        fixtures.Director.Bars = bars;
-        DetourFixtures.Give(fixtures, null, null, [.. Enumerable.Repeat(DetourFixtures.HuntBounties, 7)]);
-
-        // The first detour interrupts the kill bonds; each later one interrupts the bounty detour before it.
-        for (var change = 0; change < 6; change++)
-        {
-            await fixtures.Director.ProposeDetourAsync("F1", "Hunt bounties.", null, TestContext.Current.CancellationToken);
-            Assert.Null(fixtures.Director.ApplyDetour("F1"));
-        }
-
-        Assert.Equal(1, Counted("F1", "bond"));
-        Assert.Equal(["bounty"], bars.Barred("F1"));
-
-        var refused = await fixtures.Director.ProposeDetourAsync("F1", "Hunt bounties.", null, TestContext.Current.CancellationToken);
-
-        Assert.Null(refused.Proposal!.Answer.Step);
-        Assert.Empty(fixtures.Stories.Current("F1")!.Refused);
-    }
-
-    [Fact]
-    public async Task ABarIsListedAsRefusedInTheDetourAskWithoutBeingSavedOnTheStory()
-    {
-        using var fixtures = AtTheBond();
-        var bars = Bars();
-        Change(bars, "F1", "bond", 5);
-        fixtures.Director.Bars = bars;
-        var model = DetourFixtures.Give(fixtures, null, null, DetourFixtures.GoToAnlave);
-
-        await fixtures.Director.ProposeDetourAsync("F1", "Go to Anlave.", null, TestContext.Current.CancellationToken);
-
-        var prompt = model.Requests[0].Prompt.History[0].Text;
-
-        Assert.Contains("Never propose these activities: " + RefusedActivities.Phrase("bond"), prompt);
-        Assert.Empty(fixtures.Stories.Current("F1")!.Refused);
-    }
-
-    [Fact]
     public async Task ANewStoryChapterIsAskedWithTheBarAndDrawnNothingBarred()
     {
         using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying("x"), RoundScriptedLlmProvider.Saying("x")));
@@ -186,20 +128,6 @@ public sealed class FiveChangedObjectivesBarAnActivityTests
             Assert.DoesNotContain(ask.Story.Slots ?? [], slot => slot.Kind == TriggerKind.Bounty);
         });
         Assert.Empty(fixtures.Stories.Current("F1")!.Refused);
-    }
-
-    [Fact]
-    public async Task NeverAskThisCountsNothing()
-    {
-        using var fixtures = AtTheBond(PlannedChapterWorld.NewWords(), PlannedChapterWorld.NoObjections);
-        var bars = Bars();
-        fixtures.Director.Bars = bars;
-        fixtures.Galaxy.Positioned = true;
-
-        Assert.Null(await fixtures.Director.RefuseBeatAsync("F1", TestContext.Current.CancellationToken));
-
-        Assert.Equal(0, Counted("F1", "bond"));
-        Assert.Equal(["bond"], fixtures.Stories.Current("F1")!.Refused);
     }
 
     /// <summary>A story on chapter two, waiting on the kill bonds; with no answers given, scripted for two changed objectives.</summary>

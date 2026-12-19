@@ -56,7 +56,7 @@ public class TheNarratorBreaksTheFourthWallOnlyWhenToldToTests
         var install = new MemoryInstall();
         var provider = FakeLlmProvider.Answering(Address);
         var registry = TestSurface.For(install);
-        var line = new NarratorLine(() => null, fourthWall: () => on);
+        var line = new NarratorLine(fourthWall: () => on);
 
         var loop = new TurnLoop(
             registry.Registry,

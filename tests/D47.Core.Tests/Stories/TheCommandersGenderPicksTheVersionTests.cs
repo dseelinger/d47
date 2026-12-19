@@ -24,14 +24,14 @@ public sealed class TheCommandersGenderPicksTheVersionTests
 
     [Trait("Category", "Integration")]
     [Theory]
-    [InlineData(CommanderGender.Man, "Ellie hums a song from home.")]
-    [InlineData(CommanderGender.Woman, "Ellis hums a song from home.")]
-    public void AClueNamesTheVersionTheCommanderMeets(string gender, string clue)
+    [InlineData(CommanderGender.Man, "Ellie")]
+    [InlineData(CommanderGender.Woman, "Ellis")]
+    public void TheChapterIsWrittenWithTheVersionTheCommanderMeets(string gender, string name)
     {
         using var fixtures = Running(gender, out var refusal);
 
         Assert.Null(refusal);
-        Assert.Equal(clue, fixtures.Director.Clue("F1", new StoryClueDue(Id, 0))?.Clue);
+        Assert.Equal(name, Assert.Single(Assert.Single(fixtures.Asks).Story!.Cast!, member => member.Id == "cray").Name);
     }
 
     [Trait("Category", "Integration")]
@@ -72,11 +72,11 @@ public sealed class TheCommandersGenderPicksTheVersionTests
         using var fixtures = Running(gender, out _);
         fixtures.Director.Gender = () => gender;
 
-        Assert.Equal("Ellie hums a song from home.", fixtures.Director.Clue("F1", new StoryClueDue(Id, 0))?.Clue);
+        Assert.Equal("Ellie", fixtures.Director.Speaker("F1", Id, "cray")?.Name);
 
         gender = CommanderGender.Woman;
 
-        Assert.Equal("Ellis hums a song from home.", fixtures.Director.Clue("F1", new StoryClueDue(Id, 0))?.Clue);
+        Assert.Equal("Ellis", fixtures.Director.Speaker("F1", Id, "cray")?.Name);
     }
 
     [Trait("Category", "Integration")]

@@ -200,43 +200,6 @@ public sealed class ABoardingWaitsForAFreeSeatTests
     }
 
     [Fact]
-    public async Task AChapterRewrittenInASidewinderAsksForTheSeatsAHeldBoardingNeeds()
-    {
-        using var fixtures = new StoryFixtures(
-            new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NewWords()), RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NoObjections)),
-            Rider);
-        fixtures.Galaxy.Positioned = true;
-        fixtures.Director.Game = () => Loaded(0);
-        fixtures.Stories.Save("F1", Picked with
-        {
-            PickedAt = Now.AddDays(-30),
-            BeaconScanAt = Now.AddDays(-20),
-            Chapters = ["chapter-one", "the-hard-way"],
-            CluesGiven = 2,
-            AwaitingSeat = ["rider"],
-        });
-
-        var chapter = StoryFixtures.GeneratedChapter("the-hard-way", "The Hard Way", Id, DebtSpine,
-            Beat("First Blood", "catalyst", new AdventureTrigger { Kind = TriggerKind.Bounty, Count = 1 }, "One."),
-            Beat("The Wing", "midpoint", new AdventureTrigger { Kind = TriggerKind.Bond, Count = 3 }, "Three bonds."),
-            Beat("Home", "finale", new AdventureTrigger { Kind = TriggerKind.Arrive, SystemAddress = Home, System = "Tavell's Reach" }, "End."));
-
-        Assert.Null(fixtures.Book.Write("F1", chapter));
-        Assert.Null(fixtures.Book.Begin("F1", "the-hard-way", Now));
-        fixtures.Book.Observe(
-            AdventureFixtures.Event($$"""{ "timestamp":"{{Stamp(Now.AddMinutes(1))}}", "event":"Bounty", "TotalReward":100 }"""),
-            "F1");
-        fixtures.Director.Clock = () => Now.AddHours(1);
-
-        Assert.Null(await fixtures.Director.RefuseBeatAsync("F1", TestContext.Current.CancellationToken));
-
-        var ask = Assert.Single(fixtures.Asks);
-
-        Assert.NotNull(ask.Rewrite);
-        Assert.Equal([new StorySwitch("rider", true, "setUp", true, 2)], ask.Story!.Due);
-    }
-
-    [Fact]
     public void ASavedStoryWithoutAwaitingSeatReadsAsAnEmptyList()
     {
         var read = System.Text.Json.JsonSerializer.Deserialize<Story>("""{"id":"x","title":"T","publicLayer":"p"}""", new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));

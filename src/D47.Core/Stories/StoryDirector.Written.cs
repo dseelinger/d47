@@ -12,9 +12,6 @@ namespace D47.Core.Stories;
 /// <summary>A written story: its chapters are played in order from its file, with no language model and no change to the Commander's Backstory.</summary>
 public sealed partial class StoryDirector
 {
-    /// <summary>The refusal of every request to change an objective of a written story.</summary>
-    public const string FixedObjectives = "This story's objectives are fixed. Say mark this objective done to move on.";
-
     /// <summary>Why a chapter cannot start while its story's files are missing.</summary>
     public const string NoStoryFile = "This story's files are not on this PC. d47 downloads them when the story's page opens.";
 
@@ -610,18 +607,5 @@ public sealed partial class StoryDirector
         }
 
         return played;
-    }
-
-    private RecapFacts WrittenRecap(string? frontierId, Story story)
-    {
-        var current = story.CurrentChapter is { } at ? book.Standing(frontierId, at) : null;
-
-        return new RecapFacts
-        {
-            Title = story.Title,
-            Fired = Played(frontierId),
-            HandOff = current is { Adventure.IsAbandoned: false, CurrentTrigger: { } trigger } ? StoryRecap.HandOff(trigger, current.Counted) : null,
-            Paused = story.State == StoryState.Paused,
-        };
     }
 }

@@ -749,6 +749,12 @@ public sealed partial class AdventureGenerator
         objective.Purpose == PlannedPurpose.Activity && at == 1 && objective.Steps.Count == 2
         && objective.Steps[0].Kind is TriggerKind.Arrive or TriggerKind.Dock && objective.Steps[1].Kind == TriggerKind.Mission;
 
+    /// <summary>A mission the Commander holds as the lines writer is told it: its title, its faction and its destination.</summary>
+    private static string MissionLine(Mission mission) =>
+        mission.Title
+        + (mission.Faction is { Length: > 0 } faction ? $" for {faction}" : string.Empty)
+        + (mission.Destination is { Length: > 0 } destination ? $", to {destination}" : string.Empty);
+
     /// <summary>What a planned objective is for, as the lines writer is told it; empty for a drawn activity or a story stop.</summary>
     private static string PurposeLine(PlannedObjective objective, AdventureStory? story) => objective.Purpose switch
     {
@@ -804,7 +810,7 @@ public sealed partial class AdventureGenerator
             foreach (var mission in objective.Steps.Select(step => MissionAt(step, facts)).OfType<Mission>().Distinct())
             {
                 text.AppendLine(
-                    $"   This stop is the destination of a mission the Commander holds: {StoryMissionAsides.Describe(mission)}. Its lines may tie the mission to the story "
+                    $"   This stop is the destination of a mission the Commander holds: {MissionLine(mission)}. Its lines may tie the mission to the story "
                     + "but never change it: no new cargo, target, reward or deadline, and never ask the Commander to complete, fail or abandon it.");
             }
         }

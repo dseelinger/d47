@@ -14,8 +14,7 @@ internal sealed class StoryRecords(
     D47.Core.Adventures.AdventureBook adventures,
     PersonaHost personas,
     GameStateStore gameState,
-    Func<StorySpeakerShown?, string?> pictureOf,
-    StoryReactionCallout reactions)
+    Func<StorySpeakerShown?, string?> pictureOf)
 {
     /// <summary>Keeps a spoken clip on the message posted for it. Called on the pool once synthesis has finished.</summary>
     internal void Keep(D47Message? posted, SpokenClip? spoken)
@@ -24,81 +23,6 @@ internal sealed class StoryRecords(
         {
             messages.Attach(posted.Key, spoken);
         }
-    }
-
-    /// <summary>A spoken clue, marked given and posted to Messages from whoever said it.</summary>
-    internal void RecordClue(Announcement announcement, SpokenClip? spoken)
-    {
-        if (StoryClueCallout.Parse(announcement.Key) is not { } due)
-        {
-            return;
-        }
-
-        var commander = gameState.Active?.Identity.FrontierId;
-        var title = stories.Clue(commander, due)?.Title ?? due.StoryId;
-        var voice = stories.ClueVoice(commander, due);
-
-        stories.ClueGiven(commander, due);
-
-        messages.Post(
-            voice?.From ?? (announcement.Voice == VoiceRole.Narrator ? MessageStore.Narrator : personas.Current.Id),
-            title,
-            announcement.Text,
-            DateTimeOffset.Now,
-            announcement.Key,
-            picture: pictureOf(voice?.Cast),
-            spoken: spoken,
-            cast: voice?.Cast?.Picture);
-    }
-
-    /// <summary>A spoken reaction, marking the session's reaction given and posted to Messages from the member who said it.</summary>
-    internal void RecordReaction(Announcement announcement, SpokenClip? spoken)
-    {
-        if (StoryReactionCallout.Parse(announcement.Key) is not var (due, castId) || castId is null)
-        {
-            return;
-        }
-
-        var commander = gameState.Active?.Identity.FrontierId;
-        var title = stories.CurrentCast(commander)?.Title ?? due.StoryId;
-        var voice = stories.LineVoice(commander, castId);
-
-        stories.ReactionGiven(commander, due);
-        reactions.Reacted(commander, due);
-
-        messages.Post(
-            voice?.From ?? announcement.Speaker ?? personas.Current.Id,
-            title,
-            announcement.Text,
-            DateTimeOffset.Now,
-            announcement.Key,
-            picture: pictureOf(voice?.Cast),
-            spoken: spoken,
-            cast: voice?.Cast?.Picture);
-    }
-
-    /// <summary>A spoken introduction, marking the cast member introduced and posted to Messages from the narrator.</summary>
-    internal void RecordIntroduction(Announcement announcement, SpokenClip? spoken)
-    {
-        if (StoryIntroductions.Parse(announcement.Key) is not { } introduced)
-        {
-            return;
-        }
-
-        var commander = gameState.Active?.Identity.FrontierId;
-        var voice = stories.LineVoice(commander, StorySpeaker.Narrator);
-
-        stories.Introduced(commander, introduced.StoryId, introduced.CastId);
-
-        messages.Post(
-            voice?.From ?? MessageStore.Narrator,
-            stories.CurrentCast(commander)?.Title ?? introduced.StoryId,
-            announcement.Text,
-            DateTimeOffset.Now,
-            StoryLines.Key(introduced.StoryId),
-            picture: pictureOf(voice?.Cast),
-            spoken: spoken,
-            cast: voice?.Cast?.Picture);
     }
 
     /// <summary>A cast member's answer to the Commander, posted to Messages from the member with what the Commander said above it.</summary>
@@ -151,12 +75,7 @@ internal sealed class StoryRecords(
             voice?.Cast?.Picture,
             voice?.Recording);
 
-        if (story?.StoryId is { } storyId
-            && (beat < 0 ? story.OpeningLines : reached?.Lines)?.ElementAtOrDefault(line)?.Introduces is { } introduced)
-        {
-            stories.Introduced(commander, storyId, introduced);
-        }
-        else if (story is { Scripted: true, StoryId: { } written } && voice?.Cast is { } heard)
+        if (story is { Scripted: true, StoryId: { } written } && voice?.Cast is { } heard)
         {
             stories.Introduced(commander, written, heard.Id);
         }

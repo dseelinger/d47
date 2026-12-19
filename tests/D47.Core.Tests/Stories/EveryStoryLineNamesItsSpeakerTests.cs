@@ -116,26 +116,6 @@ public sealed class EveryStoryLineNamesItsSpeakerTests
     }
 
     [Fact]
-    public async Task TheDirectorVoicesEachClueByItsSpeaker()
-    {
-        using var fixtures = new StoryFixtures(Scripted(Lines()));
-        fixtures.Director.Aboard = () => PersonaCatalog.Kex;
-
-        Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
-
-        Assert.Equal(VoiceRole.ShipAi, fixtures.Director.ClueVoice("F1", new StoryClueDue(Id, 0))!.Role);
-
-        fixtures.Stories.Update("F1", Id, story => story with { CluesGiven = 1 });
-        Assert.Equal(VoiceRole.Narrator, fixtures.Director.ClueVoice("F1", new StoryClueDue(Id, 1))!.Role);
-
-        fixtures.Stories.Update("F1", Id, story => story with { CluesGiven = 2 });
-        Assert.Equal("Ren", fixtures.Director.ClueVoice("F1", new StoryClueDue(Id, 2))!.From);
-
-        // Only the clue the story owes now has a voice.
-        Assert.Null(fixtures.Director.ClueVoice("F1", new StoryClueDue(Id, 0)));
-    }
-
-    [Fact]
     public async Task AChapterLineCanBeACastMembersAndKeepsItsSpeaker()
     {
         using var fixtures = new StoryFixtures(Scripted(BeatsWithSpeakers), Cast);

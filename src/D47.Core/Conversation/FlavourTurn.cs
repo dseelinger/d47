@@ -21,7 +21,6 @@ public static class FlavourTurn
     /// <summary><param name="instruction"> What to say and why, as a user turn.</summary>
     /// <param name="instruction">What to say and why, as a user turn.</param>
     /// <param name="scenario">The Commander's scenario, already gated by the brief and the audience, or null.</param>
-    /// <param name="hiddenStory">The running stock story's hidden layer, or null.</param>
     /// <param name="gameState">Live state for the line to be about.</param>
     /// <param name="maxOutputTokens">
     /// The ceiling on the whole completion, which is <see cref="AnswerBudget"/> plus <see
@@ -55,7 +54,6 @@ public static class FlavourTurn
         bool canBeDirected = false,
         string? humor = null,
         string? scenario = null,
-        string? hiddenStory = null,
         string? recentDelivery = null,
         string? step = null,
         bool underway = false) =>
@@ -78,7 +76,6 @@ public static class FlavourTurn
             canBeDirected,
             humor,
             scenario,
-            hiddenStory,
             recentDelivery: recentDelivery,
             step: step,
             underway: underway).ConfigureAwait(false)).Line;
@@ -110,7 +107,6 @@ public static class FlavourTurn
         bool canBeDirected = false,
         string? humor = null,
         string? scenario = null,
-        string? hiddenStory = null,
         bool thinking = true,
         string? recentDelivery = null,
         FlavourLimits? limits = null,
@@ -155,7 +151,6 @@ public static class FlavourTurn
                 CanBeDirected = canBeDirected,
                 AboutMe = aboutMe,
                 Scenario = scenario,
-                HiddenStory = hiddenStory,
                 History = [new ConversationMessage(ConversationRole.User, instruction)],
                 LiveGameState = gameState,
                 Humor = humor,

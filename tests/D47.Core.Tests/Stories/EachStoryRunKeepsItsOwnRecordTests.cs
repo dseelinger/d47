@@ -85,7 +85,7 @@ public sealed class EachStoryRunKeepsItsOwnRecordTests
         _stories.Save(Commander, second);
         var record = Record();
 
-        Messages(record).Post("ship-ai", "The Test Story", "The last word.", Picked.AddDays(5), StoryEnding.Key(StoryId));
+        Messages(record).Post("ship-ai", "The Test Story", "The last word.", Picked.AddDays(5), $"story.end.{StoryId}");
 
         Assert.Single(record.Read(Commander, second));
         Assert.Empty(record.Read(Commander, first));

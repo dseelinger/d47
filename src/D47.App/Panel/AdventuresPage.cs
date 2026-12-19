@@ -60,7 +60,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
     private readonly Notice _problems = new() { IsVisible = false };
 
     private StoryBenchPage? _benchPage;
-    private MessagesView? _inbox;
     private StoriesView? _storiesView;
 
     /// <summary>The revision conversation per draft, for this session.</summary>
@@ -194,9 +193,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return null;
     }
 
-    private MessagesView? Inbox() =>
-        _surface.Messages is { } messages ? _inbox ??= new MessagesView(messages, _nav, _surface, _prompts, _entries) : null;
-
     private void OnChanged() => Dispatcher.UIThread.Post(Rebuild);
 
     /// <summary>Redraws the root after something it reads outside the book has changed.</summary>
@@ -211,14 +207,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         var problems = _surface.Book.Store.Problems;
         _problems.IsVisible = problems.Count > 0;
         _problems.Text = string.Join("\n", problems.Select(problem => $"{problem.Where}: {problem.Reason}"));
-
-        var log = Inbox()?.Log();
-
-        if (log is not null && _inbox!.Waiting(log) is { } waiting)
-        {
-            waiting.Margin = new Thickness(0, 0, 0, 22);
-            _list.Children.Add(waiting);
-        }
 
         var standings = _surface.Book.Standings(_surface.Commander());
 
@@ -535,7 +523,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return scroller;
     }
 
-    /// <summary>The NEXT group: the objective, the wait for a different one, and Mark done, Change objective and Never ask this under it.</summary>
+    /// <summary>The NEXT group: the objective, the wait for a different one, and Mark done under it, with Change objective and Never ask this for a short story.</summary>
     private void AddObjective(StackPanel page, AdventureStanding standing)
     {
         var rewriting = _surface.Stories?.IsRewriting(_surface.Commander()) == true;
@@ -579,20 +567,11 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
             row.Children.Add(Action("Mark done", () => MarkDone(standing, drawnFor)));
         }
 
-        var shortKey = standing.IsShortStoryRefusable ? standing.Adventure.Key : null;
-
-        if ((standing.IsRefusable || shortKey is not null) && !rewriting && _surface.Stories is not null)
+        if (standing.IsShortStoryRefusable && !rewriting && _surface.Stories is not null)
         {
+            var shortKey = standing.Adventure.Key;
+
             row.Children.Add(Action("Change objective", () => ChangeObjective(drawnFor, shortKey)));
-        }
-
-        if (standing.IsRefusable && shortKey is null && !rewriting && _surface.Stories is not null)
-        {
-            row.Children.Add(Action("Write chapter again", () => RewriteChapter(drawnFor)));
-        }
-
-        if ((standing.IsRefusable || shortKey is not null) && !standing.Adventure.Detour && !rewriting && _surface.Stories is not null)
-        {
             row.Children.Add(Action("Never ask this", () => StoriesView.NotForMe(
                 _surface,
                 _prompts,
@@ -693,33 +672,16 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
     }
 
     /// <summary>Opens the entry for a different objective, saying why it cannot; returns the refusal, or null.</summary>
-    internal string? ChangeObjective(string? drawnFor, string? adventureKey = null)
+    internal string? ChangeObjective(string? drawnFor, string adventureKey)
     {
         var refusal = StoriesView.ChangeObjective(
-            _surface, _prompts, drawnFor, () => _surface.Say("Writing a different objective…"), SayRefusal, adventureKey: adventureKey);
+            _surface, _prompts, drawnFor, () => _surface.Say("Writing a different objective…"), SayRefusal, adventureKey);
 
         if (refusal is not null)
         {
             _surface.Say(refusal);
         }
 
-        return refusal;
-    }
-
-    /// <summary>Shows the Stories tab and opens the entry for a different objective; returns why it cannot, or null.</summary>
-    internal string? ChangeObjectiveByVoice()
-    {
-        _prompts.Abandon();
-        _nav.Show(RootKey);
-        return StoriesView.ChangeObjective(
-            _surface, _prompts, _surface.Commander(), () => _surface.Say("Writing a different objective…"), SayRefusal);
-    }
-
-    /// <summary>Sets the story chapter aside to be written again; returns the refusal, or null.</summary>
-    internal string? RewriteChapter(string? drawnFor)
-    {
-        var refusal = StoriesView.RewriteChapter(_surface, drawnFor);
-        _surface.Say(refusal ?? "Writing the chapter again…");
         return refusal;
     }
 
@@ -763,14 +725,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return null;
     }
 
-    /// <summary>Shows the Stories tab and sets the story chapter aside to be written again; returns why it cannot, or null.</summary>
-    internal string? RewriteChapterByVoice()
-    {
-        _prompts.Abandon();
-        _nav.Show(RootKey);
-        return RewriteChapter(_surface.Commander());
-    }
-
     private void SayRefusal(string? refusal)
     {
         if (refusal is not null)
@@ -803,17 +757,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
                 "Write the next chapter" => Action(label, () => _nav.Drill(new NavCrumb(NextPrefix + adventure.Key, "Next chapter"))),
                 _ => Action(label, () => IfShown(drawnFor, () => Remove(adventure, confirm: true, drawnFor)), destructive: true),
             });
-        }
-
-        if (adventure is { StoryId: null, IsActive: true } && !standing.IsDone && _surface.Recap is { } recap)
-        {
-            bar.Children.Add(Action("Story so far", () => IfShown(drawnFor, () =>
-            {
-                if (recap(adventure.Key) is { } refusal)
-                {
-                    _surface.Say(refusal);
-                }
-            })));
         }
 
         if (_surface.Stories is { } stories

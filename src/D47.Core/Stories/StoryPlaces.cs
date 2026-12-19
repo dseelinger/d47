@@ -240,7 +240,7 @@ public sealed class StoryPlaces(IStarSystemService systems, IGalaxyService galax
     {
         if (!_bodies.TryGetValue(system.SystemAddress, out var bodies))
         {
-            var found = await galaxy.FindBodiesAsync(BodyQuery.Within(system.Name), cancellationToken).ConfigureAwait(false);
+            var found = await galaxy.FindBodiesAsync(BodyQuery.ForSystems(system.Name, [system.Name], 1), cancellationToken).ConfigureAwait(false);
             _bodies[system.SystemAddress] = bodies = [.. found.Bodies.Where(body => body.BodyId is not null && Same(body.SystemName, system.Name))];
         }
 

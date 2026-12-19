@@ -48,7 +48,7 @@ public sealed class AnObjectiveTheShipCannotDockAtIsSaidTests
         }
 
         Assert.Equal(
-            ["Ritter Hub has medium pads at most, and your Type-9 Heavy needs a large one. Swap to a ship that fits, or say \"never ask this\" for a different objective."],
+            ["Ritter Hub has medium pads at most, and your Type-9 Heavy needs a large one. Swap to a ship that fits, or say \"mark this objective done\" to move on."],
             said);
     }
 

@@ -6,7 +6,7 @@ using static D47.Core.Tests.Stories.StoryFixtures;
 
 namespace D47.Core.Tests.Stories;
 
-/// <summary>Days the story spends paused after the beacon scan count toward a clue's day.</summary>
+/// <summary>Days the story spends paused after the beacon scan count toward the story's days.</summary>
 public sealed class PausedDaysStillCountTests
 {
     private static readonly Story Scanned = new()
@@ -19,7 +19,7 @@ public sealed class PausedDaysStillCountTests
     };
 
     [Fact]
-    public void ADayPausedIsADayTowardTheClue()
+    public void ADayPausedIsADayOfTheStory()
     {
         var paused = Scanned.Paused(Now.AddDays(2));
 
@@ -28,8 +28,7 @@ public sealed class PausedDaysStillCountTests
         var resumed = paused.Resumed(Now.AddDays(5));
 
         Assert.Equal(TimeSpan.FromDays(3), resumed.PausedFor);
-        Assert.Null(StoryClues.Due(resumed, Now.AddDays(7) - TimeSpan.FromMinutes(1)));
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(resumed, Now.AddDays(7)));
+        Assert.Equal(TimeSpan.FromDays(7), resumed.SinceBeacon(Now.AddDays(7)));
     }
 
     [Fact]
@@ -66,6 +65,5 @@ public sealed class PausedDaysStillCountTests
         Assert.Equal(TimeSpan.FromDays(10), story.PausedFor);
 
         Assert.Equal(TimeSpan.FromDays(11), story.SinceBeacon(scan.AddDays(11)));
-        Assert.Equal(new StoryClueDue(Id, 0), fixtures.Director.ClueDue("F1", scan.AddDays(7)));
     }
 }

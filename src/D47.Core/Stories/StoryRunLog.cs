@@ -88,25 +88,14 @@ public static class StoryRunLog
     }
 
     /// <summary>The kind tag of a line posted under a story-level key.</summary>
-    public static string KindOf(string? adventureKey)
-    {
-        if (adventureKey is null)
+    public static string KindOf(string? adventureKey) =>
+        (adventureKey is null ? null : StoryLines.Parse(adventureKey)?.Kind) switch
         {
-            return StoryLine;
-        }
-
-        if (StoryClueCallout.Parse(adventureKey) is not null)
-        {
-            return Clue;
-        }
-
-        if (StoryReactionCallout.Parse(adventureKey) is not null)
-        {
-            return Reaction;
-        }
-
-        return adventureKey.StartsWith(StoryEnding.KeyPrefix, StringComparison.Ordinal) ? Ending : StoryLine;
-    }
+            StoryLineKind.Clue => Clue,
+            StoryLineKind.Reaction => Reaction,
+            StoryLineKind.Ending => Ending,
+            _ => StoryLine,
+        };
 
     /// <summary>
     /// The beat a chapter line was said in: the first beat at or after <paramref name="from"/> whose title is the line's

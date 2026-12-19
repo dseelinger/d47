@@ -40,10 +40,10 @@ public class AStoppedStoryKeepsItsMessagesTests : IDisposable
     private void PostEverything(string chapter)
     {
         _rig.Messages.Post("narrator", "beat", "x", Noon, chapter);
-        _rig.Messages.Post("narrator", "clue", "x", Noon, $"{StoryClueCallout.KeyPrefix}{Id}.0");
-        _rig.Messages.Post("narrator", "end", "x", Noon, StoryEnding.Key(Id));
+        _rig.Messages.Post("narrator", "clue", "x", Noon, $"story.clue.{Id}.0");
+        _rig.Messages.Post("narrator", "end", "x", Noon, $"story.end.{Id}");
         _rig.Messages.Post("narrator", "scan", "x", Noon, StoryLines.Key(Id));
-        _rig.Messages.Post("Ren", "reaction", "x", Noon, StoryReactionCallout.Key(new StoryReactionDue(Id, 1), "dock-hand"));
+        _rig.Messages.Post("Ren", "reaction", "x", Noon, $"story.reaction.{Id}.1/dock-hand");
     }
 
     private void SaveChapter(string key) =>
@@ -106,7 +106,7 @@ public class AStoppedStoryKeepsItsMessagesTests : IDisposable
     public void AStoryOutsideTheCatalogLosesItsMessages()
     {
         _rig.Stories.Save("F1", new Story { Id = "retired", Title = "Retired", PublicLayer = "x", Chapters = ["gone"], PickedAt = Noon });
-        _rig.Messages.Post("narrator", "clue", "x", Noon, $"{StoryClueCallout.KeyPrefix}retired.0");
+        _rig.Messages.Post("narrator", "clue", "x", Noon, $"story.clue.retired.0");
         _rig.Messages.Post("narrator", "beat", "x", Noon, "gone");
 
         Assert.Equal(2, Sweep());

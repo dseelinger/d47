@@ -52,33 +52,27 @@ public sealed class APausedStorySaysNothingTests
 
     [Trait("Category", "Integration")]
     [Fact]
-    public void NoHiddenLayerNoClueAndNoNudgeWhileOff()
+    public void NoStoryBlockWhileOff()
     {
         using var fixtures = PauseSupport.Picked(out _);
 
-        Assert.NotNull(fixtures.Director.HiddenBrief("F1"));
-
         fixtures.Director.SetOn("F1", false, Now);
 
-        Assert.Null(fixtures.Director.HiddenBrief("F1"));
-        Assert.Null(fixtures.Director.ClueDue("F1", Now.AddDays(400)));
         Assert.Empty(fixtures.Book.Audible("F1", Now.AddDays(400)));
 
         fixtures.Director.SetOn("F1", true, Now.AddDays(1));
 
-        Assert.NotNull(fixtures.Director.HiddenBrief("F1"));
         Assert.Single(fixtures.Book.Audible("F1", Now.AddDays(1)));
     }
 
     [Fact]
-    public void TheClueClockKeepsRunningWhileOff()
+    public void TheStorysDaysKeepCountingWhileOff()
     {
         var story = new Story { Id = Id, Title = "T", PublicLayer = "P", PickedAt = Now.AddDays(-1), BeaconScanAt = Now }
             .SwitchedOff(Now.AddDays(2))
             .SwitchedOn(Now.AddDays(5));
 
         Assert.Equal(TimeSpan.FromDays(7), story.SinceBeacon(Now.AddDays(7)));
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(story, Now.AddDays(7)));
     }
 
     [Trait("Category", "Integration")]

@@ -35,11 +35,7 @@ public sealed class AStoryFinishesAfterItsFinaleTests
         Assert.Null(fixtures.Director.Tick("F1", Now.AddDays(400)));
         Assert.True(fixtures.Stories.Current("F1")!.IsCurrent);
 
-        var due = fixtures.Director.ClueDue("F1", Now.AddDays(400));
-
-        Assert.Equal(new StoryClueDue(Id, 17), due);
-        Assert.Equal((Card.Title, Secret.Finale[3].Text), fixtures.Director.Clue("F1", due!));
-        fixtures.Director.ClueGiven("F1", due!);
+        fixtures.Stories.Update("F1", Id, story => story with { CluesGiven = 18 });
 
         var archiving = fixtures.Director.Tick("F1", Now.AddDays(400));
         Assert.NotNull(archiving);

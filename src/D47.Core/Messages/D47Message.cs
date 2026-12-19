@@ -25,9 +25,6 @@ public sealed record D47Message
     /// <summary>The story cast member who sent it, by its <see cref="Configuration.D47Settings.StoryVoices"/> key; null for anyone else.</summary>
     public string? Cast { get; init; }
 
-    /// <summary>The answers the Commander may give, when the message asks for one.</summary>
-    public IReadOnlyList<MessageAnswer> Answers { get; init; } = [];
-
     /// <summary>The file name of the clip that was played, in the message clip folder, when the message was spoken.</summary>
     public string? Clip { get; init; }
 
@@ -37,9 +34,6 @@ public sealed record D47Message
     /// <summary>The written story's recording of the message, which keeps no <see cref="Clip"/>; null for any other message.</summary>
     public Stories.StoryRecording? Recording { get; init; }
 }
-
-/// <summary>One answer a message offers.</summary>
-public sealed record MessageAnswer(string Id, string Label);
 
 /// <summary>The provider id and voice id a message was spoken in.</summary>
 public sealed record MessageVoice(string Provider, string? Id);

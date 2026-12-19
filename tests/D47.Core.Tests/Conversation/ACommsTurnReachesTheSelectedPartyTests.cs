@@ -68,8 +68,8 @@ public class ACommsTurnReachesTheSelectedPartyTests
             new CrewLine(() => Crew, () => "Warden's Reach"),
             chatter,
             new TargetLine(() => Target),
-            new NarratorLine(() => null),
-            new CastLine(castId => castId == Mara.Id ? Mara : null, () => null),
+            new NarratorLine(),
+            new CastLine(castId => castId == Mara.Id ? Mara : null),
         ]);
 
         return (loop, provider);

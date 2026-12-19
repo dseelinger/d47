@@ -7,7 +7,7 @@ namespace D47.Core.Messages;
 public static class MessageOwnership
 {
     /// <summary>
-    /// A story's clue, ending and line keys are owned while the catalog has the story and some Commander's record of it
+    /// The keys of a story's lines outside its chapters are owned while the catalog has the story and some Commander's record of it
     /// is in any state. A chapter key listed by such a story is owned. Any other key is owned while some
     /// Commander has that adventure, unless the adventure is a chapter that no live story lists.
     /// </summary>
@@ -23,24 +23,9 @@ public static class MessageOwnership
             .Select(entry => entry.Story)
             .ToList();
 
-        if (key.StartsWith(StoryEnding.KeyPrefix, StringComparison.Ordinal))
+        if (StoryLines.Parse(key) is var (storyId, _))
         {
-            return IsLive(live, key[StoryEnding.KeyPrefix.Length..]);
-        }
-
-        if (key.StartsWith(StoryLines.KeyPrefix, StringComparison.Ordinal))
-        {
-            return IsLive(live, key[StoryLines.KeyPrefix.Length..]);
-        }
-
-        if (key.StartsWith(StoryReactionCallout.KeyPrefix, StringComparison.Ordinal))
-        {
-            return StoryReactionCallout.Parse(key) is var (reaction, _) && IsLive(live, reaction.StoryId);
-        }
-
-        if (key.StartsWith(StoryClueCallout.KeyPrefix, StringComparison.Ordinal))
-        {
-            return StoryClueCallout.Parse(key) is { } clue && IsLive(live, clue.StoryId);
+            return live.Any(story => string.Equals(story.Id, storyId, StringComparison.OrdinalIgnoreCase));
         }
 
         if (live.Any(story => story.Chapters.Contains(key, StringComparer.OrdinalIgnoreCase)))
@@ -50,7 +35,4 @@ public static class MessageOwnership
 
         return adventures.Commanders.Any(commander => adventures.Find(commander, key) is { StoryId: null });
     }
-
-    private static bool IsLive(List<Story> live, string storyId) =>
-        live.Any(story => string.Equals(story.Id, storyId, StringComparison.OrdinalIgnoreCase));
 }

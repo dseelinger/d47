@@ -7,8 +7,8 @@ using static D47.Core.Tests.Stories.StoryFixtures;
 namespace D47.Core.Tests.Stories;
 
 /// <summary>
-/// A Goals story's clues before the finale wait for the Commander's overall Goals progress as well as their days, and
-/// its finale waits for every Goal; any other story is paced as before.
+/// The Goals page says what a Goals story's next clue waits for in overall Goals progress, and its finale waits for every
+/// Goal; any other story is paced by its days alone.
 /// </summary>
 public sealed class AGoalsStoryFollowsGoalsProgressTests
 {
@@ -52,18 +52,6 @@ public sealed class AGoalsStoryFollowsGoalsProgressTests
     }
 
     [Fact]
-    public void ProgressIsNotReadBeforeTheClueCouldOtherwiseBeDue()
-    {
-        var reads = 0;
-
-        Assert.Null(StoryClues.Due(Picked, Now.AddDays(6), () => ++reads));
-        Assert.NotNull(StoryClues.Due(Picked with { GoalsAtPick = null }, Now.AddDays(30), () => ++reads));
-        Assert.Equal(0, reads);
-        Assert.NotNull(StoryClues.Due(Picked, Now.AddDays(30), () => ++reads));
-        Assert.Equal(1, reads);
-    }
-
-    [Fact]
     public void ThresholdsClimbEvenlyFromTheProgressAtThePick()
     {
         Assert.Equal(FirstThreshold, StoryClues.GoalsThreshold(Picked, 0), 9);
@@ -73,26 +61,10 @@ public sealed class AGoalsStoryFollowsGoalsProgressTests
     }
 
     [Fact]
-    public void AClueWhoseDayHasPassedWaitsForItsThreshold()
-    {
-        Assert.Null(StoryClues.Due(Picked, Now.AddDays(30), () => FirstThreshold - 0.001));
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(Picked, Now.AddDays(30), () => FirstThreshold));
-    }
-
-    [Fact]
-    public void AClueWhoseThresholdIsReachedWaitsForItsDay()
-    {
-        Assert.Null(StoryClues.Due(Picked, Now.AddDays(7).AddMinutes(-1), () => 1));
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(Picked, Now.AddDays(7), () => 1));
-    }
-
-    [Fact]
     public void AStoryWithoutGoalsAtPickIgnoresProgress()
     {
         var plain = Picked with { GoalsAtPick = null };
 
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(plain, Now.AddDays(7)));
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(plain, Now.AddDays(7), () => 0));
         Assert.True(StoryClues.FinaleDue(plain with { CluesGiven = 14 }, Now.AddDays(360)));
     }
 
@@ -109,29 +81,18 @@ public sealed class AGoalsStoryFollowsGoalsProgressTests
     {
         var done = Picked with { GoalsAtPick = 1 };
 
-        Assert.Null(StoryClues.Due(done, Now.AddDays(7).AddMinutes(-1), () => 1));
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(done, Now.AddDays(7), () => 1));
-        Assert.Equal(new StoryClueDue(Id, 13), StoryClues.Due(done with { CluesGiven = 13 }, Now.AddDays(330), () => 1));
+        Assert.False(StoryClues.GoalsHeld(done, 0, 1));
+        Assert.False(StoryClues.FinaleDue(done with { CluesGiven = 14 }, Now.AddDays(359), goalsDone: true));
         Assert.True(StoryClues.FinaleDue(done with { CluesGiven = 14 }, Now.AddDays(360), goalsDone: true));
     }
 
     [Fact]
-    public void ADropInProgressHoldsTheNextClueAndKeepsTheGivenOnes()
+    public void ADropInProgressKeepsTheCluesGiven()
     {
-        Assert.Equal(new StoryClueDue(Id, 4), StoryClues.Due(FourGiven, Now.AddDays(90), () => 0.6));
-
-        // The fleet not yet listed this session reads the ship collection as 0.
-        Assert.Null(StoryClues.Due(FourGiven, Now.AddDays(90), () => 0.55));
+        Assert.False(StoryClues.GoalsHeld(FourGiven, 4, 0.6));
+        Assert.True(StoryClues.GoalsHeld(FourGiven, 4, 0.55));
         Assert.Contains(Secret.Clues[3].Text, StoryClues.Brief(FourGiven, Secret));
         Assert.Equal(StoryClues.Stage(FourGiven with { GoalsAtPick = null }), StoryClues.Stage(FourGiven));
-    }
-
-    [Fact]
-    public void AFinaleUnderWayIsNotWithdrawn()
-    {
-        var finale = AllGiven with { FinaleFrom = 3, Chapters = ["one", "two", "three"] };
-
-        Assert.Equal(new StoryClueDue(Id, 14), StoryClues.Due(finale, Now.AddDays(400), () => 0));
     }
 
     [Fact]
@@ -164,7 +125,7 @@ public sealed class AGoalsStoryFollowsGoalsProgressTests
 
     [Trait("Category", "Integration")]
     [Fact]
-    public async Task TheDirectorRecordsTheProgressAtThePickAndHoldsTheClue()
+    public async Task TheDirectorRecordsTheProgressAtThePick()
     {
         using var fixtures = new StoryFixtures(
             new RoundScriptedLlmProvider(
@@ -173,17 +134,9 @@ public sealed class AGoalsStoryFollowsGoalsProgressTests
         IReadOnlyList<GoalStanding> goals = [Arc("a", 0, 2), Arc("b", 1, 2)];
         fixtures.Director.Goals = () => goals;
 
-        // A two-week story's beacon scan is narrated at the pick, so its clue days count from the pick.
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
 
         var story = fixtures.Stories.Current("F1")!;
-        var day = story.BeaconScanAt!.Value.AddDays(story.Pacing.ClueDays[0]);
-
         Assert.Equal(0.25, story.GoalsAtPick);
-        Assert.Null(fixtures.Director.ClueDue("F1", day));
-
-        goals = [Arc("a", 2, 2), Arc("b", 2, 2)];
-
-        Assert.Equal(new StoryClueDue(Id, 0), fixtures.Director.ClueDue("F1", day));
     }
 }

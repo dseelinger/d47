@@ -13,7 +13,7 @@ public sealed class AMannerOfSpeakingIsNotAPrefixTests
     [Fact]
     public async Task TheReplyToTheCommandersAnswerCarriesTheRule()
     {
-        var line = new CastLine(_ => new AdventureSpeaker("rowan", "Rowan", Who), () => null);
+        var line = new CastLine(_ => new AdventureSpeaker("rowan", "Rowan", Who));
 
         line.Heard("rowan", "For the file.");
         var decision = await line.RouteAsync(D47.Core.Tests.Conversation.OnComms.Cast("rowan", "Rowan"), "Who are you?", CancellationToken.None);
@@ -21,25 +21,5 @@ public sealed class AMannerOfSpeakingIsNotAPrefixTests
         var taken = Assert.IsType<LineDecision.Taken>(decision);
         Assert.Contains(Who, taken.Speaker.Brief);
         Assert.Contains(StorySpeaker.MannerRule, taken.Speaker.Brief);
-    }
-
-    [Fact]
-    public void ARecurringCharactersReactionCarriesTheRule()
-    {
-        var now = new DateTimeOffset(2026, 10, 24, 12, 0, 0, TimeSpan.Zero);
-        var notable = new Notable(NotableKind.Promotion, now, "The Commander was promoted.");
-        var brief = StoryReactions.Asking(notable, [new("rowan", "Rowan", Who)]);
-
-        Assert.Contains(Who, brief.Instruction);
-        Assert.Contains(StorySpeaker.MannerRule, brief.Instruction);
-    }
-
-    [Fact]
-    public void AClueSpokenByACastMemberCarriesTheRule()
-    {
-        var brief = StoryClues.Speaking("A beacon was moved.", "Rowan", Who);
-
-        Assert.Contains(Who, brief.Speaker);
-        Assert.Contains(StorySpeaker.MannerRule, brief.Speaker);
     }
 }

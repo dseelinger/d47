@@ -36,17 +36,21 @@ public sealed class AJumpMakesAChosenClueDueNowTests
         return data;
     }
 
+    private static void AssertAt(int clue, Story story, DateTimeOffset now)
+    {
+        Assert.Equal(clue, story.CluesGiven);
+        Assert.True(story.SinceBeacon(now) >= TimeSpan.FromDays(story.Pacing.ClueDays[clue]));
+        Assert.Null(story.ClueSession);
+        Assert.Null(story.ClueChapter);
+    }
+
     [Theory]
     [MemberData(nameof(EveryClue))]
-    public void TheChosenClueIsDueAndTheNextIsNot(string key, int clue)
+    public void TheChosenCluesDayHasCome(string key, int clue)
     {
         var jumped = StoryJump.Jump(Running(StoryPacing.Find(key)!), StoryJumpTarget.AtClue(clue), Later)!;
 
-        Assert.Equal(new StoryClueDue(Id, clue), StoryClues.Due(jumped, Later));
-
-        var next = jumped with { CluesGiven = clue + 1, ClueSession = jumped.Sessions, ClueChapter = jumped.Chapters.Count };
-
-        Assert.Null(StoryClues.Due(next, Later));
+        AssertAt(clue, jumped, Later);
     }
 
     [Theory]
@@ -85,7 +89,7 @@ public sealed class AJumpMakesAChosenClueDueNowTests
 
         var jumped = StoryJump.Jump(story, StoryJumpTarget.AtClue(3), Later)!.Resumed(Later);
 
-        Assert.Equal(new StoryClueDue(Id, 3), StoryClues.Due(jumped, Later));
+        AssertAt(3, jumped, Later);
         Assert.True(jumped.SinceBeacon(Later) < TimeSpan.FromDays(StoryPacing.OneYear.ClueDays[4]));
     }
 
@@ -95,10 +99,7 @@ public sealed class AJumpMakesAChosenClueDueNowTests
         var story = Running(StoryPacing.OneYear) with { CluesGiven = 1, ClueSession = 4, Sessions = 4, ClueChapter = 1 };
         var jumped = StoryJump.Jump(story, StoryJumpTarget.AtClue(2), Later)!;
 
-        Assert.Equal(2, jumped.CluesGiven);
-        Assert.Null(jumped.ClueSession);
-        Assert.Null(jumped.ClueChapter);
-        Assert.Equal(new StoryClueDue(Id, 2), StoryClues.Due(jumped, Later));
+        AssertAt(2, jumped, Later);
     }
 
     [Fact]
@@ -107,7 +108,7 @@ public sealed class AJumpMakesAChosenClueDueNowTests
         var jumped = StoryJump.Jump(Running(StoryPacing.OneYear) with { BeaconScanAt = null }, StoryJumpTarget.AtClue(0), Later)!;
 
         Assert.NotNull(jumped.BeaconScanAt);
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(jumped, Later));
+        AssertAt(0, jumped, Later);
     }
 
     [Fact]
@@ -164,6 +165,6 @@ public sealed class AJumpMakesAChosenClueDueNowTests
         Assert.NotEqual(first, chapter);
         Assert.Null(fixtures.Book.Store.Find("F1", first));
         Assert.True(fixtures.Book.Store.Find("F1", chapter)!.IsActive);
-        Assert.Equal(new StoryClueDue(Id, 1), StoryClues.Due(story, Now.AddDays(1)));
+        AssertAt(1, story, Now.AddDays(1));
     }
 }

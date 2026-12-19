@@ -28,9 +28,6 @@ public sealed record StoryLineVoice(VoiceRole Role, string From, StorySpeakerSho
 
     /// <summary>The name the line is said and shown under; null for the narrator, and for the ship in a story that is not a written one.</summary>
     public string? Name => Cast?.Name ?? Core?.Name;
-
-    /// <summary>Whether the narrator speaks it, for the ship's lines while a stock core is aboard as well.</summary>
-    public bool Narrated => Role == VoiceRole.Narrator;
 }
 
 /// <summary>
