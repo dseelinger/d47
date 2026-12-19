@@ -1,30 +1,38 @@
-"""Makes voice samples and records lines with book-nar. A sample comes from a description, a sound file or a recording of
-what Windows plays. Any sample can be heard reading a line before it is made the voice.
+"""Makes voice samples and records lines with book-nar, and makes pictures with FLUX 3 klein. A sample comes from a
+description, a sound file or a recording of what Windows plays. Any sample can be heard reading a line before it is made the
+voice.
 
 A speaker is named by its home folder, so a shared voice has one state whichever story's page asks. A story is named by its
-folder. Samples from a description are made by `voice_worker.py` and lines are recorded by `line_worker.py`, one worker at a
-time, through `booknar.supervisor`, which waits while Elite Dangerous is running and refuses when the GPU has too little free
-memory.
+folder, and a picture by the folder of its candidates (see `candidates.py`). Samples from a description are made by
+`voice_worker.py`, lines are recorded by `line_worker.py` and pictures are made by `picture_worker.py`, one worker at a time,
+through `booknar.supervisor`, which waits while Elite Dangerous is running and refuses when the GPU has too little free memory.
 """
 
 import hashlib
 import io
 import json
 import os
+import shutil
 import threading
 import time
 import uuid
 
+import candidates
+import flux
+import picture_worker
 import takes
 import voices
 
 SAMPLES = 3
+PICTURES = 3
+MOST_PORTRAITS = 2
 MOST_TEXT = 2000
 POLL = 5
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WORKER = os.path.join(HERE, "voice_worker.py")
 LINE_WORKER = os.path.join(HERE, "line_worker.py")
+PICTURE_WORKER = os.path.join(HERE, "picture_worker.py")
 ELITE = "Elite Dangerous"
 
 
@@ -82,17 +90,31 @@ class _Heard(_Reading):
         self.process.stop()
 
 
+class _Pictures(_Job):
+    """Pictures for one place in the story `title`. `portraits` is what `make_pictures` takes."""
+
+    def __init__(self, home, title, prompt, size, portraits, seeds):
+        super().__init__(home)
+        self.title, self.prompt, self.size, self.portraits, self.seeds = title, prompt, size, portraits, seeds
+        self.encoded = False
+        self.made = 0
+
+    def end(self):
+        self.process.stop()
+
+
 OF_A_SPEAKER = (_Samples, _Heard)
 
 
 class Studio:
     """`booknar` is what `nar.load` returned, or None with `problem` saying why there is none. `work` is the site's own
-    folder for uploads, plans, lines read to hear a sample and the caches of the model's packages. `took(story folder)` is
-    called after each take of a story's line."""
+    folder for uploads, plans, lines read to hear a sample and the caches of the model's packages. `flux_folder` is where FLUX 3
+    klein is installed. `took(story folder)` is called after each take of a story's line."""
 
-    def __init__(self, booknar, work, problem=None):
+    def __init__(self, booknar, work, problem=None, flux_folder=flux.DEFAULT):
         self.nar = booknar
         self.problem = problem
+        self.flux = flux_folder
         self.work = work
         self.took = lambda story: None
         self._changed = threading.Condition()
@@ -152,12 +174,37 @@ class Studio:
             return samples
         if isinstance(first, _Heard):
             return "Waiting for a line to be read in another voice."
+        if isinstance(first, _Pictures):
+            return f"Waiting for pictures of “{first.title}” to be made."
         return f"Waiting for the recording of “{first.title}” to finish or be paused."
 
     def _guarded(self, job):
         elite = self.nar.guard.ELITE.casefold()
         names = [ELITE if name.casefold() == elite else name for name in job.guarded]
         return f"{' and '.join(names)} {'is' if len(names) == 1 else 'are'} running."
+
+    def picture_problem(self):
+        """Why no picture can be made, for the author, or None."""
+        return flux.problem(self.flux) if self.nar else self.problem
+
+    def picture_state(self, home):
+        """What is being made for the picture whose candidates are in `home`, for the page."""
+        with self._changed:
+            job = next((job for job in self._jobs if job.home == home), None)
+            return {"making": job and self._drawing(job), "failed": self._failed.get(home)}
+
+    def _drawing(self, job):
+        if job.canceled.is_set():
+            return "Stopping."
+        if job is not self._jobs[0]:
+            return self._ahead("Waiting for a speaker's samples to be made.")
+        if job.guarded:
+            return f"{self._guarded(job)} The pictures wait until it closes."
+        if not job.encoded:
+            return "Reading the prompt. Loading the model takes a while."
+        if job.made == 0:
+            return "Making the first picture. Loading the model takes a while."
+        return f"{job.made} of {len(job.seeds)} pictures made."
 
     def recording(self, story):
         """How the recording of the story's lines is going, for the page. `working` is the lines in progress, and `asked` those
@@ -208,6 +255,27 @@ class Studio:
             first = self._free_seed(home)
             self._failed.pop(home, None)
             self._add(_Samples(home, description.strip(), " ".join(text.split()), list(range(first, first + SAMPLES))))
+
+    def make_pictures(self, home, title, prompt, size, portraits):
+        """Asks for `PICTURES` pictures of `size`, kept as candidates in `home`. `portraits` is the reference pictures in order,
+        each a dict of its `cast` id, the `sha256` of its file and its `png`."""
+        problem = self.picture_problem()
+        if problem:
+            raise voices.Refused(problem)
+        if not isinstance(prompt, str) or not prompt.strip():
+            raise voices.Refused("Write a prompt for the picture.")
+        if len(prompt) > MOST_TEXT:
+            raise voices.Refused(f"The prompt is at most {MOST_TEXT:,} characters.")
+        with self._changed:
+            if any(job.home == home for job in self._jobs):
+                raise Busy("Pictures for this place are already being made.")
+            first = candidates.next_number(home)
+            self._failed.pop(home, None)
+            self._add(_Pictures(home, title, prompt, size, portraits, list(range(first, first + PICTURES))))
+
+    def cancel_pictures(self, home):
+        """Stops making the pictures kept in `home`. Those already made stay."""
+        self._cancel_all(home, _Pictures)
 
     def add_words(self, home, seed, text):
         """Makes a sample of the sound in the sample `seed`, with `text` as the words spoken in it."""
@@ -404,7 +472,8 @@ class Studio:
                     return
                 job = self._jobs[0]
             try:
-                run = self._make_samples if isinstance(job, _Samples) else self._record_lines
+                run = (self._make_samples if isinstance(job, _Samples) else self._make_pictures if isinstance(job, _Pictures)
+                       else self._record_lines)
                 failed = None if job.canceled.is_set() else run(job)
             except Exception as e:
                 failed = str(e) or type(e).__name__
@@ -425,6 +494,34 @@ class Studio:
 
         return self._supervise(job, config, command, message, batch=1, min_free_mb=self.nar.gpu.DESIGN_FREE_MB,
                                need_for="making samples", unit="samples", verb="made")
+
+    def _make_pictures(self, job):
+        """Makes the job's pictures, with one worker for the prompt and then one for the pictures. Returns why they were not all
+        made, or None."""
+        folder = os.path.join(self.work, "pictures", uuid.uuid4().hex)
+        plan = os.path.join(folder, "plan.json")
+
+        def message(said):
+            if said[self.nar.worker.MARK] == "candidate":
+                job.made += 1
+
+        try:
+            portraits = []
+            for n, portrait in enumerate(job.portraits, 1):
+                self.nar.atomic.write_bytes(os.path.join(folder, f"{n}.png"), portrait["png"])
+                portraits.append({"cast": portrait["cast"], "sha256": portrait["sha256"], "file": f"{n}.png"})
+            self.nar.atomic.write_json(plan, {"home": job.home, "prompt": job.prompt, "size": job.size, "seeds": job.seeds,
+                                              "portraits": portraits})
+            for stage in (picture_worker.ENCODE, picture_worker.DRAW):
+                command = [flux.python(self.flux), "-B", PICTURE_WORKER, "--stage", stage, "--plan", plan, "--flux", self.flux]
+                failed = self._supervise(job, self._settings(), command, message, batch=1, min_free_mb=flux.FREE_MB,
+                                         need_for="making pictures", unit="pictures", verb="made")
+                if failed or job.canceled.is_set():
+                    return failed
+                job.encoded = True
+            return None
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
 
     def _record_lines(self, job):
         """Records the job's lines, as many sentences at once as the GPU's free memory takes. Returns why they were not all

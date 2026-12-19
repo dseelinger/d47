@@ -5,9 +5,14 @@
     _site/                               the site's own: uploads and caches. Can be deleted
     <story id>/
       story.md                           the author's; the site writes it once, at New story
-      art/cover.*                        pictures as uploaded
+      art/cover.*                        the pictures in use, as uploaded or made here
       art/cast/<cast id>.*
       art/lines/<picture id>.*
+      art/candidates/                    pictures made on this PC, to pick from (see candidates.py)
+        cover/<n>.png, <n>.json
+        cast/<cast id>/<n>.png, <n>.json
+        lines/<picture id>/<n>.png, <n>.json
+      art/replaced/                      each picture that another took the place of
       voices/<cast id>/                  candidates/, voice.wav and voice.json, as in _voices (see voices.py)
       takes/<line id>/                   the line's recordings (see takes.py)
       build/                             can be deleted and made again

@@ -112,16 +112,20 @@ def _matched(path, wav):
     try:
         with open(path, encoding="utf-8") as f:
             record = json.load(f)
-        stat = os.stat(wav)
-        if isinstance(record, dict) and record.get("wav_sha256") == _sha256(wav, stat.st_mtime_ns, stat.st_size):
+        if isinstance(record, dict) and record.get("wav_sha256") == file_sha256(wav):
             return record
     except (OSError, ValueError):
         pass
     return None
 
 
+def file_sha256(path):
+    """The file's SHA-256, worked out once for each time it was saved."""
+    stat = os.stat(path)
+    return _sha256(path, stat.st_mtime_ns, stat.st_size)
+
+
 @functools.lru_cache(maxsize=4096)
 def _sha256(path, saved, size):
-    """The file's SHA-256, worked out once for each time it was saved."""
     with open(path, "rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()

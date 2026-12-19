@@ -1,0 +1,322 @@
+import hashlib
+import io
+import json
+import os
+import threading
+
+from PIL import Image
+
+import flux
+import server
+import stories
+import studio
+from tests.fake_nar import ELITE
+from tests.folders import LINE, PICTURE, report, write
+from tests.test_voices import BYTES, PAT, VoiceCase
+
+ART = "/api/stories/sample/art"
+LINE_PICTURE = f"lines/{PICTURE}"
+
+
+def png(width, height, color="red"):
+    out = io.BytesIO()
+    Image.new("RGB", (width, height), color).save(out, "PNG")
+    return out.getvalue()
+
+
+class PictureCase(VoiceCase):
+    """A site on a PC with FLUX 3 klein installed, and a story with a cast of three."""
+
+    def setUp(self):
+        super().setUp()
+        self.studio.flux = os.path.join(self.above, "flux")
+        write(self.studio.flux, "installed.json", json.dumps(flux.pins()))
+        cast = [{"id": "pat", "name": "Pat Sample"}, {"id": "kit", "name": "Kit Sample"}, {"id": "ash", "name": "Ash Sample"}]
+        self.tool.report = report(cast=cast, assets=dict(report()["assets"], portraits=cast))
+
+    def place(self, route):
+        return self.get("/api/stories/sample")["drawings"]["places"][route]
+
+    def ask_for(self, route, prompt="a sample prompt", cast=()):
+        self.send(f"{ART}/{route}/make", {"prompt": prompt, "cast": list(cast)})
+
+    def make(self, route, prompt="a sample prompt", cast=()):
+        """Three pictures for the place."""
+        self.ask_for(route, prompt, cast)
+        self.wait(lambda: self.place(route)["making"] is None)
+
+    def add_portrait(self, member, size=1024, color="red"):
+        data = png(size, size, color)
+        self.assertEqual(self.ask("POST", f"{ART}/cast/{member}", data, BYTES)[0], 200)
+        return data
+
+    def refusal(self, route, body, action="make"):
+        status, data = self.post(f"{ART}/{route}/{action}", body)
+        return status, json.loads(data)["error"]
+
+    def art(self, *parts):
+        return os.path.join(self.sample, "art", *parts)
+
+
+class PicturesMadeHere(PictureCase):
+    def test_are_three_in_the_size_of_their_place_and_none_is_the_storys(self):
+        for route, size in (("cover", (1024, 1536)), ("cast/pat", (1024, 1024)), (LINE_PICTURE, (1024, 1024))):
+            self.make(route)
+            self.assertEqual([(made["n"], made["used"]) for made in self.place(route)["candidates"]],
+                             [(3, False), (2, False), (1, False)])
+            status, data = self.ask("GET", f"{ART}/{route}/candidates/2")
+            self.assertEqual(status, 200)
+            with Image.open(io.BytesIO(data)) as image:
+                self.assertEqual((image.format, image.size), ("PNG", size))
+        needs = self.get("/api/stories/sample")["needs"]
+        self.assertFalse(needs["cover"] or needs["portraits"][0]["there"] or needs["pictures"][0]["there"])
+
+    def test_are_kept_with_what_they_were_made_from(self):
+        portrait = self.add_portrait("pat")
+        self.make(LINE_PICTURE, "the woman from the first reference image", ["pat"])
+        folder = self.art("candidates", "lines", PICTURE)
+        self.assertEqual(sorted(os.listdir(folder)), ["1.json", "1.png", "2.json", "2.png", "3.json", "3.png"])
+        with open(os.path.join(folder, "2.json"), encoding="utf-8") as f:
+            record = json.load(f)
+        self.assertEqual({name: record[name] for name in ("prompt", "portraits", "seed", "steps", "model", "size")}, {
+            "prompt": "the woman from the first reference image",
+            "portraits": [{"cast": "pat", "sha256": hashlib.sha256(portrait).hexdigest()}],
+            "seed": 2, "steps": 16, "model": flux.revision(), "size": [1024, 1024]})
+        self.assertIn(flux.REVISION, record["model"])
+
+    def test_are_not_made_until_they_are_asked_for(self):
+        self.add_portrait("pat")
+        self.get("/api/stories/sample")
+        self.assertEqual(self.nar.commands, [])
+        self.assertFalse(os.path.exists(self.art("candidates")))
+
+    def test_use_the_prompt_as_it_is_written(self):
+        self.make("cover", "  a (strange:1.5) ship\n\nand a moon ")
+        self.assertEqual(self.nar.painter.prompts, ["  a (strange:1.5) ship\n\nand a moon "])
+
+    def test_show_the_model_the_chosen_portraits_in_the_order_of_the_page(self):
+        for member, size, color in (("pat", 1024, "red"), ("kit", 2048, "lime"), ("ash", 1024, "blue")):
+            self.add_portrait(member, size, color)
+        self.make("cover", cast=["ash", "kit"])
+        self.make("cover")
+        shown, none = self.nar.painter.portraits
+        colors = []
+        for data in shown:
+            with Image.open(io.BytesIO(data)) as image:
+                self.assertEqual(image.size, (1024, 1024))
+                colors.append(image.getpixel((5, 5)))
+        self.assertEqual((colors, none), ([(0, 255, 0), (0, 0, 255)], []))
+
+    def test_take_at_most_two_cast_members_who_have_a_portrait(self):
+        for member in ("pat", "kit", "ash"):
+            self.assertEqual(self.refusal("cover", {"prompt": "x", "cast": [member]}),
+                             (400, "A chosen cast member has no portrait."))
+            self.add_portrait(member)
+        self.assertEqual(self.refusal("cover", {"prompt": "x", "cast": ["pat", "kit", "ash"]}),
+                         (400, "At most 2 cast members can be chosen for a picture."))
+        for cast in ("pat", [3], ["stranger"], ["../pat"], None):
+            self.assertEqual(self.refusal("cover", {"prompt": "x", "cast": cast})[0], 400, cast)
+        self.assertEqual(self.nar.commands, [])
+
+    def test_take_a_prompt(self):
+        for prompt in (None, "", " \n", 3, "x" * (studio.MOST_TEXT + 1)):
+            self.assertEqual(self.refusal("cover", {"prompt": prompt})[0], 400)
+
+    def test_show_as_each_is_finished(self):
+        self.nar.step = threading.Semaphore(1)
+        self.ask_for("cover")
+        self.wait(lambda: self.place("cover")["candidates"])
+        place = self.place("cover")
+        self.assertEqual(([made["n"] for made in place["candidates"]], place["making"]), ([1], "1 of 3 pictures made."))
+        self.nar.step.release(2)
+        self.wait(lambda: self.place("cover")["making"] is None)
+        self.assertEqual(len(self.place("cover")["candidates"]), 3)
+
+    def test_leave_nothing_behind_in_the_sites_own_folder(self):
+        self.add_portrait("pat")
+        self.make("cover", cast=["pat"])
+        self.assertEqual(os.listdir(os.path.join(self.root, "_site", "pictures")), [])
+
+    def test_have_no_place_the_story_does_not_have(self):
+        for route in ("cast/narrator", "cast/stranger", "lines/" + "f" * 32, "cast/.."):
+            for action in ("make", "make/cancel", "use"):
+                self.assertEqual(self.post(f"{ART}/{route}/{action}", {"prompt": "x", "candidate": 1})[0], 404, route)
+            self.assertEqual(self.ask("GET", f"{ART}/{route}/candidates/1")[0], 404, route)
+        self.assertEqual(self.ask("GET", f"{ART}/cover/candidates/1")[0], 404)
+        self.assertFalse(os.path.exists(self.art()))
+
+    def test_are_not_made_for_another_site(self):
+        status, _ = self.ask("POST", f"{ART}/cover/make", json.dumps({"prompt": "x"}).encode(),
+                             {"Content-Type": server.JSON, "Origin": "http://example.com"})
+        self.assertEqual(status, 403)
+        self.assertEqual(self.ask("POST", f"{ART}/cover/make", b"{}", BYTES)[0], 415)
+
+
+class ThePromptAndTheCast(PictureCase):
+    def test_start_as_the_lines_image_words_or_empty_with_nobody_chosen(self):
+        self.add_portrait("pat")
+        places = self.get("/api/stories/sample")["drawings"]["places"]
+        self.assertEqual({route: (place["prompt"], place["cast"]) for route, place in places.items()},
+                         {"cover": ("", []), "cast/pat": ("", []), "cast/kit": ("", []), "cast/ash": ("", []),
+                          LINE_PICTURE: ("a sample door", [])})
+
+    def test_start_as_they_were_last_used_there(self):
+        self.add_portrait("pat")
+        self.add_portrait("kit")
+        self.make(LINE_PICTURE, "first", ["pat"])
+        self.make(LINE_PICTURE, "second", ["kit", "pat"])
+        self.assertEqual([self.place(LINE_PICTURE)[name] for name in ("prompt", "cast")], ["second", ["pat", "kit"]])
+        self.assertEqual(self.place("cover")["prompt"], "")
+        os.remove(self.art("cast", "kit.png"))
+        self.assertEqual(self.place(LINE_PICTURE)["cast"], ["pat"])
+
+
+class UsingAPicture(PictureCase):
+    def use(self, route, n):
+        self.send(f"{ART}/{route}/use", {"candidate": n})
+
+    def used(self, route):
+        return [made["n"] for made in self.place(route)["candidates"] if made["used"]]
+
+    def test_makes_it_the_storys_and_puts_the_earlier_one_aside(self):
+        for route, built in (("cover", "cover.jpg"), ("cast/pat", "cast/pat.jpg"), (LINE_PICTURE, f"media/{PICTURE}.jpg")):
+            self.make(route)
+            self.use(route, 2)
+            self.assertEqual(self.used(route), [2])
+            self.assertTrue(os.path.isfile(os.path.join(self.sample, "build", *built.split("/"))))
+            self.use(route, 1)
+            self.assertEqual(self.used(route), [1])
+            self.assertEqual(len(self.place(route)["candidates"]), 3)
+        needs = self.get("/api/stories/sample")["needs"]
+        self.assertTrue(needs["cover"] and needs["portraits"][0]["there"] and needs["pictures"][0]["there"])
+        self.assertEqual(len(os.listdir(self.art("replaced"))), 3)
+
+    def test_puts_an_uploaded_picture_aside(self):
+        data = self.add_portrait("pat", color="blue")
+        self.make("cast/pat")
+        self.use("cast/pat", 3)
+        (aside,) = os.listdir(self.art("replaced"))
+        with open(self.art("replaced", aside), "rb") as f:
+            self.assertEqual(f.read(), data)
+
+    def test_twice_changes_nothing(self):
+        self.make("cover")
+        self.use("cover", 1)
+        self.use("cover", 1)
+        self.assertFalse(os.path.exists(self.art("replaced")))
+
+    def test_takes_one_that_is_there(self):
+        self.make("cover")
+        for n, status in ((4, 404), (0, 404), ("1", 400), (True, 400), (None, 400)):
+            self.assertEqual(self.refusal("cover", {"candidate": n}, "use")[0], status, n)
+        write(self.sample, "art/candidates/cover/1.png", "changed since")
+        self.assertEqual(self.refusal("cover", {"candidate": 1}, "use")[0], 404)
+        self.assertFalse(os.path.exists(self.art("cover.png")))
+
+
+class TheQueue(PictureCase):
+    def test_waits_while_elite_is_running(self):
+        self.nar.running = [ELITE]
+        self.ask_for("cover")
+        self.assertTrue(self.nar.looked.wait(10))
+        self.assertEqual(self.place("cover")["making"], "Elite Dangerous is running. The pictures wait until it closes.")
+        self.assertEqual(self.nar.commands, [])
+        self.nar.running = []
+        self.wait(lambda: self.place("cover")["making"] is None)
+        self.assertEqual(len(self.place("cover")["candidates"]), 3)
+
+    def test_carries_on_when_elite_closes_again(self):
+        self.nar.step = threading.Semaphore(1)
+        self.ask_for("cover")
+        self.wait(lambda: self.place("cover")["candidates"])
+        self.nar.running = [ELITE]
+        self.nar.step.release()
+        self.assertTrue(self.nar.looked.wait(10))
+        self.assertEqual(len(self.place("cover")["candidates"]), 1)
+        self.nar.running, self.nar.step = [], None
+        self.wait(lambda: self.place("cover")["making"] is None)
+        self.assertEqual((self.nar.painter.seeds, len(self.nar.painter.prompts)), ([1, 2, 3], 1))
+
+    def test_says_how_much_gpu_memory_is_free_and_needed(self):
+        self.nar.free = flux.FREE_MB - 1
+        self.make("cover")
+        self.assertEqual(self.place("cover")["failed"],
+                         f"{flux.FREE_MB - 1:,} MB free on the GPU; making pictures needs {flux.FREE_MB:,} MB")
+        self.assertEqual(self.nar.commands, [])
+        self.nar.free = flux.FREE_MB
+        self.make("cover")
+        self.assertIsNone(self.place("cover")["failed"])
+
+    def test_runs_one_job_at_a_time_and_says_what_the_next_waits_for(self):
+        self.nar.step = threading.Semaphore(0)
+        self.ask_for("cover")
+        self.assertEqual(self.refusal("cover", {"prompt": "x"}), (409, "Pictures for this place are already being made."))
+        self.ask_for(LINE_PICTURE)
+        self.describe()
+        self.add_portrait("pat")
+        waiting = "Waiting for pictures of “Sample Title” to be made."
+        self.assertEqual(self.place(LINE_PICTURE)["making"], waiting)
+        self.assertEqual(self.speaker("pat")["making"], waiting)
+        self.wait(lambda: len(self.nar.commands) == 2)
+        self.assertEqual([command[command.index("--stage") + 1] for command in self.nar.commands], ["encode", "draw"])
+        self.send(f"{PAT}/samples/cancel")
+        self.send(f"{ART}/{LINE_PICTURE}/make/cancel")
+        self.assertIsNone(self.place(LINE_PICTURE)["making"])
+        self.send(f"{ART}/cover/make/cancel")
+        self.wait(lambda: self.place("cover")["making"] is None)
+        place = self.place("cover")
+        self.assertEqual((place["candidates"], place["failed"]), ([], None))
+        self.assertEqual(len(self.nar.commands), 2)
+
+    def test_makes_pictures_after_a_speakers_samples(self):
+        self.nar.step = threading.Semaphore(0)
+        self.describe()
+        self.ask_for("cover")
+        self.assertEqual(self.place("cover")["making"], "Waiting for a speaker's samples to be made.")
+        self.nar.step.release(6)
+        self.wait(lambda: self.place("cover")["making"] is None)
+        self.assertEqual((len(self.speaker("pat")["samples"]), len(self.place("cover")["candidates"])), (3, 3))
+
+    def test_keeps_the_pictures_made_before_a_cancel(self):
+        self.nar.step = threading.Semaphore(1)
+        self.ask_for("cover")
+        self.wait(lambda: self.place("cover")["candidates"])
+        self.send(f"{ART}/cover/make/cancel")
+        self.wait(lambda: self.place("cover")["making"] is None)
+        self.assertEqual([made["n"] for made in self.place("cover")["candidates"]], [1])
+
+    def test_says_why_the_worker_failed(self):
+        self.nar.fail = "the worker exited with code 1"
+        self.make("cover")
+        self.assertEqual(self.place("cover")["failed"], "the worker exited with code 1")
+
+
+class WithoutTheModel(PictureCase):
+    def test_the_page_says_how_to_install_it_and_the_rest_works(self):
+        os.remove(os.path.join(self.studio.flux, "installed.json"))
+        problem = self.get("/api/stories/sample")["drawings"]["problem"]
+        self.assertIn("python tools/story-site/install_flux.py", problem)
+        self.assertEqual(self.refusal("cover", {"prompt": "x"}), (400, problem))
+        self.add_portrait("pat")
+        self.describe()
+        self.wait(lambda: self.speaker("pat")["making"] is None)
+        self.assertEqual(len(self.speaker("pat")["samples"]), 3)
+
+    def test_an_install_of_another_version_is_not_used(self):
+        write(self.studio.flux, "installed.json", json.dumps(dict(flux.pins(), comfy="another")))
+        self.assertIn("not the version", self.get("/api/stories/sample")["drawings"]["problem"])
+
+    def test_the_page_says_when_there_is_no_book_nar(self):
+        self.site.api.studio = studio.Studio(None, os.path.join(self.root, "_site"), "book-nar is not at X.", self.studio.flux)
+        self.assertEqual(self.refusal("cover", {"prompt": "x"}), (400, "book-nar is not at X."))
+
+
+class AChangedImage(PictureCase):
+    def test_starts_from_its_new_words_and_its_own_pictures(self):
+        self.make(LINE_PICTURE, "my words")
+        other = "d" * 32
+        self.tool.report["assets"]["pictures"] = [{"id": other, "image": "a different door", "lines": [LINE]}]
+        write(self.sample, stories.DOCUMENT, "# changed")
+        self.get("/api/stories/sample")
+        place = self.place(f"lines/{other}")
+        self.assertEqual((place["prompt"], place["candidates"]), ("a different door", []))

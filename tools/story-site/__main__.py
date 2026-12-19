@@ -2,6 +2,7 @@
 
 The stories folder is `D47_STORIES`, else `C:\\dev\\d47\\stories`. `stories.py` says what is in it.
 Voices are made with the book-nar checkout at `D47_BOOKNAR`, else `C:\\dev\\book-nar`.
+Pictures are made with FLUX 3 klein, which `python tools/story-site/install_flux.py` installs (see `flux.py`).
 """
 
 import argparse
@@ -10,6 +11,7 @@ import sys
 import webbrowser
 
 import checks
+import flux
 import nar
 import server
 import stories
@@ -61,13 +63,13 @@ def serve(root, no_browser):
 
 
 def voice_studio(root):
-    """The studio, which makes no voice when book-nar is missing."""
-    work = os.path.join(root, "_site")
+    """The studio, which makes no voice and no picture when book-nar is missing."""
+    work, flux_folder = os.path.join(root, "_site"), flux.folder(os.environ)
     try:
-        return studio.Studio(nar.load(os.environ), work)
+        return studio.Studio(nar.load(os.environ), work, flux_folder=flux_folder)
     except nar.Missing as e:
         print(e, file=sys.stderr)
-        return studio.Studio(None, work, str(e))
+        return studio.Studio(None, work, str(e), flux_folder)
 
 
 if __name__ == "__main__":

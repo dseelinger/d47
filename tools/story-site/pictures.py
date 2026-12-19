@@ -9,6 +9,7 @@ A picture of the wrong shape is refused, never cropped. A picture added where th
 `art/replaced/`.
 """
 
+import hashlib
 import io
 import os
 import time
@@ -69,6 +70,23 @@ def store(story, kind, name, data):
                 os.remove(path)
 
 
+def current(story, kind, name):
+    """The path of the picture `name` of `kind` as kept under `art/`, or None when there is none."""
+    return next(iter(_kept(art_folder(story, kind), COVER if kind == COVER else name)), None)
+
+
+def reference(story, name):
+    """The portrait of the cast member `name` for a model to look at: the SHA-256 of its file, and a PNG `SQUARE` on each side."""
+    path = current(story, CAST, name)
+    if path is None:
+        raise Refused("A chosen cast member has no portrait.")
+    with open(path, "rb") as f:
+        data = f.read()
+    out = io.BytesIO()
+    shaped(decode(data)[0], CAST).save(out, "PNG")
+    return hashlib.sha256(data).hexdigest(), out.getvalue()
+
+
 def restore(story):
     """Makes again each JPEG under `build/` that is missing or older than its picture under `art/`."""
     for kind in (COVER, CAST, LINES):
@@ -112,6 +130,13 @@ def decode(data):
 
 def make_jpeg(image, kind):
     """The JPEG for the picture. Raises `Refused`, with the picture's size, when its shape is wrong."""
+    out = io.BytesIO()
+    shaped(image, kind).save(out, "JPEG", quality=QUALITY, optimize=True)
+    return out.getvalue()
+
+
+def shaped(image, kind):
+    """The picture with no transparency, in the size that `build/` has it in. Raises `Refused` as `make_jpeg` does."""
     width, height = image.size
     if kind == COVER:
         if abs(2 * height - 3 * width) > 1 or width < COVER_SIZE[0] or height < COVER_SIZE[1]:
@@ -129,11 +154,7 @@ def make_jpeg(image, kind):
         image = flat
     elif image.mode != "RGB":
         image = image.convert("RGB")
-    if image.size != size:
-        image = image.resize(size, Image.Resampling.LANCZOS)
-    out = io.BytesIO()
-    image.save(out, "JPEG", quality=QUALITY, optimize=True)
-    return out.getvalue()
+    return image if image.size == size else image.resize(size, Image.Resampling.LANCZOS)
 
 
 def _write(path, data):
@@ -141,24 +162,29 @@ def _write(path, data):
         f.write(data)
 
 
-def _move_aside(story, folder, kind, stem):
-    """Moves each picture in `folder` called `stem`, whatever its extension, to `art/replaced/`."""
+def _kept(folder, stem):
+    """The path of each picture in `folder` called `stem`, whatever its extension."""
     try:
         with os.scandir(folder) as entries:
-            old = [entry for entry in entries if entry.is_file()
-                   and os.path.splitext(entry.name)[0].lower() == stem.lower()
-                   and os.path.splitext(entry.name)[1].lower() in PICTURES]
-    except FileNotFoundError:
-        return
+            return [entry.path for entry in entries if entry.is_file()
+                    and os.path.splitext(entry.name)[0].lower() == stem.lower()
+                    and os.path.splitext(entry.name)[1].lower() in PICTURES]
+    except (FileNotFoundError, NotADirectoryError):
+        return []
+
+
+def _move_aside(story, folder, kind, stem):
+    """Moves each picture in `folder` called `stem`, whatever its extension, to `art/replaced/`."""
+    old = _kept(folder, stem)
     if not old:
         return
     aside = os.path.join(story, "art", REPLACED)
     os.makedirs(aside, exist_ok=True)
     stamp = time.strftime("%Y%m%dT%H%M%S")
-    for entry in old:
-        extension = os.path.splitext(entry.name)[1]
+    for path in old:
+        extension = os.path.splitext(path)[1]
         label, count = f"{kind}-{stem}-{stamp}", 1
         while os.path.exists(os.path.join(aside, label + extension)):
             count += 1
             label = f"{kind}-{stem}-{stamp}-{count}"
-        os.replace(entry.path, os.path.join(aside, label + extension))
+        os.replace(path, os.path.join(aside, label + extension))

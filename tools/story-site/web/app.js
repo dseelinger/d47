@@ -60,6 +60,9 @@ let drawn = "";
 /** Each speaker's section by its address, kept so that what is typed or playing in it stays when the page is drawn. */
 const sections = new Map();
 
+/** The part of each picture's row that makes pictures, by the picture's address, kept for the same reason. */
+const makers = new Map();
+
 let asked = 0;
 
 async function refresh() {
@@ -81,20 +84,24 @@ async function refresh() {
     }
     return;
   }
-  const { voices, recordings } = answer;
+  const { voices, recordings, drawings } = answer;
   delete answer.voices;
   delete answer.recordings;
+  delete answer.drawings;
   // How many lines are recorded changes all through a run, and drawing the pictures again each time would move the page.
   const key = JSON.stringify([story, answer], (name, value) => story && ["recorded", "missing"].includes(name) ? undefined : value);
   if (key !== drawn) {
     drawn = key;
     $("list").hidden = Boolean(story);
     $("story").hidden = !story;
+    const typing = document.activeElement;
     (story ? drawStory : drawList)(answer);
+    if (typing?.isConnected) typing.focus({ preventScroll: true });
   }
   if (!story) return player.stop();
   $("summary").textContent = progress(answer);
   drawPublish(answer);
+  drawMakers(answer, drawings);
   drawVoices(answer, voices);
   drawRecordings(answer, recordings);
 }
@@ -160,9 +167,12 @@ function usedBy(story, picture) {
     .map(line => el("div", "quiet", `${speakerName(story, line.speaker)}: ${line.text}`));
 }
 
-/** A row with the picture, or "Missing", and a file to choose or drop on it to add one. */
+const artUrl = (story, route) => `${storyUrl(story.id)}/art/${route}`;
+
+/** A row with the picture, or "Missing", a file to choose or drop on it to add one, and what makes one. */
 function place(story, kind, what, route, there, stamp, ...more) {
-  const url = `/api/stories/${encodeURIComponent(story.id)}/art/${route}`;
+  const url = artUrl(story, route);
+  if (!makers.has(url)) makers.set(url, pictureMaker(url));
   const send = file => file && act(() => ask(url, file));
   const choose = el("input");
   choose.type = "file";
@@ -178,7 +188,7 @@ function place(story, kind, what, route, there, stamp, ...more) {
     picture.append(el("span", "missing", "Missing"));
   }
   const row = el("li", "place", el("span", "quiet", kind), el("span", "", what, ...more),
-    el("span", "", picture, el("label", "choose", there ? "Replace: " : "Add: ", choose)));
+    el("span", "", picture, el("label", "choose", there ? "Replace: " : "Add: ", choose)), makers.get(url).element);
   row.addEventListener("dragover", event => {
     event.preventDefault();
     row.classList.add("over");
@@ -198,6 +208,9 @@ function needs(story) {
     el("li", "", el("span", "quiet", kind), el("span", "", what), el("span", there ? "there" : "missing", state));
   return [
     el("h2", "", "What the story needs"),
+    el("p", "quiet", "A picture is added from a file, or made here from its prompt alone: nothing is added to what you write. "
+      + "The portraits of the cast members you choose are shown to the model. Say in the prompt which is which, such as "
+      + "“the woman from the first reference image”."),
     el("ul", "rows",
       place(story, "Cover", "", "cover", needed.cover, needed.coverStamp),
       ...needed.portraits.map(member => place(story, "Portrait", member.name || member.id,
@@ -206,6 +219,105 @@ function needs(story) {
         `lines/${encodeURIComponent(picture.id)}`, picture.there, picture.stamp, ...usedBy(story, picture))),
       ...needed.voices.map(voice => row("Voice", speakerName(story, voice.speaker), voice.there))),
   ];
+}
+
+function drawMakers(story, drawings) {
+  for (const [route, drawing] of Object.entries(drawings?.places || {})) {
+    makers.get(artUrl(story, route))?.show(story, drawings, drawing);
+  }
+}
+
+const ORDER = ["first", "second"];
+
+/** The prompt, the cast members to choose and the pictures made. `show` does not touch what is typed or chosen. */
+function pictureMaker(url) {
+  let most = 0, started = false, listed = "", boxes = [];
+  const prompt = el("textarea");
+  prompt.rows = 3;
+  prompt.required = true;
+  const cast = el("fieldset");
+  const make = el("button", "", "Make three pictures");
+  const stop = button("Cancel", () => act(() => ask(`${url}/make/cancel`, {})));
+  const problem = el("p", "missing said");
+  const making = el("p", "said");
+  const failed = el("p", "missing said");
+  const made = el("ul", "candidates");
+  const rows = new Map();
+  const form = el("form", "", field("Prompt", prompt, "wide"), cast, make, stop);
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    act(() => ask(`${url}/make`, { prompt: prompt.value, cast: chosen().map(box => box.id) }));
+  });
+
+  const chosen = () => boxes.filter(box => box.input.checked);
+
+  /** Says which reference image each chosen portrait is, and lets no more than `most` be chosen. */
+  function number() {
+    const picked = chosen();
+    for (const box of boxes) {
+      const at = picked.indexOf(box);
+      box.input.disabled = at < 0 && picked.length >= most;
+      say(box.which, at < 0 ? "" : `${ORDER[at]} reference image`);
+    }
+  }
+
+  function list(members, picked) {
+    boxes = members.map(member => {
+      const input = el("input");
+      input.type = "checkbox";
+      input.checked = picked.includes(member.id);
+      input.addEventListener("change", number);
+      return { id: member.id, name: member.name || member.id, input, which: el("span", "quiet") };
+    });
+    cast.replaceChildren(el("legend", "", "Cast members in the picture"),
+      ...boxes.map(box => el("label", "", box.input, box.name, box.which)));
+    cast.hidden = !boxes.length;
+  }
+
+  function row({ n, prompt: words }) {
+    const picture = el("img");
+    picture.src = `${url}/candidates/${n}`;
+    picture.alt = `Picture ${n}`;
+    picture.title = words;
+    picture.loading = "lazy";
+    picture.draggable = false;
+    const whole = el("a", "", picture);
+    whole.href = picture.src;
+    whole.target = "_blank";
+    const use = button("Use", () => act(() => ask(`${url}/use`, { candidate: n })));
+    const used = el("span", "there", "In use");
+    return {
+      element: el("li", "", whole, use, used),
+      show(candidate) {
+        use.hidden = candidate.used;
+        used.hidden = !candidate.used;
+      },
+    };
+  }
+
+  function show(story, drawings, drawing) {
+    most = drawings.most;
+    const members = story.needs.portraits.filter(member => member.there);
+    const key = JSON.stringify(members.map(member => [member.id, member.name]));
+    if (!started || key !== listed) list(members, started ? chosen().map(box => box.id) : drawing.cast);
+    if (!started) prompt.value = drawing.prompt;
+    [started, listed] = [true, key];
+    number();
+    say(problem, drawings.problem);
+    say(making, drawing.making);
+    say(failed, drawing.failed);
+    make.disabled = Boolean(drawings.problem || drawing.making);
+    stop.hidden = !drawing.making;
+    for (const candidate of [...drawing.candidates].reverse()) {
+      if (!rows.has(candidate.n)) {
+        rows.set(candidate.n, row(candidate));
+        made.prepend(rows.get(candidate.n).element);
+      }
+      rows.get(candidate.n).show(candidate);
+    }
+  }
+
+  return { element: el("div", "maker", form, problem, making, failed, made), show };
 }
 
 function drawVoices(story, voices) {

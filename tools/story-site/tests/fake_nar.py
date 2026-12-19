@@ -2,6 +2,7 @@
 
 import array
 import hashlib
+import io
 import json
 import os
 import re
@@ -9,6 +10,8 @@ import tempfile
 import threading
 import uuid
 from types import SimpleNamespace
+
+from PIL import Image
 
 ELITE = "EliteDangerous64.exe"
 RATE = 24000
@@ -79,6 +82,45 @@ class Engine:
         return SimpleNamespace(clips=clips, sample_rate=RATE, frames=[self.FRAMES] * len(texts))
 
 
+class Killed(Exception):
+    """The worker was stopped."""
+
+
+class Painter:
+    """Plain pictures whose color is the seed."""
+
+    def __init__(self, nar):
+        self.nar = nar
+        self.prompts = []
+        self.portraits = []
+        self.seeds = []
+
+    def encode(self, prompt, path, check):
+        check()
+        self.prompts.append(prompt)
+        self.nar.write_bytes(path, b"encoded")
+
+    def prepare(self, portraits, encoded, size):
+        with open(encoded, "rb") as f:
+            assert f.read() == b"encoded"
+        self.size = tuple(size)
+        self.portraits.append([])
+        for path in portraits:
+            with open(path, "rb") as f:
+                self.portraits[-1].append(f.read())
+
+    def draw(self, seed, check):
+        if self.nar.step:
+            self.nar.step.acquire()
+        if self.nar.halted():
+            raise Killed
+        check()
+        self.seeds.append(seed)
+        out = io.BytesIO()
+        Image.new("RGB", self.size, (seed, 0, 0)).save(out, "PNG")
+        return out.getvalue()
+
+
 class FlacWriter:
     """Writes the samples as a WAV."""
 
@@ -103,6 +145,8 @@ class Nar:
         self.batch = 8
         self.designer = Designer()
         self.speech = Engine(self)
+        self.painter = Painter(self)
+        self.halted = lambda: False
         self.after_batch = None
         self.on_message = None
         self.loads = 0
@@ -191,10 +235,15 @@ class Nar:
         self.loads += 1
         return self.speech
 
+    def load_painter(self, booknar, where):
+        self.loads += 1
+        return self.painter
+
     def supervise(self, command, *, batch, elite_running, gpu_memory, start, sleep, poll_s, out, err, halt, on_message, unit,
                   verb, min_free_mb=6500, need_for="batch 2"):
-        self.on_message = on_message
+        self.on_message, self.halted = on_message, halt
         import line_worker
+        import picture_worker
         import voice_worker
         while True:
             while elite_running():
@@ -210,6 +259,15 @@ class Nar:
             if self.fail:
                 print(f"booknar: {self.fail}", file=err)
                 return 1
+            if self.commands[-1][2].endswith("picture_worker.py"):
+                args = picture_worker.parser().parse_args(self.commands[-1][3:])
+                try:
+                    code = picture_worker.make(self, args, self.load_painter)
+                except Killed:
+                    return 4
+                if code == 0:
+                    return 0
+                continue
             if batch is None:
                 args = line_worker.parser().parse_args([*self.commands[-1][3:], "--pause-file", self.pause_file])
                 try:

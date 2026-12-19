@@ -119,6 +119,61 @@ label {
   display: block;
 }
 
+.maker {
+  grid-column: 1 / -1;
+}
+
+.maker p {
+  margin: 0.5rem 0;
+}
+
+.maker .wide {
+  flex-basis: 100%;
+}
+
+.maker fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.maker fieldset[hidden] {
+  display: none;
+}
+
+.maker fieldset label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.maker input {
+  height: 1rem;
+}
+
+.candidates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.candidates li {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.candidates img {
+  display: block;
+  height: 12rem;
+}
+
 .speaker {
   padding: 1rem 0;
   border-top: 1px solid var(--rule);

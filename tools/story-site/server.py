@@ -5,7 +5,10 @@
 `POST /api/stories/<id>/open` opens its `story.md` in the program Windows uses for it.
 `POST /api/stories/<id>/check` checks it again without a save.
 `POST /api/stories/<id>/art/cover`, `.../art/cast/<cast id>` and `.../art/lines/<picture id>` take a picture as the body.
-`GET` of the same address answers the JPEG made from it.
+`GET` of the same address answers the JPEG made from it. Pictures made on this PC have addresses under the same one:
+`POST .../make` with `{"prompt", "cast"}`, the cast ids whose portraits the model is shown, makes candidates, and
+`.../make/cancel` stops making them. `GET .../candidates/<n>` answers a candidate's PNG, and `POST .../use` with `{"candidate"}`
+makes one the story's picture.
 
 A voice's addresses start with `/api/stories/<id>/voices/<speaker>`, the speaker being `narrator`, `core` or a cast id:
 `POST .../samples` with `{"description", "text"}` makes samples, and `.../samples/cancel` stops making them.
@@ -41,6 +44,7 @@ import sys
 import threading
 import urllib.parse
 
+import candidates
 import checks
 import pictures
 import publish
@@ -72,6 +76,8 @@ _RECORD = re.compile(r"/api/stories/([^/]+)/record(/pause)?")
 _LINE = re.compile(r"/api/stories/([^/]+)/lines/([0-9a-f]{32})/(record|use)")
 _TAKE = re.compile(r"/api/stories/([^/]+)/lines/([0-9a-f]{32})/takes/([0-9]{1,9})")
 _ART = re.compile(r"/api/stories/([^/]+)/art/(cover|(?:cast|lines)/[^/\\:.]+)")
+_MAKE = re.compile(_ART.pattern + r"/(make|make/cancel|use)")
+_CANDIDATE = re.compile(_ART.pattern + r"/candidates/([0-9]{1,9})")
 
 
 def host_name(host):
@@ -94,6 +100,20 @@ def json_object(body):
     except ValueError:
         return None
     return data if isinstance(data, dict) else None
+
+
+def places(report):
+    """The words each picture starts from, by the end of the picture's address, in the order the page shows them."""
+    assets = report["assets"]
+    return {**({pictures.COVER: ""} if assets["cover"] else {}),
+            **{f"{pictures.CAST}/{member['id']}": "" for member in assets["portraits"]},
+            **{f"{pictures.LINES}/{picture['id']}": picture["image"] for picture in assets["pictures"]}}
+
+
+def place(route):
+    """The kind and the name of the picture whose address ends with `route`."""
+    kind, _, name = route.partition("/")
+    return kind, name or pictures.COVER
 
 
 class Api:
@@ -160,6 +180,9 @@ class Api:
         take = _TAKE.fullmatch(path)
         if take:
             return self.take(take)
+        made = _CANDIDATE.fullmatch(path)
+        if made:
+            return self.candidate(made)
         folder, action = self.story(path)
         if folder is None or action is not None:
             return refused(404, "There is nothing at this address.")
@@ -172,6 +195,9 @@ class Api:
         art = _ART.fullmatch(path)
         if art:
             return self.upload(art, kind, body)
+        make = _MAKE.fullmatch(path)
+        if make:
+            return self.change_candidates(make, kind, body)
         folder, action = self.story(path)
         if path != "/api/stories" and (folder is None or action is None):
             return refused(404, "There is nothing at this address.")
@@ -264,24 +290,111 @@ class Api:
             return refused(404, "There is nothing at this address.")
         if kind != BYTES:
             return refused(415, f"Send {BYTES}.")
-        kind, _, name = art[2].partition("/")
         report = self.checks.state(folder)["report"]
         if not report:
             return refused(409, "The story has not been checked yet. Try again in a moment.")
-        assets = report["assets"]
-        places = {pictures.COVER: [pictures.COVER] if assets["cover"] else [],
-                  pictures.CAST: [member["id"] for member in assets["portraits"]],
-                  pictures.LINES: [picture["id"] for picture in assets["pictures"]]}
-        if (name or pictures.COVER) not in places[kind]:
+        if art[2] not in places(report):
             return refused(404, "The story has no place for that picture.")
         try:
             with self.uploading:
-                pictures.store(folder, kind, name or pictures.COVER, body)
+                pictures.store(folder, *place(art[2]), body)
         except pictures.Refused as e:
             return refused(400, str(e))
         except OSError as e:
             return refused(409, f"The picture could not be saved: {e.strerror or e}")
         return answer(self.page(folder))
+
+    def candidate(self, match):
+        folder = self.stories.folder(match[1])
+        home = folder and candidates.home(folder, *place(match[2]))
+        if home is None or candidates.candidate(home, int(match[3])) is None:
+            return refused(404, "There is no such picture.")
+        with open(candidates.png_path(home, int(match[3])), "rb") as f:
+            return 200, "image/png", f.read()
+
+    def change_candidates(self, match, kind, body):
+        """Has pictures made for a place in the story, stops that, or makes one of them the story's picture."""
+        folder = self.stories.folder(match[1])
+        report = folder and self.checks.state(folder)["report"]
+        if not report or match[2] not in places(report):
+            return refused(404, "The story has no place for that picture, or has not been checked yet.")
+        if kind != JSON:
+            return refused(415, f"Send {JSON}.")
+        data = json_object(body)
+        if data is None:
+            return refused(400, "The body is not a JSON object.")
+        home = candidates.home(folder, *place(match[2]))
+        try:
+            if match[3] == "use":
+                return self.use_candidate(folder, match[2], home, data)
+            if match[3] == "make":
+                self.studio.make_pictures(home, report["title"] or os.path.basename(folder), data.get("prompt"),
+                                          pictures.COVER_SIZE if match[2] == pictures.COVER else (pictures.SQUARE, pictures.SQUARE),
+                                          self.portraits(folder, report, data.get("cast", [])))
+            else:
+                self.studio.cancel_pictures(home)
+        except studio.Busy as e:
+            return refused(409, str(e))
+        except (voices.Refused, pictures.Refused) as e:
+            return refused(400, str(e))
+        except OSError as e:
+            return refused(409, f"The pictures could not be changed: {e.strerror or e}")
+        return answer({})
+
+    def portraits(self, folder, report, cast):
+        """The portraits of the cast members chosen, in the order the page lists them."""
+        if not isinstance(cast, list) or not all(isinstance(member, str) for member in cast):
+            raise pictures.Refused("The cast is a list of cast ids.")
+        members = [member["id"] for member in report["assets"]["portraits"]]
+        if len(set(cast)) > studio.MOST_PORTRAITS:
+            raise pictures.Refused(f"At most {studio.MOST_PORTRAITS} cast members can be chosen for a picture.")
+        if not set(cast) <= set(members):
+            raise pictures.Refused("A chosen cast member is not in the story.")
+        found = []
+        for member in members:
+            if member in cast:
+                sha256, png = pictures.reference(folder, member)
+                found.append({"cast": member, "sha256": sha256, "png": png})
+        return found
+
+    def use_candidate(self, folder, route, home, data):
+        n = data.get("candidate")
+        if isinstance(n, bool) or not isinstance(n, int):
+            return refused(400, "The candidate is a whole number.")
+        record = candidates.candidate(home, n)
+        if record is None:
+            return refused(404, "There is no such picture.")
+        with open(candidates.png_path(home, n), "rb") as f:
+            png = f.read()
+        with self.uploading:
+            if not self.is_used(folder, route, record):
+                pictures.store(folder, *place(route), png)
+        return answer({})
+
+    @staticmethod
+    def is_used(folder, route, record):
+        """Whether the candidate is the story's picture."""
+        path = pictures.current(folder, *place(route))
+        try:
+            return path is not None and voices.file_sha256(path) == record["sha256"]
+        except OSError:
+            return False
+
+    def drawings(self, folder, report):
+        """For each place a picture goes, by its address: its candidates, what is being made, and the prompt and cast members to
+        start with, which are those last used there."""
+        there = [member["id"] for member in report["assets"]["portraits"] if pictures.current(folder, pictures.CAST, member["id"])]
+        said = {}
+        for route, words in places(report).items():
+            home = candidates.home(folder, *place(route))
+            made = candidates.candidates(home)
+            last = made[0] if made else {"prompt": words, "portraits": []}
+            said[route] = dict(
+                self.studio.picture_state(home), prompt=last["prompt"],
+                cast=[portrait["cast"] for portrait in last["portraits"] if portrait["cast"] in there],
+                candidates=[{"n": record["seed"], "prompt": record["prompt"], "used": self.is_used(folder, route, record)}
+                            for record in made])
+        return {"problem": self.studio.picture_problem(), "most": studio.MOST_PORTRAITS, "places": said}
 
     def voices(self, folder):
         """Each speaker's voice, its samples and what is being made, or None before the first check."""
@@ -540,7 +653,8 @@ class Api:
         }
 
     def page(self, folder, whole=False):
-        """What the last check said. Everything it has not said yet is None. With `whole`, also the voices and recordings."""
+        """What the last check said. Everything it has not said yet is None. With `whole`, also the voices, the recordings and
+        the pictures made on this PC."""
         story = os.path.basename(folder)
         state = self.checks.state(folder)
         report = state["report"] or {}
@@ -552,7 +666,8 @@ class Api:
         if whole:
             if not self.publishing.locked():
                 self.publisher.look(story)
-            more = {"voices": self.voices(folder), "recordings": self.recordings(folder, lines) if report else None}
+            more = {"voices": self.voices(folder), "recordings": self.recordings(folder, lines) if report else None,
+                    "drawings": self.drawings(folder, report) if report else None}
         return {
             "id": story,
             "title": report.get("title"),
