@@ -86,43 +86,54 @@ public sealed class StoryFiltersAndSortsUseTheRatingsTests
         Assert.True(new StoryFilter().IsDefault);
         Assert.False(new StoryFilter(MinStars: 3).IsDefault);
         Assert.False(new StoryFilter(Sort: StorySort.HighestRated).IsDefault);
-        Assert.False(new StoryFilter(Levels: ["endgame"]).IsDefault);
+        Assert.False(new StoryFilter(Sort: StorySort.Genre).IsDefault);
     }
 
     [Fact]
-    public void ASavedFilterWithoutTheNewMembersStillLoads()
+    public void ASavedFilterWithRemovedMembersLoadsAndIgnoresThem()
+    {
+        var filter = JsonSerializer.Deserialize<StoryFilter>(
+            """{"level":["endgame"],"compare":2,"length":"1-week","inTheBlack":true,"minStars":3,"sort":1}""", JsonSerializerOptions.Web)!;
+
+        Assert.Equal(new StoryFilter(MinStars: 3, Sort: StorySort.HighestRated), filter);
+    }
+
+    [Fact]
+    public void ASavedFilterWithASingleLevelLoadsAsTheDefault()
     {
         var filter = JsonSerializer.Deserialize<StoryFilter>("""{"level":"endgame","compare":2,"length":"1-week"}""", JsonSerializerOptions.Web)!;
 
-        Assert.Equal(["endgame"], filter.Levels);
-        Assert.Null(filter.MinStars);
-        Assert.Equal(StorySort.Catalogue, filter.Sort);
+        Assert.True(filter.IsDefault);
     }
 
     [Fact]
     public void TheMinimumAndTheSortRoundTrip()
     {
-        var saved = new StoryFilter(["endgame"], MinStars: 3, Sort: StorySort.HighestRated);
+        var saved = new StoryFilter(MinStars: 3, Sort: StorySort.Genre);
 
         Assert.Equal(saved, JsonSerializer.Deserialize<StoryFilter>(JsonSerializer.Serialize(saved)));
     }
 
     [Fact]
-    public void SeveralLevelsRoundTripAndTheOrderTheyWereTickedInDoesNotMatter()
+    public void TheSavedSortValuesKeepTheirMeaning()
     {
-        var saved = new StoryFilter(["endgame", "new"]);
-
-        Assert.Equal(saved, JsonSerializer.Deserialize<StoryFilter>(JsonSerializer.Serialize(saved)));
-        Assert.Equal(saved, new StoryFilter(["new", "endgame"]));
-        Assert.Equal(saved.GetHashCode(), new StoryFilter(["new", "endgame"]).GetHashCode());
-        Assert.NotEqual(saved, new StoryFilter(["new"]));
+        Assert.Equal(0, (int)StorySort.Catalogue);
+        Assert.Equal(1, (int)StorySort.HighestRated);
+        Assert.Equal(2, (int)StorySort.Genre);
     }
 
     [Fact]
-    public void NoLevelAndEveryLevelBothMeanAnyLevel()
+    public void GenreOrdersByGenreNameThenCatalogueOrder()
     {
-        Assert.True(new StoryFilter([]).IsDefault);
-        Assert.True(new StoryFilter(["new", "midrange", "endgame"]).IsDefault);
-        Assert.False(new StoryFilter(["new", "endgame"]).IsDefault);
+        var cards = new[]
+        {
+            Card("a") with { Genre = "Whydunit" },
+            Card("b") with { Genre = "Buddy Love" },
+            Card("c") with { Genre = "whydunit" },
+            Card("d") with { Genre = "Buddy Love" },
+            Card("e") with { Genre = "Golden Fleece" },
+        };
+
+        Assert.Equal(["b", "d", "e", "a", "c"], new StoryFilter(Sort: StorySort.Genre).Order(cards, Ratings).Select(card => card.Id));
     }
 }

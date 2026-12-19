@@ -539,8 +539,7 @@ time D47 runs.
 Open **Catalogue** on the Stories tab for the stock stories. Each one is written by a person from its first line to
 its last, and D47 plays it as it was written: no language model writes, changes or adds a line. Until stories are
 added to the catalog the page says "No stories yet." Each story is a card with its title, its genre, its core if it has
-one, and a blurb. A story's page adds its tagline. The sentence at the top sorts the list and narrows it by star rating; its
-level and length do not narrow these stories.
+one, and a blurb. A story's page adds its tagline. The sentence at the top reads "Show all stories with ANY RATING sorted by CATALOGUE ORDER". It narrows the list by star rating and sorts it by catalogue order, by genre or by highest rating; a story has no level, length or setting to narrow by. The sort by genre puts the genres in order from A to Z, and keeps catalogue order within a genre.
 
 A story is a row of chapters. Each chapter has objectives, and each objective is met by something the journal
 records, as in any story on this tab. **Begin story** starts chapter one. The next chapter starts as soon as the one
@@ -642,7 +641,7 @@ twice. No voice command or model tool rates a story.
 
 Each card on the Stories page shows its stars and vote count, or five empty stars and "(No ratings yet)". The **Rating** and **Sort** words
 in the Catalogue's filter sentence set the least star rating and the order, and **Clear filters** resets
-them. A story's page shows its average under the title. For a story you have picked it also shows
+them. The sort by genre is always there; with **Story ratings** off, the sentence has no **Rating** word and **Sort** offers only catalogue order and genre. A story's page shows its average under the title. For a story you have picked it also shows
 **Your rating**: click a star to rate, click your current rating again to take it back, or use Left,
 Right and Delete once the stars have focus. A vote that could not be sent says so, and is sent again
 the next time the Stories page opens. When the averages cannot be fetched, every story shows as unrated,

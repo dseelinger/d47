@@ -169,15 +169,19 @@ public class TheStoriesPageShowsAndFiltersRatingsTests
     }
 
     [AvaloniaFact]
-    public void WithRatingsOffNoStarOrRatingChoiceIsDrawn()
+    public void WithRatingsOffNoStarOrRatingChoiceIsDrawnAndSortHasNoHighestRating()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
         var page = Open(ratingsOn: false);
 
         Assert.Empty(page.Panel.GetVisualDescendants().OfType<StarRating>());
-        Assert.False(CatalogueControls.Token(page.Panel, "Sort").IsEffectivelyVisible);
+        Assert.True(CatalogueControls.Token(page.Panel, "Sort").IsEffectivelyVisible);
         Assert.False(CatalogueControls.Token(page.Panel, "Rating").IsEffectivelyVisible);
+
+        CatalogueControls.PressToken(page.Panel, "Sort");
+
+        Assert.Equal(["Catalogue order", "Genre"], Named<Segment>(page.Panel, "Sort options").ItemsSource);
         Assert.DoesNotContain(StarRating.Unrated, Drawn(page.Panel));
 
         Read(page, "story-1");

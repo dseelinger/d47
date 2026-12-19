@@ -242,7 +242,7 @@ public sealed class StoriesView : UserControl, IPageSummary
 
         var others = offered.Where(card => !string.Equals(card.Id, current?.Id, StringComparison.OrdinalIgnoreCase)).ToList();
         var ratings = Ratings;
-        var filter = ratings is null ? _filter with { MinStars = null, Sort = StorySort.Catalogue } : _filter;
+        var filter = ratings is null ? _filter with { MinStars = null, Sort = _filter.Sort == StorySort.HighestRated ? StorySort.Catalogue : _filter.Sort } : _filter;
         var shown = filter.Order(others.Where(card => filter.Matches(card, ratings ?? StoryRatings.Empty)), ratings ?? StoryRatings.Empty).ToList();
 
         _filters.IsVisible = offered.Count > 0;
@@ -299,14 +299,12 @@ public sealed class StoriesView : UserControl, IPageSummary
         return row;
     }
 
-    /// <summary>What a card's row says under the title: the length, level and core, or a written story's genre and core.</summary>
     /// <summary>The mark of a card read from the maintainer's folder.</summary>
     internal const string UnpublishedMark = "Unpublished";
 
+    /// <summary>What a card's row says under the title: the genre, then the core when it has one, then the Unpublished mark.</summary>
     internal static string RowFacts(StoryCard card) =>
-        (!card.IsWritten ? $"{card.Pacing.Name} · {card.LevelName} · {card.CoreName}"
-        : card.Core is null ? card.Genre
-        : $"{card.Genre} · {card.CoreName}")
+        (card.Core is null ? card.Genre : $"{card.Genre} · {card.CoreName}")
         + (card.Unpublished ? $" · {UnpublishedMark}" : string.Empty);
 
     private void FilterChanged()
@@ -1008,21 +1006,11 @@ public sealed class StoriesView : UserControl, IPageSummary
             page.Children.Add(RatingSection(client, card.Id, status, commander));
         }
 
-        page.Children.Add(AdventuresPage.Muted(card.IsWritten ? card.Genre : $"{card.Pacing.Name} · {card.LevelGuideline}"));
+        page.Children.Add(AdventuresPage.Muted(card.Genre));
 
         if (card.Tagline is { Length: > 0 } tagline)
         {
             page.Children.Add(AdventuresPage.Text(tagline, TypeScale.Body));
-        }
-
-        if (card.InTheBlack != StoryBlackAmount.None)
-        {
-            page.Children.Add(AdventuresPage.Muted($"{(card.InTheBlack == StoryBlackAmount.Most ? "Most" : "Part")} of this story is set in the black."));
-        }
-
-        if (card.Tone is { Length: > 0 } tone)
-        {
-            page.Children.Add(AdventuresPage.Muted(tone));
         }
 
         if (card.Core is not null)
@@ -1031,7 +1019,6 @@ public sealed class StoriesView : UserControl, IPageSummary
         }
 
         page.Children.Add(AdventuresPage.Text(card.Blurb, TypeScale.Body));
-        page.Children.Add(Labelled("In your words", card.InYourWords));
         if (!_director.Remembers(commander, card))
         {
             page.Children.Add(Labelled("The beacon", card.Beacon));
