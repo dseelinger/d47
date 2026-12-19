@@ -34,26 +34,21 @@ public enum AdventureLength
 }
 
 /// <summary>
-/// What the Commander decided on the form, and the brief they spoke (Phase 47). <see cref="LastDraftRefused"/> is why
-/// the draft before this one could not be used, for the writer to avoid. <see cref="Draft"/> is this draft's number, for the log.
-/// <see cref="Barred"/> are activities a short story may not ask for. <see cref="CrimeRefused"/> is set when the Commander's Crime rating is 0.
+/// What a chapter is written from. <see cref="LastDraftRefused"/> is why the draft before this one could not be used, for the
+/// writer to avoid. <see cref="Draft"/> is this draft's number, for the log.
 /// When <see cref="Plan"/> is set, a planned chapter's words are written against it rather than a new plan.
 /// </summary>
 public sealed record AdventureAsk(
     AdventureReach Reach = AdventureReach.NearHere,
     AdventureLength Length = AdventureLength.Evening,
-    bool ThisShipOnly = false,
-    string? Brief = null,
     AdventureChapter? Chapter = null,
     AdventureStory? Story = null,
     AdventureRewrite? Rewrite = null,
     string? LastDraftRefused = null,
     StoryProgress? Progress = null,
     int Draft = 1,
-    IReadOnlyList<string>? Barred = null,
     AdventureChapter? Failed = null,
     AdventureSetAside? SetAside = null,
-    bool CrimeRefused = false,
     ChapterPlan? Plan = null);
 
 /// <summary>
@@ -66,39 +61,16 @@ public sealed record AdventureSetAside(AdventureChapter Chapter, IReadOnlyList<s
 /// <summary>
 /// A begun chapter whose beats from <see cref="From"/> on are to be written again; the beats before it are kept.
 /// <see cref="Step"/> is the step of that beat the Commander was on; only that step is replaced when the beat has several.
-/// <see cref="ClosedMarketId"/> is a station whose docks are offline, which no new beat may dock at. A <see cref="Remark"/>
-/// is what the Commander would rather do instead of the beat, after the <see cref="Exchange"/> so far; without one the beat was refused.
+/// <see cref="ClosedMarketId"/> is a station whose docks are offline, which no new beat may dock at; without one the beat was refused.
 /// </summary>
 public sealed record AdventureRewrite(
     Adventure Chapter,
     int From,
     long? ClosedMarketId = null,
-    string? Remark = null,
-    IReadOnlyList<AdventureRemark>? Exchange = null,
-    int Step = 0)
-{
-    /// <summary>The place the <see cref="Remark"/> asks to travel to, found by the galaxy search; null when it names none or none was found.</summary>
-    public AdventureHeading? Heading { get; init; }
+    int Step = 0);
 
-    /// <summary>The system the <see cref="Remark"/> named that the galaxy search does not know; null when it named none or it was found.</summary>
-    public string? Unfound { get; init; }
-
-    /// <summary>The drawable activity the <see cref="Remark"/> asks for, with the count it said or one d47 set; null when it names none.</summary>
-    public DrawnActivity? Activity { get; init; }
-
-    /// <summary>What d47 says to the <see cref="Remark"/>, as the step that read it wrote it; null when it was not read.</summary>
-    public string? Reply { get; init; }
-
-    /// <summary>Whether the <see cref="Remark"/> was read into a place or an activity to plan the new objectives from.</summary>
-    public bool Constrained => Heading is not null || Activity is not null;
-}
-
-/// <summary>A system a changed objective may travel toward. <see cref="Home"/> is set when it is Sol or Colonia standing in for a home system the Commander has not set.</summary>
-public sealed record AdventureHeading(string System, long SystemAddress, StarPosition Position, bool Home = false)
-{
-    /// <summary>Whether the Commander asked to go home, rather than naming the system.</summary>
-    public bool AskedHome { get; init; }
-}
+/// <summary>A system the story's chapters travel toward because the Commander asked. <see cref="Home"/> is set when it is Sol or Colonia standing in for a home system the Commander has not set.</summary>
+public sealed record AdventureHeading(string System, long SystemAddress, StarPosition Position, bool Home = false);
 
 /// <summary>The Guardian beacon system an act-one chapter ends at.</summary>
 public sealed record AdventureBeacon(long SystemAddress, string System, double? EasierWith = null, string? SwapTo = null)
@@ -260,11 +232,8 @@ public sealed record AdventureChapter(Adventure Previous, IReadOnlyList<Adventur
     }
 }
 
-/// <summary>One round of the revision loop: what the Commander said and what the core answered.</summary>
-public sealed record AdventureRemark(string Remark, string? Reply);
-
 /// <summary>
-/// What asking for a story produced: a draft and the core's reply, or a refusal naming what could not
+/// What asking for a chapter produced: a draft and the core's reply, or a refusal naming what could not
 /// stand.
 /// </summary>
 public sealed record AdventureOutcome(Adventure? Draft, string? Reply, string? Refusal, IReadOnlyList<string> Notes)
@@ -273,8 +242,6 @@ public sealed record AdventureOutcome(Adventure? Draft, string? Reply, string? R
 
     /// <summary>The write was cancelled: no draft and no refusal.</summary>
     public static readonly AdventureOutcome Stopped = new(null, null, null, []);
-
-    public bool Succeeded => Draft is not null;
 
     /// <summary>True when <see cref="Refusal"/> is written for the model and the log, not the Commander.</summary>
     public bool Internal { get; init; }
@@ -349,14 +316,10 @@ public sealed record AdventureOutcome(Adventure? Draft, string? Reply, string? R
 
     /// <summary>The finale's destination, when the draft is finale chapter 1.</summary>
     public AdventureDestination? Destination { get; init; }
-
-    /// <summary>The place a changed objective's new objectives travel toward, when the answer said they head for it.</summary>
-    public AdventureHeading? Heading { get; init; }
 }
 
 /// <summary>
-/// Writes an adventure with the model, once, for a person to agree to (Phase 47, "Written, generated or
-/// imported, and each records how it arrived").
+/// Writes a story's chapter with the model.
 /// </summary>
 public sealed partial class AdventureGenerator(
     Func<ILlmProvider?> provider,
@@ -403,17 +366,11 @@ public sealed partial class AdventureGenerator(
     /// <summary>The clock <see cref="CallLimit"/>, <see cref="FirstReplyLimit"/> and <see cref="SilenceLimit"/> run on.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
-    /// <summary>The activities the Commander flying has changed away from often enough to bar them; a short story may not ask for one.</summary>
-    public Func<IReadOnlyList<string>>? Barred { get; set; }
-
-    /// <summary>The home system the Commander flying has set, which "home" in a changed objective means; null for none.</summary>
+    /// <summary>The home system the Commander flying has set, which a chapter without a fleet carrier ends near; null for none.</summary>
     public Func<string?>? HomeSystem { get; set; }
 
-    /// <summary>The system name search, which matches a name in any case; null finds a changed objective's destination through the galaxy search alone.</summary>
+    /// <summary>The system name search, which matches a name in any case; null finds the home system through the galaxy search alone.</summary>
     public Func<IStarSystemService?>? Systems { get; set; }
-
-    /// <summary>Output ceiling for the step that reads where a changed objective asks to go.</summary>
-    public const int HeadingOutputCeiling = 4000;
 
     /// <summary>The most notable places a chapter is offered.</summary>
     public const int MostNotable = 12;
@@ -447,64 +404,13 @@ public sealed partial class AdventureGenerator(
         return ask.Story?.SpanReach is { } reach && ChapterPull.Of(ask, position) is { AtSpanReach: true } leg && (leg.Drawn || !leg.Arrived) ? reach : null;
     }
 
-    /// <summary>
-    /// A short story in up to <see cref="StoryDirector.Drafts"/> drafts, as a chapter is written: an internal failure
-    /// is written again, told what was wrong, with <paramref name="writingAgain"/> raised before each later draft.
-    /// </summary>
-    public async Task<AdventureOutcome> DraftAsync(
-        AdventureAsk ask, DateTimeOffset now, Action<string>? writingAgain, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(ask);
-
-        AdventureOutcome? last = null;
-
-        for (var draft = 1; draft <= StoryDirector.Drafts; draft++)
-        {
-            if (last is not null)
-            {
-                logger.LogInformation("Writing draft {Draft} of {Drafts} of a short story", draft, StoryDirector.Drafts);
-                ask.Progress?.NextDraft();
-                writingAgain?.Invoke(StoryDirector.WritingAgainLine(draft, last.ForNextDraft is not null));
-            }
-
-            // A throw counts as a failed draft, as it does for a chapter.
-            try
-            {
-                last = await GenerateAsync(ask with { LastDraftRefused = last?.ForNextDraft, Draft = draft, Plan = last?.Plan ?? ask.Plan }, now, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
-            {
-                logger.LogError(ex, "Writing a short story failed");
-                last = new AdventureOutcome(null, null, ex.Message, []) { Internal = true, Unanswered = true };
-            }
-
-            if (last.Draft is null && cancellationToken.IsCancellationRequested)
-            {
-                return AdventureOutcome.Stopped;
-            }
-
-            if (last.Succeeded)
-            {
-                ask.Progress?.Done();
-            }
-
-            if (!last.Redraftable || cancellationToken.IsCancellationRequested)
-            {
-                return last;
-            }
-        }
-
-        logger.LogWarning("A short story was not written: {Refusal}", StoryDirector.NoDraftStood);
-        return new AdventureOutcome(null, null, StoryDirector.NoDraftStood, last!.Notes);
-    }
-
     public async Task<AdventureOutcome> GenerateAsync(AdventureAsk ask, DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ask);
 
-        if (ask.Story is null && Barred?.Invoke() is { Count: > 0 } barred)
+        if (ask.Story is null)
         {
-            ask = ask with { Barred = [.. (ask.Barred ?? []).Union(barred)] };
+            return new AdventureOutcome(null, null, "Only a chapter of a story can be written.", []);
         }
 
         var (opened, refused) = await OpenAsync(ask, cancellationToken).ConfigureAwait(false);
@@ -516,43 +422,7 @@ public sealed partial class AdventureGenerator(
 
         var (started, facts, notes) = opened;
 
-        if (ask.Rewrite is { Remark: { } said } changing && !string.IsNullOrWhiteSpace(said))
-        {
-            ask = ask with { Rewrite = await ChangeAsync(ask, changing, facts, notes, cancellationToken).ConfigureAwait(false) };
-
-            if (cancellationToken.IsCancellationRequested)
-            {
-                return AdventureOutcome.Stopped;
-            }
-
-            if (ask.Rewrite.Heading is { } heading)
-            {
-                facts = await DestinationDistanceAsync(Facts.Of(state(), ask), ask, cancellationToken).ConfigureAwait(false);
-
-                if (facts.Position is null)
-                {
-                    logger.LogWarning("Draft {Draft}, the Commander's position is unknown, so the new objectives are not sent toward {System}", ask.Draft, heading.System);
-                }
-            }
-        }
-
         return await PlannedAsync(ask, facts, now, notes, started, cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>Reasoning with the AI about a draft before it is accepted.</summary>
-    public async Task<AdventureOutcome> ReviseAsync(
-        Adventure draft,
-        AdventureAsk ask,
-        IReadOnlyList<AdventureRemark> exchange,
-        string remark,
-        DateTimeOffset now,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(draft);
-        ArgumentNullException.ThrowIfNull(ask);
-        ArgumentException.ThrowIfNullOrWhiteSpace(remark);
-
-        return await ReviseShortAsync(draft, ask, exchange, remark, now, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A write begun: when it started, the facts it is written from, and its notes.</summary>
@@ -585,7 +455,7 @@ public sealed partial class AdventureGenerator(
     private async Task<IReadOnlyList<Refusal>> FidelityAsync(AdventureAsk ask, Facts facts, AdventureSpine spine, IReadOnlyList<ReadBeat> beats, CancellationToken cancellationToken)
     {
         var heads = Heads(beats);
-        var asked = await AskJsonAsync(FidelityStep, FidelityInstruction(facts, spine, beats, ask.Story is not null), BeatsOutputCeiling, ask, cancellationToken).ConfigureAwait(false);
+        var asked = await AskJsonAsync(FidelityStep, FidelityInstruction(facts, spine, beats), BeatsOutputCeiling, ask, cancellationToken).ConfigureAwait(false);
 
         if (asked.Json is null)
         {
@@ -661,7 +531,7 @@ public sealed partial class AdventureGenerator(
     /// <summary>The index of each objective's first step in <paramref name="beats"/>, in order.</summary>
     private static List<int> Heads(IReadOnlyList<ReadBeat> beats) => [.. Enumerable.Range(0, beats.Count).Where(index => !beats[index].Continues)];
 
-    private static StoryCall FidelityInstruction(Facts facts, AdventureSpine spine, IReadOnlyList<ReadBeat> beats, bool story)
+    private static StoryCall FidelityInstruction(Facts facts, AdventureSpine spine, IReadOnlyList<ReadBeat> beats)
     {
         var text = new StringBuilder();
 
@@ -693,12 +563,12 @@ public sealed partial class AdventureGenerator(
             var further = beats.Skip(head + 1).TakeWhile(next => next.Continues).ToList();
 
             text.AppendLine($"{number + 1}. {beat.Title}{(number == heads.Count - 1 ? " (the last objective: its lines are the ending)" : string.Empty)} — {beat.Describe()}");
-            text.AppendLine($"   Confirms: {TriggerConfirms.Of(beat.Kind, beat.Trigger.Filter, story, beat.Written().System, beat.Trigger.MissionFamily)}");
+            text.AppendLine($"   Confirms: {TriggerConfirms.Of(beat.Kind, beat.Trigger.Filter, story: true, beat.Written().System, beat.Trigger.MissionFamily)}");
 
             foreach (var step in further)
             {
                 text.AppendLine($"   Then — {step.Describe()}");
-                text.AppendLine($"   Confirms: {TriggerConfirms.Of(step.Kind, step.Trigger.Filter, story, step.Written().System, step.Trigger.MissionFamily)}");
+                text.AppendLine($"   Confirms: {TriggerConfirms.Of(step.Kind, step.Trigger.Filter, story: true, step.Written().System, step.Trigger.MissionFamily)}");
             }
 
             text.AppendLine($"   Lines{(further.Count > 0 ? " (spoken after its last step)" : string.Empty)}: {Quoted(beat.Lines)}");
@@ -1108,11 +978,7 @@ public sealed partial class AdventureGenerator(
     /// <summary>The dry run with a refusal added for each line a story chapter gives to a speaker the story does not have.</summary>
     private static Resolved Speakers(Resolved resolved, ReadAnswer read, AdventureAsk ask)
     {
-        if (ask.Story is not { } story)
-        {
-            return resolved with { Opening = [.. read.Opening.Select(line => line with { Speaker = null })] };
-        }
-
+        var story = ask.Story!;
         var offset = ask.Rewrite?.From ?? 0;
         var opening = ask.Rewrite is null ? read.Opening : [];
         var unknown = read.Beats.SelectMany(beat => beat.Lines.Select(line => line.Speaker))
@@ -1366,9 +1232,9 @@ public sealed partial class AdventureGenerator(
         [Stories.StorySpeaker.Ship, Stories.StorySpeaker.Narrator, .. (story.Cast ?? []).Select(member => member.Id)];
 
     /// <summary>The story's own spelling of a speaker id the model wrote in any case, or the id of the one cast member whose full name, first word or last word it matches; null otherwise.</summary>
-    private static string? Speaker(string? written, AdventureStory? story)
+    private static string? Speaker(string? written, AdventureStory story)
     {
-        if (written is null || story is null)
+        if (written is null)
         {
             return null;
         }
@@ -1397,89 +1263,6 @@ public sealed partial class AdventureGenerator(
         return named.Count == 1 ? named[0] : null;
     }
 
-    /// <summary>
-    /// The rewrite with its remark read into constraints: the place it asks to travel to, found by the galaxy search, or the system it
-    /// named that the search does not know; the drawable activity it asks for, with the count it said or one d47 sets; and the reply.
-    /// Unchanged when the remark could not be read. A place is read only where <see cref="ChapterPull.MayHead"/> allows one.
-    /// </summary>
-    private async Task<AdventureRewrite> ChangeAsync(AdventureAsk ask, AdventureRewrite rewrite, Facts facts, List<string> notes, CancellationToken cancellationToken)
-    {
-        var home = HomeSystem?.Invoke() is { } set && !string.IsNullOrWhiteSpace(set) ? set.Trim() : null;
-        var heads = ChapterPull.MayHead(ask.Story);
-        var drawable = Drawable(ask);
-        var asked = await AskJsonAsync(HeadingStep, HeadingInstruction(rewrite, facts, home, heads, drawable), HeadingOutputCeiling, ask, cancellationToken, ThinkingEffort.Low).ConfigureAwait(false);
-
-        if ((asked.Json is null ? null : ReadHeading(asked.Json)) is not { } read)
-        {
-            logger.LogInformation("Draft {Draft}, the change step was not read: {Why}", ask.Draft, asked.Why);
-            return rewrite;
-        }
-
-        rewrite = rewrite with { Reply = read.Reply };
-
-        if (read.Activity is { } id && drawable.FirstOrDefault(choice => choice.Id == id) is { } chosen)
-        {
-            var row = chosen.Row;
-            var fleet = DrawFleet.Of(state(), ask.ThisShipOnly);
-            var count = read.Count is > 0 and var said
-                ? said
-                : ChapterDraw.CountOf(row, fleet, ChapterDraw.Seed(rewrite.Chapter.Key, rewrite.From, rewrite.Step));
-
-            rewrite = rewrite with { Activity = new DrawnActivity(row.Kind, row.Family, count) { Organic = row.Organic, PlaceBefore = row.PlaceBefore, Ship = fleet.Maker(row).Named } };
-        }
-
-        var (system, standIn) = !heads ? (null, false) : read.Home ? (home ?? HomeLeg.TargetFrom(facts.Position), home is null) : (read.System, false);
-        logger.LogInformation(
-            "Draft {Draft}, the change step answered home {Home}, system {System}, activity {Activity}, count {Count}; the place is {Place}",
-            ask.Draft, read.Home, read.System ?? "none", read.Activity ?? "none", read.Count?.ToString(CultureInfo.InvariantCulture) ?? "none", system ?? "none");
-
-        if (system is null || galaxy() is not { } search)
-        {
-            return rewrite;
-        }
-
-        try
-        {
-            if (await LookUpAsync(search, system, facts, cancellationToken).ConfigureAwait(false) is { } found)
-            {
-                logger.LogInformation("Draft {Draft}, the changed objective asks to go to {System}", ask.Draft, found.Name);
-                return rewrite with { Heading = new AdventureHeading(found.Name, found.Address, found.Position, standIn) { AskedHome = read.Home } };
-            }
-        }
-        catch (GalaxyUnavailableException ex)
-        {
-            logger.LogWarning("Draft {Draft}, the galaxy search could not look up {System}: {Message}", ask.Draft, system, ex.Message);
-            notes.Add($"The galaxy search could not look up {system} ({ex.Message}), so the new objectives were not sent toward it.");
-            return rewrite;
-        }
-
-        logger.LogInformation("Draft {Draft}, the changed objective names {System}, which the galaxy search does not know", ask.Draft, system);
-        return rewrite with { Unfound = system };
-    }
-
-    /// <summary>A drawable activity a changed objective may ask for, by the id the change step names it with.</summary>
-    private sealed record DrawableChoice(string Id, DrawableActivity Row, string Phrase);
-
-    /// <summary>The activities a changed objective may ask for: every row of <see cref="ChapterActivities"/> not refused or barred, and no crime when the Commander refused crime.</summary>
-    private static IReadOnlyList<DrawableChoice> Drawable(AdventureAsk ask)
-    {
-        var refused = ask.Story?.Refused ?? ask.Barred ?? [];
-
-        return
-        [
-            .. ChapterActivities.All
-                .Where(row => !RefusedActivities.Refuses(refused, row.Kind, row.Family)
-                    && !(ask.CrimeRefused && row.Kind == TriggerKind.Mission && (MissionFamilies.IsIllegal(row.Family) || CrimeObjectives.IsFamily(row.Family))))
-                .Select(row => (Row: row, Key: RefusedActivities.Key(row.Kind, row.Family)))
-                .Where(pair => pair.Key is not null)
-                .Select(pair => new DrawableChoice(
-                    pair.Row.Organic is { } organic ? $"{pair.Key}:{(organic ? "organic" : "cartographic")}" : pair.Key!,
-                    pair.Row,
-                    RefusedActivities.Phrase(pair.Key!) + (pair.Row.Organic is { } kind ? (kind ? ", organic data" : ", cartographic data") : string.Empty)))
-                .DistinctBy(choice => choice.Id, StringComparer.Ordinal),
-        ];
-    }
-
     /// <summary>A system named in any case, as the galaxy search spells it, with its address and position; null when the search does not know it.</summary>
     private async Task<(string Name, long Address, StarPosition Position)?> LookUpAsync(IGalaxyService search, string system, Facts facts, CancellationToken cancellationToken)
     {
@@ -1499,86 +1282,6 @@ public sealed partial class AdventureGenerator(
         }
 
         return null;
-    }
-
-    private static StoryCall HeadingInstruction(AdventureRewrite rewrite, Facts facts, string? home, bool heads, IReadOnlyList<DrawableChoice> drawable)
-    {
-        var text = new StringBuilder();
-        var current = rewrite.Chapter.Beats[rewrite.From];
-
-        text.AppendLine(
-            "The Commander is flying a story and wants to change the objective they were on. Read what they said into what d47 builds the new "
-            + "objectives from: the place they ask to travel to, the activity they ask for, and how many times when they say a number. "
-            + "Do not judge whether it suits the story, and do not choose a place or an activity they did not ask for.");
-        text.AppendLine();
-        text.AppendLine($"The objective they are changing: {current.Steps[Math.Min(rewrite.Step, current.Steps.Count - 1)].Trigger.Describe()}.");
-
-        if (heads)
-        {
-            text.AppendLine();
-            text.AppendLine("Places they may mean without naming a system:");
-            text.AppendLine(home is null ? "- Home: they have set no home system." : $"- Home: {home}.");
-
-            if (facts.Carrier is { Owned: true, StarSystem: { Length: > 0 } carrier })
-            {
-                text.AppendLine($"- Their fleet carrier: in {carrier}.");
-            }
-
-            text.AppendLine("- Sol: the centre of the bubble, populated space.");
-            text.AppendLine("- Colonia: the settled region 22,000 light years from Sol.");
-            text.AppendLine($"- Where they are now: {facts.System ?? "unknown"}.");
-        }
-
-        text.AppendLine();
-        text.AppendLine("The activities they may ask for, by id:");
-
-        foreach (var choice in drawable)
-        {
-            text.AppendLine($"- {choice.Id}: {choice.Phrase}");
-        }
-
-        AppendExchange(text, rewrite.Exchange, rewrite.Remark);
-        text.AppendLine();
-        text.AppendLine(
-            "Answer with one JSON object and nothing else: " + StoryAnswer.HeadingShape([.. drawable.Select(choice => choice.Id)]) + ". "
-            + (heads
-                ? "\"home\" is true when they ask to go home. Otherwise \"system\" is the star system they ask to go to, spelt as the game spells it: one they name, "
-                  + "or the system of a place above that they mean. \"home\" is false and \"system\" is null when they name no place to go. "
-                : "This chapter cannot travel somewhere new, so \"home\" is false and \"system\" is null. ")
-            + "\"activity\" is the id of the activity above they ask for, or null when they ask for none of them. "
-            + "\"count\" is the number they said for it, or null when they said none; d47 sets the count then. "
-            + "\"reply\" is what you say to the Commander, in your own voice, in one or two sentences: what the new objectives will have them do, "
-            + "or, when they named no place and no activity above, ask them to name one. Your reply never states the hidden story.");
-
-        return new StoryCall(text.ToString(), StoryAnswer.HeadingSchema([.. drawable.Select(choice => choice.Id)]));
-    }
-
-    /// <summary>The change step's answer, or null when it cannot be read.</summary>
-    private static (string? System, bool Home, string? Activity, int? Count, string? Reply)? ReadHeading(string json)
-    {
-        try
-        {
-            using var document = JsonDocument.Parse(json, new JsonDocumentOptions { AllowTrailingCommas = true });
-            var root = document.RootElement;
-
-            if (root.ValueKind != JsonValueKind.Object)
-            {
-                return null;
-            }
-
-            var system = Text(root, "system");
-
-            return (
-                string.IsNullOrWhiteSpace(system) ? null : system.Trim(),
-                root.TryGetProperty("home", out var home) && home.ValueKind == JsonValueKind.True,
-                Text(root, "activity") is { Length: > 0 } activity ? activity.Trim() : null,
-                Integer(root, "count"),
-                Text(root, "reply") is { Length: > 0 } reply ? reply.Trim() : null);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
     }
 
     /// <summary>The facts with the light years from the Commander to the story's destination, when it has one and both can be measured.</summary>
@@ -1653,12 +1356,12 @@ public sealed partial class AdventureGenerator(
     {
         if (provider() is null)
         {
-            return "No language model is configured, and a short story has to be written by one.";
+            return "No language model is configured, and a chapter has to be written by one.";
         }
 
         if (galaxy() is null)
         {
-            return "Galaxy search is off. A generated short story needs it to check that its places are real.";
+            return "Galaxy search is off. A chapter needs it to check that its places are real.";
         }
 
         return null;
@@ -1762,7 +1465,7 @@ public sealed partial class AdventureGenerator(
         return ChapterPlacesAsync(ask, ask.Story?.Slots ?? [], cancellationToken);
     }
 
-    /// <summary>The places a chapter of <paramref name="ask"/> may use for <paramref name="slots"/>; a rewrite and a short story also gather stations for their stops.</summary>
+    /// <summary>The places a chapter of <paramref name="ask"/> may use for <paramref name="slots"/>; a rewrite also gathers stations for its stops.</summary>
     private async Task<ChapterPlaces> ChapterPlacesAsync(AdventureAsk ask, IReadOnlyList<DrawnActivity> slots, CancellationToken cancellationToken)
     {
         var facts = Facts.Of(state(), ask);
@@ -1780,7 +1483,7 @@ public sealed partial class AdventureGenerator(
 
         var war = slots.Any(slot => slot.Kind is TriggerKind.Bond or TriggerKind.Conflict);
         var supply = slots.Any(slot => slot.Kind is TriggerKind.Map or TriggerKind.Signal or TriggerKind.Organic);
-        var docks = Travels(ask) || ask.Rewrite is not null || ask.Story is null || slots.Any(slot => slot.PlaceBefore || (ChapterActivities.Find(slot.Kind, slot.Family, slot.Organic) is { } row && ChapterActivities.NeedsStation(row)));
+        var docks = Travels(ask) || ask.Rewrite is not null || slots.Any(slot => slot.PlaceBefore || (ChapterActivities.Find(slot.Kind, slot.Family, slot.Organic) is { } row && ChapterActivities.NeedsStation(row)));
 
         var sitesTask = SitesAsync(search, facts, here, cancellationToken, notes[2]);
         var frontlineTask = slots.Any(slot => slot.Kind == TriggerKind.OnFootBond)
@@ -2301,19 +2004,6 @@ public sealed partial class AdventureGenerator(
             var foundStations = stations.Stations.Where(station => station.Position is not null).ToList();
             var foundBodies = bodies.Bodies.Where(body => body.Position is not null).ToList();
 
-            if (leg is { Asked: true, Home: false })
-            {
-                var there = await search.FindStationsAsync(StationQuery.Near(leg.Target, 1, ChapterPull.PlacesPerKind), cancellationToken).ConfigureAwait(false);
-                var landHere = await search.FindBodiesAsync(BodyQuery.LandableNear(leg.Target, 1, ChapterPull.PlacesPerKind), cancellationToken).ConfigureAwait(false);
-
-                foundStations.AddRange(there.Stations
-                    .Where(station => string.Equals(station.SystemName, leg.Target, StringComparison.OrdinalIgnoreCase) && !foundStations.Any(found => found.MarketId == station.MarketId && found.Name == station.Name))
-                    .Select(station => station with { Position = station.Position ?? leg.There }));
-                foundBodies.AddRange(landHere.Bodies
-                    .Where(body => string.Equals(body.SystemName, leg.Target, StringComparison.OrdinalIgnoreCase) && !foundBodies.Any(found => found.Name == body.Name))
-                    .Select(body => body with { Position = body.Position ?? leg.There }));
-            }
-
             var open = await OpenStationsAsync(foundStations, facts, resolver, int.MaxValue, cancellationToken).ConfigureAwait(false);
             var landable = OpenBodies(foundBodies, facts, int.MaxValue);
 
@@ -2549,13 +2239,10 @@ public sealed partial class AdventureGenerator(
     private void Enter(AdventureAsk ask, WriteStage stage) =>
         ask.Progress?.Enter(stage, StoryPace.For(
             WritingModel(provider()) ?? provider()?.DefaultModel,
-            local: provider() is { RunsOnThisMachine: true },
-            chapter: ask.Story is not null));
+            local: provider() is { RunsOnThisMachine: true }));
 
     private const string FidelityStep = "fidelity";
     private const string PlainStep = "plain";
-    private const string HeadingStep = "heading";
-
     /// <summary>One model call: the step it served, the model asked, the reply, and the JSON object read out of it.</summary>
     private sealed record Asked(string Step, string Model, FlavourReply Reply, string? Json)
     {
@@ -2581,7 +2268,7 @@ public sealed partial class AdventureGenerator(
             spend,
             prices,
             logger,
-            purpose: ask.Story is null ? SpendPurposes.ShortStory : SpendPurposes.StoryChapter,
+            purpose: SpendPurposes.StoryChapter,
             cancellationToken,
             maxOutputTokens: budget,
             effort: Effort
@@ -2623,7 +2310,7 @@ public sealed partial class AdventureGenerator(
     /// What the chapter before asked of the Commander, how it ended and what the Commander asked during it, and how many
     /// chapters came before that. Its wording is not given.
     /// </summary>
-    private static void AppendChapter(StringBuilder text, AdventureChapter chapter, Facts facts, bool stock, bool replacing = false)
+    private static void AppendChapter(StringBuilder text, AdventureChapter chapter, Facts facts, bool replacing = false)
     {
         var previous = chapter.Previous;
 
@@ -2675,12 +2362,9 @@ public sealed partial class AdventureGenerator(
 
         text.AppendLine();
         text.AppendLine(
-            stock
-                ? "Write the next chapter, not a retelling. It follows from what the Commander did in the last chapter and from "
-                    + "the story's public and hidden layers and the beat-sheet lines for its stage below. People and places in the "
-                    + "story's cast and layers may return; what it settled stays settled."
-                : "Write the next chapter, not a retelling. It follows from what the Commander did in the last chapter. "
-                    + "People and places it established may return; what it settled stays settled.");
+            "Write the next chapter, not a retelling. It follows from what the Commander did in the last chapter and from "
+            + "the story's public and hidden layers and the beat-sheet lines for its stage below. People and places in the "
+            + "story's cast and layers may return; what it settled stays settled.");
     }
 
     /// <summary>The title and the spine's premise and want, then its stake, turn and ending when <paramref name="whole"/>.</summary>
@@ -3180,28 +2864,6 @@ public sealed partial class AdventureGenerator(
             : line;
     }
 
-    private static void AppendExchange(StringBuilder text, IReadOnlyList<AdventureRemark>? exchange, string? remark)
-    {
-        if (exchange is { Count: > 0 })
-        {
-            text.AppendLine();
-            text.AppendLine("The conversation about it so far:");
-
-            foreach (var round in exchange)
-            {
-                text.Append("Commander: ").AppendLine(round.Remark);
-
-                if (!string.IsNullOrWhiteSpace(round.Reply))
-                {
-                    text.Append("You: ").AppendLine(round.Reply);
-                }
-            }
-        }
-
-        text.AppendLine();
-        text.AppendLine($"The Commander now says: \"{remark}\"");
-    }
-
     /// <summary>The items in an order fixed by <paramref name="seed"/>, so one draft's prompts agree and the next draft's differ.</summary>
     internal static IReadOnlyList<T> Shuffled<T>(IEnumerable<T> items, string seed)
     {
@@ -3450,7 +3112,6 @@ public sealed partial class AdventureGenerator(
         StarPosition? Position,
         double RadiusLightYears,
         AdventureReach Reach,
-        bool ThisShipOnly,
         ShipLoadout Ship,
         IReadOnlyList<(string Describe, string? Pad, bool Here)> Fleet,
         CarrierState Carrier,
@@ -3486,7 +3147,6 @@ public sealed partial class AdventureGenerator(
                 state?.Location.StarPos,
                 ReachOf(ask, state?.Location.StarPos, ship.MaxJumpRange, carrier.Owned),
                 ask.Reach,
-                ask.ThisShipOnly,
                 ship,
                 fleet,
                 carrier,
@@ -3540,10 +3200,9 @@ public sealed partial class AdventureGenerator(
 
             if (Fleet.Count > 0)
             {
-                text.AppendLine(ThisShipOnly
-                    ? $"- Ship: {Fleet.First(f => f.Here).Describe} ({Fleet.First(f => f.Here).Pad ?? "unknown"} pad), and the story stays in this ship."
-                    : "- Ships the Commander owns, any of which the story may send them to fetch: "
-                      + string.Join("; ", Fleet.Select(f => $"{f.Describe} ({f.Pad ?? "unknown"} pad{(f.Here ? ", aboard" : string.Empty)})")) + ".");
+                text.AppendLine(
+                    "- Ships the Commander owns, any of which the story may send them to fetch: "
+                    + string.Join("; ", Fleet.Select(f => $"{f.Describe} ({f.Pad ?? "unknown"} pad{(f.Here ? ", aboard" : string.Empty)})")) + ".");
             }
 
             if (Ship.MaxJumpRange is { } jump)

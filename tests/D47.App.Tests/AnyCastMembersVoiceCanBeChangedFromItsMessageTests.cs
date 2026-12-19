@@ -49,7 +49,7 @@ public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), new DiskFileSystem(), NullLogger<StoryStore>.Instance);
         var choices = new Dictionary<string, StoryVoiceChoice>(StringComparer.Ordinal);
         var director = new StoryDirector(
-            stories, surface.Book, () => Catalog, surface.Generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance)
+            stories, surface.Book, () => Catalog, AdventureFixture.Generator().GenerateAsync, () => null, _ => { }, NullLogger.Instance)
         {
             Choices = () => choices,
         };

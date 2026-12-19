@@ -19,12 +19,9 @@ public sealed record StoryCall(
     double? FirstOutputSeconds = null,
     double LongestSilenceSeconds = 0);
 
-/// <summary>One short story or story chapter written by one model at one effort, as the results file holds it.</summary>
+/// <summary>One story chapter written by one model at one effort, as the results file holds it.</summary>
 public sealed record StoryRecord
 {
-    /// <summary>"short story" or "chapter".</summary>
-    public string Kind { get; init; } = "short story";
-
     /// <summary><c>D47_COMPARE_LABEL</c>: the context and variant the run was made under.</summary>
     public string Label { get; init; } = "";
 

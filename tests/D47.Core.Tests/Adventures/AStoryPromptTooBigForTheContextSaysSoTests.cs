@@ -1,5 +1,6 @@
 using D47.Core.Adventures;
 using D47.Core.Conversation;
+using D47.Core.Tests.Stories;
 using Xunit;
 
 namespace D47.Core.Tests.Adventures;
@@ -34,18 +35,6 @@ public sealed class AStoryPromptTooBigForTheContextSaysSoTests
     }
 
     [Fact]
-    public async Task AnOverflowIsNotWrittenAgain()
-    {
-        var provider = new Refusing(new LlmStreamEvent.Failed("Too big.", Transient: false) { ContextExceeded = true, PromptTokens = 20016 });
-
-        var outcome = await AdventureGeneratorTests.Generator(provider, new AdventureGeneratorTests.Galaxy(), new RecordingLogger(), TimeProvider.System)
-            .DraftAsync(new AdventureAsk(Length: AdventureLength.Short), Now, _ => { }, CancellationToken.None);
-
-        Assert.Equal(1, provider.Calls);
-        Assert.NotNull(outcome.ContextMessage);
-    }
-
-    [Fact]
     public async Task AFailureThatIsNotAnOverflowIsHandledAsBefore()
     {
         var outcome = await Generate(new Refusing(new LlmStreamEvent.Failed("Server error.", Transient: false)));
@@ -56,7 +45,7 @@ public sealed class AStoryPromptTooBigForTheContextSaysSoTests
 
     private static Task<AdventureOutcome> Generate(ILlmProvider provider) =>
         AdventureGeneratorTests.Generator(provider, new AdventureGeneratorTests.Galaxy(), new RecordingLogger(), TimeProvider.System)
-            .GenerateAsync(new AdventureAsk(Length: AdventureLength.Short), Now, CancellationToken.None);
+            .GenerateAsync(PlannedChapterWorld.Ask(), Now, CancellationToken.None);
 
     private sealed class Refusing(LlmStreamEvent.Failed failure) : StoryTestProvider
     {

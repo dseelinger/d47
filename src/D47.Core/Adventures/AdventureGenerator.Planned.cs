@@ -74,26 +74,15 @@ public sealed partial class AdventureGenerator
         public IReadOnlyList<string> Earlier => AdventureGenerator.Earlier(Raised, Heads.Concat(Opening ? [-1] : []).Concat(OfSpine ? [SpineIndex] : []), Refusals);
     }
 
-    private async Task<AdventureOutcome> PlannedAsync(AdventureAsk ask, Facts facts, DateTimeOffset now, List<string> notes, long started, CancellationToken cancellationToken, ShortRevision? revision = null)
+    private async Task<AdventureOutcome> PlannedAsync(AdventureAsk ask, Facts facts, DateTimeOffset now, List<string> notes, long started, CancellationToken cancellationToken)
     {
-        var story = ask.Story;
+        var story = ask.Story!;
         var rewrite = ask.Rewrite;
         var plan = ask.Plan;
         IReadOnlyList<AdventureBeat>? after = null;
 
         if (rewrite is not null)
         {
-            if (rewrite is { Remark: not null, Constrained: false })
-            {
-                logger.LogInformation("Draft {Draft}, the Commander's words named no place or activity to plan from", ask.Draft);
-
-                return new AdventureOutcome(
-                    null,
-                    rewrite.Reply,
-                    rewrite.Unfound is { } unfound ? $"I could not find {unfound}. Name a system the galaxy search knows, or an activity." : rewrite.Reply ?? NamePlaceOrActivity,
-                    notes);
-            }
-
             var replanned = await RewritePlanAsync(ask, facts, cancellationToken).ConfigureAwait(false);
 
             if (cancellationToken.IsCancellationRequested)
@@ -120,18 +109,8 @@ public sealed partial class AdventureGenerator
         }
         else if (plan is null)
         {
-            ChapterPlanResult planned;
-
-            if (story is null)
-            {
-                planned = await ShortPlanAsync(ask, facts, now, notes, cancellationToken).ConfigureAwait(false);
-            }
-            else
-            {
-                var places = await ChapterPlacesAsync(ask, cancellationToken).ConfigureAwait(false);
-
-                planned = ChapterPlanner.Plan(ChapterInputs.Of(state(), ask, HomeSystem?.Invoke()), places, PlanSeed(ask));
-            }
+            var places = await ChapterPlacesAsync(ask, cancellationToken).ConfigureAwait(false);
+            var planned = ChapterPlanner.Plan(ChapterInputs.Of(state(), ask, HomeSystem?.Invoke()), places, PlanSeed(ask));
 
             if (cancellationToken.IsCancellationRequested)
             {
@@ -142,7 +121,7 @@ public sealed partial class AdventureGenerator
             {
                 logger.LogWarning("Draft {Draft}, the chapter could not be planned under the {Rule} rule: {Refusal}", ask.Draft, planned.Refusal!.Rule, planned.Refusal.Text);
 
-                return new AdventureOutcome(null, null, (story is null ? ShortNotPlanned : NotPlanned) + planned.Refusal.Text, notes);
+                return new AdventureOutcome(null, null, NotPlanned + planned.Refusal.Text, notes);
             }
 
             plan = made;
@@ -161,7 +140,7 @@ public sealed partial class AdventureGenerator
         var away = ShipBases.Exempts(ask) && galaxy() is { } search ? await BaseAsync(search, ask, facts, cancellationToken).ConfigureAwait(false) : null;
 
         Enter(ask, WriteStage.Objectives);
-        var asked = await AskJsonAsync(LinesStep, LinesInstruction(ask, facts, plan, away, repair: null, after, revision), BeatsOutputCeiling, ask, cancellationToken).ConfigureAwait(false);
+        var asked = await AskJsonAsync(LinesStep, LinesInstruction(ask, facts, plan, away, repair: null, after), BeatsOutputCeiling, ask, cancellationToken).ConfigureAwait(false);
 
         if (asked.Json is null)
         {
@@ -234,7 +213,7 @@ public sealed partial class AdventureGenerator
 
             var round = ++rounds[kind];
             var repair = new LineRepair(read, name, spine, resolved.Refusals, unplainRaised);
-            var again = await AskJsonAsync(LineRepairStep, LinesInstruction(ask, facts, plan, away, repair, after, revision), BeatsOutputCeiling, ask, cancellationToken).ConfigureAwait(false);
+            var again = await AskJsonAsync(LineRepairStep, LinesInstruction(ask, facts, plan, away, repair, after), BeatsOutputCeiling, ask, cancellationToken).ConfigureAwait(false);
 
             if (cancellationToken.IsCancellationRequested)
             {
@@ -318,22 +297,19 @@ public sealed partial class AdventureGenerator
         {
             var chapter = rewrite.Chapter with { Beats = [.. rewrite.Chapter.Beats.Take(rewrite.From), .. Grouped(resolved), .. after ?? []] };
 
-            if (story?.Sights is { Count: > 0 } seen)
+            if (story.Sights is { Count: > 0 } seen)
             {
                 chapter = chapter with { Sight = SightSeen(seen, chapter.Beats) ?? chapter.Sight };
             }
 
-            if (story is not null)
-            {
-                chapter = StoryAboard.Placed(chapter, story.Due ?? []);
-            }
+            chapter = StoryAboard.Placed(chapter, story.Due ?? []);
 
             if (AdventureValidation.Problems(chapter) is { Count: > 0 } rewriteProblems)
             {
                 return Failed(null, string.Join(" ", rewriteProblems), notes, started);
             }
 
-            return new AdventureOutcome(chapter, rewrite.Reply, null, notes) { Heading = rewrite.Heading };
+            return new AdventureOutcome(chapter, null, null, notes);
         }
 
         var adventure = new Adventure
@@ -346,26 +322,19 @@ public sealed partial class AdventureGenerator
             Spine = spine,
             OpeningLines = resolved.Opening,
             Beats = Grouped(resolved),
-            Follows = revision is not null ? revision.Draft.Follows : ask.Chapter?.Previous.Key,
+            Follows = ask.Chapter?.Previous.Key,
+            StoryId = story.Id,
+            Aboard = Aboard(story, written.Aboard),
+            OpeningBoards = written.OpeningBoards,
+            OpeningLeaves = written.OpeningLeaves,
         };
 
-        if (story is not null)
+        if (story.Sights is { Count: > 0 } sights)
         {
-            adventure = adventure with
-            {
-                StoryId = story.Id,
-                Aboard = Aboard(story, written.Aboard),
-                OpeningBoards = written.OpeningBoards,
-                OpeningLeaves = written.OpeningLeaves,
-            };
-
-            if (story.Sights is { Count: > 0 } sights)
-            {
-                adventure = adventure with { Sight = SightSeen(sights, adventure.Beats) ?? adventure.Sight };
-            }
-
-            adventure = StoryAboard.Placed(adventure, story.Due ?? []);
+            adventure = adventure with { Sight = SightSeen(sights, adventure.Beats) ?? adventure.Sight };
         }
+
+        adventure = StoryAboard.Placed(adventure, story.Due ?? []);
 
         if (AdventureValidation.Problems(adventure) is { Count: > 0 } problems)
         {
@@ -374,7 +343,7 @@ public sealed partial class AdventureGenerator
 
         return new AdventureOutcome(adventure, read.Reply, null, notes)
         {
-            Destination = story?.FinaleChapter == 1 ? plan.Destination : null,
+            Destination = story.FinaleChapter == 1 ? plan.Destination : null,
         };
 
         AdventureOutcome Kept(AdventureOutcome outcome) => outcome.Draft is null && outcome.Internal ? outcome with { Plan = plan } : outcome;
@@ -473,7 +442,7 @@ public sealed partial class AdventureGenerator
     }
 
     /// <summary>The plan's steps in order, each a read beat carrying its trigger's fields, with its own reason and, on the first step, the rest of the words written for its objective.</summary>
-    private static ReadAnswer PlannedRead(ChapterPlan plan, AdventureStory? story, WrittenLines written)
+    private static ReadAnswer PlannedRead(ChapterPlan plan, AdventureStory story, WrittenLines written)
     {
         var beats = new List<ReadBeat>();
 
@@ -769,7 +738,6 @@ public sealed partial class AdventureGenerator
         PlannedPurpose.Swap => $" It is the swap into a ship the Commander owns that can make the trip to the Guardian beacon{(story?.Beacon?.SwapTo is { } swap ? $": {swap}" : string.Empty)}.",
         PlannedPurpose.Beacon => " It is collecting the Ancient Key at the Guardian beacon, which ends act one, when the story's Guardian cores come aboard.",
         PlannedPurpose.Reach => " It is met once the Commander's ship can make the trip to the Guardian beacon.",
-        PlannedPurpose.Ship => " It is the board into the ship the Commander asked to fly.",
         _ => string.Empty,
     };
 
@@ -777,9 +745,9 @@ public sealed partial class AdventureGenerator
     /// The lines call for <paramref name="plan"/>: a new chapter's words, or a rewrite's new objectives. <paramref name="after"/> holds the
     /// objectives a rewrite that moved one objective keeps after it; it is null where the rewrite replaced every objective to the end.
     /// </summary>
-    private static StoryCall LinesInstruction(AdventureAsk ask, Facts facts, ChapterPlan plan, BaseStep? away, LineRepair? repair, IReadOnlyList<AdventureBeat>? after = null, ShortRevision? revision = null)
+    private static StoryCall LinesInstruction(AdventureAsk ask, Facts facts, ChapterPlan plan, BaseStep? away, LineRepair? repair, IReadOnlyList<AdventureBeat>? after = null)
     {
-        var story = ask.Story;
+        var story = ask.Story!;
         var rewriting = ask.Rewrite is not null;
         var text = new StringBuilder();
         var task = plan.Objectives.Any(objective => objective.Steps.Any(step => step.Kind == TriggerKind.Event));
@@ -788,10 +756,6 @@ public sealed partial class AdventureGenerator
         {
             AppendRewrite(text, ask, rewrite, facts, plan, after);
             AppendAway(text, away, ask, facts);
-        }
-        else if (story is null)
-        {
-            AppendShortStory(text, ask, facts, revision);
         }
         else
         {
@@ -817,15 +781,8 @@ public sealed partial class AdventureGenerator
 
         text.AppendLine(
             "The functions: the setup opens the chapter's want; a complication pushes against it; the "
-            + $"{ChapterFunctions.TurnAt(ChapterInputs.StageOf(story?.Stage))} is where the chapter stops being what it looked like; a setback costs the Commander something; "
+            + $"{ChapterFunctions.TurnAt(ChapterInputs.StageOf(story.Stage))} is where the chapter stops being what it looked like; a setback costs the Commander something; "
             + "the resolution's lines are the chapter's ending.");
-
-        if (plan.Objectives.Any(objective => objective.Function == ChapterFunctions.Opening))
-        {
-            text.AppendLine(
-                "The opening objective sets the scene before the setup; the hesitation is where the Commander could still turn back, just before the turn; "
-                + "the closing comes after the resolution and leaves the Commander with what the story meant.");
-        }
 
         if (!rewriting)
         {
@@ -835,26 +792,23 @@ public sealed partial class AdventureGenerator
         }
 
         text.AppendLine();
-        text.Append(TriggerConfirms.Section([.. plan.Objectives.SelectMany(objective => objective.Steps).Select(step => step.Kind.ToString().ToLowerInvariant()).Distinct()], story: story is not null));
+        text.Append(TriggerConfirms.Section([.. plan.Objectives.SelectMany(objective => objective.Steps).Select(step => step.Kind.ToString().ToLowerInvariant()).Distinct()], story: true));
         AppendLineRules(text, task, plan.Objectives.Any(objective => objective.Steps.Count > 1));
 
         var due = Due(ask, facts);
         var switches = due.Count > 0
             ? new StorySwitches([.. due.Where(entry => entry.Boards).Select(entry => entry.Id)], [.. due.Where(entry => !entry.Boards).Select(entry => entry.Id)], !rewriting)
             : null;
-        IReadOnlyList<string>? speakers = story is null ? null : [.. Speakers(story)];
+        IReadOnlyList<string> speakers = [.. Speakers(story)];
 
-        if (story is not null)
-        {
-            AppendSpeakers(text, story, due, opening: !rewriting, facts);
-        }
+        AppendSpeakers(text, story, due, opening: !rewriting, facts);
 
         if (repair is not null)
         {
             AppendLineRepair(text, plan, repair, rewriting);
             text.AppendLine();
             text.AppendLine(
-                "Answer with one JSON object and nothing else: " + StoryAnswer.LineRepairsShape(task, repair.Opening, repair.OfSpine, switches, speakers is not null)
+                "Answer with one JSON object and nothing else: " + StoryAnswer.LineRepairsShape(task, repair.Opening, repair.OfSpine, switches)
                 + ". \"objective\" is the number of an objective named above as unable to stand; give each of them, and no other.");
 
             return new StoryCall(text.ToString(), StoryAnswer.LineRepairsSchema(speakers, task, repair.Opening, repair.OfSpine, switches));
@@ -863,7 +817,7 @@ public sealed partial class AdventureGenerator
         if (ask.LastDraftRefused is { Length: > 0 } refused)
         {
             text.AppendLine();
-            text.AppendLine($"An earlier draft of this {(story is null ? "story" : "chapter")}'s words could not be used, for this reason. Write this draft so that it does not happen again:");
+            text.AppendLine("An earlier draft of this chapter's words could not be used, for this reason. Write this draft so that it does not happen again:");
             text.Append("- ").AppendLine(refused);
         }
 
@@ -871,25 +825,23 @@ public sealed partial class AdventureGenerator
         {
             text.AppendLine();
             text.AppendLine(
-                "Answer with one JSON object and nothing else: " + StoryAnswer.LineRepairsShape(task, opening: false, spine: false, switches, speakers is not null)
+                "Answer with one JSON object and nothing else: " + StoryAnswer.LineRepairsShape(task, opening: false, spine: false, switches)
                 + ". \"objectives\" has one entry for each new objective above, numbered as above.");
 
             return new StoryCall(text.ToString(), StoryAnswer.LineRepairsSchema(speakers, task, opening: false, spine: false, switches));
         }
 
-        var what = story is null ? "story" : "chapter";
-
         text.AppendLine();
         text.AppendLine(
-            "Answer with one JSON object and nothing else: " + StoryAnswer.LinesShape(task, story?.Cast is { Count: > 0 }, switches, speakers is not null)
-            + $". \"name\" is the {what}'s title, a few words; \"premise\" is one paragraph; \"want\" is the outer goal; \"stake\" is the belief the {what} tests "
+            "Answer with one JSON object and nothing else: " + StoryAnswer.LinesShape(task, story.Cast is { Count: > 0 }, switches)
+            + ". \"name\" is the chapter's title, a few words; \"premise\" is one paragraph; \"want\" is the outer goal; \"stake\" is the belief the chapter tests "
             + "and what it would cost to be wrong; \"turn\" is where it stops being what it looked like; \"ending\" is what the last objective means; each under 600 characters. "
             + "\"objectives\" has one entry for each objective above, numbered as above. \"reply\" is what you say to the Commander, in your own voice, as you hand "
-            + $"them the {what} — one or two sentences, no summary of the plot.");
+            + "them the chapter — one or two sentences, no summary of the plot.");
 
         return new StoryCall(
             text.ToString(),
-            StoryAnswer.LinesSchema(speakers, task, story?.Cast is { Count: > 0 } members ? [.. members.Select(member => member.Id)] : null, switches));
+            StoryAnswer.LinesSchema(speakers, task, story.Cast is { Count: > 0 } members ? [.. members.Select(member => member.Id)] : null, switches));
     }
 
     /// <summary>A new chapter's head: what the call writes, the chapter before, a failed or set-aside draft, the facts, the story and its journey.</summary>
@@ -905,7 +857,7 @@ public sealed partial class AdventureGenerator
 
         if (ask.Chapter is { } chapter)
         {
-            AppendChapter(text, chapter, facts, stock: true, ask.Failed is not null || ask.SetAside is not null);
+            AppendChapter(text, chapter, facts, ask.Failed is not null || ask.SetAside is not null);
         }
 
         if (ask.Failed is { } failed)

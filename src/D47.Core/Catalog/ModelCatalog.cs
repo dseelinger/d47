@@ -35,7 +35,7 @@ public sealed record ModelTraits
     /// <summary>The thinking effort story calls use for this model, or null for the default.</summary>
     public ThinkingEffort? StoryEffort { get; init; }
 
-    /// <summary>Whether the model may write story chapters and short stories; false sends them to the provider's default model.</summary>
+    /// <summary>Whether the model may write story chapters; false sends them to the provider's default model.</summary>
     public bool WritesStories { get; init; } = true;
 }
 

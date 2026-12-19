@@ -59,7 +59,7 @@ public class AdventureFoldTests
         var standing = Run(LanternRoute(acceptedAt: null), WholeRoute(Accepted));
 
         Assert.Empty(standing.Fired);
-        Assert.Equal("waiting for your yes", standing.Place());
+        Assert.Equal("not begun", standing.Place());
     }
 
     [Fact]

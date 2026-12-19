@@ -1682,10 +1682,9 @@ row; the **Last session recap** entry under **Privacy and egress** goes silent w
 #### Story objectives {#adventure}
 
 An objective of the story you are following, said when you reach the place it waits for
-(list.md Phase 47). A short story is one the core tells you across a flight — a spine,
-a handful of objectives, each anchored to a real place by the one thing the journal can prove: you
-arrived in a system, docked at a station, landed on or scanned a body, or were promoted. The
-Stories tab is where you ask for one; this is the voice it reaches you by.
+(list.md Phase 47). A stock story's chapter is a handful of objectives, each met by something the
+journal can prove: you arrived in a system, docked at a station, landed on or scanned a body, or were
+promoted.
 
 **A short acknowledgement lands the moment the objective fires** — one of ten stock lines
 (*"That's it."*, *"There it is."*) followed by what you did: *"That's it. You docked at Ossen's

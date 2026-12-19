@@ -35,27 +35,6 @@ public sealed class CrimeAtZeroMeansNoCrimeObjectivesTests
         Assert.Equal(crime, CrimeObjectives.Is(TriggerKind.Mission, family, null, new EventFilter([])));
 
     [Fact]
-    public async Task AShortStoryWithCrimeRefusedPlansNoCrimeMissionAndStillPlansOtherMissions()
-    {
-        var generator = PlannedChapterWorld.Generator(null);
-        var families = new List<string>();
-
-        for (var seed = 1u; seed <= 200; seed++)
-        {
-            var ask = new AdventureAsk(AdventureReach.Session, AdventureLength.Short, CrimeRefused: true);
-            var planned = await generator.ShortPlanAsync(ask, AdventureGenerator.Facts.Of(PlannedChapterWorld.State(), ask), AdventureGenerator.ShortWants.None, seed, TestContext.Current.CancellationToken);
-
-            if (planned.Plan is { } plan)
-            {
-                families.AddRange(plan.Objectives.SelectMany(objective => objective.Steps).Where(step => step.Kind == TriggerKind.Mission).Select(step => step.MissionFamily!));
-            }
-        }
-
-        Assert.NotEmpty(families);
-        Assert.DoesNotContain(families, family => MissionFamilies.IsIllegal(family) || CrimeObjectives.IsFamily(family));
-    }
-
-    [Fact]
     public void WithCrimeAtZeroNoDrawnEventStepTestsStolenGoods()
     {
         var catalogue = StepEventCatalogue.Parse(

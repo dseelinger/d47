@@ -57,7 +57,7 @@ public sealed class TheStoryBenchListKeepsItsStoryColumnTests
         director.Records = new StoryRunRecord(files, Path.Combine(paths.Data, "story-runs"), stories, () => "F1", null, new NoopProtector(), NullLogger.Instance);
 
         var surface = new AdventureSurface(
-            book, generator, () => null, () => "F1", () => Now, _ => { }, () => true, () => null, () => { },
+            book, () => null, () => "F1", () => Now, _ => { }, () => true,
             Stories: director);
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };
         panel.EnableAdventures(surface);

@@ -1,24 +1,25 @@
 ﻿using D47.Core.Adventures;
 using D47.Core.Tests.Conversation;
 using D47.Core.Tests.Stories;
+using D47.Core.Stories;
 using Xunit;
 using static D47.Core.Tests.Adventures.AdventureFixtures;
 
 namespace D47.Core.Tests.Adventures;
 
-/// <summary>The chapter written after a failed short story takes the failed one's place in its chain and is told why it failed.</summary>
-public sealed class AFailedShortStoryIsWrittenAgainTests
+/// <summary>The chapter written after a failed one takes the failed one's place in its chain and is told why it failed.</summary>
+public sealed class AFailedChapterIsWrittenAgainTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 30, 12, 0, 0, TimeSpan.Zero);
 
     private static RoundScriptedLlmProvider Provider() =>
-        new(RoundScriptedLlmProvider.Saying(PlannedChapterWorld.ShortLines()), RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NoObjections));
+        new(RoundScriptedLlmProvider.Saying(PlannedChapterWorld.Lines(ChapterPlanner.MostObjectives)), RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NoObjections));
 
     private static string Prompt(RoundScriptedLlmProvider provider) =>
         provider.Requests.First(request => request.ResponseSchema?.Name == "story_lines").Prompt.History[0].Text;
 
     private static Task<AdventureOutcome> Write(RoundScriptedLlmProvider provider, AdventureAsk ask) =>
-        PlannedChapterWorld.Generator(provider, PlannedChapterWorld.Roomy()).GenerateAsync(ask with { CrimeRefused = true }, Now, CancellationToken.None);
+        PlannedChapterWorld.Generator(provider, PlannedChapterWorld.Roomy()).GenerateAsync(ask, Now, CancellationToken.None);
 
     private static Adventure First() => LanternRoute(Accepted) with
     {
@@ -43,7 +44,8 @@ public sealed class AFailedShortStoryIsWrittenAgainTests
         var provider = Provider();
 
         var ask = new AdventureAsk(
-            Length: AdventureLength.Evening,
+            AdventureReach.Session,
+            Story: PlannedChapterWorld.Story,
             Chapter: AdventureChapter.Of(all, "first"),
             Failed: AdventureChapter.Of(all, "second"));
 
@@ -85,7 +87,7 @@ public sealed class AFailedShortStoryIsWrittenAgainTests
         };
         var provider = Provider();
 
-        var outcome = await Write(provider, new AdventureAsk(Length: AdventureLength.Evening, Chapter: AdventureChapter.Of([ended], "first")));
+        var outcome = await Write(provider, new AdventureAsk(AdventureReach.Session, Story: PlannedChapterWorld.Story, Chapter: AdventureChapter.Of([ended], "first")));
 
         Assert.True(outcome.Succeeded, outcome.Refusal);
 
@@ -100,7 +102,7 @@ public sealed class AFailedShortStoryIsWrittenAgainTests
         var failed = Failed() with { Follows = null };
         var provider = Provider();
 
-        var outcome = await Write(provider, new AdventureAsk(Length: AdventureLength.Evening, Failed: AdventureChapter.Of([failed], "second")));
+        var outcome = await Write(provider, new AdventureAsk(AdventureReach.Session, Story: PlannedChapterWorld.Story, Failed: AdventureChapter.Of([failed], "second")));
 
         Assert.True(outcome.Succeeded, outcome.Refusal);
         Assert.Null(outcome.Draft!.Follows);

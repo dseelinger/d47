@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using D47.Core.Adventures;
 using D47.Core.Conversation;
+using D47.Core.Stories;
 using D47.Core.Tests.Conversation;
 using D47.Core.Tests.Stories;
 using Xunit;
@@ -16,11 +17,11 @@ public sealed class TheStoryPromptsAreSentAsPinnedTests
 
     private const string Plain = """{"objections": []}""";
 
-    private const string Objection = """{"objections": [{"objective": 2, "quote": "of the ledger", "kind": "history", "reason": "it says the Commander has read the ledger before."}]}""";
+    private const string Objection = """{"objections": [{"objective": 2, "quote": "another page", "kind": "history", "reason": "it says the Commander has read the ledger before."}]}""";
 
     private static readonly AdventureStory Stock = PlannedChapterWorld.Story with { Chapter = 2, DaysSinceBeacon = null };
 
-    private static AdventureAsk Short => new(AdventureReach.Session, AdventureLength.Short);
+    private static AdventureAsk Chapter => new(AdventureReach.Session, Story: Stock);
 
     private static Adventure Earlier() => LanternRoute(Accepted) with { Key = "first", Name = "The First Chapter" };
 
@@ -46,36 +47,24 @@ public sealed class TheStoryPromptsAreSentAsPinnedTests
     }
 
     [Fact]
-    public async Task TheLinesOfAShortStory() =>
-        Pinned("lines-short-story", await Sent(Short, "story_lines", Saying(PlannedChapterWorld.ShortLines())));
-
-    [Fact]
     public async Task TheLinesOfARewriteOfARefusedObjective()
     {
-        var ask = Short with { Rewrite = new AdventureRewrite(LanternRoute(Accepted), 2) };
+        var ask = Chapter with { Rewrite = new AdventureRewrite(LanternRoute(Accepted), 2) };
 
-        Pinned("lines-rewrite-refused", await Sent(ask, "story_line_repairs", Saying(PlannedChapterWorld.NewWords(speakers: false))));
-    }
-
-    [Fact]
-    public async Task TheLinesOfARevisionFromTheCommandersRemark()
-    {
-        var exchange = new[] { new AdventureRemark("Make it shorter.", "It is three objectives now.") };
-
-        Pinned("lines-revise-remark", await Revised(LanternRoute(Accepted), Short, exchange, "Fewer docks, please."));
+        Pinned("lines-rewrite-refused", await Sent(ask, "story_line_repairs", Saying(PlannedChapterWorld.NewWords())));
     }
 
     [Fact]
     public async Task TheRepairTurnAfterARefusedLine() =>
-        Pinned("line-repairs", await Sent(Short, "story_line_repairs", Saying(PlannedChapterWorld.ShortLines()), Saying(Objection), Saying(PlannedChapterWorld.Repair(2))));
+        Pinned("line-repairs", await Sent(Chapter, "story_line_repairs", Saying(PlannedChapterWorld.Lines(ChapterPlanner.MostObjectives)), Saying(Objection), Saying(PlannedChapterWorld.Repair(2))));
 
     [Fact]
     public async Task TheFidelityCheck() =>
-        Pinned("fidelity", await Sent(Short, "story_fidelity", Saying(PlannedChapterWorld.ShortLines()), Saying(Plain)));
+        Pinned("fidelity", await Sent(Chapter, "story_fidelity", Saying(PlannedChapterWorld.Lines(ChapterPlanner.MostObjectives)), Saying(Plain)));
 
     [Fact]
     public async Task ThePlainWordsCheck() =>
-        Pinned("plain", await Sent(Short, "story_plain", Saying(PlannedChapterWorld.ShortLines()), Saying(Plain), Saying(Plain)));
+        Pinned("plain", await Sent(Chapter, "story_plain", Saying(PlannedChapterWorld.Lines(ChapterPlanner.MostObjectives)), Saying(Plain), Saying(Plain)));
 
     private static async Task<string> Sent(AdventureAsk ask, string schema, params IReadOnlyList<LlmStreamEvent>[] rounds)
     {
@@ -85,16 +74,6 @@ public sealed class TheStoryPromptsAreSentAsPinnedTests
         await PlannedChapterWorld.Generator(provider, PlannedChapterWorld.Roomy()).GenerateAsync(ask, Now, CancellationToken.None);
 
         return provider.Requests.First(request => request.ResponseSchema?.Name == schema).Prompt.History[0].Text;
-    }
-
-    private static async Task<string> Revised(Adventure draft, AdventureAsk ask, IReadOnlyList<AdventureRemark> exchange, string remark)
-    {
-        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-        var provider = new RoundScriptedLlmProvider([.. Enumerable.Repeat(Saying("{}"), 8)]);
-
-        await PlannedChapterWorld.Generator(provider, PlannedChapterWorld.Roomy()).ReviseAsync(draft, ask, exchange, remark, Now, CancellationToken.None);
-
-        return provider.Requests.First(request => request.ResponseSchema?.Name == "story_lines").Prompt.History[0].Text;
     }
 
     private static void Pinned(string name, string sent)

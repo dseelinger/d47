@@ -5,8 +5,8 @@ using Microsoft.Extensions.Logging;
 namespace D47.Core.Adventures;
 
 /// <summary>
-/// Counts, per Commander, the objectives they replaced with <b>Change objective</b>, by <see cref="RefusedActivities"/> key.
-/// An activity replaced <see cref="Threshold"/> times is barred from every later story chapter and short story.
+/// The saved counts, per Commander, of the objectives they replaced, by <see cref="RefusedActivities"/> key. An activity
+/// replaced <see cref="Threshold"/> times is barred from every later story chapter.
 /// </summary>
 public sealed class ActivityBars(string? path, IFileSystem fileSystem, ILogger logger)
 {
@@ -55,33 +55,6 @@ public sealed class ActivityBars(string? path, IFileSystem fileSystem, ILogger l
         }
     }
 
-    /// <summary>Adds one replacement of <paramref name="key"/> for the Commander and writes the counts.</summary>
-    public void Count(string? commander, string key)
-    {
-        DataFile file;
-
-        lock (_gate)
-        {
-            var counts = Open(commander);
-            counts[key] = counts.GetValueOrDefault(key) + 1;
-            file = new DataFile { Changed = _changed.ToDictionary(pair => pair.Key, pair => new Dictionary<string, int>(pair.Value), StringComparer.Ordinal) };
-        }
-
-        if (path is null)
-        {
-            return;
-        }
-
-        try
-        {
-            fileSystem.WriteText(path, JsonSerializer.Serialize(file, Json));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            logger.LogWarning(ex, "Could not write {Path}; the counts hold until d47 restarts", path);
-        }
-    }
-
     /// <summary>The keys the Commander has replaced <see cref="Threshold"/> times or more.</summary>
     public IReadOnlyList<string> Barred(string? commander)
     {
@@ -95,18 +68,5 @@ public sealed class ActivityBars(string? path, IFileSystem fileSystem, ILogger l
                     .Order(StringComparer.Ordinal),
             ];
         }
-    }
-
-    private Dictionary<string, int> Open(string? commander)
-    {
-        var id = commander ?? string.Empty;
-
-        if (!_changed.TryGetValue(id, out var counts))
-        {
-            counts = new Dictionary<string, int>(StringComparer.Ordinal);
-            _changed[id] = counts;
-        }
-
-        return counts;
     }
 }

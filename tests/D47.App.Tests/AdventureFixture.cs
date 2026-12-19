@@ -27,13 +27,10 @@ internal static class AdventureFixture
 
         return new AdventureSurface(
             book,
-            Generator(),
             () => null,
             () => "F1",
             () => new DateTimeOffset(2026, 8, 24, 12, 0, 0, TimeSpan.Zero),
             _ => { },
-            () => false,
-            () => null,
-            () => { });
+            () => false);
     }
 }

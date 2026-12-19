@@ -89,7 +89,7 @@ public sealed class TheBenchShowsHowFarAJumpedChapterHasGotTests
             stories, book, () => catalog,
             async (ask, _, _) =>
             {
-                ask.Progress!.Enter(WriteStage.Objectives, StoryPace.For("claude-sonnet-5-5", chapter: true));
+                ask.Progress!.Enter(WriteStage.Objectives, StoryPace.For("claude-sonnet-5-5"));
                 await gate.Task.ConfigureAwait(false);
                 return new AdventureOutcome(null, null, "Not written.", []);
             },
@@ -112,7 +112,7 @@ public sealed class TheBenchShowsHowFarAJumpedChapterHasGotTests
 
         var bench = new StoryBench(paths.Data, files, stories, adventures, archive, NullLogger<StoryBench>.Instance) { Director = director };
         var surface = new AdventureSurface(
-            book, generator, () => null, () => "F1", () => Now, _ => { }, () => true, () => null, () => { },
+            book, () => null, () => "F1", () => Now, _ => { }, () => true,
             Stories: director, Bench: bench);
 
         var look = AppLook.Put();

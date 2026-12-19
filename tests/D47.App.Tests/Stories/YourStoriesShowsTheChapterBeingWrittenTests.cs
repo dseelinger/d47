@@ -77,7 +77,7 @@ public sealed class YourStoriesShowsTheChapterBeingWrittenTests
             stories, book, () => catalog,
             async (ask, _, _) =>
             {
-                ask.Progress!.Enter(WriteStage.Objectives, StoryPace.For("claude-sonnet-5-5", chapter: true));
+                ask.Progress!.Enter(WriteStage.Objectives, StoryPace.For("claude-sonnet-5-5"));
                 await gate.Task.ConfigureAwait(false);
                 return new AdventureOutcome(null, null, "Not written.", []);
             },
@@ -97,7 +97,7 @@ public sealed class YourStoriesShowsTheChapterBeingWrittenTests
         });
 
         var surface = new AdventureSurface(
-            book, generator, () => null, () => "F1", () => Now, _ => { }, () => true, () => null, () => { },
+            book, () => null, () => "F1", () => Now, _ => { }, () => true,
             Stories: director);
 
         var look = AppLook.Put();

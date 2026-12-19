@@ -146,10 +146,6 @@ public sealed record AdventureStanding
         }
     }
 
-    /// <summary>The current beat narrowed to the step the story is waiting on, or null.</summary>
-    public AdventureBeat? CurrentStepBeat =>
-        CurrentBeat is { } beat && CurrentObjective is { } step ? beat with { Steps = [step] } : null;
-
     /// <summary>The trigger of the step the story is waiting on.</summary>
     public AdventureTrigger? CurrentTrigger => CurrentObjective?.Trigger;
 
@@ -163,51 +159,13 @@ public sealed record AdventureStanding
     /// <summary>Whether the turn (the beat whose function says so) has fired, for the spoiler rule.</summary>
     public bool TurnReached => FunctionReached("midpoint", "turn");
 
-    /// <summary>The labels of the buttons on the reading page, in order. A stock story's chapter has no Remove or Write the next chapter; a short story under way offers Remove only.</summary>
-    public IReadOnlyList<string> ReadingButtons()
-    {
-        var adventure = Adventure;
-
-        if (adventure.IsDraft)
-        {
-            return ["Accept", "Change something", "Decline"];
-        }
-
-        var story = adventure.StoryId is not null;
-        List<string> buttons = [];
-
-        if (!adventure.IsBegun)
-        {
-            buttons.Add("Begin");
-        }
-        else if (adventure.IsAbandoned)
-        {
-            buttons.Add("Begin again");
-        }
-        else if (IsFailed && !story)
-        {
-            buttons.Add("Write the next chapter");
-        }
-        else if (IsDone && !story)
-        {
-            buttons.Add("Write the next chapter");
-        }
-
-        if (!story)
-        {
-            buttons.Add("Remove");
-        }
-
-        return buttons;
-    }
+    /// <summary>The label of the button that begins this chapter on the reading page, or null when it is under way or over.</summary>
+    public string? BeginLabel() =>
+        Adventure.StoryId is null ? null : !Adventure.IsBegun ? "Begin" : Adventure.IsAbandoned ? "Begin again" : null;
 
     /// <summary>Whether a story chapter is waiting on a beat the Commander may refuse: any but the beacon scan that ends act one, and none of a scripted chapter's.</summary>
     public bool IsRefusable =>
         Adventure is { StoryId: not null, IsActive: true, Scripted: false } && CurrentTrigger is { Kind: not TriggerKind.Beacon } && !InChoice;
-
-    /// <summary>Whether a begun, unfinished short story is waiting on a beat the Commander may replace.</summary>
-    public bool IsShortStoryRefusable =>
-        Adventure is { StoryId: null, IsActive: true } && CurrentBeat is not null && !InChoice;
 
     /// <summary>Whether the story is waiting on a beat that begins with a choice, whose steps cannot be replaced, refused or marked done one by one.</summary>
     public bool InChoice => Adventure.IsActive && CurrentBeat is { OpensWithChoice: true };
@@ -260,7 +218,7 @@ public sealed record AdventureStanding
 
         if (!Adventure.IsBegun)
         {
-            return Adventure.IsDraft ? "waiting for your yes" : "not begun";
+            return "not begun";
         }
 
         if (IsDone)

@@ -13,9 +13,6 @@ public sealed record ChapterLeg(string Target, StarPosition There, bool Home, bo
     /// <summary>Light years from the target within which a last stop needs no more progress.</summary>
     public double Within { get; init; } = Home ? HomeLeg.Home : StoryDestinations.Arrived;
 
-    /// <summary>Whether the leg is a changed objective's, toward a place the Commander asked for.</summary>
-    public bool Asked { get; init; }
-
     /// <summary>Whether the leg is a place the Commander asked for in an earlier chapter, still not reached.</summary>
     public bool Chosen { get; init; }
 
@@ -26,7 +23,7 @@ public sealed record ChapterLeg(string Target, StarPosition There, bool Home, bo
     public bool Back { get; init; }
 
     /// <summary>Whether the leg travels at the story's <see cref="AdventureStory.SpanReach"/>: a drawn span's, an authored span's toward its destination, or the way home.</summary>
-    public bool AtSpanReach => !Asked && !Chosen;
+    public bool AtSpanReach => !Chosen;
 }
 
 /// <summary>The one rule for a chapter that travels toward a target: how far it must go and where its places are searched.</summary>
@@ -59,11 +56,6 @@ public static class ChapterPull
     {
         ArgumentNullException.ThrowIfNull(ask);
 
-        if (ask.Rewrite?.Heading is { } heading)
-        {
-            return start is { } from ? Toward(heading, from) : null;
-        }
-
         if (ask is not { Story: { Beacon: null, FinaleChapter: null } story, Rewrite: null, Length: not AdventureLength.Short } || start is not { } at)
         {
             return null;
@@ -71,7 +63,7 @@ public static class ChapterPull
 
         if (story.Chosen is { } chosen)
         {
-            return Toward(chosen, at) with { Asked = false, Chosen = true };
+            return Toward(chosen, at);
         }
 
         if (story.Span is { } span)
@@ -102,19 +94,15 @@ public static class ChapterPull
         };
     }
 
-    /// <summary>The leg from <paramref name="start"/> toward a changed objective's heading: arrived within 1,000 light years of Sol or Colonia on the way home, otherwise only in the system itself.</summary>
+    /// <summary>The leg from <paramref name="start"/> toward a place the Commander asked for: arrived within 1,000 light years of Sol or Colonia on the way home, otherwise only in the system itself.</summary>
     public static ChapterLeg Toward(AdventureHeading heading, StarPosition start)
     {
         ArgumentNullException.ThrowIfNull(heading);
 
         var within = heading.Home ? HomeLeg.Home : 0;
 
-        return new ChapterLeg(heading.System, heading.Position, heading.Home, start.DistanceTo(heading.Position) <= within) { Within = within, Asked = true };
+        return new ChapterLeg(heading.System, heading.Position, heading.Home, start.DistanceTo(heading.Position) <= within) { Within = within, Chosen = true };
     }
-
-    /// <summary>Whether a changed objective in <paramref name="story"/> may travel toward a place the Commander names: not in a beacon or finale chapter, nor in a span in the black with its own destination.</summary>
-    public static bool MayHead(AdventureStory? story) =>
-        story is null or { Beacon: null, FinaleChapter: null } and not { InTheBlack: true, Toward: not null };
 
     /// <summary>The point <see cref="WaypointAt"/> of <paramref name="reach"/> from <paramref name="start"/> along the line to <paramref name="target"/>, or the target when that is nearer.</summary>
     public static StarPosition Waypoint(StarPosition start, StarPosition target, double reach)

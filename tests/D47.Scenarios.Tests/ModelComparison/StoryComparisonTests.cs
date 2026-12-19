@@ -20,9 +20,9 @@ using static D47.Scenarios.Tests.ModelComparison.ModelComparisonTests;
 namespace D47.Scenarios.Tests.ModelComparison;
 
 /// <summary>
-/// Short stories, or story chapters, written for real by each model at each effort, against the Commander's latest
+/// Story chapters written for real by each model at each effort, against the Commander's latest
 /// journal state and the live galaxy search. Paid and opt-in like <see cref="ModelComparisonTests"/>: <c>D47_COMPARE=1</c>,
-/// stopped by <c>D47_COMPARE_CAP</c>, one JSON line per story in <c>stories.jsonl</c> or <c>chapters.jsonl</c>.
+/// stopped by <c>D47_COMPARE_CAP</c>, one JSON line per chapter in <c>chapters.jsonl</c>.
 /// </summary>
 [Trait("Category", "Integration")]
 public partial class StoryComparisonTests
@@ -40,14 +40,9 @@ public partial class StoryComparisonTests
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public Task ShortStoriesAgainstEachModelAndEffort() => RunAsync(chapters: false);
-
     /// <summary>Chapter two of an invented stock story, with chapter one before it.</summary>
     [Fact]
-    public Task StoryChaptersAgainstEachModelAndEffort() => RunAsync(chapters: true);
-
-    private static async Task RunAsync(bool chapters)
+    public async Task StoryChaptersAgainstEachModelAndEffort()
     {
         Assert.SkipUnless(Env("D47_COMPARE") == "1", "set D47_COMPARE=1 to compare models; this spends money");
 
@@ -116,8 +111,7 @@ public partial class StoryComparisonTests
                 Path.Combine(output, "proxy", label.Length > 0 ? label : DateTimeOffset.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)))
             : null;
 
-        var kind = chapters ? "chapter" : "short story";
-        var results = Path.Combine(output, (dry ? "dry-" : "") + (chapters ? "chapters.jsonl" : "stories.jsonl"));
+        var results = Path.Combine(output, (dry ? "dry-" : "") + "chapters.jsonl");
         var progress = Path.Combine(output, "stories-progress.log");
 
         var writing = new Lock();
@@ -130,14 +124,14 @@ public partial class StoryComparisonTests
             }
         }
 
-        Log($"{kind}s; models {string.Join(", ", models)}; efforts {string.Join(", ", efforts)}; {runs} run(s); cap ${cap}; spent so far ${meter.Spent:0.0000}");
+        Log($"chapters; models {string.Join(", ", models)}; efforts {string.Join(", ", efforts)}; {runs} run(s); cap ${cap}; spent so far ${meter.Spent:0.0000}");
         Log($"commander {world.GameState.Active?.Identity.Name ?? "none"}");
 
         if (Env("D47_COMPARE_OVERFLOW_FIRST") == "1")
         {
             foreach (var model in models.Where(model => LocalModels.Contains(model, StringComparer.Ordinal)))
             {
-                Log($"{model}: overflow first: {await OverflowAsync(ForModel(model), model).ConfigureAwait(false)}");
+                Log($"{model}: overflow first: {await OverflowAsync(ForModel(model), model)}");
             }
         }
 
@@ -174,14 +168,9 @@ public partial class StoryComparisonTests
                 return;
             }
 
-            var ask = (chapters
-                ? chapterAsk
-                : new AdventureAsk(
-                    Reach: AdventureReach.NearHere,
-                    Length: Enum.Parse<AdventureLength>(Env("D47_COMPARE_LENGTH") ?? nameof(AdventureLength.Short)),
-                    Brief: Env("D47_COMPARE_BRIEF"))) with { LastDraftRefused = lastRefused };
+            var ask = chapterAsk with { LastDraftRefused = lastRefused };
             var record = await WriteOneAsync(
-                meter.View(), model, effort, run, persona, world, new TimedGalaxy(services.Galaxy), new TimedNotablePlaces(notablePlaces), ask, kind, label, drafts, signals);
+                meter.View(), model, effort, run, persona, world, new TimedGalaxy(services.Galaxy), new TimedNotablePlaces(notablePlaces), ask, label, drafts, signals);
 
             lock (writing)
             {
@@ -237,7 +226,6 @@ public partial class StoryComparisonTests
         TimedGalaxy? galaxy,
         TimedNotablePlaces? places,
         AdventureAsk ask,
-        string kind,
         string label,
         string? drafts,
         ISignalIndexSource? signals = null,
@@ -255,7 +243,7 @@ public partial class StoryComparisonTests
             var attempt = await AttemptAsync(meter, model, effort, persona, world, galaxy, places, ask, signals, generate);
             calls.AddRange(attempt.Metered.Select((request, at) => (request, request.Step ?? (at < Steps.Length ? Steps[at] : $"call {at + 1}"))));
 
-            var providerFailed = attempt.Outcome?.Succeeded != true
+            var providerFailed = attempt.Outcome?.Draft is null
                                  && attempt.Thrown is null
                                  && attempt.Metered.LastOrDefault() is { Transient: true };
             var capped = calls.Any(call => call.Request.Failure?.Contains(" cap.", StringComparison.Ordinal) == true);
@@ -267,7 +255,7 @@ public partial class StoryComparisonTests
                 continue;
             }
 
-            return Record(attempt, calls, retries, providerFailed, capped, clock.Elapsed.TotalSeconds, model, effort, run, ask, kind, label, drafts, galaxy, places);
+            return Record(attempt, calls, retries, providerFailed, capped, clock.Elapsed.TotalSeconds, model, effort, run, ask, label, drafts, galaxy, places);
         }
     }
 
@@ -335,7 +323,6 @@ public partial class StoryComparisonTests
         ThinkingEffort effort,
         int run,
         AdventureAsk ask,
-        string kind,
         string label,
         string? drafts,
         TimedGalaxy? galaxy,
@@ -349,9 +336,9 @@ public partial class StoryComparisonTests
             ? null
             : Path.Combine(
                 drafts,
-                $"{(label.Length > 0 ? label + "-" : "")}{(kind == "chapter" ? "chapter" : "story")}-{model.Replace('/', '_')}-{effort}-{run}-{DateTimeOffset.Now:HHmmss}.json");
+                $"{(label.Length > 0 ? label + "-" : "")}chapter-{model.Replace('/', '_')}-{effort}-{run}-{DateTimeOffset.Now:HHmmss}.json");
 
-        var notWritten = outcome?.Succeeded != true;
+        var notWritten = outcome?.Draft is null;
 
         if (draftFile is not null)
         {
@@ -359,7 +346,6 @@ public partial class StoryComparisonTests
             new
             {
                 label,
-                kind,
                 model,
                 effort = effort.ToString(),
                 run,
@@ -382,12 +368,11 @@ public partial class StoryComparisonTests
 
         return new StoryRecord
         {
-            Kind = kind,
             Label = label,
             Model = model,
             Effort = effort.ToString(),
             Run = run,
-            Outcome = OutcomeOf(capped, outcome?.Succeeded == true, metered, providerFailed),
+            Outcome = OutcomeOf(capped, outcome?.Draft is not null, metered, providerFailed),
             Retries = retries,
             FailingStep = reason is null ? null : StepNamed().Match(reason) is { Success: true } match ? match.Groups[1].Value : null,
             Reason = reason,

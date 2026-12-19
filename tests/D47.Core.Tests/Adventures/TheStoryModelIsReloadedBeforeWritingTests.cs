@@ -1,5 +1,6 @@
 using D47.Core.Adventures;
 using D47.Core.Conversation;
+using D47.Core.Tests.Stories;
 using Xunit;
 
 namespace D47.Core.Tests.Adventures;
@@ -102,39 +103,14 @@ public sealed class TheStoryModelIsReloadedBeforeWritingTests
         var logger = new RecordingLogger();
 
         await AdventureGeneratorTests.Generator(provider, new AdventureGeneratorTests.Galaxy(), logger, TimeProvider.System)
-            .GenerateAsync(new AdventureAsk(Length: AdventureLength.Short), Now, CancellationToken.None);
+            .GenerateAsync(PlannedChapterWorld.Ask(), Now, CancellationToken.None);
 
         Assert.Contains(logger.Entries, entry => entry.Message.Contains("LM Studio said no.", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public async Task AFailedReloadIsNotWrittenAgainByAShortStory()
-    {
-        var provider = new Loader(new LoadedContext(8192, 131072, 1), null) { Reload = new ContextReload(false, "no") };
-
-        var outcome = await AdventureGeneratorTests.Generator(provider, new AdventureGeneratorTests.Galaxy(), new RecordingLogger(), TimeProvider.System)
-            .DraftAsync(new AdventureAsk(Length: AdventureLength.Short), Now, _ => { }, CancellationToken.None);
-
-        Assert.Equal(1, provider.LoadedReads);
-        Assert.Equal(0, provider.Streams);
-        Assert.NotNull(outcome.ContextMessage);
-    }
-
-    [Fact]
-    public async Task ARevisionChecksTheContextToo()
-    {
-        var provider = new Loader(new LoadedContext(8192, 131072, 1), null);
-        var draft = new Adventure { Key = "k", Name = "Name", Source = AdventureSource.Generated, Written = Now };
-
-        await AdventureGeneratorTests.Generator(provider, new AdventureGeneratorTests.Galaxy(), new RecordingLogger(), TimeProvider.System)
-            .ReviseAsync(draft, new AdventureAsk(Length: AdventureLength.Short), [], "Shorter.", Now, CancellationToken.None);
-
-        Assert.Equal([16384], provider.Reloads);
-    }
-
     private static Task<AdventureOutcome> Generate(Loader provider, StoryProgress? progress) =>
         AdventureGeneratorTests.Generator(provider, new AdventureGeneratorTests.Galaxy(), new RecordingLogger(), TimeProvider.System)
-            .GenerateAsync(new AdventureAsk(Length: AdventureLength.Short, Progress: progress), Now, CancellationToken.None);
+            .GenerateAsync(new AdventureAsk(AdventureReach.Session, Story: PlannedChapterWorld.Story, Progress: progress), Now, CancellationToken.None);
 
     private sealed class Loader(LoadedContext? read, StoryProgress? progress) : ILlmProvider, IModelLoader
     {

@@ -93,7 +93,7 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         };
 
         var surface = new AdventureSurface(
-            book, generator, () => null, () => "F1", () => Now, _ => { }, () => true, () => null, () => { },
+            book, () => null, () => "F1", () => Now, _ => { }, () => true,
             Stories: director,
             Pictures: pictures,
             Downloads: downloads);

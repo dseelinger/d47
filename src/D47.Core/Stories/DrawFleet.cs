@@ -36,9 +36,9 @@ public sealed class DrawFleet
         return new DrawFleet(aboard, held, rest) { Held = [held, .. rest.Select(entry => entry.Item2)] };
     }
 
-    /// <summary>The fleet of <paramref name="game"/>; with <paramref name="thisShipOnly"/>, the ship aboard alone.</summary>
-    public static DrawFleet Of(CommanderGameState? game, bool thisShipOnly = false) =>
-        Of(game?.Ranks ?? RankState.Empty, game?.Ship ?? ShipLoadout.Unknown, odyssey: true, thisShipOnly ? [] : Others(game));
+    /// <summary>The fleet of <paramref name="game"/>.</summary>
+    public static DrawFleet Of(CommanderGameState? game) =>
+        Of(game?.Ranks ?? RankState.Empty, game?.Ship ?? ShipLoadout.Unknown, odyssey: true, Others(game));
 
     /// <summary>The ships remembered besides the one aboard, newest seen first. A sold ship is no longer remembered.</summary>
     public static IReadOnlyList<OwnedShip> Others(CommanderGameState? game)

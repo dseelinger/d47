@@ -349,15 +349,6 @@ public static class ChapterDraw
         return rows[random.Weighted(values)];
     }
 
-    /// <summary>A count for <paramref name="row"/> drawn from <paramref name="seed"/> as the draw sets one: within its range, tons capped at the hold of the ship that does the row in <paramref name="fleet"/>.</summary>
-    public static int CountOf(DrawableActivity row, DrawFleet fleet, uint seed)
-    {
-        ArgumentNullException.ThrowIfNull(row);
-        ArgumentNullException.ThrowIfNull(fleet);
-
-        return Count(row, fleet.Maker(row).Ship, new Random32(seed));
-    }
-
     private static int Count(DrawableActivity row, ShipLoadout ship, Random32 random)
     {
         var min = row.Min;

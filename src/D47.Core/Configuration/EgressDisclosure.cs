@@ -386,14 +386,14 @@ public static class EgressDisclosure
             NameOf(NotablePlaces),
             "edastro.com",
             "One request for the whole Galactic Exploration Catalog — about two megabytes, every point "
-            + "of interest it lists — made when a short story or a story chapter is written. Nothing about you "
+            + "of interest it lists — made when a story chapter is written. Nothing about you "
             + "goes with it: no position, no key, no identifier and nothing from your journal. The "
             + "choosing by distance happens on this machine. The catalogue's descriptions are read as "
             + "information and never written into D47's own tables; its content is CC BY-NC-SA 3.0, "
             + "acknowledged in NOTICE.",
             Active: true,
-            Summary: "One ~2 MB request for the whole exploration catalogue, made when a short story "
-                + "or a story chapter is written. Nothing about you goes with it."),
+            Summary: "One ~2 MB request for the whole exploration catalogue, made when a story "
+                + "chapter is written. Nothing about you goes with it."),
         CommunityBiology => new EgressEntry(
             CommunityBiology,
             NameOf(CommunityBiology),
@@ -1401,9 +1401,7 @@ public static class EgressDisclosure
             + "startup and whenever the provider, its endpoint or its key changes. The names of characters in in-game messages are "
             + "also sent to it, one short request at a time, to choose which accent and "
             + "which sex a voice should have for them; each name is asked about once and the answer is kept on this machine."
-            + " Asking for a short story sends where you are, the ships you own and your ranks; asking for the next "
-            + "chapter of one also sends the story it follows — its spine, its objectives and what was said as you flew it — "
-            + "and the name and premise of each chapter before that. While a stock story runs, the game state "
+            + " While a stock story runs, the game state "
             + "sent also holds the story's lines you have heard and the objective it is on. "
             + StoryCastSent
             + " " + JournalEventSent

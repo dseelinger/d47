@@ -11,14 +11,11 @@ namespace D47.App.Panel;
 /// </summary>
 public sealed record AdventureSurface(
     AdventureBook Book,
-    AdventureGenerator Generator,
     Func<CommanderGameState?> State,
     Func<string?> Commander,
     Func<DateTimeOffset> Now,
     Action<string> Say,
     Func<bool> ModelAvailable,
-    Func<AdventureResolver?> Resolver,
-    Action OpenSettings,
     MessageStore? Messages = null,
     D47.Core.Stories.StoryDirector? Stories = null,
     StoryDownloader? Downloads = null,
@@ -37,9 +34,6 @@ public sealed record AdventureSurface(
     D47.App.Voice.StoryRunPlayer? RunPlayer = null,
     D47.App.Voice.StoryRunVoicing? RunVoicing = null)
 {
-    /// <summary>The short story being written, shared by the desktop window and the VR big panel.</summary>
-    public ShortStoryWriting Writing { get; init; } = new();
-
     /// <summary>The bed that plays under a wait the Stories tab starts; null plays none.</summary>
     public D47.App.Voice.WaitSound? WaitSound { get; init; }
 }

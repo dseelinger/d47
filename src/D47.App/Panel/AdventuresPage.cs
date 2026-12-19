@@ -36,17 +36,9 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
 
     public const string ReadPrefix = "adventure.read.";
 
-    public const string AskKey = "adventure.ask";
-
-    public static NavCrumb AskCrumb => new(AskKey, "Short Story");
-
-    /// <summary>The ask form for the next chapter of the finished adventure keyed after it.</summary>
-    public const string NextPrefix = "adventure.next.";
-
-    /// <summary>Whether a Stories-tab level is one Commander's page: a chapter, its next-chapter form or a story run.</summary>
+    /// <summary>Whether a Stories-tab level is one Commander's page: a chapter or a story run.</summary>
     internal static bool BelongsToACommander(string key) =>
         key.StartsWith(ReadPrefix, StringComparison.Ordinal)
-        || key.StartsWith(NextPrefix, StringComparison.Ordinal)
         || key.StartsWith(StoryRunPage.Prefix, StringComparison.Ordinal);
 
     private readonly AdventureSurface _surface;
@@ -61,15 +53,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
 
     private StoryBenchPage? _benchPage;
     private StoriesView? _storiesView;
-
-    /// <summary>The revision conversation per draft, for this session.</summary>
-    private readonly Dictionary<string, List<AdventureRemark>> _exchanges = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>What each draft was asked with, so a revision keeps the reach and the length.</summary>
-    private readonly Dictionary<string, AdventureAsk> _asks = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>The Ask form's brief entry that presses Go on commit, and the form it belongs to.</summary>
-    private (Action BriefThenGo, Control View)? _askForm;
 
     public AdventuresPage(
         AdventureSurface surface, PanelNavigator nav, PanelPrompts prompts, Control? settingsStrip = null,
@@ -154,16 +137,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
     /// <summary>The levels below the root, by crumb.</summary>
     public Control? Build(NavCrumb crumb)
     {
-        if (crumb.Key == AskKey)
-        {
-            return BuildAsk(follows: null);
-        }
-
-        if (crumb.Key.StartsWith(NextPrefix, StringComparison.Ordinal))
-        {
-            return BuildAsk(follows: crumb.Key[NextPrefix.Length..]);
-        }
-
         if (crumb.Key.StartsWith(StoryRunPage.Prefix, StringComparison.Ordinal) && _surface.Stories is { } runs)
         {
             return StoryRunPage.Find(runs, _surface.Commander(), crumb.Key) is { } run
@@ -195,9 +168,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
 
     private void OnChanged() => Dispatcher.UIThread.Post(Rebuild);
 
-    /// <summary>Redraws the root after something it reads outside the book has changed.</summary>
-    public void Refresh() => Rebuild();
-
     // ---- the root ----------------------------------------------------------------------------
 
     private void Rebuild()
@@ -208,7 +178,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         _problems.IsVisible = problems.Count > 0;
         _problems.Text = string.Join("\n", problems.Select(problem => $"{problem.Where}: {problem.Reason}"));
 
-        var standings = _surface.Book.Standings(_surface.Commander());
+        var standings = Chapters(_surface);
 
         if (SoleChapter(_surface, standings) is { } sole)
         {
@@ -225,25 +195,14 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
             _list.Children.Add(storyCard);
         }
 
-        var drafts = standings.Where(standing => standing.Adventure.IsDraft).ToList();
-        var live = standings.Where(standing => !standing.Adventure.IsDraft && standing.Adventure.IsActive && !standing.IsDone && !standing.IsFailed).ToList();
-        var unbegun = standings.Where(standing => !standing.Adventure.IsDraft && !standing.Adventure.IsBegun).ToList();
+        var live = standings.Where(standing => standing.Adventure.IsActive && !standing.IsDone && !standing.IsFailed).ToList();
+        var unbegun = standings.Where(standing => !standing.Adventure.IsBegun).ToList();
 
-        if (drafts.Count + live.Count + unbegun.Count == 0 && storyCard is null)
+        if (live.Count + unbegun.Count == 0 && storyCard is null)
         {
             _list.Children.Add(Muted(standings.Count == 0
-                ? "No stories yet. Pick one under Catalogue, or ask for a short story — D47 proposes one and waits for your yes."
-                : "No stories under way. Pick one under Catalogue, or ask for a short story — D47 proposes one and waits for your yes."));
-        }
-
-        if (!CanAsk(_surface))
-        {
-            _list.Children.Add(Muted(AskShutBecause()));
-        }
-
-        foreach (var standing in drafts)
-        {
-            _list.Children.Add(DraftCard(standing));
+                ? "No stories yet. Pick one under Catalogue."
+                : "No stories under way. Pick one under Catalogue."));
         }
 
         foreach (var standing in live.Concat(unbegun))
@@ -252,13 +211,16 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         }
     }
 
-    /// <summary>The key of the one chapter under way when it is all Your story would list: no draft, no writing card, no other chapter.</summary>
-    internal static string? SoleChapter(AdventureSurface surface) =>
-        SoleChapter(surface, surface.Book.Standings(surface.Commander()));
+    /// <summary>The shown Commander's story chapters. An adventure that belongs to no story is left out.</summary>
+    private static List<AdventureStanding> Chapters(AdventureSurface surface) =>
+        [.. surface.Book.Standings(surface.Commander()).Where(standing => standing.Adventure.StoryId is not null)];
+
+    /// <summary>The key of the one chapter under way when it is all Your story would list: no writing card, no other chapter.</summary>
+    internal static string? SoleChapter(AdventureSurface surface) => SoleChapter(surface, Chapters(surface));
 
     private static string? SoleChapter(AdventureSurface surface, IReadOnlyList<AdventureStanding> standings)
     {
-        if (WritingStory(surface, standings) is not null || standings.Any(standing => standing.Adventure.IsDraft))
+        if (WritingStory(surface, standings) is not null)
         {
             return null;
         }
@@ -289,7 +251,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
 
         if (story.CurrentChapter is { } key
             && standings.Any(standing => standing.Adventure.Key == key
-                && !standing.Adventure.IsDraft && !standing.IsDone && !standing.IsFailed
+                && standing.Adventure.IsBegun && !standing.IsDone && !standing.IsFailed
                 && !standing.Adventure.IsAbandoned && !standing.Adventure.IsEnded))
         {
             return null;
@@ -331,11 +293,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return card;
     }
 
-    /// <summary>Whether a short story can be asked for: a model is available to write it.</summary>
-    internal static bool CanAsk(AdventureSurface surface) => surface.ModelAvailable();
-
-    private static string AskShutBecause() => "A short story needs a language model, and none is configured.";
-
     private Control Card(AdventureStanding standing)
     {
         var adventure = standing.Adventure;
@@ -366,73 +323,13 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return card;
     }
 
-    private Control DraftCard(AdventureStanding standing)
-    {
-        var adventure = standing.Adventure;
-        var card = Row();
-        var body = (StackPanel)card.Child!;
-
-        body.Children.Add(RowName(adventure.Name));
-        body.Children.Add(RowSecondary($"{By(adventure)} — waiting for your yes"));
-
-        if (FollowsLine(adventure) is { } follows)
-        {
-            body.Children.Add(Muted(follows));
-        }
-
-        if (ShowsSpine(adventure) && !string.IsNullOrWhiteSpace(adventure.Spine?.Premise))
-        {
-            body.Children.Add(Text(adventure.Spine.Premise, TypeScale.Body));
-        }
-
-        var buttons = Buttons();
-        buttons.Margin = new Thickness(0, 6, 0, 0);
-
-        var accept = new Button { Content = "Accept" };
-        accept.Click += (_, _) => Begin(adventure.Key);
-
-        var change = new Button { Content = "Change something" };
-        change.Click += (_, _) => Revise(adventure);
-
-        var decline = new Button { Content = "Decline", Classes = { "destructive" } };
-        decline.Click += (_, _) => Remove(adventure, confirm: false, _surface.Commander());
-
-        buttons.Children.Add(accept);
-        buttons.Children.Add(change);
-
-        if (adventure.Previous is not null)
-        {
-            var back = new Button { Content = "Put it back" };
-            back.Click += (_, _) =>
-            {
-                var refusal = _surface.Book.Write(_surface.Commander(), adventure.Previous with { Previous = null });
-
-                if (refusal is not null)
-                {
-                    _surface.Say(refusal);
-                }
-            };
-
-            buttons.Children.Add(back);
-        }
-
-        buttons.Children.Add(decline);
-
-        var read = new Button { Content = "Read it" };
-        read.Click += (_, _) => _nav.Drill(new NavCrumb(ReadPrefix + adventure.Key, adventure.Name) { Whole = true });
-        buttons.Children.Add(read);
-
-        body.Children.Add(buttons);
-        return card;
-    }
-
     // ---- the reading level -------------------------------------------------------------------
 
     private void FillReading(StackPanel page, string key)
     {
         page.Children.Clear();
 
-        if (_surface.Book.Standing(_surface.Commander(), key) is not { } standing)
+        if (_surface.Book.Standing(_surface.Commander(), key) is not { Adventure.StoryId: not null } standing)
         {
             page.Children.Add(Muted("That story is no longer on file."));
             return;
@@ -447,16 +344,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
             : $"{By(adventure)} — {standing.Place()}";
 
         page.Children.Add(Muted(where));
-
-        if (FollowsLine(adventure) is { } follows)
-        {
-            page.Children.Add(Muted(follows));
-        }
-
-        if (ShowsSpine(adventure) && adventure.Spine is { } spine && !string.IsNullOrWhiteSpace(spine.Premise))
-        {
-            page.Children.Add(Text(spine.Premise, TypeScale.Body));
-        }
 
         Told(page, standing, Here(), speaker => _entries.SpeakerName(adventure.StoryId, speaker), Copy());
 
@@ -523,7 +410,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return scroller;
     }
 
-    /// <summary>The NEXT group: the objective, the wait for a different one, and Mark done under it, with Change objective and Never ask this for a short story.</summary>
+    /// <summary>The NEXT group: the objective, the wait for a different one, and Mark done under it.</summary>
     private void AddObjective(StackPanel page, AdventureStanding standing)
     {
         var rewriting = _surface.Stories?.IsRewriting(_surface.Commander()) == true;
@@ -565,26 +452,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         if (!rewriting && standing is { Adventure.IsActive: true, CurrentBeat: not null } && _surface.Stories is not null)
         {
             row.Children.Add(Action("Mark done", () => MarkDone(standing, drawnFor)));
-        }
-
-        if (standing.IsShortStoryRefusable && !rewriting && _surface.Stories is not null)
-        {
-            var shortKey = standing.Adventure.Key;
-
-            row.Children.Add(Action("Change objective", () => ChangeObjective(drawnFor, shortKey)));
-            row.Children.Add(Action("Never ask this", () => StoriesView.NotForMe(
-                _surface,
-                _prompts,
-                drawnFor,
-                () => _surface.Say("Writing a different objective…"),
-                refusal =>
-                {
-                    if (refusal is not null)
-                    {
-                        _surface.Say(refusal);
-                    }
-                },
-                shortKey)));
         }
 
         if (row.Children.Count > 0)
@@ -671,20 +538,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
             });
     }
 
-    /// <summary>Opens the entry for a different objective, saying why it cannot; returns the refusal, or null.</summary>
-    internal string? ChangeObjective(string? drawnFor, string adventureKey)
-    {
-        var refusal = StoriesView.ChangeObjective(
-            _surface, _prompts, drawnFor, () => _surface.Say("Writing a different objective…"), SayRefusal, adventureKey);
-
-        if (refusal is not null)
-        {
-            _surface.Say(refusal);
-        }
-
-        return refusal;
-    }
-
     private string? _playOnOpen;
 
     private StoryRunPage OpenedRunPage(StoryRunPage page, string key)
@@ -733,9 +586,6 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         }
     }
 
-    /// <summary>Whether the page may show an adventure's Premise, Turn and Ending: never for a stock story's chapter.</summary>
-    internal static bool ShowsSpine(Adventure adventure) => adventure.StoryId is null;
-
     private Control ReadingBar(AdventureStanding standing)
     {
         var adventure = standing.Adventure;
@@ -747,16 +597,9 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         var held = adventure.StoryId is { } storyId
             && _surface.Stories?.Stories.Find(drawnFor, storyId) is { State: StoryState.Shelved } or { State: StoryState.Paused, Rewrite: not null };
 
-        foreach (var label in standing.ReadingButtons().Where(label => !held || label is not ("Begin" or "Begin again")))
+        if (!held && standing.BeginLabel() is { } label)
         {
-            bar.Children.Add(label switch
-            {
-                "Accept" or "Begin" or "Begin again" => Action(label, () => IfShown(drawnFor, () => Begin(adventure.Key))),
-                "Change something" => Action(label, () => IfShown(drawnFor, () => Revise(adventure))),
-                "Decline" => Action(label, () => IfShown(drawnFor, () => Remove(adventure, confirm: false, drawnFor)), destructive: true),
-                "Write the next chapter" => Action(label, () => _nav.Drill(new NavCrumb(NextPrefix + adventure.Key, "Next chapter"))),
-                _ => Action(label, () => IfShown(drawnFor, () => Remove(adventure, confirm: true, drawnFor)), destructive: true),
-            });
+            bar.Children.Add(Action(label, () => IfShown(drawnFor, () => Begin(adventure.Key))));
         }
 
         if (_surface.Stories is { } stories
@@ -785,499 +628,13 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return bar;
     }
 
-    // ---- the ask form ------------------------------------------------------------------------
-
-    /// <summary>The ask form; with <paramref name="follows"/>, for the next chapter of that adventure.</summary>
-    private Control BuildAsk(string? follows)
-    {
-        var page = new StackPanel { Spacing = 28, Margin = new Thickness(14, 32, 14, 14), MaxWidth = AskWidth, HorizontalAlignment = HorizontalAlignment.Left };
-        var rows = new StackPanel { Spacing = 20 };
-        var reach = AdventureReach.NearHere;
-        var length = AdventureLength.Evening;
-        var thisShipOnly = false;
-        var brief = string.Empty;
-
-        var state = _surface.State();
-        var hasChoice = state is not null && (state.Fleet.Ships.Count > 0 || state.Carrier.Owned);
-
-        var after = follows is null ? null : _surface.Book.Store.Find(_surface.Commander(), follows);
-
-        var intro = Muted(
-            follows is null
-                ? "D47 writes a story for you to fly, then waits for your yes. GO on its own is a complete ask."
-                : $"D47 writes the story that follows {after?.Name ?? "that story"}, from how it ended, then waits for your yes.");
-        intro.LineHeight = TypeScale.Body * 1.5;
-        page.Children.Add(intro);
-
-        var shut = !_surface.ModelAvailable();
-
-        if (shut)
-        {
-            var notice = new Notice(NoticeLevel.Warning) { Label = "Can't write a story yet", Text = AskShutBecause() };
-            var settings = new Button { Content = "Open settings", Height = TypeScale.MinimumTarget };
-            settings.Click += (_, _) => _surface.OpenSettings();
-            notice.Actions.Add(settings);
-            page.Children.Add(notice);
-        }
-
-        var reachCombo = new Segment
-        {
-            ItemsSource = ["Near here", "A session's flying", "Anywhere"],
-            SelectedIndex = 0,
-        };
-        AutomationProperties.SetName(reachCombo, "Reach");
-
-        var lengthCombo = new Segment
-        {
-            ItemsSource = ["Short", "An evening", "Long"],
-            SelectedIndex = 1,
-        };
-        AutomationProperties.SetName(lengthCombo, "Length");
-
-        var (thisShip, _) = LabeledCheckBox.Build("This ship only");
-        var briefText = new TextBlock
-        {
-            FontFamily = new FontFamily(Fonts.ProseFamily),
-            FontSize = TypeScale.Secondary,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            TextWrapping = TextWrapping.NoWrap,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        var briefButton = new Button
-        {
-            Content = briefText,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Left,
-            Padding = new Thickness(14, 0),
-            Height = TypeScale.MinimumTarget,
-        };
-        AutomationProperties.SetName(briefButton, "Brief");
-        var clearBrief = new Button { Content = "Clear", Height = TypeScale.MinimumTarget, Margin = Gaps.TileBefore, IsVisible = false };
-        var reachHint = Hint();
-        var lengthHint = Hint();
-        var shipHint = Hint();
-        var status = new StatusLine();
-        var go = new Button { Content = "Go", Width = 200, Height = TypeScale.MinimumTarget };
-        var stop = new Button { Content = "Stop", Width = 200, Height = TypeScale.MinimumTarget, Margin = Gaps.TileBefore, IsVisible = false };
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { go, stop } };
-
-        var progress = new WriteProgressBar("Writing the story", () => _surface.Writing.Current?.Progress) { IsVisible = false, Margin = default };
-
-        void Hints()
-        {
-            var radius = AdventureGenerator.Radius(reach, state?.Ship.MaxJumpRange, state?.Carrier.Owned == true);
-
-            reachHint.Inlines = new InlineCollection
-            {
-                new Run("Each leg of the story is up to about "),
-                new Run(radius.ToString("N0", CultureInfo.InvariantCulture)) { FontFamily = new FontFamily(Fonts.MonoFamily), FontSize = TypeScale.Meta },
-                new Run(" ly."),
-            };
-
-            lengthHint.Text = length switch
-            {
-                AdventureLength.Short => "Three or four objectives.",
-                AdventureLength.Long => "Six to eight objectives, with an opening and a closing.",
-                _ => "Four to six objectives.",
-            };
-
-            shipHint.Text = thisShipOnly ? "Only the ship you are flying now." : "Any ship you own may be part of it.";
-        }
-
-        void Label()
-        {
-            var empty = string.IsNullOrWhiteSpace(brief);
-
-            briefText.Text = empty ? BriefHint : brief;
-            ThemeInk.Bind(briefText, TextBlock.ForegroundProperty, empty ? ThemeManager.GreyKey : ThemeManager.WhiteKey);
-            clearBrief.IsVisible = !empty;
-        }
-
-        reachCombo.SelectionChanged += (_, _) => reach = reachCombo.SelectedIndex switch
-        {
-            1 => AdventureReach.Session,
-            2 => AdventureReach.Anywhere,
-            _ => AdventureReach.NearHere,
-        };
-
-        reachCombo.SelectionChanged += (_, _) => Hints();
-
-        lengthCombo.SelectionChanged += (_, _) => length = lengthCombo.SelectedIndex switch
-        {
-            0 => AdventureLength.Short,
-            2 => AdventureLength.Long,
-            _ => AdventureLength.Evening,
-        };
-
-        lengthCombo.SelectionChanged += (_, _) => Hints();
-
-        thisShip.IsChecked = thisShipOnly;
-        thisShip.IsCheckedChanged += (_, _) =>
-        {
-            thisShipOnly = thisShip.IsChecked == true;
-            Hints();
-        };
-
-        void Brief(Action then) => _prompts.Enter(
-            new EntryRequest(
-                "adventure.brief",
-                "Brief",
-                "What should it be about?",
-                BriefHint,
-                brief,
-                EntrySurface.Voice),
-            value =>
-            {
-                brief = value.Trim();
-                Label();
-                then();
-            });
-
-        briefButton.Click += (_, _) => Brief(() => { });
-
-        clearBrief.Click += (_, _) =>
-        {
-            brief = string.Empty;
-            Label();
-        };
-
-        var view = new ScrollViewer { Content = page, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        var showing = false;
-
-        // Idle again after a write this form was showing: stopped, or offered on another page.
-        void Ready()
-        {
-            showing = false;
-            progress.IsVisible = false;
-            stop.IsVisible = false;
-            go.IsEnabled = !shut;
-            status.Clear();
-        }
-
-        // Only a page on screen shows a settled write.
-        void Show()
-        {
-            var writing = _surface.Writing;
-
-            if (TopLevel.GetTopLevel(view) is not null && writing.Take() is { Offer: { } settled } done)
-            {
-                Ready();
-                Present(settled, done.Ask with { Progress = null }, status);
-                return;
-            }
-
-            if (writing.Current is not { } write)
-            {
-                if (showing)
-                {
-                    Ready();
-                }
-
-                return;
-            }
-
-            showing = true;
-            go.IsEnabled = false;
-            stop.IsVisible = true;
-            progress.IsVisible = true;
-            progress.Show(write.Progress);
-
-            if (write.Aside is { } aside)
-            {
-                status.Say(aside);
-            }
-            else
-            {
-                status.Clear();
-            }
-        }
-
-        void Go()
-        {
-            if (_surface.Writing.Current is not null)
-            {
-                return;
-            }
-
-            if (!_surface.ModelAvailable())
-            {
-                status.Say(AskShutBecause());
-                return;
-            }
-
-            AdventureChapter? chapter = null;
-            AdventureChapter? failed = null;
-
-            if (follows is not null)
-            {
-                chapter = _surface.Book.ChapterOf(_surface.Commander(), follows);
-
-                if (chapter is null)
-                {
-                    status.Fail("That story is no longer on file.");
-                    return;
-                }
-
-                if (chapter.Previous.IsFailed)
-                {
-                    failed = chapter;
-                    chapter = chapter.Previous.Follows is { } before ? _surface.Book.ChapterOf(_surface.Commander(), before) : null;
-                }
-            }
-
-            var ask = new AdventureAsk(reach, length, thisShipOnly, string.IsNullOrWhiteSpace(brief) ? null : brief, chapter) { Failed = failed, CrimeRefused = _surface.Stories?.CrimeRefused() == true };
-
-            status.Clear();
-
-            if (_surface.Writing.Begin(
-                    ask,
-                    _surface.Commander(),
-                    (asked, aside, token) => _surface.Generator.DraftAsync(asked, _surface.Now(), aside, token),
-                    line => Dispatcher.UIThread.Post(() => _surface.Say(line)),
-                    write => Dispatcher.UIThread.Post(() => Settle(write), DispatcherPriority.Background)))
-            {
-                Show();
-            }
-        }
-
-        go.Click += (_, _) => Go();
-
-        stop.Click += (_, _) =>
-        {
-            _surface.Writing.Stop();
-            Show();
-        };
-
-        void OnWriting() => Dispatcher.UIThread.Post(() => Show(), DispatcherPriority.Background);
-
-        view.AttachedToVisualTree += (_, _) =>
-        {
-            _surface.Writing.Changed += OnWriting;
-            Show();
-        };
-
-        view.DetachedFromVisualTree += (_, _) =>
-        {
-            _surface.Writing.Changed -= OnWriting;
-        };
-
-        Label();
-        Hints();
-
-        var briefTile = new Grid
-        {
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
-            Children = { briefButton, clearBrief },
-        };
-        Grid.SetColumn(clearBrief, 1);
-
-        rows.Children.Add(AskRow("Reach", reachCombo, reachHint));
-        rows.Children.Add(AskRow("Length", lengthCombo, lengthHint));
-
-        // Left out rather than hidden when there is nothing to choose between (#202).
-        if (hasChoice)
-        {
-            var ship = new WrapPanel { Orientation = Orientation.Horizontal, Children = { thisShip } };
-            shipHint.Margin = new Thickness(16, 0, 0, 0);
-            shipHint.VerticalAlignment = VerticalAlignment.Center;
-            ship.Children.Add(shipHint);
-            rows.Children.Add(AskRow("Ship", ship, null));
-        }
-
-        var briefHint = Hint();
-        briefHint.Text = "Optional. Press it to say it, or type it.";
-        rows.Children.Add(AskRow("Brief", briefTile, briefHint));
-        page.Children.Add(rows);
-
-        var rule = new Border { Height = 1 };
-        ThemeInk.Bind(rule, Border.BackgroundProperty, ThemeManager.Line2Key);
-        page.Children.Add(rule);
-        page.Children.Add(AskRow(null, buttons, null));
-
-        var below = new StackPanel { Spacing = 8, Children = { progress, status } };
-        page.Children.Add(AskRow(null, below, null));
-
-        if (shut)
-        {
-            go.IsEnabled = false;
-        }
-
-        if (follows is null)
-        {
-            _askForm = (() => Brief(Go), view);
-        }
-
-        return view;
-    }
-
-    private const double AskWidth = 900;
-    private const double AskLabelWidth = 120;
-    private const string BriefHint = "A theme, a mood, a place it must include. Empty is fine.";
-
-    private static TextBlock Hint()
-    {
-        var hint = Text(string.Empty, TypeScale.Small, ThemeManager.GreyKey);
-        hint.LineHeight = TypeScale.Small * 1.4;
-        return hint;
-    }
-
-    /// <summary>A form row: a label column, then the control with its hint under it. A null label leaves the column empty.</summary>
-    private static Grid AskRow(string? label, Control control, TextBlock? hint)
-    {
-        var row = new Grid
-        {
-            ColumnDefinitions = [new ColumnDefinition(AskLabelWidth, GridUnitType.Pixel), new ColumnDefinition(GridLength.Star)],
-            ColumnSpacing = 24,
-        };
-
-        var body = new StackPanel { Spacing = 8, Children = { control } };
-
-        if (hint is not null)
-        {
-            body.Children.Add(hint);
-        }
-
-        Grid.SetColumn(body, 1);
-        row.Children.Add(body);
-
-        if (label is not null)
-        {
-            var name = new TextBlock
-            {
-                Text = label.ToUpperInvariant(),
-                FontFamily = new FontFamily(Fonts.ChromeFamily),
-                FontSize = TypeScale.Control,
-                FontWeight = FontWeight.Medium,
-                LetterSpacing = TypeScale.Control * Fonts.ChromeTracking,
-                Height = TypeScale.MinimumTarget,
-                VerticalAlignment = VerticalAlignment.Top,
-                TextAlignment = TextAlignment.Left,
-            };
-            name.Padding = new Thickness(0, 13, 0, 0);
-            ThemeInk.Bind(name, TextBlock.ForegroundProperty, ThemeManager.GreyKey);
-            row.Children.Add(name);
-        }
-
-        return row;
-    }
-
-    /// <summary>Shows the Ask page and opens its brief entry, whose commit presses Go; or says why asking is shut.</summary>
-    internal string? AskByVoice()
-    {
-        _prompts.Abandon();
-
-        if (!CanAsk(_surface))
-        {
-            _nav.Show(RootKey);
-            return AskShutBecause();
-        }
-
-        _nav.SetVisible(PanelTab.Stories, AskKey, true);
-        _nav.Show(AskKey);
-
-        if (!OnAsk())
-        {
-            return "The Short Story page could not be opened.";
-        }
-
-        // At background priority, so the panel has laid out the navigation and the form is on screen.
-        Dispatcher.UIThread.Post(
-            () =>
-            {
-                if (OnAsk() && !_nav.Modal && _askForm is { } form && TopLevel.GetTopLevel(form.View) is not null)
-                {
-                    form.BriefThenGo();
-                }
-            },
-            DispatcherPriority.Background);
-
-        return null;
-    }
-
-    /// <summary>What a short story write is doing, beside its bar.</summary>
+    /// <summary>What a chapter write is doing, beside its bar.</summary>
     internal static string Doing(WriteStage stage) => stage switch
     {
         WriteStage.Places => "Finding places nearby…",
         WriteStage.Objectives => "Writing your objectives…",
         _ => "Checking the objectives…",
     };
-
-    private bool OnAsk() => _nav.Tab == PanelTab.Stories && _nav.Trail is [.., { Key: AskKey }];
-
-    /// <summary>
-    /// A write finishes, whether or not a Short Story page is open: the draft stored and the core's reply spoken, or the
-    /// failure spoken. Posted at Background, so an aside the write posted before it is said first.
-    /// </summary>
-    private void Settle(StoryWrite write)
-    {
-        if (!ReferenceEquals(_surface.Writing.Current, write) || write.Outcome is not { } outcome)
-        {
-            return;
-        }
-
-        _surface.Writing.Settle(write, Stored(outcome, write.Ask with { Progress = null }, write.DrawnFor));
-    }
-
-    private StoryOffer Stored(AdventureOutcome outcome, AdventureAsk ask, string? drawnFor)
-    {
-        if (!string.Equals(drawnFor, _surface.Commander(), StringComparison.Ordinal))
-        {
-            return new StoryOffer(null, null, StoriesView.CommanderChangedRefusal, Failed: true);
-        }
-
-        if (outcome.Draft is not { } draft)
-        {
-            _surface.Say(outcome.Message ?? "I could not write that one.");
-            return new StoryOffer(null, null, outcome.Message ?? "Nothing came back.", Failed: true);
-        }
-
-        var key = UniqueKey(draft.Key, draft.Previous?.Key);
-        var stored = draft with { Key = key };
-        var refusal = _surface.Book.Write(_surface.Commander(), stored);
-
-        if (refusal is not null)
-        {
-            return new StoryOffer(null, null, refusal, Failed: true);
-        }
-
-        _asks[key] = ask;
-        _surface.Say(outcome.Reply ?? $"{stored.Name}. It is yours to accept or send back.");
-
-        return new StoryOffer(key, stored.Name, string.Join(" ", outcome.Notes), Failed: false);
-    }
-
-    /// <summary>A settled write is shown: its failure on the status line, or its draft's reading level opened while the draft is on file.</summary>
-    private void Present(StoryOffer offer, AdventureAsk ask, StatusLine status)
-    {
-        if (offer.Failed)
-        {
-            status.Fail(offer.Note);
-            return;
-        }
-
-        status.Say(offer.Note);
-
-        if (offer.Key is not { } key || _surface.Book.Store.Find(_surface.Commander(), key) is null)
-        {
-            return;
-        }
-
-        _asks[key] = ask;
-
-        // Below the root only: the root is the tab's own and GoTo keeps it. The Stories tab rather than the one
-        // showing, which the Commander may have changed while the story was written.
-        _nav.SelectRoot(PanelTab.Stories, RootKey);
-        _nav.GoTo(PanelTab.Stories, new NavCrumb(ReadPrefix + key, offer.Name ?? key) { Whole = true });
-    }
-
-    private string UniqueKey(string wanted, string? keep)
-    {
-        var existing = _surface.Book.Store.For(_surface.Commander());
-
-        return AdventureKeys.Unique(wanted, "adventure", candidate => existing.Any(other =>
-            string.Equals(other.Key, candidate, StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(other.Key, keep, StringComparison.OrdinalIgnoreCase)));
-    }
 
     // ---- the acts ----------------------------------------------------------------------------
 
@@ -1306,143 +663,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         }
     }
 
-    private void Remove(Adventure adventure, bool confirm, string? drawnFor)
-    {
-        if (!confirm)
-        {
-            _surface.Book.Remove(drawnFor, adventure.Key);
-            _nav.ToRoot();
-            return;
-        }
-
-        _prompts.Choose(
-            new ChoiceRequest(
-                "adventure.remove",
-                "Remove",
-                $"Remove {adventure.Name}?",
-                "It comes off the file, with everything it reached. There is no way back from this one.",
-                [new ChoiceOption("keep", "Keep it"), new ChoiceOption("remove", "Remove it")],
-                null,
-                ChoiceSurface.Layer),
-            option =>
-            {
-                if (option.Key != "remove")
-                {
-                    return;
-                }
-
-                IfShown(drawnFor, () =>
-                {
-                    _surface.Book.Remove(drawnFor, adventure.Key);
-                    _nav.ToRoot();
-                });
-            });
-    }
-
-    /// <summary>The draft the voice commands act on, or the reason there is none: the open draft's page, else the only draft.</summary>
-    private (Adventure? Draft, string? Refusal) VoiceDraft()
-    {
-        var commander = _surface.Commander();
-
-        if (_nav.Tab == PanelTab.Stories
-            && _nav.Trail[^1].Key is var open
-            && open.StartsWith(ReadPrefix, StringComparison.Ordinal)
-            && _surface.Book.Standing(commander, open[ReadPrefix.Length..]) is { Adventure.IsDraft: true } standing)
-        {
-            return (standing.Adventure, null);
-        }
-
-        var drafts = _surface.Book.Standings(commander).Where(other => other.Adventure.IsDraft).ToList();
-
-        return drafts.Count switch
-        {
-            0 => (null, "There is no draft short story."),
-            1 => (drafts[0].Adventure, null),
-            _ => (null, "There is more than one draft short story. Open the one you mean."),
-        };
-    }
-
-    private string? OnVoiceDraft(Action<Adventure> act)
-    {
-        var (draft, refusal) = VoiceDraft();
-
-        if (draft is not null)
-        {
-            act(draft);
-        }
-
-        return refusal;
-    }
-
-    internal string? ChangeDraft() => OnVoiceDraft(Revise);
-
-    internal string? AcceptDraft() => OnVoiceDraft(draft => Begin(draft.Key));
-
-    internal string? RejectDraft() => OnVoiceDraft(draft => Remove(draft, confirm: false, _surface.Commander()));
-
-    /// <summary>Reasoning with the AI about a draft (Phase 47, "Revision before acceptance").</summary>
-    private void Revise(Adventure draft) => _prompts.Enter(
-        new EntryRequest(
-            "adventure.revise",
-            "Change",
-            "What should change?",
-            "Say it as you would to the core — \"not Colonia, something closer\", \"the stakes are too low\".",
-            string.Empty,
-            EntrySurface.Voice,
-            value => string.IsNullOrWhiteSpace(value) ? EntryVerdict.No("Say what should change.") : EntryVerdict.Ok),
-        remark =>
-        {
-            var ask = (_asks.GetValueOrDefault(draft.Key) ?? new AdventureAsk()) with { CrimeRefused = _surface.Stories?.CrimeRefused() == true };
-            var exchange = _exchanges.GetValueOrDefault(draft.Key) ?? [];
-
-            var drawnFor = _surface.Commander();
-
-            _surface.Say("Let me think about that.");
-
-            _ = Task.Run(async () =>
-            {
-                var outcome = await _surface.Generator
-                    .ReviseAsync(draft, ask, exchange, remark, _surface.Now(), CancellationToken.None)
-                    .ConfigureAwait(false);
-
-                Dispatcher.UIThread.Post(() =>
-                {
-                    if (!string.Equals(drawnFor, _surface.Commander(), StringComparison.Ordinal))
-                    {
-                        _surface.Say(StoriesView.CommanderChangedRefusal);
-                        return;
-                    }
-
-                    if (outcome.Draft is not { } revised)
-                    {
-                        _surface.Say(outcome.Message ?? "I could not change it that way.");
-                        return;
-                    }
-
-                    // The same key, so the card stays where it was; the old draft rides along.
-                    var stored = revised with { Key = draft.Key, Previous = draft with { Previous = null } };
-                    var refusal = _surface.Book.Write(_surface.Commander(), stored);
-
-                    if (refusal is not null)
-                    {
-                        _surface.Say(refusal);
-                        return;
-                    }
-
-                    _exchanges[draft.Key] = [.. exchange, new AdventureRemark(remark, outcome.Reply)];
-                    _asks[draft.Key] = ask;
-                    _surface.Say(outcome.Reply ?? "Changed.");
-                });
-            });
-        });
-
     // ---- drawing -----------------------------------------------------------------------------
-
-    /// <summary>"Follows The Lantern Route." for a chapter whose previous adventure is still on file, or null.</summary>
-    private string? FollowsLine(Adventure adventure) =>
-        adventure.Follows is { } key && _surface.Book.Store.Find(_surface.Commander(), key) is { } previous
-            ? $"Follows {previous.Name}."
-            : null;
 
     private static string By(Adventure adventure) => adventure.Source == AdventureSource.Commander
         ? "yours"

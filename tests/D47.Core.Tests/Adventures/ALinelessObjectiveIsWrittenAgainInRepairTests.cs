@@ -48,7 +48,7 @@ public sealed class ALinelessObjectiveIsWrittenAgainInRepairTests
         var provider = new RoundScriptedLlmProvider(Saying(lineless), Saying(NoObjections));
 
         var outcome = await AdventureGeneratorTests.Generator(provider, new AdventureGeneratorTests.Galaxy { Positioned = true }, new RecordingLogger())
-            .GenerateAsync(new AdventureAsk(Length: AdventureLength.Short, Rewrite: new AdventureRewrite(detour, 0)), Now, CancellationToken.None);
+            .GenerateAsync(Ask(Story with { Slots = [Bounty] }) with { Rewrite = new AdventureRewrite(detour, 0) }, Now, CancellationToken.None);
 
         Assert.True(outcome.Succeeded, outcome.Refusal);
         Assert.Single(provider.Requests, request => request.ResponseSchema?.Name == "story_line_repairs");

@@ -17,8 +17,8 @@ using Xunit;
 namespace D47.App.Tests;
 
 /// <summary>
-/// A stock story's chapter shows no Premise, Turn or Ending on the Adventures page, and offers no Edit that would;
-/// an adventure of the Commander's own still shows its premise. Captures go to <see cref="TestSurface.CaptureDirectory"/>.
+/// A stock story's chapter shows no Premise, Turn or Ending on the Adventures page, and offers no Edit that would.
+/// Captures go to <see cref="TestSurface.CaptureDirectory"/>.
 /// </summary>
 [Trait("Category", "Integration")]
 public class AStoryChapterShowsNoPremiseTests
@@ -27,11 +27,9 @@ public class AStoryChapterShowsNoPremiseTests
 
     private const string ChapterPremise = "A stock voice asks for something it should not know.";
 
-    private const string OwnPremise = "A courier run that goes wrong at the last dock.";
-
     private sealed record Surface(Window Window, PanelView Panel, AdventureBook Book, StoryDirector Director, StoryStore Stories);
 
-    private static Adventure Chapter(string key, string name, string premise, string? storyId) => new()
+    private static Adventure Chapter(string key, string name, string premise, string storyId) => new()
     {
         Key = key,
         Name = name,
@@ -62,7 +60,6 @@ public class AStoryChapterShowsNoPremiseTests
         var card = StoryFixture.Story;
 
         Assert.Null(book.Write("F1", Chapter("the-first-light", "The First Light", ChapterPremise, card.Id)));
-        Assert.Null(book.Write("F1", Chapter("the-last-dock", "The Last Dock", OwnPremise, storyId: null)));
 
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), new DiskFileSystem(), NullLogger<StoryStore>.Instance);
         stories.Save("F1", new Story
@@ -80,7 +77,7 @@ public class AStoryChapterShowsNoPremiseTests
             stories, book, () => StoryFixture.Catalog, generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
 
         var surface = new AdventureSurface(
-            book, generator, () => null, () => "F1", () => Now, _ => { }, () => true, () => null, () => { },
+            book, () => null, () => "F1", () => Now, _ => { }, () => true,
             Stories: director);
 
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };
@@ -136,9 +133,6 @@ public class AStoryChapterShowsNoPremiseTests
         NoSpineOfTheChapter(surface.Panel);
         Save(surface.Window, "story-chapter-reading.png");
 
-        Read(surface.Panel, "the-last-dock", "The Last Dock");
-        Assert.Contains(OwnPremise, Drawn(surface.Panel), StringComparison.OrdinalIgnoreCase);
-
         surface.Window.Close();
     }
 
@@ -152,8 +146,8 @@ public class AStoryChapterShowsNoPremiseTests
 
         var surface = Open();
 
-        Read(surface.Panel, "the-first-light", "The First Light");
-        Assert.Contains("Abandon", Buttons(surface.Panel));
+        var abandon = Assert.Single(surface.Panel.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Abandon"));
+        Assert.Contains("destructive", abandon.Classes);
 
         var box = Assert.Single(StoryOn(surface.Panel));
         Assert.True(box.IsChecked);
@@ -161,11 +155,6 @@ public class AStoryChapterShowsNoPremiseTests
         box.IsChecked = false;
         Assert.True(surface.Stories.Current("F1")!.IsOff);
         Assert.True(surface.Book.Standing("F1", "the-first-light")?.Adventure.IsActive);
-
-        Read(surface.Panel, "the-last-dock", "The Last Dock");
-        Assert.DoesNotContain("Abandon", Buttons(surface.Panel));
-        Assert.Contains("Remove", Buttons(surface.Panel));
-        Assert.Empty(StoryOn(surface.Panel));
 
         surface.Window.Close();
     }

@@ -280,26 +280,6 @@ public class PreviousGoesBackThroughTheSessionTests
         Assert.Equal("Transcript:conversation", Place(nav));
     }
 
-    /// <summary>A root hidden while away from it is dropped from what can be gone back to.</summary>
-    [Fact]
-    public void AHiddenRootIsNeverShownAgain()
-    {
-        var nav = Furnished();
-
-        nav.Select(PanelTab.Media);
-        nav.SelectRoot("locker");
-        nav.Drill(new NavCrumb("suit:1", "Maverick"));
-        nav.Select(PanelTab.Commander);
-
-        Assert.True(nav.SetVisible(PanelTab.Media, "locker", false));
-
-        Assert.True(nav.Previous());
-        Assert.Equal("Media:fleet", Place(nav));
-        Assert.True(nav.Previous());
-        Assert.Equal("Transcript:conversation", Place(nav));
-        Assert.False(nav.Previous());
-    }
-
     /// <summary>A step back restores the trail, root and tab together and raises one change.</summary>
     [Fact]
     public void AStepBackIsOneChange()

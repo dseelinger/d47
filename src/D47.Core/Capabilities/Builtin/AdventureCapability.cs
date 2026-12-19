@@ -32,14 +32,6 @@ public static class AdventureCapability
 
     public const string MarkDonePhrase = "mark this objective done";
 
-    public const string ChangeDraftTool = "change_adventure";
-
-    public const string AcceptDraftTool = "accept_adventure";
-
-    public const string RejectDraftTool = "reject_adventure";
-
-    public const string AskTool = "ask_for_adventure";
-
     public const string RecapTool = "recap_story";
 
     public const string ChooseTool = "choose_story_option";
@@ -54,8 +46,6 @@ public static class AdventureCapability
 
     /// <summary>What is said when the story so far is asked for and no story is under way.</summary>
     public const string NothingUnderWay = "No story is under way.";
-
-    private const string NoDraft = "There is no draft short story.";
 
     /// <summary>Switches the Commander's story on or off, returning a refusal or null. The app sets it once the story exists.</summary>
     public sealed class StorySwitch
@@ -99,20 +89,9 @@ public static class AdventureCapability
         public Func<(string? System, string? Refusal)> Resolve { get; set; } = () => (null, NoStory);
     }
 
-    /// <summary>Asks for an adventure, acts on the draft in front of the Commander, each returning a refusal or null. The app sets it once the Adventures page exists.</summary>
+    /// <summary>Switches between story runs and plays them back. The app sets it once the Stories page exists.</summary>
     public sealed class AdventureDesk
     {
-        public Func<bool> HasDraft { get; set; } = () => false;
-
-        public Func<string?> Change { get; set; } = () => NoDraft;
-
-        public Func<string?> Accept { get; set; } = () => NoDraft;
-
-        public Func<string?> Reject { get; set; } = () => NoDraft;
-
-        /// <summary>Opens the Short Story page and the brief entry whose commit presses Go.</summary>
-        public Func<string?> Ask { get; set; } = () => "The Short Story page is not available.";
-
         public Func<IReadOnlyList<StoryRunTitle>> Titles { get; set; } = () => [];
 
         /// <summary>Switches to the newest shelved run with this title, returning a refusal or null.</summary>
@@ -307,10 +286,6 @@ public static class AdventureCapability
             "set course for my next objective",
             "copy my next objective to my clipboard",
             "choose option one",
-            "ask for a short story",
-            "change the short story",
-            "accept the short story",
-            "reject the short story",
         ],
 
         // None.
@@ -438,39 +413,6 @@ public static class AdventureCapability
                         + "The words are live only while a playback is open; outside it \"pause\" and \"play\" act on the music. "
                         + "The model cannot do this: it is refused if it asks.",
                 },
-            Draft(ChangeDraftTool, "Open the entry for a remark that changes the Commander's draft short story.", ["change the short story", "change the adventure"], "What should change?", desk, d => d.Change)
-                with
-                {
-                    Exercise =
-                        "With a draft short story waiting, say \"change the short story\". An entry "
-                        + "opens asking \"What should change?\" Say the change and the draft is "
-                        + "rewritten. The phrase is live only while a draft exists. The model cannot "
-                        + "do this: it is refused if it asks.",
-                },
-            Draft(AcceptDraftTool, "Accept the Commander's draft short story, as the Accept button does.", ["accept the short story", "accept the adventure"], "The short story is accepted.", desk, d => d.Accept)
-                with
-                {
-                    Exercise =
-                        "With a draft short story waiting, say \"accept the short story\". The reply "
-                        + "is \"The short story is accepted.\" and it is kept as the Accept button "
-                        + "does. The model cannot do this: it is refused if it asks.",
-                },
-            Draft(RejectDraftTool, "Reject the Commander's draft short story and remove it, as the Decline button does.", ["reject the short story", "reject the adventure"], "The draft is removed.", desk, d => d.Reject)
-                with
-                {
-                    Exercise =
-                        "With a draft short story waiting, say \"reject the short story\". The reply "
-                        + "is \"The draft is removed.\" and the draft is gone as the Decline button "
-                        + "does. The model cannot do this: it is refused if it asks.",
-                },
-            Desk(AskTool, "Open the Short Story page and the entry for a brief; committing the brief asks for the short story, as Go does.", ["ask for a short story", "ask for an adventure"], "What should it be about?", desk, d => d.Ask, _ => null)
-                with
-                {
-                    Exercise =
-                        "Say \"ask for a short story\". The Short Story page opens with an entry "
-                        + "asking \"What should it be about?\"; committing the brief asks for the "
-                        + "story, as Go does. The model cannot do this: it is refused if it asks.",
-                },
         ],
     };
 
@@ -478,8 +420,8 @@ public static class AdventureCapability
     {
         Name = MarkDoneTool,
         Description =
-            "Mark the objective the Commander's story is waiting on as done, as if the journal had shown it: the running story's chapter, "
-            + "or with no story running the one short story under way. The Commander's choice alone.",
+            "Mark the objective the Commander's story is waiting on as done, as if the journal had shown it. "
+            + "The Commander's choice alone.",
         Commands =
         [
             new ToolCommandPhrase(MarkDonePhrase, new Dictionary<string, string>(StringComparer.Ordinal)),
@@ -501,8 +443,8 @@ public static class AdventureCapability
     {
         Name = SetCourseTool,
         Description =
-            "Set course for the system of the objective the Commander's story is waiting on, by plotting it in the galaxy map: the running story's "
-            + "chapter, or with no story running the one short story under way. The Commander's choice alone.",
+            "Set course for the system of the objective the Commander's story is waiting on, by plotting it in the galaxy map. "
+            + "The Commander's choice alone.",
         Commands =
         [
             .. from verb in new[] { "set course for", "set course to" }
@@ -528,8 +470,8 @@ public static class AdventureCapability
     {
         Name = CopyObjectiveTool,
         Description =
-            "Put the system of the objective the Commander's story is waiting on on the clipboard: the running story's chapter, or with "
-            + "no story running the one short story under way. The Commander's choice alone.",
+            "Put the system of the objective the Commander's story is waiting on on the clipboard. "
+            + "The Commander's choice alone.",
         Commands =
         [
             .. from noun in ObjectiveNouns
@@ -669,29 +611,6 @@ public static class AdventureCapability
                     ? ToolResult.Error(refusal)
                     : ToolResult.Ok(said switch { "play" => "Playing.", "pause" => "Paused.", _ => "Next line." }));
             },
-        };
-    }
-
-    private static ToolDefinition Draft(
-        string name, string description, string[] phrases, string done, AdventureDesk? desk, Func<AdventureDesk, Func<string?>> act) =>
-        Desk(name, description, phrases, done, desk, act, d => d.HasDraft);
-
-    private static ToolDefinition Desk(
-        string name, string description, string[] phrases, string done, AdventureDesk? desk, Func<AdventureDesk, Func<string?>> act,
-        Func<AdventureDesk, Func<bool>?> when)
-    {
-        desk ??= new AdventureDesk();
-
-        return new ToolDefinition
-        {
-            Name = name,
-            Description = description + " The Commander's choice alone.",
-            Commands = [.. phrases.Select(phrase => new ToolCommandPhrase(phrase, new Dictionary<string, string>(StringComparer.Ordinal)) { When = when(desk) })],
-
-            // Short stories are the Commander's to ask for and decide; the model is refused.
-            Protected = true,
-            Handler = (_, _) => Task.FromResult(
-                act(desk)() is { } refusal ? ToolResult.Error(refusal) : ToolResult.Ok(done)),
         };
     }
 

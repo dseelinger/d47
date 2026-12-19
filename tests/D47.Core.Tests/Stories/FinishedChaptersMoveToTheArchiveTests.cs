@@ -106,22 +106,6 @@ public sealed class FinishedChaptersMoveToTheArchiveTests
     }
 
     [Fact]
-    public async Task StoryChaptersDoNotCountTowardTheCommandersOwnAdventures()
-    {
-        using var fixtures = Fixtures(2);
-
-        for (var number = 0; number < AdventureLimits.MaxAdventures; number++)
-        {
-            Assert.Null(fixtures.Book.Write("F1", AdventureFixtures.LanternRoute() with { Key = $"own-{number}" }));
-        }
-
-        await FlyTo(fixtures, 2);
-
-        Assert.Equal(2, StoryChaptersOnFile(fixtures).Count);
-        Assert.NotNull(fixtures.Book.Write("F1", AdventureFixtures.LanternRoute() with { Key = "one-too-many" }));
-    }
-
-    [Fact]
     public async Task AbandoningLeavesNoChapterOnFile()
     {
         using var fixtures = Fixtures(3);

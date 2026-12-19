@@ -110,7 +110,7 @@ public sealed class AStoryRunsPageReplaysItsLinesTests
             work => work(),
             speakAgain);
         var surface = new AdventureSurface(
-            book, generator, () => null, () => Commander, () => Now, _ => { }, () => true, () => null, () => { },
+            book, () => null, () => Commander, () => Now, _ => { }, () => true,
             Messages: messages, Stories: director,
             RunPlayer: player);
 

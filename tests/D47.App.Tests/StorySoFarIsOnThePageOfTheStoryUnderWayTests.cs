@@ -47,7 +47,7 @@ public sealed class StorySoFarIsOnThePageOfTheStoryUnderWayTests
         }
 
         var director = new StoryDirector(
-            stories, surface.Book, () => StoryFixture.Catalog, surface.Generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
+            stories, surface.Book, () => StoryFixture.Catalog, AdventureFixture.Generator().GenerateAsync, () => null, _ => { }, NullLogger.Instance);
 
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };
         panel.EnableAdventures(surface with
@@ -81,7 +81,7 @@ public sealed class StorySoFarIsOnThePageOfTheStoryUnderWayTests
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public void AShortStoryHasNoStorySoFar(bool begun)
+    public void AChapterOfAnotherStoryHasNoStorySoFar(bool begun)
     {
         var (panel, window, _) = Open(AdventuresTabTests.Story(begun ? Now.AddHours(-1) : null, AdventureSource.Generated));
 

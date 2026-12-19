@@ -180,12 +180,12 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
     internal const string BeatsNote = "Next objective fires the waiting objective without its journal event.";
     internal const string CheckpointsNote = "One is taken as each chapter begins. Rewind restores it and pauses the story.";
     internal const string UnderWayHead = "Jump · Beats · Checkpoints";
-    internal const string NoBeatsNotice = "No chapter or Short Story is under way.";
+    internal const string NoBeatsNotice = "No chapter is under way.";
     internal const string NoStoryNotice = "No story is running.";
     internal const string NoCheckpointsNotice = "No checkpoints yet.";
     internal const string StirringNotice = "Next objective returns once D47 has said the last one.";
 
-    internal const string NothingUnderWay = "No story or Short Story is running. Jump, objectives and checkpoints show here once one starts.";
+    internal const string NothingUnderWay = "No story is running. Jump, objectives and checkpoints show here once one starts.";
 
     private static StackPanel BeatSheetSection(Story story)
     {
@@ -616,10 +616,8 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
         foreach (var standing in active)
         {
             var adventure = standing.Adventure;
-            var number = adventure.StoryId is null ? -1 : chapters.ToList().IndexOf(adventure.Key);
-            var kind = adventure.StoryId is null
-                ? "Short Story"
-                : number >= 0 ? $"Story chapter {(number + 1).ToString(CultureInfo.InvariantCulture)}" : "Story chapter";
+            var number = chapters.ToList().IndexOf(adventure.Key);
+            var kind = number >= 0 ? $"Story chapter {(number + 1).ToString(CultureInfo.InvariantCulture)}" : "Story chapter";
 
             var heading = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(0, 6, 0, 8) };
             Inks(heading, ThemeManager.WhiteKey, ThemeManager.GreyKey);

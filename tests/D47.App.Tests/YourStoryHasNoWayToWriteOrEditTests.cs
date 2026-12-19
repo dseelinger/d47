@@ -9,9 +9,9 @@ using Xunit;
 
 namespace D47.App.Tests;
 
-/// <summary>The Adventures tab offers no way to write or edit an adventure: a Commander asks D47 for one.</summary>
+/// <summary>Your story offers no way to write or edit a chapter, or to answer one before it begins.</summary>
 [Trait("Category", "Integration")]
-public class AnAdventureIsAskedForNotWrittenTests
+public class YourStoryHasNoWayToWriteOrEditTests
 {
     private static IReadOnlyList<string> Buttons(PanelView panel) =>
         [.. panel.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible).Select(button => button.Content as string ?? string.Empty)];
@@ -42,7 +42,7 @@ public class AnAdventureIsAskedForNotWrittenTests
     }
 
     [AvaloniaFact]
-    public void ADraftD47WroteHasNoEdit()
+    public void AChapterNotBegunIsOnlyBegun()
     {
         var (panel, _, _) = AdventuresTabTests.Open(AdventuresTabTests.Story(null, AdventureSource.Generated));
 
@@ -51,7 +51,9 @@ public class AnAdventureIsAskedForNotWrittenTests
 
         var buttons = Buttons(panel);
 
-        Assert.Contains("Accept", buttons);
+        Assert.Contains("Begin", buttons);
+        Assert.DoesNotContain("Accept", buttons);
+        Assert.DoesNotContain("Decline", buttons);
         Assert.DoesNotContain("Edit", buttons);
     }
 }

@@ -84,7 +84,7 @@ internal sealed class PanelPathFixture : IDisposable
             () => null, () => null, null, null, NullLogger.Instance);
 
         panel.EnableAdventures(new AdventureSurface(
-            book, generator, state, () => "F1", () => DateTimeOffset.UtcNow, _ => { }, () => false, () => null, () => { }));
+            book, state, () => "F1", () => DateTimeOffset.UtcNow, _ => { }, () => false));
 
         var now = () => DateTimeOffset.UtcNow;
 
@@ -108,9 +108,6 @@ internal sealed class PanelPathFixture : IDisposable
         panel.EnableRawJournal();
         panel.EnableStarSystem(new StarSystemSurface(
             new Systems(), () => new JournalLocation("Sol", null, false, null)));
-
-        // A root the window shows only while a short story can be asked for.
-        panel.Nav.SetVisible(PanelTab.Stories, AdventuresPage.AskKey, true);
 
         Dispatcher.UIThread.RunJobs();
         return new PanelPathFixture(host);

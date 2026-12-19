@@ -35,7 +35,6 @@ public sealed class ALaterChapterHeadsForTheChosenDestinationTests
 
         Assert.Equal(Target, leg.Target);
         Assert.True(leg.Chosen);
-        Assert.False(leg.Asked);
         Assert.False(leg.Arrived);
     }
 

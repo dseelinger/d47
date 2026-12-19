@@ -71,7 +71,7 @@ public class EveryTabDrawsOneHeaderTests
             () => null, () => null, null, null, NullLogger.Instance);
 
         panel.EnableAdventures(new AdventureSurface(
-            book, generator, () => state, () => "F1", () => Now, _ => { }, () => false, () => null, () => { }));
+            book, () => state, () => "F1", () => Now, _ => { }, () => false));
     }
 
     /// <summary>The desktop panel, 1280 wide unless told otherwise, with every tab furnished from real pages.</summary>

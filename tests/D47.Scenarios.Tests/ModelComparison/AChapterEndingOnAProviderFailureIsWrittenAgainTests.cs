@@ -136,13 +136,13 @@ public sealed class AChapterEndingOnAProviderFailureIsWrittenAgainTests
     private static Task<StoryRecord> WriteAsync(MeteredLlmProvider.MeteredView meter, TimeProvider time, Func<Task<AdventureOutcome>> generate) =>
         StoryComparisonTests.WriteOneAsync(
             meter, Model, ThinkingEffort.Medium, 1, PersonaCatalog.Resolve("warden"), new ScenarioWorld(), new TimedGalaxy(new UnusedGalaxy()), null,
-            new AdventureAsk(AdventureReach.NearHere, AdventureLength.Short), "chapter", "", null, time: time, generate: generate);
+            ChaptersWrittenTogetherKeepTheirOwnRecordsTests.PlannedAsk, "", null, time: time, generate: generate);
 
-    /// <summary>A short story with a brief, so the brief step is the call the provider fails before anything is planned.</summary>
+    /// <summary>A planned chapter, so the call for its lines is the one the provider fails.</summary>
     private static Task<StoryRecord> WriteWithTheGeneratorAsync(MeteredLlmProvider.MeteredView meter, TimeProvider time) =>
         StoryComparisonTests.WriteOneAsync(
             meter, Model, ThinkingEffort.Medium, 1, PersonaCatalog.Resolve("warden"), new ScenarioWorld(), new TimedGalaxy(new UnusedGalaxy()), null,
-            new AdventureAsk(AdventureReach.NearHere, AdventureLength.Short, Brief: "A quiet run."), "chapter", "", null, time: time);
+            ChaptersWrittenTogetherKeepTheirOwnRecordsTests.PlannedAsk, "", null, time: time);
 
     private sealed class UnusedGalaxy : StubGalaxyService, IGalaxyService
     {

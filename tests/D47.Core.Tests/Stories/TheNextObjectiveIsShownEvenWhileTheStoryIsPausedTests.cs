@@ -41,28 +41,13 @@ public sealed class TheNextObjectiveIsShownEvenWhileTheStoryIsPausedTests
     }
 
     [Fact]
-    public void TheOneActiveShortStoryIsShownUnderItsName()
-    {
-        using var fixtures = Fixtures();
-        Assert.Null(fixtures.Book.Write("F1", ShortStory("the-anchorage-run", "The Anchorage Run")));
-        Assert.Null(fixtures.Book.Begin("F1", "the-anchorage-run", Accepted));
-
-        var shown = fixtures.Director.CurrentObjective("F1");
-
-        Assert.Equal("The Anchorage Run", shown!.StoryName);
-        Assert.False(shown.Paused);
-    }
-
-    [Fact]
-    public void SeveralShortStoriesOrNoneShowNothing()
+    public void WithNoStoryRunningNothingIsShownAndAnAdventureOutsideAStoryIsNot()
     {
         using var fixtures = Fixtures();
         Assert.Null(fixtures.Director.CurrentObjective("F1"));
 
         Assert.Null(fixtures.Book.Write("F1", ShortStory("the-anchorage-run", "The Anchorage Run")));
-        Assert.Null(fixtures.Book.Write("F1", ShortStory("the-quiet-field", "The Quiet Field")));
         Assert.Null(fixtures.Book.Begin("F1", "the-anchorage-run", Accepted));
-        Assert.Null(fixtures.Book.Begin("F1", "the-quiet-field", Accepted));
 
         Assert.Null(fixtures.Director.CurrentObjective("F1"));
     }

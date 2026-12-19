@@ -52,7 +52,6 @@ public sealed class SwitchPage : DialogPage
     private static readonly IReadOnlyDictionary<string, string> Availability = new Dictionary<string, string>
     {
         [Panel.ChecklistPage.Suggestions.Key] = "Only while there are suggestions",
-        [Panel.AdventuresPage.AskCrumb.Key] = "Only while D47's model and galaxy search are on",
     };
 
     /// <summary>The picker value for no page.</summary>

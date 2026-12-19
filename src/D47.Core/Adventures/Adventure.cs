@@ -1188,8 +1188,6 @@ public sealed record AdventureChoiceOutcome(string? Refusal, string Reply)
 /// <summary>Bounds, so a hand-edited file cannot be a novel and a model cannot be asked for one.</summary>
 public static class AdventureLimits
 {
-    public const int MaxAdventures = 40;
-
     public const int MaxBeats = 12;
 
     public const int MaxNameLength = 80;

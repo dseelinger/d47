@@ -60,23 +60,6 @@ public sealed class AChangedChaptersObjectivesArePlannedInCodeTests
     }
 
     [Fact]
-    public void ASystemTheCommanderAskedForEndsThePlanInOneArrivalBeyondTheReach()
-    {
-        var heading = new AdventureHeading("Fixture Far", 6, new StarPosition(400, 0, 0));
-
-        foreach (var seed in Seeds)
-        {
-            var last = Planned(Inputs(Bounty) with { Functions = ["turn", "resolution"], Heading = heading }, Places(), seed).Objectives[^1];
-
-            var arrive = Assert.Single(last.Steps);
-            Assert.Equal(TriggerKind.Arrive, arrive.Kind);
-            Assert.Equal("Fixture Far", arrive.System);
-        }
-
-        Assert.True(Here.DistanceTo(heading.Position) > Reach);
-    }
-
-    [Fact]
     public void TheLabelsFollowTheCountTheTurnKeptWhenObjectivesAreFewer()
     {
         Assert.Equal(["turn", "setback", "resolution"], ChapterFunctions.Relabel(["turn", "setback", "resolution"], 3));

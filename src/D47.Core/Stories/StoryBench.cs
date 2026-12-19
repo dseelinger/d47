@@ -190,7 +190,7 @@ public sealed partial class StoryBench
     }
 
     /// <summary>
-    /// Fires the beat the running chapter or Short Story <paramref name="key"/> is waiting on, without its journal event.
+    /// Fires the beat the running chapter <paramref name="key"/> is waiting on, without its journal event.
     /// Writes a file, so it never runs on the tick. Returns a refusal or null.
     /// </summary>
     public string? Step(string? frontierId, string key, DateTimeOffset now)

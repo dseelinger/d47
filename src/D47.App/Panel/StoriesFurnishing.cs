@@ -6,36 +6,13 @@ namespace D47.App.Panel;
 /// <summary>The Stories tab and its mini-size story.</summary>
 internal sealed class StoriesFurnishing(IPanelTabHost host)
 {
-    private AdventureSurface? _surface;
-    private Action? _refresh;
-    private bool _askShown;
-
     public AdventureMini? Mini { get; private set; }
 
     /// <summary>The next objective, drawn under the title rule of every tab of the full panel.</summary>
     public ObjectiveStrip? Strip { get; private set; }
 
-    /// <summary>Shows or hides Short Story as the settings change, and redraws the strip when the system does.</summary>
-    public bool Tick() => ShowConditionalRoots() | (Strip?.Refresh() ?? false);
-
-    private bool ShowConditionalRoots()
-    {
-        if (_surface is not { } surface)
-        {
-            return false;
-        }
-
-        var ask = AdventuresPage.CanAsk(surface);
-        var changed = host.Nav.SetVisible(PanelTab.Stories, AdventuresPage.AskKey, ask);
-
-        if (_askShown != ask)
-        {
-            _askShown = ask;
-            _refresh?.Invoke();
-        }
-
-        return changed;
-    }
+    /// <summary>Redraws the strip when the system changes.</summary>
+    public bool Tick() => Strip?.Refresh() ?? false;
 
     public void EnableAdventures(
         AdventureSurface surface, Func<Control?>? settingsStrip = null, D47.Core.Capabilities.Builtin.AdventureCapability.AdventureDesk? desk = null,
@@ -50,10 +27,6 @@ internal sealed class StoriesFurnishing(IPanelTabHost host)
             static string? OnUi(Func<string?> act) =>
                 Avalonia.Threading.Dispatcher.UIThread.CheckAccess() ? act() : Avalonia.Threading.Dispatcher.UIThread.Invoke(act);
 
-            desk.Change = () => OnUi(() => Page().ChangeDraft());
-            desk.Accept = () => OnUi(() => Page().AcceptDraft());
-            desk.Reject = () => OnUi(() => Page().RejectDraft());
-            desk.Ask = () => OnUi(() => Page().AskByVoice());
             desk.PlayRun = title => OnUi(() => Page().PlayRunByVoice(title));
         }
 
@@ -63,12 +36,6 @@ internal sealed class StoriesFurnishing(IPanelTabHost host)
         if (surface.Stories is not null)
         {
             roots.Add(StoriesView.Crumb with { Help = help });
-        }
-
-        roots.Add(AdventuresPage.AskCrumb with { Help = help });
-
-        if (surface.Stories is not null)
-        {
             roots.Add(StoryBenchPage.Crumb with { Help = help });
         }
 
@@ -78,10 +45,6 @@ internal sealed class StoriesFurnishing(IPanelTabHost host)
                 ? Page()
                 : Page().Build(crumb) ?? new TextBlock { Text = "Nothing here." },
             [.. roots]);
-
-        _surface = surface;
-        _refresh = () => page?.Refresh();
-        ShowConditionalRoots();
 
         if (surface.Switched is { } switched)
         {

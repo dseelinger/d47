@@ -7,12 +7,9 @@ using Microsoft.Extensions.Logging;
 
 namespace D47.Core.Adventures;
 
-/// <summary>A begun chapter or short story whose objectives from the current one on are planned again in code, and whose new words alone the model writes.</summary>
+/// <summary>A begun chapter whose objectives from the current one on are planned again in code, and whose new words alone the model writes.</summary>
 public sealed partial class AdventureGenerator
 {
-    /// <summary>What d47 says when the Commander's words for a changed objective name no place and no activity, and the change step wrote no reply.</summary>
-    public const string NamePlaceOrActivity = "Name a place to go or an activity to do.";
-
     /// <summary>
     /// The new objectives of a rewrite: a plan, with the objectives kept after it when only one objective moved (null when the plan
     /// runs to the end); or the chapter with one step of a several-step objective moved, which needs no words; or why neither stands.
@@ -69,11 +66,11 @@ public sealed partial class AdventureGenerator
         ArgumentNullException.ThrowIfNull(ask);
         ArgumentNullException.ThrowIfNull(ask.Rewrite);
 
-        return ChapterPlacesAsync(ask, RewriteSlots(ask, ask.Rewrite.ClosedMarketId is null), cancellationToken);
+        return ChapterPlacesAsync(ask, cancellationToken);
     }
 
     /// <summary>
-    /// The planner's inputs for <paramref name="ask"/>'s rewrite: its activities and Goals steps, the labels of the objectives it
+    /// The planner's inputs for <paramref name="ask"/>'s rewrite: its Goals steps, the labels of the objectives it
     /// replaces, and a refused objective's place to avoid.
     /// </summary>
     internal static ChapterInputs RewriteInputs(CommanderGameState? state, AdventureAsk ask, string? homeSystem)
@@ -86,10 +83,9 @@ public sealed partial class AdventureGenerator
 
         return ChapterInputs.Of(state, ask, homeSystem) with
         {
-            Slots = RewriteSlots(ask, replacing),
             Goals = RewriteGoals(ask, replacing),
             Functions = [.. rewrite.Chapter.Beats.Skip(rewrite.From).Select(beat => beat.Function ?? ChapterFunctions.Complication)],
-            Avoid = rewrite is { Remark: null, ClosedMarketId: null } ? [current.Steps[Math.Min(rewrite.Step, current.Steps.Count - 1)].Trigger] : [],
+            Avoid = replacing ? [current.Steps[Math.Min(rewrite.Step, current.Steps.Count - 1)].Trigger] : [],
         };
     }
 
@@ -101,32 +97,6 @@ public sealed partial class AdventureGenerator
         var again = rewrite.Chapter.RewrittenAt?.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) ?? "first";
 
         return ChapterDraw.Seed($"{rewrite.Chapter.Key}|{again}", rewrite.From, rewrite.Step);
-    }
-
-    /// <summary>
-    /// The activities a rewrite's new objectives hold. A story chapter's come from the story, which the director drew. A short story's
-    /// are the drawable activities of the objectives replaced, without the current one's when <paramref name="replacing"/>, and the
-    /// activity the Commander's words asked for first.
-    /// </summary>
-    private static IReadOnlyList<DrawnActivity> RewriteSlots(AdventureAsk ask, bool replacing)
-    {
-        var rewrite = ask.Rewrite!;
-
-        if (ask.Story is { } story)
-        {
-            return [.. rewrite.Activity is { } asked ? [asked] : Array.Empty<DrawnActivity>(), .. story.Slots ?? []];
-        }
-
-        var held = rewrite.Chapter.Beats
-            .Select((beat, index) => (beat, index))
-            .Where(pair => pair.index > rewrite.From || (pair.index == rewrite.From && !replacing))
-            .SelectMany(pair => pair.beat.Steps)
-            .Select(step => step.Trigger)
-            .Select(trigger => (Trigger: trigger, Row: ChapterActivities.Find(trigger.Kind, trigger.MissionFamily, trigger.Organic)))
-            .Where(pair => pair.Row is not null && !RefusedActivities.Refuses(ask.Barred, pair.Trigger.Kind, pair.Trigger.MissionFamily))
-            .Select(pair => new DrawnActivity(pair.Row!.Kind, pair.Row.Family, pair.Trigger.Count ?? pair.Row.Min) { Organic = pair.Trigger.Organic ?? pair.Row.Organic, PlaceBefore = pair.Row.PlaceBefore, Ship = pair.Trigger.Ship });
-
-        return [.. rewrite.Activity is { } wanted ? [wanted] : Array.Empty<DrawnActivity>(), .. held];
     }
 
     /// <summary>The story's Goals steps whose objective a replaced objective held, without the current one's when <paramref name="replacing"/>.</summary>
@@ -149,19 +119,17 @@ public sealed partial class AdventureGenerator
         var chapter = rewrite.Chapter;
         var current = chapter.Beats[rewrite.From];
         var step = current.Steps[Math.Min(rewrite.Step, current.Steps.Count - 1)].Trigger;
-        var what = ask.Story is null ? "a short story" : "a chapter of a story";
         var why = rewrite switch
         {
             { ClosedMarketId: not null } when after is not null =>
                 $"The station the objective they were on docks at, {step.Station ?? "its station"}, has its docks offline, so d47 moved that objective to an open station; the objectives after it stay as they are.",
             { ClosedMarketId: not null } =>
                 $"The station the objective they were on docks at, {step.Station ?? "its station"}, has its docks offline and no open station is within reach, so d47 built new objectives in place of it and every objective after it.",
-            { Remark: not null } => "They asked to change the objective they were on, so d47 built new objectives in place of it and every objective after it from what they asked for.",
             _ => "They refused the objective they were on, so d47 built new objectives in place of it and every objective after it, none of them asking for what it asked for or going where it went.",
         };
 
         text.AppendLine(
-            $"You are writing new objectives for {what} the Commander is flying in Elite Dangerous, told by you as their companion. They are partway through it. "
+            "You are writing new objectives for a chapter of a story the Commander is flying in Elite Dangerous, told by you as their companion. They are partway through it. "
             + why + " d47 has already built the new objectives: what the Commander does at each, where, and how many times. "
             + "You write each new objective's title, reason and lines. "
             + "You do not choose, move or change a place, a kind of objective or a count; write the words for the objectives as they are.");
@@ -169,18 +137,15 @@ public sealed partial class AdventureGenerator
         text.AppendLine();
         text.Append(facts.Describe());
 
-        if (ask.Story is { } story)
-        {
-            AppendStory(text, story);
+        AppendStory(text, ask.Story!);
 
-            if (story.FinaleChapter is not null)
-            {
-                AppendJourney(text, ask, facts, plan);
-            }
+        if (ask.Story!.FinaleChapter is not null)
+        {
+            AppendJourney(text, ask, facts, plan);
         }
 
         text.AppendLine();
-        text.AppendLine(ask.Story is null ? "The short story so far:" : "The chapter so far:");
+        text.AppendLine("The chapter so far:");
         AppendSpine(text, chapter.Name, chapter.Spine);
 
         if (chapter.OpeningLines is { Count: > 0 } opening)
@@ -203,21 +168,6 @@ public sealed partial class AdventureGenerator
         }
 
         text.AppendLine($"The objective replaced: {current.Title} ({current.Function}) — {Steps(current)} — {Quoted(current.Lines)}");
-
-        if (rewrite.Remark is not null)
-        {
-            AppendExchange(text, rewrite.Exchange, rewrite.Remark);
-
-            if (rewrite.Reply is { } reply)
-            {
-                text.AppendLine($"You told them: \"{reply}\"");
-            }
-
-            if (rewrite.Heading is { } heading)
-            {
-                text.AppendLine($"They asked to go to {heading.System}, and the last new objective arrives there.");
-            }
-        }
 
         if (after is { Count: > 0 })
         {

@@ -43,6 +43,7 @@ public class TheAdventuresScreenIsDrawnOnTheKitTests
     {
         Key = "the-lantern-route",
         Name = "The Lantern Route",
+        StoryId = "a-stock-story",
         Source = AdventureSource.Commander,
         Spine = new AdventureSpine { Premise = "An outpost abandoned in 3302 still runs a beacon." },
         Opening = "Beacons cost money.",
@@ -106,7 +107,7 @@ public class TheAdventuresScreenIsDrawnOnTheKitTests
             () => null, () => null, null, null, NullLogger.Instance);
 
         var surface = new AdventureSurface(
-            book, generator, () => state, () => "F1", () => Now, _ => { }, () => false, () => null, () => { });
+            book, () => state, () => "F1", () => Now, _ => { }, () => false);
 
         var panel = new PanelView
         {
@@ -142,7 +143,6 @@ public class TheAdventuresScreenIsDrawnOnTheKitTests
                      {
                          (AdventuresPage.ReadPrefix + "the-lantern-route", "The Lantern Route", "reading"),
                          (AdventuresPage.ReadPrefix + "the-draft", "The Missing Freight", "reading-draft"),
-                         (AdventuresPage.AskKey, "Ask", "ask"),
                      })
             {
                 panel.Nav.ToRoot();
@@ -184,10 +184,10 @@ public class TheAdventuresScreenIsDrawnOnTheKitTests
         Assert.Null(AdventuresPage.Naming("arrive at Sol", null));
     }
 
-    /// <summary>Stories are list rows with no border, and Decline and Remove are destructive.</summary>
+    /// <summary>Stories are list rows with no border.</summary>
     [Trait("Category", "Integration")]
     [AvaloniaFact]
-    public void StoriesAreListRowsAndRemovingIsDestructive()
+    public void StoriesAreListRows()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
@@ -201,15 +201,6 @@ public class TheAdventuresScreenIsDrawnOnTheKitTests
         Assert.Equal(2, rows.Count);
         Assert.All(rows, row => Assert.Equal(default, row.BorderThickness));
         Assert.All(rows, row => Assert.Equal(Ink(ThemeManager.TileKey), (row.Background as ISolidColorBrush)?.Color));
-
-        Assert.Contains("destructive", panel.GetVisualDescendants().OfType<Button>()
-            .Single(button => Equals(button.Content, "Decline")).Classes);
-
-        panel.Nav.GoTo(new NavCrumb(AdventuresPage.ReadPrefix + "the-lantern-route", "The Lantern Route"));
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.Contains("destructive", panel.GetVisualDescendants().OfType<Button>()
-            .Single(button => Equals(button.Content, "Remove")).Classes);
 
         surface.Window.Close();
     }

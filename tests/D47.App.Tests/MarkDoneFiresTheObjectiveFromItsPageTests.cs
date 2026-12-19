@@ -14,44 +14,10 @@ using static D47.App.Tests.NotForMeGroupFixture;
 
 namespace D47.App.Tests;
 
-/// <summary>Mark done under NEXT asks first, then fires the objective as the Commander's mark, on a chapter's page and a short story's.</summary>
+/// <summary>Mark done under NEXT asks first, then fires the objective as the Commander's mark, on a chapter's page.</summary>
 [Trait("Category", "Integration")]
 public sealed class MarkDoneFiresTheObjectiveFromItsPageTests
 {
-    private static readonly DateTimeOffset Now = new(2026, 10, 14, 20, 0, 0, TimeSpan.Zero);
-
-    private static Adventure Short(string key, DateTimeOffset? accepted) => new()
-    {
-        Key = key,
-        Name = key,
-        Source = AdventureSource.Generated,
-        Beats =
-        [
-            new AdventureBeat
-            {
-                Title = "The Wreck",
-                Trigger = new AdventureTrigger { Kind = TriggerKind.Arrive, SystemAddress = 13872878396833, System = "IC 2391 Sector MX-T b3-6" },
-                Line = "Go and look.",
-            },
-        ],
-        AcceptedAt = accepted,
-    };
-
-    private static Surface ReadShort(params Adventure[] shorts)
-    {
-        var surface = Open(TriggerKind.Arrive);
-
-        foreach (var adventure in shorts)
-        {
-            Assert.Null(surface.Stories!.Book.Write("F1", adventure));
-        }
-
-        surface.Panel.Nav.SelectRoot(AdventuresPage.RootKey);
-        surface.Panel.Nav.GoTo(new NavCrumb(AdventuresPage.ReadPrefix + shorts[0].Key, shorts[0].Key));
-        Dispatcher.UIThread.RunJobs();
-        return surface;
-    }
-
     private static void Press(Surface surface, string label)
     {
         var button = Assert.IsAssignableFrom<Avalonia.Controls.Button>(Pressable(surface.Panel, label));
@@ -103,35 +69,6 @@ public sealed class MarkDoneFiresTheObjectiveFromItsPageTests
         Choose(surface, "Not yet");
 
         Assert.Equal(0, surface.Stories!.Book.Standing("F1", ChapterKey)!.Current);
-
-        surface.Window.Close();
-    }
-
-    [AvaloniaFact]
-    public void AShortStorysPageMarksOnlyThatStory()
-    {
-        using var look = AppLook.Put(ThemeCatalog.Elite, null);
-
-        var surface = ReadShort(Short("short-b", Now.AddHours(-1)), Short("short-a", Now.AddHours(-1)));
-
-        Press(surface, "Mark done");
-        Assert.NotNull(Starting(surface.Panel, "Mark \"The Wreck\" done?"));
-        Choose(surface, "Mark it done");
-
-        Assert.True(surface.Stories!.Book.Standing("F1", "short-b")!.IsDone);
-        Assert.Equal(0, surface.Stories.Book.Standing("F1", "short-a")!.Current);
-
-        surface.Window.Close();
-    }
-
-    [AvaloniaFact]
-    public void AShortStoryNotBegunHasNoMarkDone()
-    {
-        using var look = AppLook.Put(ThemeCatalog.Elite, null);
-
-        var surface = ReadShort(Short("not-begun", null));
-
-        Assert.Null(Pressable(surface.Panel, "Mark done"));
 
         surface.Window.Close();
     }

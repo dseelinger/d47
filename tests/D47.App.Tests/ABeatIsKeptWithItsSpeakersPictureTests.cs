@@ -78,7 +78,7 @@ public sealed class ABeatIsKeptWithItsSpeakersPictureTests
         }));
 
         var director = new StoryDirector(
-            stories, surface.Book, () => catalog, surface.Generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
+            stories, surface.Book, () => catalog, AdventureFixture.Generator().GenerateAsync, () => null, _ => { }, NullLogger.Instance);
 
         var personas = new PersonaHost();
         var messages = new MessageStore(Path.Combine(paths.Data, "messages.json"), new MemoryFileSystem(), NullLogger<MessageStore>.Instance);

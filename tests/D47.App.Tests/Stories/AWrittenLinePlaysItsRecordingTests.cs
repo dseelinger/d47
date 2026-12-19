@@ -135,7 +135,7 @@ public sealed class AWrittenLinePlaysItsRecordingTests
             StoryStore.Open(Path.Combine(paths.Data, "story.json"), files, NullLogger<StoryStore>.Instance),
             surface.Book,
             () => catalog,
-            surface.Generator.GenerateAsync,
+            AdventureFixture.Generator().GenerateAsync,
             () => null,
             _ => { },
             NullLogger.Instance)

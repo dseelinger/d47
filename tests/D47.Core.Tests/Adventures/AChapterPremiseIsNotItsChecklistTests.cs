@@ -19,21 +19,17 @@ public sealed class AChapterPremiseIsNotItsChecklistTests
         Assert.Contains("Neither the premise nor the want lists the objectives.", Prompt("lines-new-chapter"), StringComparison.Ordinal);
 
     [Theory]
-    [InlineData("lines-short-story")]
     [InlineData("lines-new-chapter")]
     [InlineData("lines-next-chapter-after-failed")]
-    [InlineData("lines-revise-remark")]
     [InlineData("lines-rewrite-refused")]
     [InlineData("line-repairs")]
     public void EveryChapterPromptCarriesThePlainWordsRule(string prompt) =>
         Assert.Contains(PlainWords.Rule, Prompt(prompt), StringComparison.Ordinal);
 
-    [Theory]
-    [InlineData("lines-short-story")]
-    [InlineData("lines-new-chapter")]
-    public void ThePlacesAreCalledByNameAndSetUpsMakeSenseAlone(string prompt)
+    [Fact]
+    public void ThePlacesAreCalledByNameAndSetUpsMakeSenseAlone()
     {
-        var text = Prompt(prompt);
+        var text = Prompt("lines-new-chapter");
         Assert.Contains("A place is called by its name, never by a figurative name", text, StringComparison.Ordinal);
         Assert.Contains("makes sense when heard alone", text, StringComparison.Ordinal);
     }

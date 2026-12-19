@@ -114,7 +114,6 @@ public sealed class EveryOwnedShipCountsInAStoryDrawTests
         var state = store.Active!;
 
         Assert.Equal([Owned("type9", 0).Hull], DrawFleet.Others(state).Select(ship => ship.Hull));
-        Assert.Single(DrawFleet.Of(state, thisShipOnly: true).Held);
         Assert.Equal(2, DrawFleet.Of(state).Held.Count);
 
         Apply(store, """{ "timestamp":"2026-10-01T11:03:00Z", "event":"ShipyardSell", "SellShipID":4 }""");

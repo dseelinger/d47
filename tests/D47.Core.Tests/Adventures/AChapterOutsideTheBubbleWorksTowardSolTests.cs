@@ -44,14 +44,14 @@ public sealed class AChapterOutsideTheBubbleWorksTowardSolTests
     [InlineData("finale")]
     [InlineData("rewrite")]
     [InlineData("short")]
-    public void ABeaconFinaleRewriteOrShortStoryHasNoBand(string kind)
+    public void ABeaconFinaleRewriteOrShortLengthHasNoBand(string kind)
     {
         var ask = kind switch
         {
             "beacon" => new AdventureAsk(Story: Chapter with { Beacon = new AdventureBeacon(1, "B") }),
             "finale" => new AdventureAsk(Story: Chapter with { FinaleChapter = 2 }),
             "rewrite" => new AdventureAsk(Story: Chapter, Rewrite: new AdventureRewrite(null!, 0)),
-            _ => new AdventureAsk(Length: AdventureLength.Short),
+            _ => new AdventureAsk(Length: AdventureLength.Short, Story: Chapter),
         };
 
         Assert.Null(ChapterBand.Of(new StarPosition(588, 0, 0), ask));

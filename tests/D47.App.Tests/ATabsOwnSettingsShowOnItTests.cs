@@ -134,16 +134,11 @@ public class ATabsOwnSettingsShowOnItTests
                     new D47.Core.Storage.DiskFileSystem(),
                     NullLogger<D47.Core.Adventures.AdventureStore>.Instance),
                 NullLogger<D47.Core.Adventures.AdventureBook>.Instance),
-            new D47.Core.Adventures.AdventureGenerator(
-                () => null, () => null, () => null, () => null, () => null, () => null,
-                () => null, () => null, null, null, NullLogger.Instance),
             () => null,
             () => null,
             () => DateTimeOffset.UtcNow,
             _ => { },
-            () => false,
-            () => null,
-            () => { });
+            () => false);
 
         var panel = new PanelView { DataContext = new PanelViewModel() };
         var marker = new Border { Name = "StripMarker", Height = 1000 };
@@ -308,16 +303,11 @@ public class ATabsOwnSettingsShowOnItTests
                     new D47.Core.Storage.DiskFileSystem(),
                     NullLogger<D47.Core.Adventures.AdventureStore>.Instance),
                 NullLogger<D47.Core.Adventures.AdventureBook>.Instance),
-            new D47.Core.Adventures.AdventureGenerator(
-                () => null, () => null, () => null, () => null, () => null, () => null,
-                () => null, () => null, null, null, NullLogger.Instance),
             () => null,
             () => null,
             () => DateTimeOffset.UtcNow,
             _ => { },
-            () => false,
-            () => null,
-            () => { });
+            () => false);
 
         var panel = new PanelView { DataContext = new PanelViewModel() };
         var marker = new TextBlock { Name = "StripMarker", Text = "strip" };

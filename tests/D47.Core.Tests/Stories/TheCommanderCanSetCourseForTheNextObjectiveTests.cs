@@ -50,41 +50,27 @@ public sealed class TheCommanderCanSetCourseForTheNextObjectiveTests
     }
 
     [Fact]
-    public void TheOneActiveShortStorysObjectiveNamesItsSystem()
+    public void AnAdventureOutsideAStoryIsNotAStoryUnderWay()
     {
         using var fixtures = Fixtures();
 
         Assert.Null(fixtures.Book.Write("F1", ShortStory("the-anchorage-run", "The Anchorage Run")));
         Assert.Null(fixtures.Book.Begin("F1", "the-anchorage-run", Accepted));
 
-        Assert.Equal(("Ossen's Lantern", (string?)null), fixtures.Director.ObjectiveSystem("F1"));
-    }
-
-    [Fact]
-    public void TwoShortStoriesAreRefusedByName()
-    {
-        using var fixtures = Fixtures();
-
-        Assert.Null(fixtures.Book.Write("F1", ShortStory("the-anchorage-run", "The Anchorage Run")));
-        Assert.Null(fixtures.Book.Write("F1", ShortStory("the-quiet-field", "The Quiet Field")));
-        Assert.Null(fixtures.Book.Begin("F1", "the-anchorage-run", Accepted));
-        Assert.Null(fixtures.Book.Begin("F1", "the-quiet-field", Accepted));
-
-        var (system, refusal) = fixtures.Director.ObjectiveSystem("F1");
-
-        Assert.Null(system);
-        Assert.Contains("The Anchorage Run", refusal);
-        Assert.Contains("The Quiet Field", refusal);
+        Assert.Equal((null, "No story is under way."), fixtures.Director.ObjectiveSystem("F1"));
     }
 
     [Fact]
     public void AnObjectiveWithNoSystemIsRefused()
     {
         using var fixtures = Fixtures();
-        var story = ShortStory("the-rank-run", "The Rank Run");
+        fixtures.SaveRunning(["the-rank-run"]);
 
-        Assert.Null(fixtures.Book.Write("F1", story with
+        Assert.Null(fixtures.Book.Write("F1", LanternRoute() with
         {
+            Key = "the-rank-run",
+            Name = "The Rank Run",
+            StoryId = Id,
             Beats = [Beat("Promotion", null, new AdventureTrigger { Kind = TriggerKind.Rank, Career = "Explore", Rank = 6 }, "Rise.")],
         }));
         Assert.Null(fixtures.Book.Begin("F1", "the-rank-run", Accepted));

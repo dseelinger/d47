@@ -137,15 +137,6 @@ public sealed class ABenchStepSurvivesReplayTests
     }
 
     [Fact]
-    public void AShortStoryStepsTheSameWay()
-    {
-        Begun(LanternRoute() with { StoryId = null });
-
-        Assert.Null(_book.Step("F1", Key, At(5)));
-        Assert.Equal(1, _book.Standing("F1", Key)!.Current);
-    }
-
-    [Fact]
     public void AStepIsRefusedWhereNothingCanBeStepped()
     {
         Assert.NotNull(_book.Step("F1", "missing", At(5)));

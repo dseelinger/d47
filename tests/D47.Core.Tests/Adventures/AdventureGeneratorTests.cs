@@ -21,7 +21,7 @@ public sealed class AdventureGeneratorTests
     {
         var galaxy = new Galaxy();
 
-        var places = await Generator(null!, galaxy).ChapterPlacesAsync(new AdventureAsk(Length: AdventureLength.Short), CancellationToken.None);
+        var places = await Generator(null!, galaxy).ChapterPlacesAsync(new AdventureAsk(Story: PlannedChapterWorld.Story with { Slots = [new DrawnActivity(TriggerKind.Mission, "Mission_Courier", 1)] }), CancellationToken.None);
 
         Assert.Contains(places.Stations, station => station.Name == "Maren Anchorage");
         Assert.Contains(places.Stations, station => station.Name == "Lantern Dock");

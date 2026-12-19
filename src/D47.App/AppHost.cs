@@ -625,7 +625,7 @@ public sealed class AppHost : IDisposable
         var sections = D47.Core.Stories.StoryRunLog.Of(
             playback.Run,
             playback.Lines,
-            key => Stories?.Archive.Find(commander, playback.Run, key)?.Adventure ?? Adventures?.Book.Store.Find(commander, key));
+            key => Stories?.Archive.Find(commander, playback.Run, key)?.Adventure ?? Adventures?.Store.Find(commander, key));
 
         return sections
             .FirstOrDefault(section => section.Entries.Any(entry => ReferenceEquals(entry.Line, playback.Line)))
@@ -902,7 +902,7 @@ public sealed class AppHost : IDisposable
     public (D47.Core.Goals.GoalBook Book, Action? Backfill)? Goals { get; private set; }
 
     /// <summary>The stories the Commander flies, and the thing that writes one (Phase 47).</summary>
-    public (D47.Core.Adventures.AdventureBook Book, D47.Core.Adventures.AdventureGenerator Generator)? Adventures { get; private set; }
+    public D47.Core.Adventures.AdventureBook? Adventures { get; private set; }
 
     public D47.Core.Messages.MessageStore? Messages { get; private set; }
 
@@ -3558,11 +3558,11 @@ public sealed class AppHost : IDisposable
                 D47.Core.Messages.MessageStore.Narrator, "Narration", reply, DateTimeOffset.Now),
         });
 
-        // The catalogue a generated story may draw its stops from (Phase 47).
+        // The catalogue a sightseeing chapter may draw its stops from (Phase 47).
         var notablePlaces = new D47.Knowledge.GecNotablePlacesService(
             loggerFactory.CreateLogger<D47.Knowledge.GecNotablePlacesService>());
 
-        // What writes an adventure, once, for the Commander to agree to.
+        // What writes a story's chapter.
         var adventureGenerator = new D47.Core.Adventures.AdventureGenerator(
             () => turns.Provider,
             () => turns.Model,
@@ -3608,10 +3608,8 @@ public sealed class AppHost : IDisposable
                     .Select(tool => new D47.Core.Stories.DrawableTool(tool.Name, tool.Commands[0].Phrase))],
         };
 
-        adventureGenerator.Barred = () => stores.ActivityBars.Barred(gameState.Active?.Identity.FrontierId);
         adventureGenerator.HomeSystem = () => settings.Current.Callouts.HomeSystem;
         adventureGenerator.Systems = () => services.StarSystems;
-        adventureGenerator.Weights = storyDirector.CurrentWeights;
 
         // After the startup catch-up, so each chapter moved keeps when its beats fired.
         storyDirector.ArchiveChapters();
@@ -3676,7 +3674,6 @@ public sealed class AppHost : IDisposable
         services.AdventureDesk.Titles = () => D47.Core.Stories.StoryRunVoice.Titles(storyDirector, gameState.Active?.Identity.FrontierId);
         services.AdventureDesk.Switch = (title, cancellationToken) => D47.Core.Stories.StoryRunVoice.SwitchAsync(
             storyDirector, gameState.Active?.Identity.FrontierId, title, DateTimeOffset.Now, cancellationToken);
-        services.AdventureDesk.HasDraft = () => adventureBook.Standings(gameState.Active?.Identity.FrontierId).Any(standing => standing.Adventure.IsDraft);
 
         storyDirector.Aboard = () => personas.Current;
         storyDirector.CastNotes = (fid, storyId, castId) => late.Host?.Characters.CastNotes(fid, storyId, castId);
@@ -3741,7 +3738,6 @@ public sealed class AppHost : IDisposable
 
         return new CrewParts
         {
-            AdventureGenerator = adventureGenerator,
             Pairing = pairing,
             StoryDirector = storyDirector,
             Turns = turns,
@@ -3942,7 +3938,7 @@ public sealed class AppHost : IDisposable
         host.Activities = stores.Activities;
         host.RegionFirsts = stores.RegionFirsts;
         host.GuardianLogs = stores.GuardianLogs;
-        host.Adventures = (stores.AdventureBook, crew.AdventureGenerator);
+        host.Adventures = stores.AdventureBook;
         host.Stories = storyDirector;
         host.StoryStore = stores.StoryStore;
         host.StoryDownloads = stores.StoryDownloads;
@@ -4031,9 +4027,11 @@ public sealed class AppHost : IDisposable
         storyDirector.Records = runRecords;
 
         // A story that is no longer published ends: every run of the old format now, and any run whose story a list fetched this session lacks.
+        // A short story, one with no story behind it, ends too.
         try
         {
             storyDirector.EndUnwritten(DateTimeOffset.Now);
+            stores.AdventureBook.EndShortStories(DateTimeOffset.Now);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -5301,8 +5299,6 @@ public sealed class AppHost : IDisposable
 
     private sealed record CrewParts
     {
-        public required D47.Core.Adventures.AdventureGenerator AdventureGenerator { get; init; }
-
         public required VoicePairer Pairing { get; init; }
 
         public required D47.Core.Stories.StoryDirector StoryDirector { get; init; }
@@ -6604,7 +6600,7 @@ public sealed class AppHost : IDisposable
     public void NoteTurn(string? asked, string? answered)
     {
         Debrief?.NoteTurn(asked, answered);
-        Adventures?.Book.FileAsides(GameState.Active?.Identity.FrontierId, asked, answered, DateTimeOffset.Now);
+        Adventures?.FileAsides(GameState.Active?.Identity.FrontierId, asked, answered, DateTimeOffset.Now);
     }
 
     /// <summary>

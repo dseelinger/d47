@@ -59,7 +59,7 @@ public sealed class TheStoryBenchPageTests
             : null;
 
         var surface = new AdventureSurface(
-            book, generator, () => null, () => "F1", () => Now, _ => { }, () => true, () => null, () => { },
+            book, () => null, () => "F1", () => Now, _ => { }, () => true,
             Stories: director, Bench: bench);
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };
         panel.EnableAdventures(surface);
@@ -79,19 +79,20 @@ public sealed class TheStoryBenchPageTests
         Line = "Said.",
     };
 
-    private static void BeginShortStory(Rig rig)
+    private static void BeginChapter(Rig rig)
     {
         rig.Book.Write("F1", new Adventure
         {
-            Key = "the-lantern-route",
+            Key = "one",
             Name = "The Lantern Route",
             Source = AdventureSource.Generated,
+            StoryId = StoryFixture.Story.Id,
             Opening = "Begins.",
             Beats = [Beat("The Lantern", "setup", 1001), Beat("The Survey", "catalyst", 1002)],
         });
-        Assert.Null(rig.Book.Begin("F1", "the-lantern-route", Now));
+        Assert.Null(rig.Book.Begin("F1", "one", Now));
         rig.Book.Drain();
-        rig.Book.Told("F1", "the-lantern-route", new AdventureTold { Kind = AdventureToldKind.Beat, Text = "Begins.", At = Now });
+        rig.Book.Told("F1", "one", new AdventureTold { Kind = AdventureToldKind.Beat, Text = "Begins.", At = Now });
         rig.Book.CatchUp([]);
     }
 
@@ -116,7 +117,7 @@ public sealed class TheStoryBenchPageTests
     public void AChapterHeaderNamesTheStoryStageBetweenChapterAndObjective()
     {
         Assert.Equal("Story chapter 2 · Fun and Games · Objective 3 of 5", StoryBenchPage.HeaderText("Story chapter 2", "Fun and Games", "Objective 3 of 5"));
-        Assert.Equal("Short Story · Objective 1 of 3", StoryBenchPage.HeaderText("Short Story", null, "Objective 1 of 3"));
+        Assert.Equal("Story chapter 2 · Objective 1 of 3", StoryBenchPage.HeaderText("Story chapter 2", null, "Objective 1 of 3"));
     }
 
     [AvaloniaFact]
@@ -143,17 +144,17 @@ public sealed class TheStoryBenchPageTests
     }
 
     [AvaloniaFact]
-    public void AShortStoryListsItsBeatsAndNextBeatStepsTheWaitingOne()
+    public void AChapterListsItsBeatsAndNextBeatStepsTheWaitingOne()
     {
         var rig = Build(benchOn: true);
-        BeginShortStory(rig);
+        BeginChapter(rig);
 
         rig.Panel.Nav.SelectRoot(StoryBenchPage.RootKey);
         Dispatcher.UIThread.RunJobs();
 
         var drawn = Drawn(rig.Panel);
         Assert.Contains(drawn, text => string.Equals(text, "The Lantern Route", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(drawn, text => text.StartsWith("Short Story · Objective", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(drawn, text => text.StartsWith("Story chapter 1 · ", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(drawn, text => string.Equals(text, "Waiting", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(drawn, text => string.Equals(text, "setup", StringComparison.OrdinalIgnoreCase));
         Assert.Contains("The Lantern", drawn);
@@ -161,16 +162,16 @@ public sealed class TheStoryBenchPageTests
         Assert.DoesNotContain(StoryBenchPage.StirringNotice, drawn);
 
         Press(Find(rig.Panel, "NextBeat")!);
-        Settle(() => rig.Book.Standing("F1", "the-lantern-route")!.Current == 1);
+        Settle(() => rig.Book.Standing("F1", "one")!.Current == 1);
 
-        Assert.Equal(1, rig.Book.Standing("F1", "the-lantern-route")!.Current);
-        Assert.True(rig.Book.IsStirring("F1", "the-lantern-route"));
+        Assert.Equal(1, rig.Book.Standing("F1", "one")!.Current);
+        Assert.True(rig.Book.IsStirring("F1", "one"));
         Assert.False(Find(rig.Panel, "NextBeat")!.IsEnabled);
         Assert.Contains(StoryBenchPage.StirringNotice, Drawn(rig.Panel));
         Assert.Contains(Drawn(rig.Panel), text => string.Equals(text, "✓ Fired", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(Drawn(rig.Panel), text => string.Equals(text, "Waiting", StringComparison.OrdinalIgnoreCase));
 
-        rig.Book.Told("F1", "the-lantern-route", new AdventureTold { Kind = AdventureToldKind.Beat, Text = "Said.", At = Now });
+        rig.Book.Told("F1", "one", new AdventureTold { Kind = AdventureToldKind.Beat, Text = "Said.", At = Now });
         Settle(() => Find(rig.Panel, "NextBeat")?.IsEnabled == true);
 
         Assert.True(Find(rig.Panel, "NextBeat")!.IsEnabled);
@@ -272,9 +273,9 @@ public sealed class TheStoryBenchPageTests
     {
         using var look = AppLook.Put();
         var rig = Build(benchOn: true);
-        BeginShortStory(rig);
-        Assert.Null(rig.Bench!.Step("F1", "the-lantern-route", Now.AddMinutes(5)));
-        rig.Book.Told("F1", "the-lantern-route", new AdventureTold { Kind = AdventureToldKind.Beat, Text = "Said.", At = Now });
+        BeginChapter(rig);
+        Assert.Null(rig.Bench!.Step("F1", "one", Now.AddMinutes(5)));
+        rig.Book.Told("F1", "one", new AdventureTold { Kind = AdventureToldKind.Beat, Text = "Said.", At = Now });
 
         rig.Panel.Nav.SelectRoot(StoryBenchPage.RootKey);
         Dispatcher.UIThread.RunJobs();

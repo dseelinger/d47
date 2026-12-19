@@ -1550,19 +1550,16 @@ VehicleSwitch	To	string		yes
 WingAdd	Name	string		yes
 WingInvite	Name	string		yes
 ToolRun	Tool	string		yes
-ToolRun	Tool	string	accept_adventure	no
 ToolRun	Tool	string	accept_proposal	no
 ToolRun	Tool	string	acknowledge_journal_reminder	no
 ToolRun	Tool	string	add_log_entry	yes
 ToolRun	Tool	string	add_phrase	no
 ToolRun	Tool	string	add_to_checklist	no
-ToolRun	Tool	string	ask_for_adventure	no
 ToolRun	Tool	string	best_commodities_for	no
 ToolRun	Tool	string	bookmark_destination	yes
 ToolRun	Tool	string	cancel_journal_reminder	no
 ToolRun	Tool	string	cancel_reminder	no
 ToolRun	Tool	string	cancel_turn	no
-ToolRun	Tool	string	change_adventure	no
 ToolRun	Tool	string	choose_story_option	no
 ToolRun	Tool	string	clear_mining_target	no
 ToolRun	Tool	string	clear_unsold_exobiology	no
@@ -1683,7 +1680,6 @@ ToolRun	Tool	string	read_mail	no
 ToolRun	Tool	string	read_system_name	no
 ToolRun	Tool	string	recap_story	no
 ToolRun	Tool	string	recover_goal	no
-ToolRun	Tool	string	reject_adventure	no
 ToolRun	Tool	string	remember_about_me	no
 ToolRun	Tool	string	remember_about_system	no
 ToolRun	Tool	string	remove_goal	no

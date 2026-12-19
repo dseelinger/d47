@@ -145,27 +145,7 @@ public sealed class TheCommanderCanMarkAnObjectiveDoneTests
     }
 
     [Fact]
-    public void ByVoiceWithTwoShortStoriesAndNoStoryRunningItRefusesAndNamesBoth()
-    {
-        using var fixtures = Fixtures();
-
-        Assert.Null(fixtures.Book.Write("F1", ShortStory("the-anchorage-run", "The Anchorage Run")));
-        Assert.Null(fixtures.Book.Write("F1", ShortStory("the-quiet-field", "The Quiet Field")));
-        Assert.Null(fixtures.Book.Begin("F1", "the-anchorage-run", Accepted));
-        Assert.Null(fixtures.Book.Begin("F1", "the-quiet-field", Accepted));
-
-        var refusal = fixtures.Director.MarkObjectiveDone("F1", Accepted.AddMinutes(5));
-
-        Assert.NotNull(refusal);
-        Assert.Contains("The Anchorage Run", refusal);
-        Assert.Contains("The Quiet Field", refusal);
-        Assert.Contains("Mark done", refusal);
-        Assert.Equal(0, fixtures.Book.Standing("F1", "the-anchorage-run")!.Current);
-        Assert.Equal(0, fixtures.Book.Standing("F1", "the-quiet-field")!.Current);
-    }
-
-    [Fact]
-    public void ByVoiceWithOneShortStoryAndNoStoryRunningItMarksThatOne()
+    public void ByVoiceWithNoStoryRunningAnAdventureOutsideAStoryIsNotMarked()
     {
         using var fixtures = Fixtures();
 
@@ -173,8 +153,8 @@ public sealed class TheCommanderCanMarkAnObjectiveDoneTests
         Assert.Null(fixtures.Book.Begin("F1", "the-anchorage-run", Accepted));
         Settle(fixtures, Accepted);
 
-        Assert.Null(fixtures.Director.MarkObjectiveDone("F1", Accepted.AddMinutes(5)));
-        Assert.Equal(1, fixtures.Book.Standing("F1", "the-anchorage-run")!.Current);
+        Assert.Equal("No story is under way.", fixtures.Director.MarkObjectiveDone("F1", Accepted.AddMinutes(5)));
+        Assert.Equal(0, fixtures.Book.Standing("F1", "the-anchorage-run")!.Current);
     }
 
     [Fact]

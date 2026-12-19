@@ -323,11 +323,7 @@ public partial class MainWindow : Window
                 () => Panel.Nav.Show(CommandersPage.RootKey),
                 CaptionStrip.StripHeight);
 
-            // The stories the Commander flies (Phase 47). **Both surfaces from 2026-08-22**, on the
-            // Commander's instruction: the tab was desktop-only on the reasoning that the editor and the ask
-            // form want a keyboard, and that was the wrong half to weigh — a Commander wearing a headset is
-            // exactly the one who has just arrived somewhere and wants to know what the story made of it, and
-            // the prompts have taken a spoken value since Phase 25.
+            // The stories the Commander flies (Phase 47), on both surfaces.
             if (host.Adventures is { } adventures)
             {
                 var commanderSwitched = new CommanderSignal();
@@ -335,17 +331,12 @@ public partial class MainWindow : Window
                 host.GameState.CommanderChanged += _ => commanderSwitched.Raise();
 
                 Adventures = new AdventureSurface(
-                    adventures.Book,
-                    adventures.Generator,
+                    adventures,
                     () => host.GameState.Active,
                     () => host.GameState.Active?.Identity.FrontierId,
                     () => DateTimeOffset.Now,
                     host.Announcer.SayAside,
                     () => host.Turns.Provider is not null,
-                    () => host.Galaxy is { } galaxy
-                        ? new D47.Core.Adventures.AdventureResolver(galaxy)
-                        : null,
-                    OpenSettings,
                     host.Messages,
                     host.Stories,
                     host.StoryDownloads,

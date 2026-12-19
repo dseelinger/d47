@@ -255,7 +255,7 @@ Session so far: 0 response(s), $0.0000
 
 ### Writing stories with a model on your own PC
 
-Gemma 4 E4B (Q4_K_M) in LM Studio writes short stories and chapters. Leave its reasoning on.
+Gemma 4 E4B (Q4_K_M) in LM Studio writes story chapters. Leave its reasoning on.
 
 It needs a context of 16,384 tokens or more. LM Studio's default of 8,192 writes nothing. In
 LM Studio, set the model's context length in the loader, tick "Remember settings for" that model so
@@ -436,9 +436,9 @@ the opposite case: none of them carry the conversation, every one of them alread
 sending them somewhere cheaper costs nothing at all and saves most of what Directive 47 spends
 while you are not talking to it.
 
-**Four calls deliberately ignore this row.** Writing a short story, writing your Commander's log,
+**Three calls deliberately ignore this row.** Writing your Commander's log,
 advising on a ship's build and rewording the directions a debrief proposes all stay on the model
-above. For the first three you pressed a button and are waiting, the output has to name real
+above. For the first two you pressed a button and are waiting, the output has to name real
 systems exactly, and the log is quoted at a price before it is written. The debrief's wording
 replaces text you are asked to accept or decline, and a smaller model rewrote an insult into an
 instruction.

@@ -62,7 +62,7 @@ nav_order: 105
  <text x="52" y="118" font-size="16" fill="var(--text-muted)">asking spansh.co.uk about a system</text>
  <rect x="450" y="24" width="410" height="120" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
  <text x="482" y="76" font-size="19" font-weight="800" fill="var(--text)">NOTABLE PLACES</text>
- <text x="482" y="118" font-size="16" fill="var(--text-muted)">the catalogue a short story picks stops from</text>
+ <text x="482" y="118" font-size="16" fill="var(--text-muted)">the catalogue a sightseeing chapter picks from</text>
  <text x="440" y="184" text-anchor="middle" font-size="17" font-weight="700" fill="var(--text)">D47 reads both from the first launch. There is no switch to find.</text>
  <text x="440" y="214" text-anchor="middle" font-size="16" fill="var(--text-muted)">Offline, asking gets you “I couldn't reach” the site — an answer that says so, not an invented one.</text>
 </svg>
@@ -128,28 +128,25 @@ Asking about a system, a station or a body asks spansh.co.uk. Three things leave
 No key and no identifier goes with any of it. The Privacy section computes this same
 list rather than repeating it by hand, so it cannot go stale.
 
-### Notable places for short stories {#notable-places-for-short-stories}
+### Notable places for stories {#notable-places-for-stories}
 
-A second host. When the
-core writes you a short story it may pick the story's stops from the
+A second host. A story's chapter may be a sightseeing chapter, which sends you to a place in the
 [Galactic Exploration Catalog](https://edastro.com/gec/) on edastro.com — the community
 catalogue of nebulae, notable bodies, wrecks, memorials and tourist sites that the Galactic
 Mapping Project was migrated into. One request fetches the whole catalogue, about two megabytes,
-and **the choosing by distance happens on this machine**: where you are never leaves it, and
+and **the choosing by distance and rating happens on this machine**: where you are never leaves it, and
 nothing about you goes with the request. The catalogue is kept in memory for six hours so a
-draft and its revisions do not fetch it three times, and it is never written to disk.
+chapter written again does not fetch it again, and it is never written to disk.
 
 A lookup and never a copy. Nothing from the catalogue is written into d47's own tables; the
 catalogue's one-line descriptions reach the model labelled as third-party information, and every
-place it suggests is still checked against spansh's id for the system before a story can be
-offered — two sources, and a disagreement refuses the place. Its content is CC BY-NC-SA 3.0,
+place it suggests is still checked against spansh's id for the system before the chapter can
+begin — two sources, and a disagreement refuses the place. Its content is CC BY-NC-SA 3.0,
 acknowledged in `NOTICE`; d47 is non-commercial.
 
-A story's chapter may also be a sightseeing chapter, which sends you to one of these places. The same
-request serves it, and the choosing by distance and rating is again done on this machine. A sight more than
+A sight more than
 33 jumps of your fleet's best jump range away opens a span in the black toward it. When the catalogue cannot be reached, no chapter is a
-sightseeing chapter and the chapter is still written, and a generated short story chooses its stops from the
-galaxy search and the model's own knowledge.
+sightseeing chapter and the chapter is still written.
 
 ### Earlier biology finds from Canonn {#earlier-biology-finds-from-canonn}
 

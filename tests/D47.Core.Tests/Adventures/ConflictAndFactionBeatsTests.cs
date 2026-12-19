@@ -230,7 +230,7 @@ public class ConflictAndFactionBeatsTests
             RoundScriptedLlmProvider.Saying(Stories.PlannedChapterWorld.NoObjections));
 
         var outcome = await AdventureGeneratorTests.Generator(provider, Galaxy(), 1, events)
-            .GenerateAsync(new AdventureAsk(Chapter: chapter, CrimeRefused: true), Accepted, TestContext.Current.CancellationToken);
+            .GenerateAsync(new AdventureAsk(Chapter: chapter, Story: Stories.PlannedChapterWorld.Story), Accepted, TestContext.Current.CancellationToken);
 
         Assert.True(outcome.Succeeded, outcome.Refusal);
         return provider.Requests.First(request => request.ResponseSchema?.Name == "story_lines").Prompt.History[0].Text;

@@ -18,7 +18,7 @@ public sealed class AStoryCallSendsItsAnswerSchemaTests
 
     private static readonly AdventureStory Chapter = PlannedChapterWorld.Story with { Cast = [] };
 
-    public static TheoryData<string> Variants => ["short", "cast", "switches"];
+    public static TheoryData<string> Variants => ["cast", "switches"];
 
     [Fact]
     public async Task TheCastListSaysAMannerOfSpeakingIsNotAPrefix()
@@ -40,17 +40,7 @@ public sealed class AStoryCallSendsItsAnswerSchemaTests
     }
 
     [Fact]
-    public async Task AStoryWithoutACastGetsStringLinesAndAStringOpening()
-    {
-        var root = Root((await LinesCall("short")).Schema);
-        var objective = ObjectiveProperties(root);
-
-        Assert.Equal("string", root.GetProperty("properties").GetProperty("opening").GetProperty("type").GetString());
-        Assert.Equal("string", objective.GetProperty("lines").GetProperty("items").GetProperty("type").GetString());
-    }
-
-    [Fact]
-    public async Task AChapterOffersItsSpeakerIdsAsAnEnumAndAShortStoryHasNone()
+    public async Task AChapterOffersItsSpeakerIdsAsAnEnum()
     {
         var root = Root((await LinesCall("cast")).Schema).GetProperty("properties");
         var opening = root.GetProperty("opening").GetProperty("items").GetProperty("properties").GetProperty("speaker");
@@ -58,7 +48,6 @@ public sealed class AStoryCallSendsItsAnswerSchemaTests
 
         Assert.Equal(["ship", "narrator", "tess"], opening.GetProperty("enum").EnumerateArray().Select(id => id.GetString()));
         Assert.Equal(["ship", "narrator", "tess"], line.GetProperty("enum").EnumerateArray().Select(id => id.GetString()));
-        Assert.DoesNotContain("\"speaker\"", (await LinesCall("short")).Schema.SchemaJson, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -149,12 +138,11 @@ public sealed class AStoryCallSendsItsAnswerSchemaTests
                 Cast = [tess, new AdventureSpeaker("vale", "Vale", "A courier")],
                 Due = [new StorySwitch("tess", true, "catalyst")],
             }),
-            "seats" => PlannedChapterWorld.Ask(Chapter with
+            _ => PlannedChapterWorld.Ask(Chapter with
             {
                 Cast = [tess],
                 Due = [new StorySwitch("tess", true, "catalyst", false, seats)],
             }),
-            _ => new AdventureAsk(AdventureReach.Session, AdventureLength.Evening),
         };
 
         var generator = PlannedChapterWorld.Generator(provider, PlannedChapterWorld.Roomy(), credits is { } balance ? () => WithCredits(balance) : null);

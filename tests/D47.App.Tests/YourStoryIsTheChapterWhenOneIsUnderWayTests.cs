@@ -69,13 +69,12 @@ public sealed class YourStoryIsTheChapterWhenOneIsUnderWayTests
     }
 
     [AvaloniaFact]
-    public void ADraftKeepsYourStoryAListWithTheDraftCard()
+    public void AChapterNotBegunKeepsYourStoryAList()
     {
-        var draft = AdventuresTabTests.Story(null, AdventureSource.Generated) with { Key = "the-draft", Name = "The Draft" };
-        var (panel, _, _) = AdventuresTabTests.Open(AdventuresTabTests.Story(Now.AddHours(-1)), draft);
+        var waiting = AdventuresTabTests.Story(null, AdventureSource.Generated) with { Key = "the-next-route", Name = "The Next Route" };
+        var (panel, _, _) = AdventuresTabTests.Open(AdventuresTabTests.Story(Now.AddHours(-1)), waiting);
 
-        Assert.Contains("Accept", Buttons(panel));
-        Assert.Single(Cards(panel));
+        Assert.Equal(2, Cards(panel).Count);
         Assert.DoesNotContain("NEXT", Drawn(panel));
     }
 
@@ -117,7 +116,7 @@ public sealed class YourStoryIsTheChapterWhenOneIsUnderWayTests
         };
 
         var surface = new AdventureSurface(
-            book, generator, () => null, () => "F1", () => Now, _ => { }, () => true, () => null, () => { },
+            book, () => null, () => "F1", () => Now, _ => { }, () => true,
             Stories: director);
 
         var (window, panel) = StoriesPanelHosting.Show(surface);

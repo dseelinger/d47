@@ -3,6 +3,7 @@ using D47.Core.Adventures;
 using D47.Core.Tests.Conversation;
 using D47.Core.Tests.Stories;
 using Microsoft.Extensions.Logging.Abstractions;
+using D47.Core.Stories;
 using Xunit;
 using static D47.Core.Tests.Adventures.AdventureFixtures;
 
@@ -18,13 +19,13 @@ public sealed class ANextChapterReadsTheOneBeforeItTests : IDisposable
     private static readonly DateTimeOffset Now = new(2026, 9, 30, 12, 0, 0, TimeSpan.Zero);
 
     private static RoundScriptedLlmProvider Provider() =>
-        new(RoundScriptedLlmProvider.Saying(PlannedChapterWorld.ShortLines()), RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NoObjections));
+        new(RoundScriptedLlmProvider.Saying(PlannedChapterWorld.Lines(ChapterPlanner.MostObjectives)), RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NoObjections));
 
     private static string Prompt(RoundScriptedLlmProvider provider) =>
         provider.Requests.First(request => request.ResponseSchema?.Name == "story_lines").Prompt.History[0].Text;
 
     private static Task<AdventureOutcome> Write(RoundScriptedLlmProvider provider, AdventureAsk ask) =>
-        PlannedChapterWorld.Generator(provider, PlannedChapterWorld.Roomy()).GenerateAsync(ask with { CrimeRefused = true }, Now, CancellationToken.None);
+        PlannedChapterWorld.Generator(provider, PlannedChapterWorld.Roomy()).GenerateAsync(ask, Now, CancellationToken.None);
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "d47-next-chapter", Guid.NewGuid().ToString("N"));
 
@@ -83,7 +84,7 @@ public sealed class ANextChapterReadsTheOneBeforeItTests : IDisposable
 
         var provider = Provider();
 
-        var outcome = await Write(provider, new AdventureAsk(Length: AdventureLength.Evening, Chapter: chapter));
+        var outcome = await Write(provider, new AdventureAsk(AdventureReach.Session, Story: PlannedChapterWorld.Story, Chapter: chapter));
 
         Assert.True(outcome.Succeeded, outcome.Refusal);
 
@@ -123,7 +124,7 @@ public sealed class ANextChapterReadsTheOneBeforeItTests : IDisposable
         var chapter = AdventureChapter.Of([First(), Second(), third], "third");
         var provider = Provider();
 
-        var outcome = await Write(provider, new AdventureAsk(Length: AdventureLength.Evening, Chapter: chapter));
+        var outcome = await Write(provider, new AdventureAsk(AdventureReach.Session, Story: PlannedChapterWorld.Story, Chapter: chapter));
 
         Assert.True(outcome.Succeeded, outcome.Refusal);
 
@@ -139,7 +140,7 @@ public sealed class ANextChapterReadsTheOneBeforeItTests : IDisposable
         var chapter = AdventureChapter.Of([Third() with { Told = [], Follows = null }], "third");
         var provider = Provider();
 
-        var outcome = await Write(provider, new AdventureAsk(Length: AdventureLength.Evening, Chapter: chapter));
+        var outcome = await Write(provider, new AdventureAsk(AdventureReach.Session, Story: PlannedChapterWorld.Story, Chapter: chapter));
 
         Assert.True(outcome.Succeeded, outcome.Refusal);
 
@@ -167,15 +168,15 @@ public sealed class ANextChapterReadsTheOneBeforeItTests : IDisposable
     }
 
     [Fact]
-    public async Task AnOrdinaryAskIsNotAChapter()
+    public async Task AStorysFirstChapterFollowsNothing()
     {
         var provider = Provider();
 
-        var outcome = await Write(provider, new AdventureAsk(Length: AdventureLength.Evening));
+        var outcome = await Write(provider, PlannedChapterWorld.Ask());
 
         Assert.True(outcome.Succeeded, outcome.Refusal);
         Assert.Null(outcome.Draft!.Follows);
-        Assert.DoesNotContain("next chapter", Prompt(provider));
+        Assert.DoesNotContain("This story is the next chapter", Prompt(provider));
     }
 
     [Fact]

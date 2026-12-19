@@ -71,14 +71,13 @@ public static class ShipBases
 
     /// <summary>
     /// Whether <paramref name="ask"/> is a story chapter held to the base: not the beacon or finale chapter, not in the black,
-    /// not travelling home from the black or to a place the Commander asked for, and not a short story.
+    /// not travelling home from the black or to a place the Commander asked for, and not of the short length.
     /// </summary>
     public static bool Applies(AdventureAsk ask)
     {
         ArgumentNullException.ThrowIfNull(ask);
 
-        return ask is { Story: { Beacon: null, FinaleChapter: null, InTheBlack: false, Home: null, Chosen: null }, Length: not AdventureLength.Short }
-               && ask.Rewrite?.Heading is null;
+        return ask is { Story: { Beacon: null, FinaleChapter: null, InTheBlack: false, Home: null, Chosen: null }, Length: not AdventureLength.Short };
     }
 
     /// <summary>Whether <paramref name="ask"/> is a story chapter the base rule exempts: a long enough story chapter that <see cref="Applies"/> does not hold.</summary>

@@ -370,7 +370,6 @@ public sealed class AChapterCanOfferAChoiceTests
 
         Assert.True(Standing().IsDone);
         Assert.Equal("Gone to ground", Standing().Ended!.Name);
-        Assert.Equal(["Write the next chapter", "Remove"], Standing().ReadingButtons());
     }
 
     [Theory]
@@ -432,7 +431,6 @@ public sealed class AChapterCanOfferAChoiceTests
 
         Assert.Contains("waiting on a choice", _book.Step("F1", Key, At(3), AdventureFold.CommanderSource), StringComparison.Ordinal);
         Assert.Equal(AdventureStanding.ChoiceRefusal, _book.ReplaceBeats("F1", Key, 1, [Chapter().Beats[2]], At(3)));
-        Assert.False(Standing().IsShortStoryRefusable);
     }
 
     [Fact]

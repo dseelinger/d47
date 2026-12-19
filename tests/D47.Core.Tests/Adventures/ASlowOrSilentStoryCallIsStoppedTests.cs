@@ -68,20 +68,6 @@ public sealed class ASlowOrSilentStoryCallIsStoppedTests
     }
 
     [Fact]
-    public async Task ACloudBriefCallStillThinkingAtTwoMinutesTenIsStoppedAtOneTwenty()
-    {
-        var time = new ManualTime();
-        var provider = new ClockedLlmProvider(time, local: false, ThinksThenSays(TimeSpan.FromSeconds(10), 13, NoBrief));
-        var log = new RecordingLogger();
-
-        await GenerateShort(provider, log, time);
-
-        Assert.Contains(
-            log.Lines,
-            line => line.Contains("the brief step was not read", StringComparison.Ordinal) && line.Contains("TimedOut: a cloud call may run for 120 s; stopped after 120.0 s", StringComparison.Ordinal));
-    }
-
-    [Fact]
     public async Task ACloudLinesCallStillThinkingAtTwoMinutesTenIsNotStopped()
     {
         var time = new ManualTime();
@@ -162,21 +148,6 @@ public sealed class ASlowOrSilentStoryCallIsStoppedTests
     }
 
     [Fact]
-    public async Task ATimedOutFirstDraftIsWrittenAgain()
-    {
-        var time = new ManualTime();
-        var provider = new ClockedLlmProvider(time, local: false, Stalls, Says(PlannedChapterWorld.Lines(ChapterPlanner.MostObjectives)), Says(PlannedChapterWorld.NoObjections));
-        var again = new List<string>();
-
-        var outcome = await Generator(provider, new RecordingLogger(), time)
-            .DraftAsync(PlannedChapterWorld.Ask(), Now, again.Add, CancellationToken.None);
-
-        Assert.True(outcome.Succeeded, outcome.Refusal);
-        Assert.Equal(4, provider.Calls);
-        Assert.Equal([StoryDirector.WritingAgainLine(2, told: false)], again);
-    }
-
-    [Fact]
     public async Task ACallerCancellingIsNotATimeLimit()
     {
         var time = new ManualTime();
@@ -202,12 +173,10 @@ public sealed class ASlowOrSilentStoryCallIsStoppedTests
     private static IReadOnlyList<Step> ThinksThenSays(TimeSpan gap, int count, string text) =>
         [.. Enumerable.Repeat(new Step(gap, new LlmStreamEvent.ThinkingDelta("Hmm.")), count), .. Says(text)];
 
-    private const string NoBrief = """{"home": false, "system": null, "activities": [], "ship": null, "changes": false}""";
-
-    private static AdventureGenerator Generator(ILlmProvider provider, ILogger log, TimeProvider time, PlannedChapterWorld.Galaxy? galaxy = null)
+    private static AdventureGenerator Generator(ILlmProvider provider, ILogger log, TimeProvider time)
     {
         var state = PlannedChapterWorld.State();
-        galaxy ??= new PlannedChapterWorld.Galaxy();
+        var galaxy = new PlannedChapterWorld.Galaxy();
 
         return new AdventureGenerator(() => provider, () => null, () => "You are the ship.", () => "core", () => null, () => state, () => galaxy, () => null, null, null, log)
         {
@@ -217,10 +186,6 @@ public sealed class ASlowOrSilentStoryCallIsStoppedTests
 
     private static Task<AdventureOutcome> Generate(ILlmProvider provider, ILogger log, TimeProvider time) =>
         Generator(provider, log, time).GenerateAsync(PlannedChapterWorld.Ask(), Now, CancellationToken.None);
-
-    private static Task<AdventureOutcome> GenerateShort(ILlmProvider provider, ILogger log, TimeProvider time) =>
-        Generator(provider, log, time, PlannedChapterWorld.Roomy())
-            .GenerateAsync(new AdventureAsk(AdventureReach.Session, AdventureLength.Evening, Brief: "A grim bounty hunt."), Now, CancellationToken.None);
 
     private static string SingleWarning(RecordingLogger log) =>
         Assert.Single(log.Entries, entry => entry.Level == LogLevel.Warning).Message;

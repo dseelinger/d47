@@ -40,9 +40,6 @@ public enum PlannedPurpose
 
     /// <summary>The last objective of an act-one chapter whose beacon is out of reach: a ship that can make the trip.</summary>
     Reach,
-
-    /// <summary>The board into the ship a short story's brief names, first in the story.</summary>
-    Ship,
 }
 
 /// <summary>One objective of a planned chapter: its function, its steps in order with places resolved and counts set, and what it is for.</summary>
@@ -198,26 +195,24 @@ public static class ChapterPlanner
             return Refuse(ChapterRules.Finale, $"No place on the way to the finale's destination in {inputs.Destination!.System} was found, so the chapter cannot end closer to it.");
         }
 
-        var board = swap is null ? inputs.Board : null;
-        var content = inputs.Slots.Count + (sight ? 1 : 0) + goals.Count + (end is null && landing is null ? 0 : 1) + (swap is null ? 0 : 1) + (board is null ? 0 : 1) + (last is null ? 0 : 1);
+        var content = inputs.Slots.Count + (sight ? 1 : 0) + goals.Count + (end is null && landing is null ? 0 : 1) + (swap is null ? 0 : 1) + (last is null ? 0 : 1);
         var rewriting = inputs.Functions is not null;
-        var most = inputs.Objectives?.Most ?? MostObjectives;
 
-        if (content == 0 && !rewriting && inputs.Objectives is null)
+        if (content == 0 && !rewriting)
         {
             return Refuse(ChapterRules.Count, "The chapter has no drawn activity, sight, Goals step or stop to plan.");
         }
 
-        if (content > most)
+        if (content > MostObjectives)
         {
-            return Refuse(ChapterRules.Count, $"The chapter's content needs {content.ToString(CultureInfo.InvariantCulture)} objectives; it may hold {most.ToString(CultureInfo.InvariantCulture)}.");
+            return Refuse(ChapterRules.Count, $"The chapter's content needs {content.ToString(CultureInfo.InvariantCulture)} objectives; it may hold {MostObjectives.ToString(CultureInfo.InvariantCulture)}.");
         }
 
-        // A rewrite needs one objective at least, and aims for as many as it replaces; a short story's count is drawn from its range.
-        var fewestStops = Math.Max(0, (rewriting ? 1 : inputs.Objectives?.Fewest ?? FewestObjectives) - content);
+        // A rewrite needs one objective at least, and aims for as many as it replaces.
+        var fewestStops = Math.Max(0, (rewriting ? 1 : FewestObjectives) - content);
         var mostStops = Math.Max(fewestStops, Math.Min(
-            rewriting ? inputs.Functions!.Count - content : inputs.Objectives is { } range ? range.Most - content : inputs.Travels ? TravelObjectives - content : MostStops,
-            most - content));
+            rewriting ? inputs.Functions!.Count - content : inputs.Travels ? TravelObjectives - content : MostStops,
+            MostObjectives - content));
         var stops = rewriting ? mostStops : fewestStops + random.Next(mostStops - fewestStops + 1);
 
         var middle = inputs.Slots.Select(slot => new Item(PlannedPurpose.Activity, slot)).ToList();
@@ -238,11 +233,6 @@ public static class ChapterPlanner
         if (swap is not null)
         {
             built.Add((PlannedPurpose.Swap, [planning.Swap(swap)]));
-        }
-
-        if (board is not null)
-        {
-            built.Add((PlannedPurpose.Ship, [planning.Goal(board)]));
         }
 
         foreach (var item in middle)
@@ -299,7 +289,7 @@ public static class ChapterPlanner
 
         var functions = inputs.Functions is { } labels
             ? ChapterFunctions.Relabel(labels, built.Count)
-            : inputs.Length == AdventureLength.Long ? ChapterFunctions.Long(built.Count) : ChapterFunctions.For(built.Count, inputs.Stage);
+            : ChapterFunctions.For(built.Count, inputs.Stage);
 
         return new ChapterPlanResult(
             new ChapterPlan([.. built.Select((objective, index) => new PlannedObjective(functions[index], objective.Steps, objective.Purpose))], inputs.Destination),
@@ -342,20 +332,11 @@ public static class ChapterPlanner
     private static ChapterPlanResult Refuse(string rule, string text) => new(null, new ChapterPlanRefusal(rule, text));
 
     /// <summary>
-    /// The last-stop rule the chapter is held to: the system a changed objective asks for, closer to the finale's destination, the Sol
+    /// The last-stop rule the chapter is held to: closer to the finale's destination, the Sol
     /// band, or the home leg or pull; null for none.
     /// </summary>
     private static EndRule? Ending(ChapterInputs inputs, ChapterPlaces places)
     {
-        if (inputs.Heading is { Home: false } heading && !string.Equals(heading.System, inputs.System, StringComparison.OrdinalIgnoreCase))
-        {
-            return new EndRule(PlannedPurpose.Leg, ChapterRules.Pull, ChapterArea.NotSearched, _ => true)
-            {
-                Asked = new AdventureTrigger { Kind = TriggerKind.Arrive, System = heading.System, SystemAddress = heading.SystemAddress },
-                AskedAt = heading.Position,
-            };
-        }
-
         if (inputs is { FinaleChapter: > 1, Destination: not null, Position: { } here } && places.DestinationAt is { } there
             && here.DistanceTo(there) is var away && away > inputs.Reach)
         {
@@ -369,14 +350,12 @@ public static class ChapterPlanner
         }
 
         if (inputs.Leg is { Arrived: false } leg && inputs.Position is { } start
-            && (places.Pull.State == ChapterAreaState.Listed || leg is { Asked: true, Home: false }))
+            && places.Pull.State == ChapterAreaState.Listed)
         {
             var from = start.DistanceTo(leg.There);
 
             return new EndRule(PlannedPurpose.Leg, leg.Home ? ChapterRules.HomeLeg : ChapterRules.Pull, places.Pull, position =>
-                leg is { Asked: true, Home: false }
-                    ? position.DistanceTo(leg.There) <= leg.Within
-                    : ChapterPull.Meets(from, position.DistanceTo(leg.There), inputs.Reach, leg.Within));
+                ChapterPull.Meets(from, position.DistanceTo(leg.There), inputs.Reach, leg.Within));
         }
 
         return null;
@@ -388,13 +367,7 @@ public static class ChapterPlanner
         public bool Needed { get; init; }
     }
 
-    private sealed record EndRule(PlannedPurpose Purpose, string Rule, ChapterArea Area, Func<StarPosition, bool> Meets)
-    {
-        /// <summary>The arrival in the system a changed objective asks for, which is not held to the reach; null for any other rule.</summary>
-        public AdventureTrigger? Asked { get; init; }
-
-        public StarPosition AskedAt { get; init; }
-    }
+    private sealed record EndRule(PlannedPurpose Purpose, string Rule, ChapterArea Area, Func<StarPosition, bool> Meets);
 
     /// <summary>A place a step may go to, with what the draw weighs it by.</summary>
     private sealed record Stop(AdventureTrigger Trigger, StarPosition Position, IReadOnlyList<string> Tags, StationSummary? Station = null, bool Mission = false)
@@ -551,13 +524,6 @@ public static class ChapterPlanner
 
         public (List<AdventureTrigger>? Steps, ChapterPlanRefusal? Refusal) End(EndRule end)
         {
-            if (end.Asked is { } asked)
-            {
-                Move(new Stop(asked, end.AskedAt, TagsOf(asked.System!)));
-
-                return ([asked], null);
-            }
-
             var listed = end.Area.Stations.Select(DockAt).Concat(end.Area.Bodies.Select(body => BodyStop(TriggerKind.Land, body)));
             var candidates = listed.OfType<Stop>().Concat(Arrivals()).Concat(Docks()).Concat(Lands())
                 .Where(stop => end.Meets(stop.Position))

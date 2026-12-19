@@ -4,6 +4,7 @@ using D47.Core.Conversation;
 using D47.Core.Tests.Conversation;
 using D47.Core.Tests.Stories;
 using Microsoft.Extensions.Logging.Abstractions;
+using D47.Core.Stories;
 using Xunit;
 
 namespace D47.Core.Tests.Adventures;
@@ -15,18 +16,6 @@ public sealed class TheCatalogSetsAStoryModelsEffortTests
     private static readonly DateTimeOffset Now = new(2026, 10, 17, 12, 0, 0, TimeSpan.Zero);
 
     private static Func<string, string, ThinkingEffort?> Names(ThinkingEffort? effort) => (_, _) => effort;
-
-    [Fact]
-    public async Task AShortStoryAsksForTheEffortTheCatalogNames()
-    {
-        var provider = Scripted();
-
-        var outcome = await Generator(provider, Names(ThinkingEffort.Low))
-            .GenerateAsync(Short, Now, CancellationToken.None);
-
-        Assert.True(outcome.Succeeded, outcome.Refusal);
-        Assert.All(provider.Requests, request => Assert.Equal(ThinkingEffort.Low, request.Effort));
-    }
 
     [Fact]
     public async Task AChapterAsksForTheEffortTheCatalogNames()
@@ -46,7 +35,7 @@ public sealed class TheCatalogSetsAStoryModelsEffortTests
         var provider = Scripted();
 
         await Generator(provider, Names(null))
-            .GenerateAsync(Short, Now, CancellationToken.None);
+            .GenerateAsync(Chapter, Now, CancellationToken.None);
 
         Assert.All(provider.Requests, request => Assert.Equal(ThinkingEffort.Medium, request.Effort));
     }
@@ -57,7 +46,7 @@ public sealed class TheCatalogSetsAStoryModelsEffortTests
         var provider = Scripted();
 
         await Generator(provider, Names(ThinkingEffort.Low), ThinkingEffort.High)
-            .GenerateAsync(Short, Now, CancellationToken.None);
+            .GenerateAsync(Chapter, Now, CancellationToken.None);
 
         Assert.All(provider.Requests, request => Assert.Equal(ThinkingEffort.High, request.Effort));
     }
@@ -73,7 +62,7 @@ public sealed class TheCatalogSetsAStoryModelsEffortTests
                 asked = (id, model);
                 return null;
             })
-            .GenerateAsync(Short, Now, CancellationToken.None);
+            .GenerateAsync(Chapter, Now, CancellationToken.None);
 
         Assert.Equal(("anthropic", "story-model"), asked);
     }
@@ -107,10 +96,10 @@ public sealed class TheCatalogSetsAStoryModelsEffortTests
         return json[..start] + "\"traits\": " + traits + json[(end + 1)..];
     }
 
-    private static readonly AdventureAsk Short = new(AdventureReach.Session, AdventureLength.Evening);
+    private static readonly AdventureAsk Chapter = PlannedChapterWorld.Ask();
 
     private static RoundScriptedLlmProvider Scripted() => new(
-        RoundScriptedLlmProvider.Saying(PlannedChapterWorld.ShortLines()),
+        RoundScriptedLlmProvider.Saying(PlannedChapterWorld.Lines(ChapterPlanner.MostObjectives)),
         RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NoObjections));
 
     private static AdventureGenerator Generator(ILlmProvider provider, Func<string, string, ThinkingEffort?> storyEffort, ThinkingEffort? effort = null)

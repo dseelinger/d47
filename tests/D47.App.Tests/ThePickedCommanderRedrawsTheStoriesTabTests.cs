@@ -66,7 +66,7 @@ public class ThePickedCommanderRedrawsTheStoriesTabTests
         var signal = new CommanderSignal();
         var tab = new Tab { Stories = stories, Signal = signal };
         var surface = new AdventureSurface(
-            book, generator, () => null, () => tab.Shown, () => Now, _ => { }, () => true, () => null, () => { },
+            book, () => null, () => tab.Shown, () => Now, _ => { }, () => true,
             Stories: director, Switched: signal,
             Messages: new D47.Core.Messages.MessageStore(Path.Combine(paths.Data, "messages.json"), new MemoryFileSystem(), NullLogger<D47.Core.Messages.MessageStore>.Instance));
 
@@ -94,7 +94,7 @@ public class ThePickedCommanderRedrawsTheStoriesTabTests
         [.. panel.GetVisualDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible).Select(block => block.Text ?? string.Empty)];
 
     [AvaloniaFact]
-    public void TheSubTabsReadYourStoryCatalogueShortStoryStoryBench()
+    public void TheSubTabsReadYourStoryCatalogueStoryBench()
     {
         var tab = Open();
 
@@ -103,7 +103,7 @@ public class ThePickedCommanderRedrawsTheStoriesTabTests
 
         var bar = tab.Panel.Nav.Roots(PanelTab.Stories).Select(root => root.Word).ToList();
 
-        Assert.Equal(["Your story", "Catalogue", "Short Story", "Story bench"], bar);
+        Assert.Equal(["Your story", "Catalogue", "Story bench"], bar);
 
         tab.Window.Close();
     }

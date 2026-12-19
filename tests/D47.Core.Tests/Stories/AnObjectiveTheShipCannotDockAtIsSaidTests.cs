@@ -92,7 +92,7 @@ public sealed class AnObjectiveTheShipCannotDockAtIsSaidTests
     }
 
     [Fact]
-    public void AShortStoryPointsToItsOwnPage()
+    public void AnAdventureOutsideAStoryIsNotWarnedAbout()
     {
         var said = new List<string>();
         using var fixtures = StoryFixtures.ScriptedWith();
@@ -104,7 +104,7 @@ public sealed class AnObjectiveTheShipCannotDockAtIsSaidTests
 
         fixtures.Director.WarnPadMismatch("F1", "type9");
 
-        Assert.EndsWith("or use Never ask this on its page.", Assert.Single(said));
+        Assert.Empty(said);
     }
 
     [Fact]

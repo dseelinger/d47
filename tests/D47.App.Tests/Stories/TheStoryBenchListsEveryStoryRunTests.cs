@@ -55,7 +55,7 @@ public sealed class TheStoryBenchListsEveryStoryRunTests
         director.Records = record?.Invoke(files, Path.Combine(paths.Data, "story-runs"), stories);
 
         var surface = new AdventureSurface(
-            book, generator, () => null, () => "F1", () => Now, _ => { }, () => true, () => null, () => { },
+            book, () => null, () => "F1", () => Now, _ => { }, () => true,
             Stories: director);
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };
         panel.EnableAdventures(surface);
@@ -105,13 +105,13 @@ public sealed class TheStoryBenchListsEveryStoryRunTests
     }
 
     [AvaloniaFact]
-    public void TheSubTabIsThereWithTheBenchOffAndFollowsShortStory()
+    public void TheSubTabIsThereWithTheBenchOffAndFollowsTheCatalogue()
     {
         var rig = Build(FillEveryState);
 
         var bar = rig.Panel.Nav.Roots(PanelTab.Stories).Select(root => root.Key).ToList();
 
-        Assert.True(bar.IndexOf(StoryBenchPage.RootKey) > bar.IndexOf(AdventuresPage.AskKey));
+        Assert.True(bar.IndexOf(StoryBenchPage.RootKey) > bar.IndexOf(StoriesView.RootKey));
     }
 
     [AvaloniaFact]

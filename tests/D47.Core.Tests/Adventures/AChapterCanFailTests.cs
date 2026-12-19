@@ -208,22 +208,12 @@ public sealed class AChapterCanFailTests
     }
 
     [Fact]
-    public void AFailedShortStoryOffersTheNextChapterAndRemoval()
-    {
-        Begun(Failing(0, Bounty));
-        _book.Observe(BountyAt(At(1)), "F1");
-        Assert.Null(_book.StoreEnding("F1", Key));
-
-        Assert.Equal(["Write the next chapter", "Remove"], _book.Standing("F1", Key)!.ReadingButtons());
-    }
-
-    [Fact]
     public void AFailedStoryChapterOffersNothing()
     {
         Begun(Failing(0, Bounty) with { StoryId = "a-story" });
         _book.Observe(BountyAt(At(1)), "F1");
         Assert.Null(_book.StoreEnding("F1", Key));
 
-        Assert.Empty(_book.Standing("F1", Key)!.ReadingButtons());
+        Assert.Null(_book.Standing("F1", Key)!.BeginLabel());
     }
 }

@@ -151,12 +151,6 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
             var existing = _byCommander.GetValueOrDefault(commander, []);
             var replacing = existing.Any(other => string.Equals(other.Key, adventure.Key, StringComparison.OrdinalIgnoreCase));
 
-            // Story chapters are not counted: a story archives its finished chapters itself.
-            if (!replacing && adventure.StoryId is null && existing.Count(other => other.StoryId is null) >= AdventureLimits.MaxAdventures)
-            {
-                return $"You already have {AdventureLimits.MaxAdventures} stories, which is the most I hold.";
-            }
-
             _byCommander = new Dictionary<string, IReadOnlyList<Adventure>>(_byCommander, StringComparer.Ordinal)
             {
                 [commander] = replacing

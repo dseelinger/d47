@@ -118,7 +118,7 @@ public sealed class TheNarratorSaysEveryHandOffTests
     [Fact]
     public void TheChapterPromptsReasonRuleAsksForThirdPersonNarration()
     {
-        using var stream = typeof(TheNarratorSaysEveryHandOffTests).Assembly.GetManifestResourceStream("Prompts.lines-short-story.txt")!;
+        using var stream = typeof(TheNarratorSaysEveryHandOffTests).Assembly.GetManifestResourceStream("Prompts.lines-new-chapter.txt")!;
         var prompt = new StreamReader(stream).ReadToEnd();
 
         Assert.Contains("write it in the third person, about the Commander, never as \"I\", \"me\" or \"we\"", prompt, StringComparison.Ordinal);

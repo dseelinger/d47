@@ -11,7 +11,7 @@ public sealed class ADockBeatFitsTheShipFlownThereTests
     private static readonly uint[] Seeds = [.. Enumerable.Range(1, 40).Select(seed => (uint)seed)];
 
     [Fact]
-    public void TheSameDockStandsAfterABoardStepForTheSmallShip()
+    public void TheSameDockStandsAfterTheSwapIntoASmallShip()
     {
         var bond = new DrawnActivity(TriggerKind.OnFootBond, null, 8) { PlaceBefore = true };
         var small = Places() with
@@ -23,11 +23,11 @@ public sealed class ADockBeatFitsTheShipFlownThereTests
 
         Assert.Equal(ChapterRules.Pad, ChapterPlanner.Plan(aboard, small, 3).Refusal?.Rule);
 
-        var board = new AdventureTrigger { Kind = TriggerKind.Board, ShipType = "sidewinder" };
+        var swap = new AdventureBeacon(1, "Fixture Beacon") { SwapHull = "sidewinder" };
 
         foreach (var seed in Seeds)
         {
-            var steps = Steps(Planned(aboard with { Board = board }, small, seed)).ToList();
+            var steps = Steps(Planned(aboard with { Beacon = swap }, small, seed)).ToList();
 
             Assert.Equal(TriggerKind.Board, steps[0].Kind);
             Assert.Contains(steps, step => step.Kind == TriggerKind.Dock);

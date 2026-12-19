@@ -5,6 +5,7 @@ using D47.Core.Conversation;
 using D47.Core.Journal;
 using D47.Core.Knowledge;
 using D47.Core.Persona;
+using D47.Core.Stories;
 using D47.Core.Tests.Knowledge;
 using Xunit;
 
@@ -14,6 +15,14 @@ public sealed class ChaptersWrittenTogetherKeepTheirOwnRecordsTests
 {
     private static readonly TimeSpan Reply = TimeSpan.FromMilliseconds(300);
 
+    /// <summary>A chapter with its plan already drawn, so the first call is the one for its lines and no place is looked up.</summary>
+    internal static readonly AdventureAsk PlannedAsk = new(
+        AdventureReach.NearHere,
+        Story: new AdventureStory("fixture-story", "Fixture Story", "Public", "Hidden", Chapter: 2, DaysRunning: 4, DaysSinceBeacon: 2),
+        Plan: new ChapterPlan(
+            [new PlannedObjective("setup", [new AdventureTrigger { Kind = TriggerKind.Arrive, System = "Fixture Prime", SystemAddress = 1 }], PlannedPurpose.Stop)],
+            null));
+
     [Fact]
     public async Task SixCombinationsAtOnceEachRecordOnlyTheirOwnRequestsInAboutOneChaptersTime()
     {
@@ -22,16 +31,14 @@ public sealed class ChaptersWrittenTogetherKeepTheirOwnRecordsTests
         var meter = new MeteredLlmProvider(stub, null, 100m);
         var world = new ScenarioWorld();
         var persona = PersonaCatalog.Resolve("warden");
-        // The brief step is the one call each write makes: with no Commander location nothing can be planned after it.
-        var ask = new AdventureAsk(AdventureReach.NearHere, AdventureLength.Short, Brief: "A quiet run.");
 
         var one = Stopwatch.StartNew();
-        _ = await Write(meter, models[0], persona, world, ask);
+        _ = await Write(meter, models[0], persona, world);
         var single = one.Elapsed;
         stub.Reset();
 
         var together = Stopwatch.StartNew();
-        var records = await Task.WhenAll(models.Select(model => Write(meter, model, persona, world, ask)));
+        var records = await Task.WhenAll(models.Select(model => Write(meter, model, persona, world)));
         var elapsed = together.Elapsed;
 
         foreach (var record in records)
@@ -69,11 +76,11 @@ public sealed class ChaptersWrittenTogetherKeepTheirOwnRecordsTests
         Assert.Null(await reservations.ReserveAsync(0.60m, TestContext.Current.CancellationToken));
     }
 
-    private static Task<StoryRecord> Write(MeteredLlmProvider meter, string model, Persona persona, ScenarioWorld world, AdventureAsk ask) =>
+    private static Task<StoryRecord> Write(MeteredLlmProvider meter, string model, Persona persona, ScenarioWorld world) =>
         StoryComparisonTests.WriteOneAsync(
-            meter.View(), model, ThinkingEffort.Medium, 1, persona, world, new TimedGalaxy(new UnusedGalaxy()), null, ask, "short story", "", null);
+            meter.View(), model, ThinkingEffort.Medium, 1, persona, world, new TimedGalaxy(new UnusedGalaxy()), null, PlannedAsk, "", null);
 
-    /// <summary>Present so the generator starts; with no Commander location it is never asked anything.</summary>
+    /// <summary>Present so the generator starts; a planned chapter asks it nothing before its lines.</summary>
     private sealed class UnusedGalaxy : StubGalaxyService, IGalaxyService
     {
         public Task<StarPosition?> PositionAsync(string system, CancellationToken cancellationToken) => throw new NotSupportedException();

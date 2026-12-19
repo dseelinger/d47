@@ -81,9 +81,6 @@ public static class AdventureContext
 
         block.Append(Label);
 
-        // The phrase marks the running story's chapter, or with none the one short story under way.
-        var shortStoryByVoice = standings.Count(standing => standing.Adventure.IsActive && !standing.IsDone && !standing.IsFailed) == 1 && active[0].Adventure.StoryId is null;
-
         foreach (var standing in active)
         {
             var adventure = standing.Adventure;
@@ -139,7 +136,7 @@ public static class AdventureContext
                 block.AppendLine().Append("  ").Append(objective);
             }
 
-            Line(block, "Stuck", Stuck(standing, shortStoryByVoice));
+            Line(block, "Stuck", Stuck(standing));
         }
 
         return block.ToString().TrimEnd();
@@ -165,7 +162,7 @@ public static class AdventureContext
             block.AppendLine().Append("  ").Append(objective);
         }
 
-        Line(block, "Stuck", Stuck(standing, false));
+        Line(block, "Stuck", Stuck(standing));
     }
 
     /// <summary>The "Now:" line for the standing's current objective, with its step, how-to and reason; null when it has none.</summary>
@@ -206,14 +203,9 @@ public static class AdventureContext
             .FirstOrDefault(line => line is not null);
     }
 
-    /// <summary>
-    /// What the Commander can do when the objective will not complete, or null when the story has no objective.
-    /// <paramref name="byVoice"/> is whether the mark-done phrase reaches a short story.
-    /// </summary>
-    internal static string? Stuck(AdventureStanding standing, bool byVoice)
+    /// <summary>What the Commander can do when the objective will not complete, or null when the story has no objective.</summary>
+    internal static string? Stuck(AdventureStanding standing)
     {
-        const string Did = "if they did it and the story has not moved, ";
-
         if (standing.Adventure.Scripted)
         {
             return $"if they did it and the story has not moved, or they cannot do it, say \"{AdventureCapability.MarkDonePhrase}\" or press Mark done "
@@ -222,23 +214,12 @@ public static class AdventureContext
 
         if (standing.IsRefusable)
         {
-            return $"{Did}say \"{AdventureCapability.MarkDonePhrase}\" or press Mark done under NEXT on the story's page.";
+            return $"if they did it and the story has not moved, say \"{AdventureCapability.MarkDonePhrase}\" or press Mark done under NEXT on the story's page.";
         }
 
-        if (standing.Adventure.StoryId is not null)
-        {
-            return standing.CurrentBeat is null
-                ? null
-                : "no phrase changes this objective or marks it done; the scan itself is the only way past it.";
-        }
-
-        if (standing.CurrentBeat is null)
-        {
-            return null;
-        }
-
-        return (byVoice ? $"{Did}say \"{AdventureCapability.MarkDonePhrase}\" or press Mark done" : $"{Did}press Mark done")
-            + " under NEXT on the short story's page. To do something else, press Change objective or Never ask this there, or Remove to stop it.";
+        return standing.CurrentBeat is null
+            ? null
+            : "no phrase changes this objective or marks it done; the scan itself is the only way past it.";
     }
 
     private static void Line(StringBuilder block, string label, string? text)

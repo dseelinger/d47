@@ -19,41 +19,6 @@ public sealed record ShownObjective(AdventureStanding Standing, string StoryName
 public sealed record StoryOpeningDue(string StoryId, string Title, IReadOnlyList<StoryLine> Lines);
 
 /// <summary>
-/// The current objective and the ones after it written again from the Commander's words, with the model's
-/// <see cref="Reply"/>; <see cref="Exchange"/> is every round so far, this one last. <see cref="ChapterKey"/> is the
-/// adventure's key; <see cref="StoryId"/>, <see cref="PickedAt"/> and <see cref="Chapters"/> are null for a short story.
-/// </summary>
-public sealed record ObjectiveProposal(
-    string? StoryId,
-    DateTimeOffset? PickedAt,
-    int? Chapters,
-    string ChapterKey,
-    int From,
-    AdventureBeat Current,
-    Adventure Draft,
-    string Reply,
-    IReadOnlyList<AdventureRemark> Exchange,
-    int Step = 0)
-{
-    /// <summary>The place the new objectives travel toward, when the Commander named one; saved on the story once the proposal is applied.</summary>
-    public AdventureHeading? Heading { get; init; }
-
-    /// <summary>The trigger of the step the Commander is on.</summary>
-    public AdventureTrigger Trigger => Current.Steps[Math.Min(Step, Current.Steps.Count - 1)].Trigger;
-
-    /// <summary>Whether only the step the Commander is on is replaced, because its objective has several.</summary>
-    public bool ReplacesStep => Current.Steps.Count > 1 && Draft.Beats.ElementAtOrDefault(From)?.Steps.Count > 0;
-
-    /// <summary>The objectives that would replace the current one and those after it; the one step that would replace a step of several.</summary>
-    public IReadOnlyList<AdventureBeat> Beats => ReplacesStep
-        ? [Draft.Beats[From] with { Steps = [Draft.Beats[From].Steps[0]] }]
-        : [.. Draft.Beats.Skip(From)];
-}
-
-/// <summary>A proposal, or the refusal saying why none was written.</summary>
-public sealed record ObjectiveProposalOutcome(ObjectiveProposal? Proposal, string? Refusal);
-
-/// <summary>
 /// Runs a stock story as a chain of adventures: Pick writes and begins chapter one, and a finished chapter has
 /// the next written and begun.
 /// </summary>
@@ -83,7 +48,7 @@ public sealed partial class StoryDirector(
     /// <summary>The tools a chapter may send the Commander to run, or null before it exists; with none, a chapter draws no event step.</summary>
     public Func<IReadOnlyList<DrawableTool>>? Tools { get; set; }
 
-    /// <summary>The activities Commanders have changed away from often enough to bar them, or null before it exists.</summary>
+    /// <summary>The activities Commanders changed away from often enough to bar them, or null before it exists.</summary>
     public ActivityBars? Bars { get; set; }
 
     /// <summary>The engineer route a Goals story's engineers arc reads, or null; with none, that arc gives no step.</summary>
@@ -104,12 +69,6 @@ public sealed partial class StoryDirector(
 
     /// <summary>Commanders with a replacement beat being written.</summary>
     private readonly HashSet<string> _rewriting = new(StringComparer.Ordinal);
-
-    /// <summary>Proposed objective changes held for a short story, by Commander and key.</summary>
-    private readonly Dictionary<string, ObjectiveProposal> _adventureProposals = new(StringComparer.Ordinal);
-
-    /// <summary>Adventures outside a story with a replacement beat being written, by Commander and key.</summary>
-    private readonly HashSet<string> _rewritingAdventures = new(StringComparer.Ordinal);
 
     private readonly Dictionary<string, CoreWaking> _steppedWakings = new(StringComparer.Ordinal);
 
@@ -509,7 +468,7 @@ public sealed partial class StoryDirector(
     {
         lock (_gate)
         {
-            if (_switching || _writing.Count > 0 || _rewriting.Count > 0 || _rewritingAdventures.Count > 0)
+            if (_switching || _writing.Count > 0 || _rewriting.Count > 0)
             {
                 return false;
             }
@@ -1039,36 +998,11 @@ public sealed partial class StoryDirector(
             : Task.FromResult<string?>("No story is running.");
 
     /// <summary>
-    /// Has the current objective of the active short story <paramref name="key"/> and the ones after it written again from the
-    /// Commander's remark, and holds the result as that story's proposal. Changes nothing in the adventure.
-    /// </summary>
-    public Task<ObjectiveProposalOutcome> ReviseAdventureObjectiveAsync(
-        string? frontierId, string key, string remark, IReadOnlyList<AdventureRemark> exchange, CancellationToken cancellationToken) =>
-        ReviseAsync(new ShortStoryObjective(this, frontierId, key), remark, exchange, cancellationToken);
-
-    /// <summary>Replaces the current objective of a short story and the ones after it with the held proposal. Returns a refusal or null; the refused proposal is dropped.</summary>
-    public string? ApplyAdventureObjective(string? frontierId, string key) => Apply(new ShortStoryObjective(this, frontierId, key));
-
-    /// <summary>Drops the proposal held for a short story.</summary>
-    public void DiscardAdventureObjective(string? frontierId, string key) => new ShortStoryObjective(this, frontierId, key).Discard();
-
-    /// <summary>
-    /// Replaces the current objective of a short story and the ones after it with new ones that do not ask for the replaced
-    /// activity. Returns a refusal or null; on a refusal the adventure is as it was.
-    /// </summary>
-    public Task<string?> RefuseAdventureBeatAsync(string? frontierId, string key, CancellationToken cancellationToken) =>
-        RefuseObjectiveAsync(new ShortStoryObjective(this, frontierId, key), cancellationToken);
-
-    /// <summary>
-    /// Fires the beat the running story's chapter is waiting on as if the journal had shown it; with no story running, the
-    /// one active short story's. Returns a refusal or null.
+    /// Fires the beat the running story's chapter is waiting on as if the journal had shown it. Returns a refusal or null.
     /// </summary>
     public string? MarkObjectiveDone(string? frontierId, DateTimeOffset now)
     {
-        var (key, refusal) = ObjectiveKey(
-            frontierId,
-            "Your story is paused. Resume it first, or press Mark done on the page of the story you mean.",
-            "Press Mark done on the page of the one you mean.");
+        var (key, refusal) = ObjectiveKey(frontierId);
 
         return key is null ? refusal : MarkObjectiveDone(frontierId, key, now);
     }
@@ -1081,14 +1015,11 @@ public sealed partial class StoryDirector(
 
     /// <summary>
     /// The system the objective <see cref="MarkObjectiveDone(string?, DateTimeOffset)"/> would mark is in, or a refusal:
-    /// no story, a paused story, several short stories, or an objective with no place.
+    /// no story, a paused story, or an objective with no place.
     /// </summary>
     public (string? System, string? Refusal) ObjectiveSystem(string? frontierId)
     {
-        var (key, refusal) = ObjectiveKey(
-            frontierId,
-            "Your story is paused. Resume it first.",
-            "Say which one on its page.");
+        var (key, refusal) = ObjectiveKey(frontierId);
 
         if (key is null)
         {
@@ -1101,55 +1032,35 @@ public sealed partial class StoryDirector(
     }
 
     /// <summary>
-    /// The objective <see cref="MarkObjectiveDone(string?, DateTimeOffset)"/> selects, but a paused stock story is returned and
-    /// flagged. Null with no story, with several short stories under way, or with nothing active.
+    /// The objective <see cref="MarkObjectiveDone(string?, DateTimeOffset)"/> selects, but a paused story is returned and
+    /// flagged. Null with no story or with nothing active.
     /// </summary>
-    public ShownObjective? CurrentObjective(string? frontierId)
-    {
-        if (stories.Current(frontierId) is { } story
-            && WaitedOn(story) is { } chapter
-            && book.Standing(frontierId, chapter) is { Adventure.IsActive: true, IsDone: false } standing)
-        {
-            return new ShownObjective(standing, story.Title, !IsRunning(frontierId));
-        }
-
-        var shortStories = book.Standings(frontierId)
-            .Where(standing => standing.Adventure is { StoryId: null, IsActive: true } && !standing.IsDone)
-            .ToList();
-
-        return shortStories.Count == 1 ? new ShownObjective(shortStories[0], shortStories[0].Adventure.Name, false) : null;
-    }
+    public ShownObjective? CurrentObjective(string? frontierId) =>
+        stories.Current(frontierId) is { } story
+        && WaitedOn(story) is { } chapter
+        && book.Standing(frontierId, chapter) is { Adventure.IsActive: true, IsDone: false } standing
+            ? new ShownObjective(standing, story.Title, !IsRunning(frontierId))
+            : null;
 
     /// <summary>The key of the adventure the story waits on: its open detour, otherwise its current chapter.</summary>
     private static string? WaitedOn(Story story) => story.Detour?.Key ?? story.CurrentChapter;
 
-    private (string? Key, string? Refusal) ObjectiveKey(string? frontierId, string pausedRefusal, string severalAdvice)
+    private (string? Key, string? Refusal) ObjectiveKey(string? frontierId)
     {
         if (stories.Current(frontierId) is { } story
             && WaitedOn(story) is { } chapter
             && book.Standing(frontierId, chapter) is { Adventure.IsActive: true, IsDone: false })
         {
-            return IsRunning(frontierId) ? (chapter, null) : (null, pausedRefusal);
+            return IsRunning(frontierId) ? (chapter, null) : (null, "Your story is paused. Resume it first.");
         }
 
-        var shortStories = book.Standings(frontierId)
-            .Where(standing => standing.Adventure is { StoryId: null, IsActive: true } && !standing.IsDone)
-            .Select(standing => standing.Adventure)
-            .ToList();
-
-        return shortStories.Count switch
-        {
-            1 => (shortStories[0].Key, null),
-            0 => (null, stories.Current(frontierId) is not { CurrentChapter: not null }
-                ? "No story is under way."
-                : IsRunning(frontierId) ? "The story is not waiting on an objective." : "Resume the story first."),
-            _ => (null, $"{string.Join(", ", shortStories.SkipLast(1).Select(adventure => adventure.Name))} and {shortStories[^1].Name} are under way. "
-                 + severalAdvice),
-        };
+        return (null, stories.Current(frontierId) is not { CurrentChapter: not null }
+            ? "No story is under way."
+            : IsRunning(frontierId) ? "The story is not waiting on an objective." : "Resume the story first.");
     }
 
     /// <summary>
-    /// Fires the beat the chapter or short story <paramref name="key"/> is waiting on as if the journal had shown it. With
+    /// Fires the beat the chapter <paramref name="key"/> is waiting on as if the journal had shown it. With
     /// <paramref name="beat"/>, refuses when the story is no longer waiting on that beat. Returns a refusal or null.
     /// </summary>
     public string? MarkObjectiveDone(string? frontierId, string key, DateTimeOffset now, int? beat = null)
@@ -1197,13 +1108,13 @@ public sealed partial class StoryDirector(
     /// <summary>Whether a story is waiting on a choice the Commander can make now, for the phrases that make it.</summary>
     public bool ChoiceOpen(string? frontierId) => Choosing(frontierId) is not null;
 
-    /// <summary>Chooses option <paramref name="option"/>, from zero, of the open choice: the running story's chapter's, or with none the one short story's.</summary>
+    /// <summary>Chooses option <paramref name="option"/>, from zero, of the choice the running story's chapter is waiting on.</summary>
     public AdventureChoiceOutcome Choose(string? frontierId, int option, DateTimeOffset now) =>
         Choosing(frontierId) is { } standing
             ? book.Choose(frontierId, standing.Adventure.Key, option, now)
             : AdventureChoiceOutcome.Refused(AdventureChoiceOutcome.NoChoice);
 
-    /// <summary>The standing whose choice is open: the running story's chapter, or with none the one short story waiting on a choice; null when neither is.</summary>
+    /// <summary>The running story's chapter while it is waiting on a choice, or null.</summary>
     private AdventureStanding? Choosing(string? frontierId)
     {
         if (Switching)
@@ -1211,18 +1122,13 @@ public sealed partial class StoryDirector(
             return null;
         }
 
-        if (stories.Current(frontierId) is { CurrentChapter: { } chapter } && IsRunning(frontierId) && !WithoutOdyssey(frontierId)
-            && book.Standing(frontierId, chapter) is { OpenChoice: not null } running)
-        {
-            return running;
-        }
-
-        var open = book.Standings(frontierId).Where(standing => standing.Adventure.StoryId is null && standing.OpenChoice is not null).ToList();
-
-        return open.Count == 1 ? open[0] : null;
+        return stories.Current(frontierId) is { CurrentChapter: { } chapter } && IsRunning(frontierId) && !WithoutOdyssey(frontierId)
+            && book.Standing(frontierId, chapter) is { OpenChoice: not null } running
+            ? running
+            : null;
     }
 
-    /// <summary>Why the objective of the chapter or short story <paramref name="key"/> cannot be marked done now, or null.</summary>
+    /// <summary>Why the objective of the chapter <paramref name="key"/> cannot be marked done now, or null.</summary>
     public string? MarkDoneRefusal(string? frontierId, string key)
     {
         if (book.Standing(frontierId, key) is not { } standing)
@@ -1235,22 +1141,19 @@ public sealed partial class StoryDirector(
             return "That story is not waiting on an objective.";
         }
 
-        if (standing.Adventure.StoryId is not null)
+        if (stories.Current(frontierId) is not { } story || !string.Equals(WaitedOn(story), key, StringComparison.Ordinal))
         {
-            if (stories.Current(frontierId) is not { } story || !string.Equals(WaitedOn(story), key, StringComparison.Ordinal))
-            {
-                return "That chapter is not the one your story is on.";
-            }
+            return "That chapter is not the one your story is on.";
+        }
 
-            if (!IsRunning(frontierId))
-            {
-                return "Resume the story first.";
-            }
+        if (!IsRunning(frontierId))
+        {
+            return "Resume the story first.";
+        }
 
-            if (WithoutOdyssey(frontierId))
-            {
-                return NeedsOdyssey;
-            }
+        if (WithoutOdyssey(frontierId))
+        {
+            return NeedsOdyssey;
         }
 
         if (Switching)
@@ -1284,30 +1187,14 @@ public sealed partial class StoryDirector(
         && step < current.Steps.Count
         && current.Steps.Select((kept, index) => index == step || kept.Trigger == replaced.Steps[index].Trigger).All(same => same);
 
-    private bool ClaimShortStory(string? frontierId, string key)
-    {
-        if (!Claim(frontierId))
-        {
-            return false;
-        }
-
-        if (!ClaimAdventure(frontierId, key))
-        {
-            Release(frontierId);
-            return false;
-        }
-
-        return true;
-    }
-
     /// <summary>The story with the Commander's barred activities added to what the story refused. Not saved.</summary>
     private Story WithBar(string? frontierId, Story story) =>
         Bars?.Barred(frontierId) is { Count: > 0 } barred ? story with { Refused = [.. story.Refused.Union(barred)] } : story;
 
     /// <summary>
-    /// When the journal says the station the current beat docks at has its docks offline, says so through
-    /// <see cref="Says"/> and has the beat written again on the pool, then says the new beat's hand-off. Covers the running
-    /// story's chapter and every active adventure outside a story. Returns the work it started, or null. Does not block.
+    /// When the journal says the station the running chapter's current beat docks at has its docks offline, says so through
+    /// <see cref="Says"/> and has the beat written again on the pool, then says the new beat's hand-off. Returns the work it
+    /// started, or null. Does not block.
     /// </summary>
     public Task<string?>? DockOffline(JournalEvent journalEvent, string? frontierId)
     {
@@ -1320,60 +1207,27 @@ public sealed partial class StoryDirector(
             return null;
         }
 
-        var work = new List<Func<Task<string?>>>();
-        string? station = null;
-
         var chapter = new ChapterObjective(this, frontierId);
 
-        if (chapter.Unrewritable() is null
-            && journalEvent.Timestamp >= chapter.Story.PickedAt
-            && chapter.Standing.CurrentTrigger is { Kind: TriggerKind.Dock } trigger
-            && trigger.MarketId == market
-            && chapter.Claim())
-        {
-            station = trigger.Station;
-            work.Add(() => HandOffAfter(frontierId, chapter.Standing.Adventure.Key, RewriteObjectiveAsync(chapter, market, CancellationToken.None)));
-        }
-
-        foreach (var standing in book.Active(frontierId))
-        {
-            if (standing.Adventure is { StoryId: null, AcceptedAt: { } accepted } adventure
-                && journalEvent.Timestamp >= accepted
-                && standing.CurrentTrigger is { Kind: TriggerKind.Dock } beat
-                && beat.MarketId == market
-                && new ShortStoryObjective(this, frontierId, adventure.Key, standing) is var target
-                && target.Claim())
-            {
-                station ??= beat.Station;
-                work.Add(() => HandOffAfter(frontierId, adventure.Key, RewriteObjectiveAsync(target, market, CancellationToken.None)));
-            }
-        }
-
-        if (work.Count == 0)
+        if (chapter.Unrewritable() is not null
+            || journalEvent.Timestamp < chapter.Story.PickedAt
+            || chapter.Standing.CurrentTrigger is not { Kind: TriggerKind.Dock } trigger
+            || trigger.MarketId != market
+            || !Claim(frontierId))
         {
             return null;
         }
 
-        Says?.Invoke($"The docks at {station ?? journalEvent.String("StationName") ?? "that station"} are offline.");
+        Says?.Invoke($"The docks at {trigger.Station ?? journalEvent.String("StationName") ?? "that station"} are offline.");
 
-        return Task.Run(async () =>
-        {
-            string? first = null;
-
-            foreach (var rewrite in work)
-            {
-                first ??= await rewrite().ConfigureAwait(false);
-            }
-
-            return first;
-        });
+        return Task.Run(() => HandOffAfter(frontierId, chapter.Standing.Adventure.Key, RewriteObjectiveAsync(chapter, market, CancellationToken.None)));
     }
 
     private readonly HashSet<(string Key, int Step, string Hull)> _padWarned = [];
 
     /// <summary>
     /// Says once per adventure, step and hull when the ship aboard cannot use a pad at the station of a current dock
-    /// objective, for the running chapter and each active short story. Reads stored state only; does not block.
+    /// objective of the running chapter. Reads stored state only; does not block.
     /// </summary>
     public void WarnPadMismatch(string? frontierId, string? hull)
     {
@@ -1383,33 +1237,18 @@ public sealed partial class StoryDirector(
             return;
         }
 
-        var chapter = Stories.Current(frontierId) is { State: StoryState.Running, CurrentChapter: { } chapterKey }
-            ? chapterKey
-            : null;
-
-        foreach (var standing in book.Active(frontierId))
+        if (Stories.Current(frontierId) is not { State: StoryState.Running, CurrentChapter: { } chapter }
+            || book.Active(frontierId).FirstOrDefault(active => active.Adventure.Key == chapter) is not { } standing
+            || standing is not { IsDone: false, CurrentTrigger: { Kind: TriggerKind.Dock, LargestPad: { } largest } trigger }
+            || largest >= needed
+            || !_padWarned.Add((standing.Adventure.Key, standing.CurrentStep, ship.Symbol)))
         {
-            if (standing is not { IsDone: false, CurrentTrigger: { Kind: TriggerKind.Dock, LargestPad: { } largest } trigger }
-                || largest >= needed)
-            {
-                continue;
-            }
-
-            var isChapter = standing.Adventure.Key == chapter;
-
-            if ((!isChapter && standing.Adventure.StoryId is not null)
-                || !_padWarned.Add((standing.Adventure.Key, standing.CurrentStep, ship.Symbol)))
-            {
-                continue;
-            }
-
-            var ending = isChapter
-                ? $"say \"{Capabilities.Builtin.AdventureCapability.MarkDonePhrase}\" to move on."
-                : "use Never ask this on its page.";
-
-            Says?.Invoke(
-                $"{trigger.Station ?? "That station"} has {largest.ToString().ToLowerInvariant()} pads at most, and your {ship.Name} needs a {needed.ToString().ToLowerInvariant()} one. Swap to a ship that fits, or {ending}");
+            return;
         }
+
+        Says?.Invoke(
+            $"{trigger.Station ?? "That station"} has {largest.ToString().ToLowerInvariant()} pads at most, and your {ship.Name} needs a {needed.ToString().ToLowerInvariant()} one. "
+            + $"Swap to a ship that fits, or say \"{Capabilities.Builtin.AdventureCapability.MarkDonePhrase}\" to move on.");
     }
 
     /// <summary>Says the hand-off of the beat that replaced the one at <paramref name="key"/>, or why none could be written.</summary>
@@ -1426,15 +1265,6 @@ public sealed partial class StoryDirector(
         }
 
         return refusal;
-    }
-
-    /// <summary>Marks an adventure outside a story as having a replacement beat written; false when one already is.</summary>
-    private bool ClaimAdventure(string? frontierId, string key)
-    {
-        lock (_gate)
-        {
-            return !_switching && _rewritingAdventures.Add(AdventureClaim(frontierId, key));
-        }
     }
 
     private static string AdventureClaim(string? frontierId, string key) => $"{frontierId ?? AdventureStore.NoCommander}\n{key}";
@@ -1467,33 +1297,15 @@ public sealed partial class StoryDirector(
         WritingChanged?.Invoke();
     }
 
-    private async Task<string?> RefuseObjectiveAsync(ObjectiveTarget target, CancellationToken cancellationToken)
-    {
-        if (target.Unrewritable() is { } refusal)
-        {
-            return refusal;
-        }
-
-        if (!target.Claim())
-        {
-            return "A different objective is already being written.";
-        }
-
-        return await RewriteObjectiveAsync(target, closedMarketId: null, cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Writes the replacement a claim on <paramref name="target"/> was taken for, avoiding the closed station when
-    /// <paramref name="closedMarketId"/> is set and otherwise refusing the current activity, and releases the claim.
-    /// </summary>
-    private async Task<string?> RewriteObjectiveAsync(ObjectiveTarget target, long? closedMarketId, CancellationToken cancellationToken)
+    /// <summary>Writes the replacement a claim on the Commander's story was taken for, avoiding the closed station, and releases the claim.</summary>
+    private async Task<string?> RewriteObjectiveAsync(ChapterObjective target, long closedMarketId, CancellationToken cancellationToken)
     {
         try
         {
             var standing = target.Standing;
             var now = Clock();
             var (ask, missing) = await target.AskAsync(
-                new AdventureRewrite(standing.Adventure, standing.Current, closedMarketId, Step: standing.CurrentStep), closedMarketId is null, now, cancellationToken).ConfigureAwait(false);
+                new AdventureRewrite(standing.Adventure, standing.Current, closedMarketId, Step: standing.CurrentStep), now, cancellationToken).ConfigureAwait(false);
 
             if (ask is null)
             {
@@ -1501,219 +1313,23 @@ public sealed partial class StoryDirector(
             }
 
             var outcome = await write(ask, now, cancellationToken).ConfigureAwait(false);
-            return outcome.Draft is { } draft ? target.Replace(draft, closedMarketId) : outcome.Message ?? "Nothing came back.";
+            return outcome.Draft is { } draft ? target.Replace(draft) : outcome.Message ?? "Nothing came back.";
         }
         catch (Exception ex)
         {
-            return target.WriteFailed(ex);
+            logger.LogError(ex, "Writing a replacement beat failed");
+            return "The objective could not be written. Write it again and I will try a new draft.";
         }
         finally
         {
-            target.Release();
+            Release(target.FrontierId);
         }
-    }
-
-    private async Task<ObjectiveProposalOutcome> ReviseAsync(
-        RevisableTarget target, string remark, IReadOnlyList<AdventureRemark> exchange, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(exchange);
-
-        if (string.IsNullOrWhiteSpace(remark))
-        {
-            return new ObjectiveProposalOutcome(null, "Say what you would rather do.");
-        }
-
-        if (target.Unrewritable() is { } refusal)
-        {
-            return new ObjectiveProposalOutcome(null, refusal);
-        }
-
-        if (!target.Claim())
-        {
-            return new ObjectiveProposalOutcome(null, "A different objective is already being written.");
-        }
-
-        try
-        {
-            var standing = target.Standing;
-            var trimmed = remark.Trim();
-            logger.LogInformation("Objective change asked: {Remark}", trimmed);
-            var now = Clock();
-            var (ask, missing) = await target.AskAsync(
-                new AdventureRewrite(standing.Adventure, standing.Current, Remark: trimmed, Exchange: exchange, Step: standing.CurrentStep), false, now, cancellationToken).ConfigureAwait(false);
-
-            if (ask is null)
-            {
-                return new ObjectiveProposalOutcome(null, missing);
-            }
-
-            var outcome = await write(ask, now, cancellationToken).ConfigureAwait(false);
-
-            if (outcome.Draft is not { } draft)
-            {
-                return new ObjectiveProposalOutcome(null, outcome.Message ?? "Nothing came back.");
-            }
-
-            if (!target.Unchanged())
-            {
-                return new ObjectiveProposalOutcome(null, "The story changed while the objective was being written.");
-            }
-
-            var proposal = target.Proposal(draft, outcome.Reply ?? string.Empty, [.. exchange, new AdventureRemark(trimmed, outcome.Reply)]) with { Heading = outcome.Heading };
-            target.Hold(proposal);
-            return new ObjectiveProposalOutcome(proposal, null);
-        }
-        catch (Exception ex)
-        {
-            target.ReviseFailed(ex);
-            return new ObjectiveProposalOutcome(null, "The objective could not be written. Say it again and I will try a new draft.");
-        }
-        finally
-        {
-            target.Release();
-        }
-    }
-
-    private string? Apply(RevisableTarget target)
-    {
-        if (target.Held is not { } proposal)
-        {
-            return "There is no change to apply.";
-        }
-
-        if (Switching)
-        {
-            return Swapping;
-        }
-
-        if (target.Writing)
-        {
-            return "An objective is being written.";
-        }
-
-        var refusal = target.Changed(proposal) ?? ApplyHeld(target, proposal);
-
-        if (refusal is not null)
-        {
-            target.Discard();
-        }
-
-        return refusal;
-    }
-
-    private string? ApplyHeld(RevisableTarget target, ObjectiveProposal proposal)
-    {
-        if (book.Standing(target.FrontierId, proposal.ChapterKey) is not { IsDone: false, CurrentBeat: { } beat, CurrentTrigger: { } trigger } standing
-            || standing.Current != proposal.From
-            || standing.CurrentStep != proposal.Step
-            || beat.Title != proposal.Current.Title
-            || trigger.Describe() != proposal.Trigger.Describe())
-        {
-            return "The story has moved on from that objective.";
-        }
-
-        if (target.ReplaceHeld(proposal, standing) is { } refusal)
-        {
-            return refusal;
-        }
-
-        if (RefusedActivities.Key(proposal.Trigger) is { } replaced)
-        {
-            Bars?.Count(target.FrontierId, replaced);
-        }
-
-        target.Discard();
-        return null;
     }
 
     private ILogger Logger => logger;
 
-    /// <summary>The chapter or short story whose current objective is written again.</summary>
-    private abstract class ObjectiveTarget(StoryDirector director, string? frontierId, AdventureStanding? standing = null)
-    {
-        protected const string WriteAgain = "The objective could not be written. Write it again and I will try a new draft.";
-
-        protected StoryDirector Director => director;
-
-        public string? FrontierId => frontierId;
-
-        /// <summary>The standing of the objective; set by <see cref="Unrewritable"/>.</summary>
-        public AdventureStanding Standing { get; protected set; } = standing!;
-
-        /// <summary>The activity the current objective asks for, or null.</summary>
-        protected string? RefusedKey => Standing.CurrentTrigger is { } trigger ? RefusedActivities.Key(trigger) : null;
-
-        /// <summary>Whether something is being written that an apply would race.</summary>
-        public abstract bool Writing { get; }
-
-        /// <summary>Why the current objective cannot be written again, or null with <see cref="Standing"/> set.</summary>
-        public abstract string? Unrewritable();
-
-        public abstract bool Claim();
-
-        public abstract void Release();
-
-        /// <summary>The ask that writes <paramref name="rewrite"/>, barring the current activity when <paramref name="refusing"/>, or the refusal saying why there is none.</summary>
-        public abstract Task<(AdventureAsk? Ask, string? Refusal)> AskAsync(AdventureRewrite rewrite, bool refusing, DateTimeOffset now, CancellationToken cancellationToken);
-
-        /// <summary>Replaces the objective with a rewrite's draft. Returns a refusal or null.</summary>
-        public abstract string? Replace(Adventure draft, long? closedMarketId);
-
-        /// <summary>Logs a failed rewrite and returns what to say.</summary>
-        public abstract string WriteFailed(Exception exception);
-    }
-
-    /// <summary>A short story, whose current objective the Commander's words can have written again as a held proposal.</summary>
-    private abstract class RevisableTarget(
-        StoryDirector director, string? frontierId, Dictionary<string, ObjectiveProposal> proposals, string heldKey, AdventureStanding? standing = null)
-        : ObjectiveTarget(director, frontierId, standing)
-    {
-        protected string HeldKey => heldKey;
-
-        public ObjectiveProposal? Held
-        {
-            get
-            {
-                lock (Director._gate)
-                {
-                    return proposals.GetValueOrDefault(heldKey);
-                }
-            }
-        }
-
-        public void Hold(ObjectiveProposal proposal)
-        {
-            lock (Director._gate)
-            {
-                proposals[heldKey] = proposal;
-            }
-        }
-
-        public void Discard()
-        {
-            lock (Director._gate)
-            {
-                proposals.Remove(heldKey);
-            }
-        }
-
-        /// <summary>Whether the objective a revision was written for is still the one to change.</summary>
-        public abstract bool Unchanged();
-
-        public abstract ObjectiveProposal Proposal(Adventure draft, string reply, IReadOnlyList<AdventureRemark> exchange);
-
-        public abstract void ReviseFailed(Exception exception);
-
-        /// <summary>Why <paramref name="proposal"/> no longer applies before its standing is checked, or null.</summary>
-        public abstract string? Changed(ObjectiveProposal proposal);
-
-        /// <summary>Replaces the objective with the held proposal's draft. Returns a refusal or null.</summary>
-        public abstract string? ReplaceHeld(ObjectiveProposal proposal, AdventureStanding standing);
-    }
-
-    /// <summary>The running story's chapter.</summary>
+    /// <summary>The running story's chapter, whose current objective is written again.</summary>
     private sealed class ChapterObjective(StoryDirector director, string? frontierId)
-        : ObjectiveTarget(director, frontierId)
     {
         private Story _story = null!;
         private IReadOnlyList<NotablePlace> _sights = [];
@@ -1721,9 +1337,15 @@ public sealed partial class StoryDirector(
         /// <summary>The running story, as <see cref="Unrewritable"/> found it.</summary>
         public Story Story => _story;
 
-        public override bool Writing => Director.IsWriting(FrontierId) || Director.IsRewriting(FrontierId);
+        public string? FrontierId => frontierId;
 
-        public override string? Unrewritable()
+        /// <summary>The standing of the objective; set by <see cref="Unrewritable"/>.</summary>
+        public AdventureStanding Standing { get; private set; } = null!;
+
+        private StoryDirector Director => director;
+
+        /// <summary>Why the current objective cannot be written again, or null with <see cref="Standing"/> set.</summary>
+        public string? Unrewritable()
         {
             var story = Director.Stories.Current(FrontierId);
             var standing = story?.CurrentChapter is { } key ? Director.Book.Standing(FrontierId, key) : null;
@@ -1740,26 +1362,22 @@ public sealed partial class StoryDirector(
                 : null;
         }
 
-        public override bool Claim() => Director.Claim(FrontierId);
-
-        public override void Release() => Director.Release(FrontierId);
-
-        public override async Task<(AdventureAsk? Ask, string? Refusal)> AskAsync(
-            AdventureRewrite rewrite, bool refusing, DateTimeOffset now, CancellationToken cancellationToken)
+        /// <summary>The ask that writes <paramref name="rewrite"/>, or the refusal saying why there is none.</summary>
+        public async Task<(AdventureAsk? Ask, string? Refusal)> AskAsync(AdventureRewrite rewrite, DateTimeOffset now, CancellationToken cancellationToken)
         {
             if (Director.Hidden(_story.Id) is not { } secret)
             {
                 return (null, $"The hidden layer of {_story.Title} is missing from this build.");
             }
 
-            var refused = !refusing || RefusedKey is not { } key || _story.Refused.Contains(key) ? _story.Refused : [.. _story.Refused, key];
-            var ask = await Director.RewriteAskAsync(FrontierId, _story with { Refused = refused }, secret, Standing.Adventure, rewrite, now, cancellationToken).ConfigureAwait(false);
+            var ask = await Director.RewriteAskAsync(FrontierId, _story, secret, Standing.Adventure, rewrite, now, cancellationToken).ConfigureAwait(false);
 
             _sights = ask.Story?.Sights ?? [];
             return (ask, null);
         }
 
-        public override string? Replace(Adventure draft, long? closedMarketId)
+        /// <summary>Replaces the objective with a rewrite's draft. Returns a refusal or null.</summary>
+        public string? Replace(Adventure draft)
         {
             if (Director.Stories.Current(FrontierId) is not { } still || !Matches(still))
             {
@@ -1774,149 +1392,20 @@ public sealed partial class StoryDirector(
                 return refusal;
             }
 
-            var refusedKey = closedMarketId is null ? RefusedKey : null;
             var moved = draft.Sight is { } sight && !string.Equals(sight, chapter.Sight, StringComparison.OrdinalIgnoreCase)
                 ? _sights.FirstOrDefault(place => string.Equals(place.System, sight, StringComparison.OrdinalIgnoreCase))
                 : null;
-            Director.Stories.Update(FrontierId, _story.Id, current =>
-            {
-                current = refusedKey is null || current.Refused.Contains(refusedKey) ? current : current with { Refused = [.. current.Refused, refusedKey] };
+            Director.Stories.Update(
+                FrontierId,
+                _story.Id,
+                current => moved is not null && current.DrawnSpan is { } span ? current with { DrawnSpan = DrawnSpans.MoveSight(span, moved) } : current);
 
-                return moved is not null && current.DrawnSpan is { } span ? current with { DrawnSpan = DrawnSpans.MoveSight(span, moved) } : current;
-            });
-
-            Director.Logger.LogInformation(
-                "{Title}: beat {Beat} of {Chapter} was replaced, {Why}", _story.Title, from + 1, chapter.Name, closedMarketId is null ? "refused" : "its docks offline");
+            Director.Logger.LogInformation("{Title}: beat {Beat} of {Chapter} was replaced, its docks offline", _story.Title, from + 1, chapter.Name);
             return null;
-        }
-
-        public override string WriteFailed(Exception exception)
-        {
-            Director.Logger.LogError(exception, "Writing a replacement beat failed");
-            return WriteAgain;
         }
 
         private bool Matches(Story still) =>
             still.State == StoryState.Running && still.PickedAt == _story.PickedAt && still.Chapters.Count == _story.Chapters.Count;
-    }
-
-    /// <summary>
-    /// A short story, the adventure outside a story named by its key. With <paramref name="docked"/>, the standing of its dock
-    /// beat whose docks are offline: only the adventure is claimed, and a failed write is a warning.
-    /// </summary>
-    private sealed class ShortStoryObjective(StoryDirector director, string? frontierId, string key, AdventureStanding? docked = null)
-        : RevisableTarget(director, frontierId, director._adventureProposals, AdventureClaim(frontierId, key), docked)
-    {
-        private readonly bool _docksOffline = docked is not null;
-
-        public override bool Writing => Director.IsRewriting(FrontierId);
-
-        public override string? Unrewritable()
-        {
-            var standing = Director.Book.Standing(FrontierId, key);
-            Standing = standing!;
-
-            return standing switch
-            {
-                null => "There is no such story.",
-                { Adventure.StoryId: not null } => "That is a chapter of a story. Change its objective from the story.",
-                { Adventure.IsBegun: false } => "That story has not begun.",
-                { Adventure.IsAbandoned: true } => "That story was abandoned.",
-                { Adventure.IsFailed: true } => "That story failed.",
-                { IsDone: true } or { CurrentBeat: null } => "That story is done.",
-                { InChoice: true } => AdventureStanding.ChoiceRefusal,
-                _ => null,
-            };
-        }
-
-        public override bool Claim() => _docksOffline ? Director.ClaimAdventure(FrontierId, key) : Director.ClaimShortStory(FrontierId, key);
-
-        public override void Release()
-        {
-            lock (Director._gate)
-            {
-                Director._rewritingAdventures.Remove(HeldKey);
-            }
-
-            if (!_docksOffline)
-            {
-                Director.Release(FrontierId);
-            }
-        }
-
-        public override Task<(AdventureAsk? Ask, string? Refusal)> AskAsync(
-            AdventureRewrite rewrite, bool refusing, DateTimeOffset now, CancellationToken cancellationToken)
-        {
-            IReadOnlyList<string>? barred = refusing ? Director.Bars?.Barred(FrontierId) ?? [] : null;
-
-            if (barred is not null && RefusedKey is { } replaced)
-            {
-                barred = [.. barred.Union([replaced])];
-            }
-
-            var ask = new AdventureAsk(
-                AdventureReach.Session,
-                Chapter: rewrite.Chapter.Follows is { } follows ? Director.Book.ChapterOf(FrontierId, follows) : null,
-                Rewrite: rewrite,
-                Barred: barred,
-                CrimeRefused: Director.CrimeRefused());
-            return Task.FromResult<(AdventureAsk?, string?)>((ask, null));
-        }
-
-        public override string? Replace(Adventure draft, long? closedMarketId)
-        {
-            if (Director.Replace(FrontierId, key, Standing, draft) is { } refusal)
-            {
-                return refusal;
-            }
-
-            if (closedMarketId is null)
-            {
-                Director.Logger.LogInformation("{Adventure}: beat {Beat} was replaced, refused", Standing.Adventure.Name, Standing.Current + 1);
-            }
-            else
-            {
-                Director.Logger.LogInformation("{Adventure}: beat {Beat} was replaced, its docks offline", Standing.Adventure.Name, Standing.Current + 1);
-            }
-
-            return null;
-        }
-
-        public override string WriteFailed(Exception exception)
-        {
-            if (_docksOffline)
-            {
-                Director.Logger.LogWarning(exception, "{Adventure}: the replacement beat could not be written", Standing.Adventure.Name);
-                return "The objective could not be written.";
-            }
-
-            Director.Logger.LogError(exception, "Writing a replacement beat for a short story failed");
-            return WriteAgain;
-        }
-
-        public override bool Unchanged() => WaitingOn(Standing.Current);
-
-        public override ObjectiveProposal Proposal(Adventure draft, string reply, IReadOnlyList<AdventureRemark> exchange) =>
-            new(null, null, null, key, Standing.Current, Standing.CurrentBeat!, draft, reply, exchange, Standing.CurrentStep);
-
-        public override void ReviseFailed(Exception exception) => Director.Logger.LogError(exception, "Writing a proposed objective for a short story failed");
-
-        public override string? Changed(ObjectiveProposal proposal) =>
-            WaitingOn(proposal.From) ? null : "The story has moved on from that objective.";
-
-        public override string? ReplaceHeld(ObjectiveProposal proposal, AdventureStanding standing)
-        {
-            if (Director.Replace(FrontierId, key, standing, proposal.Draft) is { } refusal)
-            {
-                return refusal;
-            }
-
-            Director.Logger.LogInformation("{Adventure}: beat {Beat} was changed by the Commander", proposal.Draft.Name, proposal.From + 1);
-            return null;
-        }
-
-        private bool WaitingOn(int from) =>
-            Director.Book.Standing(FrontierId, key) is { Adventure.IsActive: true, IsDone: false } standing && standing.Current == from;
     }
 
     /// <summary>The ask that writes the beats of the story's chapter from <paramref name="rewrite"/>'s index on again.</summary>
@@ -1985,8 +1474,7 @@ public sealed partial class StoryDirector(
                 inTheBlack: story.DrawnSpan is not null || StoryBlack.Covers(secret, StoryClues.BeatKeys(story.Pacing, stage, reach?.InReach != false, finaleChapter, laterActOne)),
                 laterActOne: laterActOne,
                 sights: sightseeing ? sights : null),
-            Rewrite: rewrite,
-            CrimeRefused: CrimeRefused());
+            Rewrite: rewrite);
     }
 
     /// <summary>The index of the chapter's first arrive, land or scan objective in its sight's system; null for a chapter with no sight.</summary>
@@ -2074,7 +1562,7 @@ public sealed partial class StoryDirector(
             .Select(slot => new DrawnActivity(slot.Row!.Kind, slot.Row.Family, slot.Trigger.Count ?? slot.Row.Min) { Organic = slot.Trigger.Organic, PlaceBefore = slot.Row.PlaceBefore, Ship = slot.Trigger.Ship })
             .ToList();
 
-        if (rewrite is { Remark: null, ClosedMarketId: null } && held.Any(slot => slot.Index == rewrite.From))
+        if (replacing && held.Any(slot => slot.Index == rewrite.From))
         {
             var refused = story.Refused
                 .Concat(held.Where(slot => slot.Index != rewrite.From).Select(slot => RefusedActivities.Key(slot.Row!.Kind, slot.Row.Family)).OfType<string>())
@@ -2127,12 +1615,6 @@ public sealed partial class StoryDirector(
     /// <summary>The place objectives a finale chapter must already have: the landing of the last one, or the stop nearer the destination.</summary>
     private static int FixedPlaces(Story story, int? finaleChapter) =>
         finaleChapter is { } finale && (finale > 1 || story.Pacing.FinaleChapters <= 1) ? 1 : 0;
-
-    /// <summary>Whether the Commander's Crime rating is 0, so no chapter, detour or short story may ask for a crime.</summary>
-    public bool CrimeRefused() => Ratings() is { Crime: <= 0 };
-
-    /// <summary>The career weights the activity draw reads now: the Career ratings, and the Commander's statistics where they are unset.</summary>
-    public CareerWeights CurrentWeights() => Weights(Game()?.Statistics ?? CareerStatistics.Empty);
 
     private CareerWeights Weights(CareerStatistics statistics)
     {
@@ -3053,7 +2535,6 @@ public sealed partial class StoryDirector(
             Draft: draftNumber,
             Failed: setAside ? null : failed,
             SetAside: setAside && failed is not null ? SetAsideAsk(story, failed, game?.Location.StarSystem) : null,
-            CrimeRefused: CrimeRefused(),
             Plan: plan);
 
         var outcome = await write(ask, now, cancellationToken).ConfigureAwait(false);

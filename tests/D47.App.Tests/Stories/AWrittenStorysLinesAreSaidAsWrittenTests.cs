@@ -48,7 +48,7 @@ public sealed class AWrittenStorysLinesAreSaidAsWrittenTests
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), TestSurface.FilesFor(paths), NullLogger<StoryStore>.Instance);
         var catalog = new StoryCatalog([StoryReleaseFixture.Card], () => [], [Written]);
         var director = new StoryDirector(
-            stories, surface.Book, () => catalog, surface.Generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance)
+            stories, surface.Book, () => catalog, AdventureFixture.Generator().GenerateAsync, () => null, _ => { }, NullLogger.Instance)
         {
             Aboard = () => aboard,
             Clock = () => Now,

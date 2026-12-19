@@ -168,7 +168,7 @@ public class CapturesDrawTheAppsOwnLookTests
         panel.EnableChecklist(checklists);
         panel.EnableRouting(new RoutingSurface(() => route, () => "Alpha Centauri", CapabilityRegistry.Build([]), plans));
         panel.EnableAdventures(new AdventureSurface(
-            book, generator, () => state, () => "F1", () => Now, _ => { }, () => false, () => null, () => { }));
+            book, () => state, () => "F1", () => Now, _ => { }, () => false));
 
         var view = new SettingsView();
         panel.EnableSettings(() =>

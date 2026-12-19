@@ -46,27 +46,6 @@ public sealed class AStuckCommanderIsToldHowToMoveTheStoryOnTests
     }
 
     [Fact]
-    public void TheOnlyShortStoryNamesTheMarkDonePhrase()
-    {
-        var block = Block(LanternRoute(Accepted));
-
-        Assert.Contains($"\"{AdventureCapability.MarkDonePhrase}\"", block);
-        Assert.Contains("Mark done", block);
-    }
-
-    [Fact]
-    public void AShortStoryBesideAnotherStoryNamesNoVoicePhrase()
-    {
-        var block = AdventureContext.Describe(
-            [AdventureFold.Start(LanternRoute(Accepted)), AdventureFold.Start(LanternRoute(Accepted) with { Key = "the-quiet-field", Name = "The Quiet Field" })],
-            _ => null,
-            Now)!;
-
-        Assert.DoesNotContain(AdventureCapability.MarkDonePhrase, block);
-        Assert.Contains("press Mark done under NEXT on the short story's page", block);
-    }
-
-    [Fact]
     public void ThePhraseTheBlockNamesIsAPhraseOfItsTool()
     {
         var definition = AdventureCapability.Create().Tools.Single(candidate => candidate.Name == AdventureCapability.MarkDoneTool);

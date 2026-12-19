@@ -90,7 +90,6 @@ public sealed class ACarrierlessChapterEndsNearItsShipsTests
     [InlineData("black")]
     [InlineData("home")]
     [InlineData("chosen")]
-    [InlineData("asked")]
     [InlineData("short")]
     [InlineData("no story")]
     public void AnExemptChapterIsNotHeldToTheBase(string kind)
@@ -104,7 +103,6 @@ public sealed class ACarrierlessChapterEndsNearItsShipsTests
             "black" => new AdventureAsk(Story: Chapter with { InTheBlack = true }),
             "home" => new AdventureAsk(Story: Chapter with { Home = HomeLeg.Sol }),
             "chosen" => new AdventureAsk(Story: Chapter with { Chosen = heading }),
-            "asked" => new AdventureAsk(Story: Chapter, Rewrite: new AdventureRewrite(null!, 0) { Heading = heading }),
             "short" => new AdventureAsk(Length: AdventureLength.Short, Story: Chapter),
             _ => new AdventureAsk(),
         };

@@ -21,15 +21,21 @@ nav_order: 115
 <div class="d47-howto"><div class="d47-frame">
 <p class="intro">Three steps to a story that runs while you fly.</p>
 <section>
-<h2><span class="num">1</span> Ask for a short story, in the Stories tab or out loud.</h2>
-<p class="say">Say "ask for a short story" and say what it should be about, or pick one in the Stories tab.</p>
-<p class="expect">D47 writes a draft and waits for your yes. Accept it and you hear the first objective.</p>
-<svg viewBox="0 0 880 176" role="img" aria-label="The ask row with a request for a short story typed into it">
- <rect x="20" y="24" width="840" height="52" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
- <text x="44" y="57" font-size="17" fill="var(--text)">ask for a short story</text>
- <text x="836" y="57" text-anchor="end" font-size="15" fill="var(--text-muted)">Ask</text>
- <text x="20" y="118" font-size="16" fill="var(--text-muted)">Or press Stories in the tab strip and pick one there.</text>
- <text x="20" y="152" font-size="16" fill="var(--text-muted)">Either way D47 writes a draft and waits for your yes.</text>
+<h2><span class="num">1</span> Pick a story under Catalogue, in the Stories tab.</h2>
+<p class="say">Press Stories in the tab strip, then Catalogue. Press a story to open its page, then press Begin story.</p>
+<p class="expect">Chapter one starts and you hear its first lines and the first objective.</p>
+<svg viewBox="0 0 880 176" role="img" aria-label="The Stories tab with Catalogue picked, and a story's page with its Begin story button">
+ <rect x="20" y="24" width="400" height="52" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+ <text x="44" y="57" font-size="17" fill="var(--text-muted)">Your story</text>
+ <text x="164" y="57" font-size="17" font-weight="700" fill="var(--accent)">Catalogue</text>
+ <text x="284" y="57" font-size="17" fill="var(--text-muted)">Story bench</text>
+ <line x1="432" y1="50" x2="456" y2="50" stroke="var(--accent-muted)" stroke-width="3" stroke-linecap="butt"/>
+ <polygon points="470,50 454,42 454,58" fill="var(--accent-muted)"/>
+ <rect x="484" y="24" width="376" height="52" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+ <text x="508" y="57" font-size="17" fill="var(--text)">A story's page</text>
+ <text x="836" y="57" text-anchor="end" font-size="17" font-weight="700" fill="var(--accent)">Begin story</text>
+ <text x="20" y="118" font-size="16" fill="var(--text-muted)">Each story shows its cover, its genre and what it is about.</text>
+ <text x="20" y="152" font-size="16" fill="var(--text-muted)">The chapter under way is on Your story.</text>
 </svg>
 </section>
 <section>
@@ -51,9 +57,8 @@ nav_order: 115
 <section>
 <h2><span class="num">!</span> The one that stops people.</h2>
 <p class="say">Wait for the game to move. If you did the objective and the story has not moved, say "mark this objective done". A stock story's objectives are fixed.</p>
-<p class="expect">After three play sessions and seven days at the same objective, your core nudges you toward it. The nudge applies to neither a short story nor a stock story.</p>
-<p class="expect">A short story you have begun and not finished shows Change objective and Never ask this under NEXT on its page. They change only that short story. Neither has a voice phrase.</p>
-<p class="expect">Mark done, under NEXT on a story chapter's page or a short story's page, moves the story on as if the journal had shown the objective.</p>
+<p class="expect">After three play sessions and seven days at the same objective, your core nudges you toward it. The nudge does not apply to a stock story.</p>
+<p class="expect">Mark done, under NEXT on a story chapter's page, moves the story on as if the journal had shown the objective.</p>
 <p class="expect">An objective to board a ship has a button beside Mark done that plans that ship, or shows it when you own it or have planned it. An objective to reach a stage with an engineer, sell data or apply suit mods has one that opens the engineer's page, the unsold data page or the suits page, when that page is on.</p>
 <svg viewBox="0 0 880 192" role="img" aria-label="A story only moves when Elite writes something to the journal">
  <rect x="20" y="20" width="840" height="152" fill="var(--surface)" stroke="var(--danger)" stroke-width="2.5"/>
@@ -142,7 +147,7 @@ nav_order: 115
 <div class="next-title">Where to go next</div>
 <div class="cards">
 <a class="card" href="persona.html"><span class="ct">Core →</span><span class="cd">Whose story it is — each core writes the one it cares about.</span></a>
-<a class="card" href="galaxy.html"><span class="ct">Galaxy search →</span><span class="cd">The catalogue a generated story picks its places from.</span></a>
+<a class="card" href="galaxy.html"><span class="ct">Galaxy search →</span><span class="cd">The catalogue a sightseeing chapter picks its place from.</span></a>
 <a class="card" href="checklists.html"><span class="ct">Checklists →</span><span class="cd">The other thing that remembers what you are in the middle of.</span></a>
 </div>
 </div>
@@ -150,56 +155,12 @@ nav_order: 115
 
 ## The details
 
-A short story is a story: someone wants something, there is a belief the events exist to test, a
-turn where it stops being what it looked like, and an ending that means something. It is told by
-the core, anchored to the galaxy by objectives, accepted by you, and advanced by your own journal.
+A stock story is written by a person: someone wants something, there is a belief the events exist to
+test, a turn where it stops being what it looked like, and an ending that means something. It is told
+in its author's recordings, anchored to the galaxy by objectives, begun by you, and advanced by your own journal.
 
 The drive behind it is to add story to a sandbox, which sandboxes deeply lack. It is deliberately
 **not** a checklist of things to complete.
-
-### How to have one
-
-**Short Story** — a form and D47 writes it, in the voice of whichever core is aboard. Three
-labelled rows, each with a default, so pressing *Go* on an untouched form is a complete ask:
-
-- **Reach** — how far the story may go: *near here*, *a session's flying*, *anywhere*. Turned into
-  light years by what you can actually move — your ship's jump range, or your carrier's if you have
-  one.
-- **Length** — how many objectives. *Short* is three or four: setup, turn and resolution, and a complication
-  when there are four. *An evening* is four to six. *Long* is six to eight, and adds an opening first, a
-  hesitation just before the turn and a closing last. The count within the range is drawn when the story is
-  planned (see [A short story planned in code](#short-stories-planned)).
-- **Ship** — *this ship only*, or *anything I own*. Shown only when you have a choice.
-
-Each row has a grey hint under it that changes with the choice, such as how many light years a leg of the story may run. And one optional thing said: a brief — a theme, a mood, a place to end in, things to do, a ship to fly. Empty is fine. D47 builds the objectives from any place, activity or ship the brief names, and the AI writes the story's words in its theme and mood. The brief row is a tile showing the brief; press it to say or type one, and press *Clear* beside it to empty it.
-
-Say "ask for a short story" and D47 opens this form and the entry for the brief. Say the brief, or
-press **Done** with it empty, and it asks with the form as it stands, as *Go* does. When a language model or galaxy
-search is missing, a warning at the top of the form says which, with *Open settings*, and *Go* is disabled.
-
-While the story is written, a bar under *Go* shows what D47 is doing and about how long it usually takes. **Stop** ends
-the write, and D47 says nothing. Leaving the page does not end it: the bar is there when you come back, on the desktop or in the
-headset. When the story is finished D47 saves it and says so, whatever is showing, and opening Short Story afterwards
-takes you to the draft.
-
-**Things it reads rather than asks**, because asking would be asking you to describe your own
-ships: your fleet and what each hull can do, whether you have a carrier and where it is, where you
-are, who is aboard, and your ranks.
-
-**Write the next chapter** — on a finished story's page, the same form for the story that
-follows it. The AI reads what the finished one asked you to do, how it ended and what you asked during it,
-and how many chapters came before. The new chapter follows from what you did and from the story, not from how the last
-one was worded. The draft card says which story it follows, and it is accepted, flown and checked like any other.
-
-Every chapter's wording is checked before it is shown, in a new draft and in a draft you ask to have changed. The title, the story's premise and ending, the objectives' titles, reasons and lines, a choice's options and endings, and the opening are read against the plain-language rule. A metaphor, or a thing given feelings or opinions, is rewritten in plain words where the check can do so, and the chapter is checked again. A feature the game does not have, or a rewrite that does not pass, is sent back to be written again. The check's own rewrite of a part is put in place once between the writer's rounds; a part it refuses again goes back to the writer, which is told every finding raised on that part. A chapter that still fails the check after its rounds is thrown away and written again. In a chapter built on drawn activities (see [A chapter planned in code](#drawn-chapters)) the check reads the title, spine, opening and lines together. A repair writes only the lines of the objectives it names, and a chapter written again has only its words written again, against the same objectives.
-
-#### `ask_for_adventure`
-
-Open the Short Story page and the entry for a brief; committing the brief asks for the short story, as Go does. The Commander's choice alone.
-
-```json
-{"type":"object","properties":{},"required":[],"additionalProperties":false}
-```
 
 ### What an objective can be
 
@@ -300,10 +261,10 @@ trigger. That is the safety property stated as a type rather than as a promise.
 
 A story needs people and the galaxy's named ones are few, so the AI may invent a contact, a rival,
 a voice on a wreck's log. It may not invent a system, a station, a body, a faction, a Power or a
-game mechanic — every place in a generated story is resolved against the galaxy before you are
-offered it, and a miss refuses the whole draft by name.
+game mechanic — every place in a chapter D47 writes is resolved against the galaxy before the
+chapter begins, and a miss refuses the whole draft by name.
 
-**No stop needs a permit.** Your journal does not say which permits you hold, so a generated story
+**No stop needs a permit.** Your journal does not say which permits you hold, so a chapter D47 writes
 never sends you to a permit-locked system such as Shinrarta Dezhra or Sol, unless you are already in it.
 
 **A stock story's cast can be talked to.** A character of the running stock story is on the Story
@@ -356,86 +317,34 @@ front's kind and the faction it concerns, and the glyph copies the system. With 
 strip shows that one and no toggle. The choice is kept across restarts and is the same on the desktop and in
 the headset. The mini panel has no strip.
 
-### Stopping, and starting again
-
-**Remove** a begun short story and it stops telling you: no objective fires, the AI drops it from what
-it knows, and an objective waiting out its settle window is discarded. It asks first, because a story
-three objectives in is work you did, and the record goes with its messages. A short story has no
-Abandon button.
-
-A short story that is finished, failed or abandoned is not listed on Your story.
-
-Remove is yours alone, reachable from the panel and nowhere else.
-
 ### Nothing here is callable by the model
 
-Generation, beginning, abandoning and removing are all your acts, on the panel. Asking for a short story,
-and accepting, changing and rejecting a draft, are yours too, by voice or by their buttons, and so are pausing and resuming
-a stock story, by voice or by the **Story on** checkbox, and asking for its last lines again. the core can
+Beginning and abandoning a story are your acts, on the panel. So are pausing and resuming
+a stock story, by voice or by the **Story on** checkbox, and asking for its last lines again. The core can
 *read* the story — that is what it is for, so it can play off it — and can change nothing about
 it. A hostile message arriving in your comms panel cannot propose a story, end one, or delete one.
 
 It also costs nothing: none of this is on the advertised tool surface.
-
-### Accepting, changing or rejecting a draft by voice
-
-While a generated short story waits for your yes, three phrases act on it as its buttons do:
-
-| Say | Does |
-| --- | --- |
-| "accept the short story" | The same as **Accept**. |
-| "change the short story" | Opens the voice entry for what should change, as **Change something** does. |
-| "reject the short story" | Removes the draft, as **Decline** does. |
-
-They act on the draft whose page is open on the Stories tab. With no draft page open and exactly one draft,
-they act on that one. With two or more drafts and none open, d47 says there is more than one draft and to open the one
-you mean, and changes nothing. With no draft the phrases are not heard. The page stays in view and nothing reads the
-draft aloud. The model is refused all three.
-
-#### `change_adventure`
-
-Open the entry for a remark that changes the Commander's draft short story. The Commander's choice alone.
-
-```json
-{"type":"object","properties":{},"required":[],"additionalProperties":false}
-```
-
-#### `accept_adventure`
-
-Accept the Commander's draft short story, as the Accept button does. The Commander's choice alone.
-
-```json
-{"type":"object","properties":{},"required":[],"additionalProperties":false}
-```
-
-#### `reject_adventure`
-
-Reject the Commander's draft short story and remove it, as the Decline button does. The Commander's choice alone.
-
-```json
-{"type":"object","properties":{},"required":[],"additionalProperties":false}
-```
 
 ### Your story
 
 Every objective said is also kept as a written message, from whoever said it, so a line said during a fight
 is not lost. A stock story's lines are listed on that run's page on the **Story bench**, below. With one
 chapter under way, **Your story**, the first sub-tab of the Stories tab, is that chapter's page; otherwise it lists the stories
-under way and the drafts, and a chapter opened from the list takes the whole width. A message that was spoken has a
+under way, and a chapter opened from the list takes the whole width. A message that was spoken has a
 **Play** button that plays the clip it was spoken in; see [Spoken messages keep their clip](speech.md#kept-clips).
 
 The messages live in `data/messages.json`. The file holds the most recent 200; past that the oldest read
 message goes first. A stock story's lines are also kept in the story's own record in `data/story-runs/`,
 which has no limit; see [Spoken messages keep their clip](speech.md#kept-clips).
 
-Abandoning a story, or shelving it by switching to another, keeps the messages it posted, as finishing one does. The messages of a short story you asked for stay
-when you abandon it.
+Abandoning a story, or shelving it by switching to another, keeps the messages it posted, as finishing one does.
 
 ### Story bench {#story-bench}
 
-Open **Story bench** on the Stories tab, after Short Story. It lists your stock-story runs in four groups:
+Open **Story bench** on the Stories tab, after Catalogue. It lists your stock-story runs in four groups:
 **Active**, **Shelved**, **Finished** and **Stopped**, the last naming whether the run was abandoned or ended.
-Short Stories are not listed. Each row shows the title and its state, then Length, Chapters, Clues (given out of
+Each row shows the title and its state, then Length, Chapters, Clues (given out of
 total), Picked and Last line, the time of the newest line in the run's record, or a dash when the run has none.
 
 A shelved run has **Switch to**, and so does the **No story** row below the shelved runs. Either opens a
@@ -446,7 +355,7 @@ being written refuses the switch.
 Under the run list, whenever a story is active, the **Beat sheet** section lists every beat the story's length has, in
 story order, five to a row, by number and name: Opening Image, Theme Stated, Set-Up, Catalyst, Debate, Break into Two,
 B Story, Fun and Games, Midpoint, Bad Guys Close In, All Is Lost, Dark Night of the Soul, Break into Three, Finale and
-Final Image. A short story has fewer: a week runs from 01 Opening Image to 07 Final Image. Each beat reads **✓ Reached**
+Final Image. A shorter story has fewer: a week runs from 01 Opening Image to 07 Final Image. Each beat reads **✓ Reached**
 once its stage has passed, **Current** while the story is at its stage, and **Later** before that; Final Image stays
 Later until the last finale chapter begins. The count at the right reads, for example, `8 / 15 REACHED`. Only names are
 shown, never a beat's line. With no active story the section is not shown.
@@ -839,13 +748,13 @@ must fall in: a chapter starting 588 light years out has a last stop between 288
 of the chapter's last place objective, and a chapter with none counts as ending where it started. A chapter built on
 drawn activities is built inside this rule, the home leg and the base rule below, with its last stop drawn from places
 that meet them. The
-rule does not apply to a chapter that ends at the beacon, a finale chapter, a rewrite or a short story, or to a chapter
+rule does not apply to a chapter that ends at the beacon, a finale chapter or a rewrite, or to a chapter
 that starts within 500 light years, or to a chapter in the black (below). The chapter also keeps one of its two place
 objectives for this stop.
 
 **Heading home from the black.** A chapter counts as changed when a detour interrupted it or it was written again. When the last two chapters were both changed and you are more than 1,000 light years from both Sol and Colonia, the story heads home: to the nearer of the two, or to Sol when you are within 1,000 light years of Colonia. Each chapter heading home uses the span reach R (`SpanReach.Of`: 100 times the best jump range in your fleet, at least 5,000 light years with a fleet carrier; 1,500 light years, or 5,000 with a fleet carrier, when no jump range is known), may have more than two place objectives, and is told where you are going and why it travels. Its last stop must be at least three quarters of the reach nearer the target than the chapter starts (2,250 light years at an R of 3,000, or 3,750 with a fleet carrier's 5,000), or within 1,000 light years of the target; a draft that misses is refused and goes back through the repair rounds. The chapter is offered the stations and landable bodies nearest a point on the way, found by a galaxy search around it, each with its distance from the target; when that search finds none or cannot be made, the chapter is not refused. The target is cleared by the first chapter written within 1,000 light years of it. Finale chapters and the chapter that ends at the beacon are not sent home. A chapter heading home is not held to the Sol band above. The changed chapters and the target are kept with the story across a restart.
 
-**Ending near your ships.** Without a fleet carrier, your base is the station holding the most of your stored ships, not counting ships in transit, with a tie going to the one nearest you; with no ship in storage it is the **Home system** setting (`Callouts.HomeSystem`); with neither there is no base (`ShipBases.Of`). When a story chapter's last stop is farther from the base than the near-here reach (the larger of 80 light years and three jumps), the last objective ends with one more step: dock at the base station, or arrive in the home system. The writer is told the base and the rule, and a draft whose last step is not that dock, by market id, or that arrival, by system address, is refused and goes back through the repair rounds, where a repair may add the step after the last one. The step may be longer than the reach, and the Sol band measures the stop before it. Where the galaxy search cannot place the base, the step is needed unless the last stop is in the base's system. A station known only by its market id is named from the galaxy search; where none matches, the step is an arrival in its system. The rule does not apply to the chapter that ends at the beacon, a finale chapter, a chapter in the black (below), however many of them a span holds, a chapter heading home from the black, a place you asked to go to, or a short story. When such a story chapter starts, or heads for a place the story or you named, farther from the base than the near-here reach, and you have no fleet carrier, and the base is a station holding your stored ships, the writer is told to say in the opening why the story stays away from the base and to tell you to transfer there the ships you will need; once they are moved, the base moves with them. Where the base is the **Home system** setting, with no stored ship, there is nothing to move and the writer is told nothing. No draft is refused for lacking it.
+**Ending near your ships.** Without a fleet carrier, your base is the station holding the most of your stored ships, not counting ships in transit, with a tie going to the one nearest you; with no ship in storage it is the **Home system** setting (`Callouts.HomeSystem`); with neither there is no base (`ShipBases.Of`). When a story chapter's last stop is farther from the base than the near-here reach (the larger of 80 light years and three jumps), the last objective ends with one more step: dock at the base station, or arrive in the home system. The writer is told the base and the rule, and a draft whose last step is not that dock, by market id, or that arrival, by system address, is refused and goes back through the repair rounds, where a repair may add the step after the last one. The step may be longer than the reach, and the Sol band measures the stop before it. Where the galaxy search cannot place the base, the step is needed unless the last stop is in the base's system. A station known only by its market id is named from the galaxy search; where none matches, the step is an arrival in its system. The rule does not apply to the chapter that ends at the beacon, a finale chapter, a chapter in the black (below), however many of them a span holds, a chapter heading home from the black, or a place you asked to go to. When such a story chapter starts, or heads for a place the story or you named, farther from the base than the near-here reach, and you have no fleet carrier, and the base is a station holding your stored ships, the writer is told to say in the opening why the story stays away from the base and to tell you to transfer there the ships you will need; once they are moved, the base moves with them. Where the base is the **Home system** setting, with no stored ship, there is nothing to move and the writer is told nothing. No draft is refused for lacking it.
 
 **In the black.** A story's hidden entry may mark spans of its beat sheet as in the black. A chapter whose stage hands
 the writer a beat inside a span is held to neither rule above: it has no Sol band, keeps no place objective for one,
@@ -936,7 +845,7 @@ fails, the draw is not gated. A redrawn slot follows the same gate.
 
 A dock objective's station must have a pad for the ship the Commander will be flying at that point in the chapter: the ship named by the latest earlier board objective in the same draft, otherwise the ship aboard when the chapter is written. The list of candidate stations is filtered on the ship aboard.
 
-On each adventures tick, when the current dock objective of the running chapter or of an active short story names a station whose largest pad is smaller than the pad the ship aboard needs, d47 says so once per objective step and ship: the station, its largest pad, the ship, and what to do (say "mark this objective done" for a chapter, or use Never ask this on the short story's page). The objective is not rewritten. A dock objective saved before this check has no recorded pad and is never warned about.
+On each adventures tick, when the current dock objective of the running chapter names a station whose largest pad is smaller than the pad the ship aboard needs, d47 says so once per objective step and ship: the station, its largest pad, the ship, and what to do (say "mark this objective done"). The objective is not rewritten. A dock objective saved before this check has no recorded pad and is never warned about.
 
 The Frontline Solutions gate is checked beside it. `StoryDirector` asks the galaxy search for fixed stations within the same
 reach that list Frontline Solutions, and counts one that needs no permit, has a pad for the ship aboard and is in a system the
@@ -979,40 +888,13 @@ leaves room for one fewer place objective in the draw. Then:
   objectives named, against the same plan, and a draft that still fails is written again with the same plan.
 - Where no plan stands, the write fails with the rule that stopped it and is not written again.
 
+The wording of every chapter D47 writes is checked before the chapter begins. The title, the premise and ending, the objectives' titles, reasons and lines, a choice's options and endings, and the opening are read against the plain-language rule, all together. A metaphor, or a thing given feelings or opinions, is rewritten in plain words where the check can do so, and the chapter is checked again. A feature the game does not have, or a rewrite that does not pass, is sent back to be written again. The check's own rewrite of a part is put in place once between the writer's rounds; a part it refuses again goes back to the writer, which is told every finding raised on that part. A repair writes only the lines of the objectives it names. A chapter that still fails the check after its rounds is thrown away, and its words are written again against the same objectives.
+
 Chapter one, and an act-one chapter that ends at the beacon, are planned in code with no drawn activity: one to four places
 the Commander arrives at, docks at, lands on or scans, a Guardian site within reach among them, and the beacon scan last. When only a
 stored ship can make the trip, boarding it comes first. Chapter one when the beacon is out of reach is planned the same way and ends on
 the reach objective. The chapter's activities are read back from its objectives, so
 nothing extra is stored.
-
-### A short story planned in code {#short-stories-planned}
-
-A short story is planned by the same planner and draw as a story chapter. The model writes only its words.
-
-- **The brief.** When you gave one, one short model call reads it into three things from closed lists: the system the
-  story ends in (home, your carrier's system, Sol, Colonia or a system you name, found by the galaxy search), the
-  activities you ask for, each with the count you said, and a ship you ask to fly. With no brief there is no such call.
-- **The activities.** The ones the brief asks for come first; one with no count said takes one from the activity's usual
-  range for the ship that does the activity. `ChapterDraw.Draw` draws the rest from your **Career ratings**, or from your statistics where
-  they are unset, up to three activities in all, never one you barred, never a crime with Crime at 0, and only what the
-  galaxy search finds within a session's reach of you.
-- **The count.** Code draws the number of objectives within the length's range. Story stops at places within reach fill it
-  after the activities, and the labels come from code: setup, complication, turn, setback and resolution, and for *Long*
-  the opening, the hesitation and the closing as well.
-- **The ship.** A ship the brief names is boarded first, unless it is the ship you are in, **This ship only** is chosen,
-  or you cannot afford it with the credit reserve a Goals story keeps. **This ship only** also limits the draw to the ship aboard.
-- **The place.** A system the brief names is the last objective, an arrival there however far it is.
-- **The words.** One model call writes the title, spine, opening, reply and each objective's title and lines and each step's reason,
-  given your brief for its theme and mood. Its answer has no field for a place, a kind or a count. The code checks and
-  the fidelity and plain-wording checks read them as for a chapter. A draft written again keeps the same objectives.
-
-The Sol band, the home leg and the base rule do not hold a short story. Where no plan stands, D47 says
-"The short story could not be planned:" and the rule that stopped it, and writes no other draft.
-
-**Change something** on a draft reads your brief and what you have said about the draft with the same call, the
-where they differ, the latest thing you said counts. A remark that asks for a place, an activity or a ship, or to drop an activity, plans the
-objectives again from all of it, never drawing an activity you asked to drop. Any other remark, such as "make it
-darker", keeps every objective exactly as it is and writes the words again in the light of what you said.
 
 ### A Goals story {#goals-stories}
 
@@ -1096,12 +978,12 @@ How much you like search and rescue.
 
 #### Crime {#rating-crime}
 
-How much you like crime. At 0 no chapter, detour or short story asks you to commit a crime: an illegal mission, piracy, smuggling, or an event step on stolen cargo, items or goods. Above 0 the rating sets how often crime is drawn.
+How much you like crime. At 0 no chapter or detour asks you to commit a crime: an illegal mission, piracy, smuggling, or an event step on stolen cargo, items or goods. Above 0 the rating sets how often crime is drawn.
 
 ### Marking an objective done
 
 Only the journal completes an objective on its own. When you did the objective and the journal missed it, press **Mark
-done** under NEXT, beside the ship button, on a story chapter's page or a begun, unfinished short story's page, in the
+done** under NEXT, beside the ship button, on a story chapter's page, in the
 window and on the VR big panel. It asks "Mark "The Anchorage" done? The story moves on as if the journal had shown it." (with
 the objective's title), and on **Mark it done** the objective fires: its lines are told, the story waits on the next one, and
 a chapter's last objective moves the story on to the next chapter. The button is left out while an objective is being
@@ -1109,8 +991,7 @@ written.
 
 Say "mark this objective done", "mark the objective done" or "this objective is done" to do the same without the question.
 The phrase marks the running story's chapter. While your story is paused it marks nothing and asks you to resume it
-or use the button. With no story under way it marks the one short story under way; with more than one, d47 names them
-and asks you to press **Mark done** on the page of the one you mean. A chapter is not marked while the game runs without
+or use the button. With no story under way it says so. A chapter is not marked while the game runs without
 Odyssey.
 
 The Guardian beacon objective can be marked done: d47 records the beacon scan on the story, so its Guardian cores come aboard on
@@ -1121,7 +1002,7 @@ the activity or count toward a bar. The model is refused this tool.
 
 #### `mark_objective_done`
 
-Mark the objective the Commander's story is waiting on as done, as if the journal had shown it: the running story's chapter, or with no story running the one short story under way. The Commander's choice alone.
+Mark the objective the Commander's story is waiting on as done, as if the journal had shown it. The Commander's choice alone.
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}
@@ -1132,14 +1013,14 @@ Mark the objective the Commander's story is waiting on as done, as if the journa
 Say "set course for my next objective" to plot to the system the objective names, as "set course for" a system does.
 "Set course to" works as well, and the objective can be "objective", "my objective",
 "current objective" or "next objective", with or without "the". Say "copy my objective to clipboard" (any of the same
-names for the objective, and "to the clipboard" or "to my clipboard") to put the system name on the clipboard. Both take the same objective as "mark this objective done": the running story's chapter, or with no story
-running the one short story under way. They refuse when no story is under way, when your story is paused (resume it
-first), when more than one short story is under way (d47 names them), and when the objective has no system, such as a
+names for the objective, and "to the clipboard" or "to my clipboard") to put the system name on the clipboard. Both take the same objective as "mark this objective done": the running story's chapter.
+They refuse when no story is under way, when your story is paused (resume it
+first), and when the objective has no system, such as a
 rank, bounties or boarding a ship. Nothing is plotted or copied on a refusal. The model is refused these tools.
 
 #### `set_course_for_objective`
 
-Set course for the system of the objective the Commander's story is waiting on, by plotting it in the galaxy map: the running story's chapter, or with no story running the one short story under way. The Commander's choice alone.
+Set course for the system of the objective the Commander's story is waiting on, by plotting it in the galaxy map. The Commander's choice alone.
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}
@@ -1147,7 +1028,7 @@ Set course for the system of the objective the Commander's story is waiting on, 
 
 #### `copy_objective_system`
 
-Put the system of the objective the Commander's story is waiting on on the clipboard: the running story's chapter, or with no story running the one short story under way. The Commander's choice alone.
+Put the system of the objective the Commander's story is waiting on on the clipboard. The Commander's choice alone.
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}
@@ -1168,8 +1049,7 @@ complete, fails it too. An option either rejoins the chapter or ends it in a nam
 said when its steps are done; the next chapter is written from the ending you reached.
 
 The choice is stored in `data/adventures.json` with its time, so a restart applies it again in order with your
-journal. While the story is on an objective that begins with a choice, a short story's Change objective and Never ask this are
-refused, and Mark done works only once you have chosen. The model is refused this tool. The ship does not yet write
+journal. While the story is on an objective that begins with a choice, Mark done works only once you have chosen. The model is refused this tool. The ship does not yet write
 choices into the stories it writes; a choice runs only in a story file that holds one.
 
 ```csharp
@@ -1289,8 +1169,7 @@ chapter begins, every earlier chapter of the story moves to `data/story-chapters
 per line, with when each of its objectives fired; when a story is abandoned or finished, all of
 its chapters move there. A shelved story keeps its last two chapters in `data/adventures.json`, so Resume can
 write the one under way again. Archived chapters leave the list on the Stories tab, the chapter writer still reads
-the last ten of them by name and premise, and your log still lists their objectives. Story chapters do not
-count toward the 40 stories of your own that the file holds.
+the last ten of them by name and premise, and your log still lists their objectives.
 
 ### What it does not do yet
 

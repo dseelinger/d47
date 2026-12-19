@@ -772,6 +772,23 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
         }
     }
 
+    /// <summary>
+    /// Removes every Commander's unaccepted drafts that belong to no story, and abandons their adventures outside a story
+    /// that are begun and not over. Writes files, so it never runs on the tick. Returns how many it removed or abandoned.
+    /// </summary>
+    public int EndShortStories(DateTimeOffset now)
+    {
+        var ended = 0;
+
+        foreach (var commander in store.Commanders)
+        {
+            ended += store.RemoveWhere(commander, adventure => adventure is { StoryId: null, IsDraft: true });
+            ended += Active(commander).Count(standing => standing.Adventure.StoryId is null && Abandon(commander, standing.Adventure.Key, now) is null);
+        }
+
+        return ended;
+    }
+
     /// <summary>Stop telling me this.</summary>
     public string? Abandon(string? frontierId, string key, DateTimeOffset now)
     {

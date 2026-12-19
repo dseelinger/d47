@@ -2,6 +2,7 @@
 using D47.Core.Adventures;
 using D47.Core.Tests.Conversation;
 using D47.Core.Tests.Stories;
+using D47.Core.Stories;
 using Xunit;
 using static D47.Core.Tests.Adventures.AdventureFixtures;
 
@@ -10,14 +11,14 @@ namespace D47.Core.Tests.Adventures;
 public sealed class TheChapterWriterIsToldWhatHappenedTests
 {
     private static RoundScriptedLlmProvider Provider() =>
-        new(RoundScriptedLlmProvider.Saying(PlannedChapterWorld.ShortLines()), RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NoObjections));
+        new(RoundScriptedLlmProvider.Saying(PlannedChapterWorld.Lines(ChapterPlanner.MostObjectives)), RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NoObjections));
 
     private static string Prompt(RoundScriptedLlmProvider provider) =>
         provider.Requests.First(request => request.ResponseSchema?.Name == "story_lines").Prompt.History[0].Text;
 
     private static Task<AdventureOutcome> Write(RoundScriptedLlmProvider provider, AdventureChapter chapter) =>
         PlannedChapterWorld.Generator(provider, PlannedChapterWorld.Roomy())
-            .GenerateAsync(new AdventureAsk(AdventureReach.Session, AdventureLength.Evening, Chapter: chapter, CrimeRefused: true), Accepted, CancellationToken.None);
+            .GenerateAsync(new AdventureAsk(AdventureReach.Session, Story: PlannedChapterWorld.Story, Chapter: chapter), Accepted, CancellationToken.None);
 
     private const string Died =
         """{ "timestamp":"@", "event":"Died", "KillerName":"CMDR Secret", "KillerShip":"federation_gunship", "KillerRank":"Dangerous" }""";

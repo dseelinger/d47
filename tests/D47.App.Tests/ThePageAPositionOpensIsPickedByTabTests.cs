@@ -36,7 +36,7 @@ public class ThePageAPositionOpensIsPickedByTabTests
         new(PanelTab.Transcript, new NavCrumb("transcript.technical", "Technical")),
         new(PanelTab.Stories, Stories),
         new(PanelTab.Stories, Stories, Catalogue),
-        new(PanelTab.Stories, AdventuresPage.AskCrumb),
+        new(PanelTab.Stories, new NavCrumb("stories.bench", "Story bench")),
         new(PanelTab.Media, new NavCrumb("assets.ships", "Ships")),
         new(PanelTab.Settings, new NavCrumb("settings", "Settings")),
     ];
@@ -104,16 +104,14 @@ public class ThePageAPositionOpensIsPickedByTabTests
         var rows = Rows(OpenPicker(shown));
 
         Assert.Equal(
-            ["Nothing", "Next tab", "Previous tab", "Technical", "Stories", "Catalogue", "Short Story", "Ships", "Settings"],
+            ["Nothing", "Next tab", "Previous tab", "Technical", "Stories", "Catalogue", "Story bench", "Ships", "Settings"],
             rows.Select(row => row.Text));
         Assert.Equal(
             [null, null, null, "TRANSCRIPT", "STORIES", null, null, "MEDIA", "SETTINGS"],
             rows.Select(row => row.Head));
         Assert.Equal(["1", "3", "1", "1"], rows.Where(row => row.Head is not null).Select(row => row.HeadCount));
         Assert.Equal([false, false, false, false, false, true, false, false, false], rows.Select(row => row.Nested));
-        Assert.Equal(
-            [null, null, null, null, null, null, "Only while D47's model and galaxy search are on", null, null],
-            rows.Select(row => row.Detail));
+        Assert.All(rows, row => Assert.Null(row.Detail));
 
         shown.Window.Close();
     }
@@ -164,19 +162,28 @@ public class ThePageAPositionOpensIsPickedByTabTests
         shown.Window.Close();
     }
 
-    [AvaloniaFact]
-    public void ASavedDestinationNoSurfaceOffersIsStillListedByItsKey()
+    [AvaloniaTheory]
+    [InlineData("gone.page")]
+    [InlineData("adventure.ask")]
+    public void ASavedDestinationNoSurfaceOffersIsStillListedByItsKeyAndCanBeSetToAnotherPage(string saved)
     {
         using var look = AppLook.Put();
-        var shown = Open("gone.page");
-        var rows = Rows(OpenPicker(shown));
+        var shown = Open(saved);
+        var picker = OpenPicker(shown);
+        var rows = Rows(picker);
 
-        var gone = Assert.Single(rows, row => row.Value == "gone.page");
+        var gone = Assert.Single(rows, row => row.Value == saved);
 
-        Assert.Equal("gone.page", gone.Text);
+        Assert.Equal(saved, gone.Text);
         Assert.Equal(3, rows.IndexOf(gone));
         Assert.True(gone.InUse);
         Assert.Null(gone.Head);
+
+        picker.GetControl<ListBox>("Choices").SelectedItem = rows.Single(row => row.Value == Catalogue.Key);
+        Jobs();
+        Press(picker.GetControl<Button>("AcceptButton"));
+
+        Assert.Equal(Catalogue.Key, Assert.Single(Rows(OpenPicker(shown)), row => row.InUse).Value);
 
         shown.Window.Close();
     }

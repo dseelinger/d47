@@ -3,6 +3,7 @@ using D47.Core.Conversation;
 using D47.Core.Tests.Conversation;
 using D47.Core.Tests.Stories;
 using Microsoft.Extensions.Logging;
+using D47.Core.Stories;
 using Xunit;
 
 namespace D47.Core.Tests.Adventures;
@@ -14,7 +15,7 @@ public sealed class StoryProgressTests
     private static StoryProgress Started(ManualTime time, string model, WriteStage stage)
     {
         var progress = new StoryProgress(time);
-        progress.Enter(stage, StoryPace.For(model, chapter: true));
+        progress.Enter(stage, StoryPace.For(model));
         return progress;
     }
 
@@ -23,7 +24,7 @@ public sealed class StoryProgressTests
     {
         var time = new ManualTime();
         var progress = new StoryProgress(time);
-        var pace = StoryPace.For("claude-sonnet-5-5", chapter: true);
+        var pace = StoryPace.For("claude-sonnet-5-5");
         var last = 0.0;
 
         void Check()
@@ -100,19 +101,10 @@ public sealed class StoryProgressTests
     [Fact]
     public void TheTotalForAModelWithACatalogStoryEffortIsAMeasuredChapterTime()
     {
-        Assert.Equal(83, StoryPace.For("claude-sonnet-5-5", chapter: true).Total);
-        Assert.Equal(40, StoryPace.For("gpt-6.1-sol", chapter: true).Total);
-        Assert.Equal(136, StoryPace.For("claude-opus-5-5", chapter: true).Total);
-        Assert.Equal(198, StoryPace.For("gpt-5.6-terra", chapter: true).Total);
-    }
-
-    [Fact]
-    public void TheTotalForAModelWithACatalogStoryEffortIsAMeasuredShortStoryTime()
-    {
-        Assert.Equal(79, StoryPace.For("claude-sonnet-5-5").Total);
-        Assert.Equal(76, StoryPace.For("gpt-6.1-sol").Total);
-        Assert.Equal(64, StoryPace.For("claude-opus-5-5").Total);
-        Assert.Equal(162, StoryPace.For("gpt-5.6-terra").Total);
+        Assert.Equal(83, StoryPace.For("claude-sonnet-5-5").Total);
+        Assert.Equal(40, StoryPace.For("gpt-6.1-sol").Total);
+        Assert.Equal(136, StoryPace.For("claude-opus-5-5").Total);
+        Assert.Equal(198, StoryPace.For("gpt-5.6-terra").Total);
     }
 
     [Theory]
@@ -120,7 +112,7 @@ public sealed class StoryProgressTests
     [InlineData("claude-haiku-5-5")]
     public void AModelThatCannotWriteStoriesGetsTheOtherRow(string model)
     {
-        Assert.Equal(StoryPace.For("some-new-model", chapter: true), StoryPace.For(model, chapter: true));
+        Assert.Equal(StoryPace.For("some-new-model"), StoryPace.For(model));
     }
 
     [Fact]
@@ -129,7 +121,7 @@ public sealed class StoryProgressTests
         var progress = Started(new ManualTime(), "claude-sonnet-5-5", WriteStage.Places);
         var before = progress.Fill;
 
-        progress.Enter(WriteStage.Objectives, StoryPace.For("claude-sonnet-5-5", chapter: true));
+        progress.Enter(WriteStage.Objectives, StoryPace.For("claude-sonnet-5-5"));
 
         Assert.InRange(progress.Fill - before, 0, 0.05);
     }
@@ -137,34 +129,29 @@ public sealed class StoryProgressTests
     [Fact]
     public void AModelNotInTheTableUsesTheLastRow()
     {
-        Assert.Equal(new StoryPace(5, 49, 52), StoryPace.For("some-new-model", chapter: true));
-        Assert.Equal(new StoryPace(12, 38, 20), StoryPace.For("some-new-model"));
-        Assert.Equal(StoryPace.For("some-new-model", chapter: true), StoryPace.For(null, chapter: true));
+        Assert.Equal(new StoryPace(5, 49, 52), StoryPace.For("some-new-model"));
+        Assert.Equal(StoryPace.For("some-new-model"), StoryPace.For(null));
     }
 
     [Fact]
     public void AModelNotInTheTableGetsTheLocalRowOnThisMachine()
     {
-        Assert.Equal(new StoryPace(5, 46, 24), StoryPace.For("some-new-model", local: true));
-        Assert.Equal(new StoryPace(5, 82, 43), StoryPace.For("some-new-model", local: true, chapter: true));
-        Assert.Equal(new StoryPace(5, 49, 52), StoryPace.For("some-new-model", chapter: true));
+        Assert.Equal(new StoryPace(5, 82, 43), StoryPace.For("some-new-model", local: true));
+        Assert.Equal(new StoryPace(5, 49, 52), StoryPace.For("some-new-model"));
         Assert.Equal(StoryPace.For("claude-sonnet-5-5"), StoryPace.For("claude-sonnet-5-5", local: true));
-        Assert.Equal(StoryPace.For("claude-sonnet-5-5", chapter: true), StoryPace.For("claude-sonnet-5-5", local: true, chapter: true));
     }
 
-    [Theory]
-    [InlineData(false, 75, "1:15")]
-    [InlineData(true, 130, "2:10")]
-    public void ALocalHintNamesTheLocalTimeThenSaysItIsTakingLonger(bool chapter, int seconds, string clock)
+    [Fact]
+    public void ALocalHintNamesTheLocalTimeThenSaysItIsTakingLonger()
     {
         var time = new ManualTime();
         var progress = new StoryProgress(time);
-        progress.Enter(WriteStage.Places, StoryPace.For("gemma-4-e4b", local: true, chapter: chapter));
+        progress.Enter(WriteStage.Places, StoryPace.For("gemma-4-e4b", local: true));
 
-        Assert.Equal($"Usually ready in about {clock}.", progress.Hint);
+        Assert.Equal("Usually ready in about 2:10.", progress.Hint);
 
-        time.Advance(TimeSpan.FromSeconds(seconds * 2));
-        Assert.Equal($"Usually ready in about {clock}.", progress.Hint);
+        time.Advance(TimeSpan.FromSeconds(260));
+        Assert.Equal("Usually ready in about 2:10.", progress.Hint);
 
         time.Advance(TimeSpan.FromSeconds(1));
         Assert.Equal("Taking longer than usual.", progress.Hint);
@@ -193,30 +180,29 @@ public sealed class StoryProgressTests
         progress.CallStopped();
         Assert.Equal("That took too long. Trying again…", progress.Hint);
 
-        progress.Enter(WriteStage.Places, StoryPace.For("claude-sonnet-5-5", chapter: true));
+        progress.Enter(WriteStage.Places, StoryPace.For("claude-sonnet-5-5"));
         Assert.Equal("Usually ready in about 1:25.", progress.Hint);
     }
 
     [Fact]
-    public async Task AShortStoryReportsItsStagesThenIsDone()
+    public async Task AChapterReportsItsStages()
     {
         var progress = new StoryProgress(TimeProvider.System);
         var stages = new List<WriteStage>();
-        var provider = new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying(PlannedChapterWorld.ShortLines()), RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NoObjections))
+        var provider = new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying(PlannedChapterWorld.Lines(ChapterPlanner.MostObjectives)), RoundScriptedLlmProvider.Saying(PlannedChapterWorld.NoObjections))
         {
             OnRequest = _ => stages.Add(progress.Stage),
         };
 
         var outcome = await PlannedChapterWorld.Generator(provider, PlannedChapterWorld.Roomy())
-            .DraftAsync(new AdventureAsk(AdventureReach.Session, AdventureLength.Evening, Progress: progress), Now, null, CancellationToken.None);
+            .GenerateAsync(new AdventureAsk(AdventureReach.Session, Story: PlannedChapterWorld.Story, Progress: progress), Now, CancellationToken.None);
 
         Assert.True(outcome.Succeeded, outcome.Refusal);
         Assert.Equal([WriteStage.Objectives, WriteStage.Checking], stages.Distinct());
-        Assert.Equal(1, progress.Fill);
     }
 
     [Fact]
-    public async Task ACancelledShortStoryIsStoppedWithNoRefusalOrWarning()
+    public async Task ACancelledChapterIsStoppedWithNoRefusalOrWarning()
     {
         using var cancel = new CancellationTokenSource();
         var log = new RecordingLogger();
@@ -224,7 +210,7 @@ public sealed class StoryProgressTests
         var galaxy = PlannedChapterWorld.Roomy();
         var generator = new AdventureGenerator(() => new CancellingLlmProvider(cancel), () => null, () => "You are the ship.", () => "core", () => null, () => state, () => galaxy, () => null, null, null, log);
 
-        var outcome = await generator.DraftAsync(new AdventureAsk(AdventureReach.Session, AdventureLength.Evening), Now, null, cancel.Token);
+        var outcome = await generator.GenerateAsync(PlannedChapterWorld.Ask(), Now, cancel.Token);
 
         Assert.Same(AdventureOutcome.Stopped, outcome);
         Assert.Null(outcome.Refusal);
