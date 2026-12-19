@@ -81,25 +81,35 @@
       </div>
     </div>
   </header>
-  <main class="d47-site-body">
-    <div id="report"></div>
-    <section id="voices" hidden>
-      <h2>Voices</h2>
-      <div id="speakers"></div>
-    </section>
-    <section id="recordings" hidden>
-      <h2>Lines</h2>
-      <p id="recorded"></p>
-      <p id="recording" class="said" aria-live="polite" hidden></p>
-      <p id="recording-failed" class="missing said" hidden></p>
-      <p id="mp3s" class="quiet" hidden></p>
-      <p id="mp3s-failed" class="missing said" hidden></p>
-      <p>
-        <button id="record" type="button">Record</button>
-        <button id="pause" type="button">Pause</button>
-      </p>
-      <div id="lines"></div>
-    </section>
+  <main id="split" class="d47-site-split" hidden>
+    <div class="d47-site-side">
+      <h2 id="faults-head" class="d47-section-head">Faults in story.md<span id="faults-aside" class="d47-section-head__aside"></span></h2>
+      <div id="faults" class="d47-site-rows">
+        <div id="fault-rows" class="d47-site-rows"></div>
+        <button id="more-faults" class="d47-list-row compact" type="button"><span class="d47-site-caret" aria-hidden="true">▼</span><span id="more-faults-count" class="d47-site-line quiet"></span><span id="more-faults-state" class="d47-site-state"></span></button>
+      </div>
+      <h2 id="warnings-head" class="d47-section-head"><span id="warnings-name"></span><span id="warnings-aside" class="d47-section-head__aside"></span></h2>
+      <div id="warnings" class="d47-site-rows"></div>
+      <h2 id="whole-head" class="d47-section-head">The whole story<span id="whole-aside" class="d47-section-head__aside"></span></h2>
+      <div id="whole-rows" class="d47-site-rows"></div>
+      <div id="finished" class="d47-site-rows">
+        <button id="finished-fold" class="d47-list-row compact" type="button"><span class="d47-site-caret" aria-hidden="true">▼</span><span class="d47-site-line quiet">Cover, portraits and voices</span><span id="finished-state" class="d47-site-state met"></span></button>
+        <div id="finished-rows" class="d47-site-rows"></div>
+      </div>
+      <p id="no-cast" class="d47-hint">Voices and portraits appear here once story.md has its cast.</p>
+      <h2 class="d47-section-head">The script<span id="script-aside" class="d47-section-head__aside"></span></h2>
+      <div id="chapters" class="d47-site-rows"></div>
+      <p id="no-lines" class="d47-hint">Chapters appear here once they have lines.</p>
+    </div>
+    <div id="divider" class="d47-site-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the script and the bench" title="Drag to resize. Double-click to reset."><div class="d47-site-divider__grip"></div></div>
+    <aside id="bench" class="d47-site-bench d47-scroll" aria-label="Bench">
+      <div class="d47-site-bar">
+        <div class="d47-site-bar__text"><span id="bench-many" class="d47-site-state"></span><span id="bench-place" class="d47-site-mono"></span></div>
+        <button id="previous" class="d47-tile-button" type="button">◄ Previous</button>
+        <button id="next" class="d47-tile-button" type="button">Next ►</button>
+      </div>
+      <div id="places" class="d47-site-places"></div>
+    </aside>
   </main>
 </div>
 

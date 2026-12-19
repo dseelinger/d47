@@ -17,7 +17,7 @@ const count = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 /** What went wrong last, shown in red in the line under the title until something else is answered. */
 let problemText = "";
 
-/** The last story answer and recordings, so the line under the title can be drawn when only a sound changes. */
+/** The last answer about a story, so the page can be drawn when only the bench or a sound changes. */
 let latest = null;
 
 function notice(text) {
@@ -60,13 +60,15 @@ const current = () => decodeURIComponent(location.hash.slice(1));
 /** What the last button press could not do. */
 let failure = "";
 
-/** The last answer drawn, so the page is drawn again only when something changed. */
+/** The last list of stories drawn, so it is drawn again only when something changed. */
 let drawn = "";
 
-/** Each speaker's section by its address, kept so that what is typed or playing in it stays when the page is drawn. */
+/** Each speaker's place on the bench, by its address. A place is kept, so that what is typed in it is still there when the page is
+ * drawn again or the author comes back to it. */
 const sections = new Map();
 
-/** The part of each picture's row that makes pictures, by the picture's address, kept for the same reason. */
+/** Each picture's place on the bench by the picture's address, and the part of it that makes pictures. */
+const pictures = new Map();
 const makers = new Map();
 
 let asked = 0;
@@ -89,30 +91,24 @@ async function refresh() {
     drawStatus();
     return;
   }
-  const { voices, recordings, drawings } = answer;
-  delete answer.voices;
-  delete answer.recordings;
-  delete answer.drawings;
-  // How many lines are recorded changes all through a run, and drawing the pictures again each time would move the page.
-  const key = JSON.stringify([story, answer], (name, value) => story && ["recorded", "missing"].includes(name) ? undefined : value);
-  if (key !== drawn) {
-    drawn = key;
-    $("list").hidden = Boolean(story);
-    $("story").hidden = !story;
-    const typing = document.activeElement;
-    (story ? drawStory : drawList)(answer);
-    if (typing?.isConnected) typing.focus({ preventScroll: true });
-  }
+  $("list").hidden = Boolean(story);
+  $("story").hidden = !story;
   if (!story) {
+    const key = JSON.stringify(answer);
+    if (key !== drawn) {
+      drawn = key;
+      const typing = document.activeElement;
+      drawList(answer);
+      if (typing?.isConnected) typing.focus({ preventScroll: true });
+    }
+    document.title = "Stories";
     drawStatus();
     return player.stop();
   }
-  latest = { story: answer, recordings };
-  drawStatus();
-  drawPublish(answer);
-  drawMakers(answer, drawings);
-  drawVoices(answer, voices);
-  drawRecordings(answer, recordings);
+  const { voices, recordings, drawings, ...rest } = answer;
+  if (latest?.story.id !== story) player.stop();
+  latest = { story: rest, voices, recordings, drawings };
+  draw();
 }
 
 /** What a story still needs, by kind and count. */
@@ -143,7 +139,7 @@ const wait = () => el("span", "d47-wait", ...[1, 2, 3, 4, 5].map(() => el("span"
 function storyState(story) {
   if (story.error) return { kind: "bad", state: "Could not be checked", text: story.error };
   if (story.checking || story.faults === null) return { kind: "now", state: "Checking…", text: "" };
-  const faults = Array.isArray(story.faults) ? story.faults.length : story.faults;
+  const faults = faultsOf(story).length;
   const left = stillNeeded(story);
   if (faults) return { kind: "bad", state: count(faults, "fault"), text: left.length ? `${left.join(", ")} still needed` : "" };
   const text = `No faults · ${left.length ? `${left.join(", ")} still needed` : "Nothing more needed"}`;
@@ -162,7 +158,8 @@ function drawStatus() {
   const shown = latest?.story?.id === story ? latest : null;
   const here = shown && storyState(shown.story);
   const playing = player.label();
-  const bad = Boolean(problemText) || here?.kind === "bad" && Boolean(shown.story.error);
+  const noMp3s = shown?.recordings?.mp3s.failed;
+  const bad = Boolean(problemText || noMp3s) || here?.kind === "bad" && Boolean(shown.story.error);
   const status = $("status");
   status.classList.toggle("bad", bad);
   status.setAttribute("role", bad ? "alert" : "status");
@@ -171,12 +168,18 @@ function drawStatus() {
     state.textContent = "Stopped";
     state.className = "d47-site-state bad";
     $("status-text").textContent = problemText;
+  } else if (noMp3s && !shown.story.error) {
+    state.textContent = "No MP3 files";
+    state.className = "d47-site-state bad";
+    $("status-text").textContent = `The MP3 files could not be made: ${noMp3s}`;
   } else {
     state.textContent = here?.state || "";
     state.className = `d47-site-state ${here?.kind || ""}`;
     $("status-text").textContent = here?.text || "";
   }
-  const working = !bad && shown?.recordings?.status ? shown.recordings.status.split("\n")[0] : "";
+  const left = shown?.recordings?.mp3s.left;
+  const working = bad || !shown ? "" : shown.story.publishing ? "Publishing…"
+    : shown.recordings?.status || (left ? `Making the MP3 files: ${left} to go.` : "");
   $("status-wait").hidden = !working || Boolean(playing);
   $("stop").hidden = !playing;
   $("status-end").classList.toggle("d47-hint", !working && !playing);
@@ -184,7 +187,6 @@ function drawStatus() {
 }
 
 function drawList(answer) {
-  document.title = "Stories";
   $("folder").textContent = answer.folder;
   $("stories").replaceChildren(...answer.stories.map(story => {
     const row = el("a", "d47-list-row", el("span", "d47-list-row__main",
@@ -208,22 +210,9 @@ function drawList(answer) {
   if (!genre.options.length) genre.append(new Option("Choose one", ""), ...answer.genres.map(name => new Option(name)));
 }
 
-function drawStory(story) {
-  document.title = story.title || story.id;
-  $("title").textContent = story.title || story.id;
-  const parts = [];
-  if (story.wrongId) parts.push(el("p", "missing", story.wrongId));
-  if (story.faults?.length) parts.push(...numbered("Faults", story.faults));
-  if (story.warnings?.length) parts.push(...numbered("Warnings", story.warnings));
-  if (story.needs) parts.push(...needs(story));
-  $("report").replaceChildren(...parts);
-}
-
-function numbered(heading, found) {
-  return [
-    el("h2", "", heading),
-    el("ul", "rows", ...found.map(fault => el("li", "", el("span", "quiet", `Line ${fault.line}`), fault.text))),
-  ];
+/** What is wrong in story.md. An id that differs from the folder's name is first, and has no line number. */
+function faultsOf(story) {
+  return [...(story.wrongId ? [{ text: story.wrongId }] : []), ...(story.faults || [])];
 }
 
 /** What the page calls a speaker. */
@@ -237,66 +226,99 @@ function speakerName(story, speaker) {
   return story.cast.find(member => member.id === speaker)?.name || speaker;
 }
 
-/** The lines that say a picture, each once, with who says it. */
+const linesOf = story => story.chapters.flatMap(chapter => chapter.lines);
+
+/** The lines that use a picture, each once. */
 function usedBy(story, picture) {
   const seen = new Set();
-  return story.chapters.flatMap(chapter => chapter.lines)
-    .filter(line => line.picture === picture.id && !seen.has(line.id) && seen.add(line.id))
-    .map(line => el("div", "quiet", `${speakerName(story, line.speaker)}: ${line.text}`));
+  return linesOf(story)
+    .filter(line => line.picture === picture && !seen.has(line.id) && seen.add(line.id));
 }
 
 const artUrl = (story, route) => `${storyUrl(story.id)}/art/${route}`;
 
-/** A row with the picture, or "Missing", a file to choose or drop on it to add one, and what makes one. */
-function place(story, kind, what, route, there, stamp, ...more) {
-  const url = artUrl(story, route);
-  if (!makers.has(url)) makers.set(url, pictureMaker(url));
+const CHOSEN = { kind: "met", word: "✓ Chosen" };
+const NEEDED = { kind: "need", word: "Needed" };
+
+/** A place on the bench, with a heading that says what it is for and how that stands. */
+function workplace() {
+  const title = el("h3", "d47-site-work__title");
+  const state = el("span");
+  const about = el("span", "d47-hint");
+  const element = el("section", "", el("div", "d47-site-work__head", title, state, about));
+  return {
+    element,
+    /** `edge` is the bar at the left: "met", "bad", "plain" for something under way, or "" for something needed. */
+    head(text, { kind, word, edge = kind === "need" ? "" : kind }, scope = "") {
+      say(title, text);
+      say(state, word);
+      mark(state, `d47-site-state ${kind}`);
+      say(about, scope);
+      mark(element, `d47-site-work ${edge}`);
+    },
+  };
+}
+
+/** A picture's place: the lines it is for, the picture, a file to choose or drop to add one, and what makes one. `show` does not
+ * touch what is typed or chosen. */
+function picturePlace(url) {
+  let about = "";
+  const maker = pictureMaker(url);
+  makers.set(url, maker);
+  const work = workplace();
+  const lines = el("div", "d47-site-rows");
+  const note = el("p", "d47-hint");
+  const shown = el("img");
+  const missing = el("span", "missing", "Missing");
   const send = file => file && act(() => ask(url, file));
   const choose = el("input");
   choose.type = "file";
   choose.accept = "image/png,image/jpeg,image/webp";
-  choose.addEventListener("change", () => send(choose.files[0]));
-  const picture = el("div", "picture");
-  if (there) {
-    const shown = el("img");
-    shown.src = `${url}?${stamp}`;
-    shown.alt = `${kind} ${what}`.trim();
-    picture.append(shown);
-  } else {
-    picture.append(el("span", "missing", "Missing"));
-  }
-  const row = el("li", "place", el("span", "quiet", kind), el("span", "", what, ...more),
-    el("span", "", picture, el("label", "choose", there ? "Replace: " : "Add: ", choose)), makers.get(url).element);
-  row.addEventListener("dragover", event => {
-    event.preventDefault();
-    row.classList.add("over");
+  choose.addEventListener("change", () => {
+    send(choose.files[0]);
+    choose.value = ""; // So that the same file can be chosen again.
   });
-  row.addEventListener("dragleave", () => row.classList.remove("over"));
-  row.addEventListener("drop", event => {
-    event.preventDefault();
-    row.classList.remove("over");
-    send(event.dataTransfer.files[0]);
-  });
-  return row;
-}
-
-function needs(story) {
-  const needed = story.needs;
-  const row = (kind, what, there, state = there ? "There" : "Missing") =>
-    el("li", "", el("span", "quiet", kind), el("span", "", what), el("span", there ? "there" : "missing", state));
-  return [
-    el("h2", "", "What the story needs"),
+  const add = el("span");
+  work.element.append(lines, note, el("div", "d47-site-old",
+    el("div", "picture", shown, missing),
+    el("label", "choose", add, choose),
     el("p", "quiet", "A picture is added from a file, or made here from its prompt alone: nothing is added to what you write. "
       + "The portraits of the cast members you choose are shown to the model. Say in the prompt which is which, such as "
       + "“the woman from the first reference image”."),
-    el("ul", "rows",
-      place(story, "Cover", "", "cover", needed.cover, needed.coverStamp),
-      ...needed.portraits.map(member => place(story, "Portrait", member.name || member.id,
-        `cast/${encodeURIComponent(member.id)}`, member.there, member.stamp)),
-      ...needed.pictures.map(picture => place(story, "Line picture", picture.image,
-        `lines/${encodeURIComponent(picture.id)}`, picture.there, picture.stamp, ...usedBy(story, picture))),
-      ...needed.voices.map(voice => row("Voice", speakerName(story, voice.speaker), voice.there))),
-  ];
+    maker.element));
+  work.element.addEventListener("dragover", event => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    work.element.classList.add("over");
+  });
+  work.element.addEventListener("dragleave", () => work.element.classList.remove("over"));
+  work.element.addEventListener("drop", event => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    work.element.classList.remove("over");
+    send(event.dataTransfer.files[0]);
+  });
+
+  /** `users` is the lines the picture is for, and `words` the note for it in story.md. */
+  function show(story, title, there, stamp, users = [], words = "") {
+    work.head(title, there ? CHOSEN : NEEDED);
+    const key = JSON.stringify(users.map(line => [speakerName(story, line.speaker), line.text]));
+    if (key !== about) {
+      about = key;
+      const who = line => users.length > 1 ? [el("span", "d47-site-state", speakerName(story, line.speaker)), el("br")] : [];
+      lines.replaceChildren(...users.map(line => el("p", "d47-site-say", ...who(line), line.text)));
+    }
+    lines.hidden = !users.length;
+    say(note, words && `${users.length > 1 ? "These lines have the same note" : "Your note"} in story.md: ${words}`);
+    const src = `${url}?${stamp}`;
+    if (there && shown.getAttribute("src") !== src) shown.src = src;
+    if (shown.alt !== title) shown.alt = title;
+    shown.hidden = !there;
+    missing.hidden = there;
+    say(add, there ? "Replace: " : "Add: ");
+  }
+
+  return { element: work.element, show };
 }
 
 function drawMakers(story, drawings) {
@@ -398,24 +420,32 @@ function pictureMaker(url) {
   return { element: el("div", "maker", form, problem, making, failed, made), show };
 }
 
-function drawVoices(story, voices) {
-  $("voices").hidden = !voices?.speakers.length;
-  const shown = (voices?.speakers || []).map(speaker => {
-    const url = `/api/stories/${encodeURIComponent(story.id)}/voices/${encodeURIComponent(speaker.speaker)}`;
-    if (!sections.has(url)) sections.set(url, speakerSection(url));
-    const section = sections.get(url);
-    section.show(story, voices, speaker);
-    return section.element;
-  });
-  const there = [...$("speakers").children];
-  if (there.length !== shown.length || there.some((element, i) => element !== shown[i])) $("speakers").replaceChildren(...shown);
-}
-
 function button(text, press) {
   const made = el("button", "", text);
   made.type = "button";
   made.addEventListener("click", press);
   return made;
+}
+
+/** A button drawn as a tile. */
+function tile(text, press) {
+  const made = button(text, press);
+  made.className = "d47-tile-button";
+  return made;
+}
+
+/** Sets an element's classes, when they are not those it has. */
+function mark(element, kinds) {
+  if (element.className !== kinds.trim()) element.className = kinds.trim();
+}
+
+/** Makes `elements` the children of `parent`. One that is in its place is not moved, because a sound that is moved stops. */
+function arrange(parent, elements) {
+  const wanted = new Set(elements);
+  for (const child of [...parent.children]) if (!wanted.has(child)) child.remove();
+  elements.forEach((element, i) => {
+    if (parent.children[i] !== element) parent.insertBefore(element, parent.children[i] || null);
+  });
 }
 
 function field(text, input, kind = "") {
@@ -450,11 +480,10 @@ function seconds(clock) {
   return parts.slice(1).some(part => part >= 60) ? NaN : parts.reduce((total, part) => total * 60 + part, 0);
 }
 
-/** A speaker's section of the page. `show` brings it up to date without touching what is typed or playing. */
+/** A speaker's place on the bench. `show` brings it up to date without touching what is typed or playing. */
 function speakerSection(url) {
   let story, voices, speaker, spoken = [], filled = "";
-  const heading = el("h3");
-  const scope = el("p", "quiet");
+  const work = workplace();
   const voice = el("p");
   const problem = el("p", "missing said");
   const making = el("p", "said");
@@ -555,7 +584,7 @@ function speakerSection(url) {
       const address = take ? `${url}/samples/${sample.seed}/heard/${take.take}` : "";
       if (take && reading.getAttribute("src") !== address) {
         reading.src = address;
-        if (waiting) reading.play().catch(() => {}); // The browser may not let a page play by itself.
+        if (waiting && reading.isConnected) reading.play().catch(() => {}); // The browser may not let a page play by itself.
         waiting = false;
       }
       if (!speaker.making) waiting = false;
@@ -589,9 +618,9 @@ function speakerSection(url) {
     [story, voices, speaker] = [newStory, newVoices, newSpeaker];
     spoken = spokenBy(story, speaker.speaker);
     if (line.value === filled && !spoken.includes(filled)) line.value = filled = firstLine(spoken);
-    say(heading, speakerName(story, speaker.speaker));
-    say(scope, speaker.shared ? "Shared: every story with this speaker uses this voice."
-      : "This story only: no other story uses this voice.");
+    const there = story.needs.voices.some(voice => voice.speaker === speaker.speaker && voice.there);
+    work.head(`Voice of ${speakerName(story, speaker.speaker)}`, there ? CHOSEN : NEEDED,
+      speaker.shared ? "Shared: every story with this speaker uses this voice." : "This story only: no other story uses this voice.");
     say(voice, !speaker.named ? "Name the story's core in story.md first."
       : speaker.voice ? `Voice: ${speaker.voice}` : "No voice yet.");
     say(problem, voices.problem);
@@ -610,15 +639,11 @@ function speakerSection(url) {
       if (!rows.has(sample.seed)) rows.set(sample.seed, row(sample));
       rows.get(sample.seed).show(sample);
     }
-    const wanted = speaker.samples.map(sample => rows.get(sample.seed).element);
-    for (const element of [...samples.children]) if (!wanted.includes(element)) element.remove();
-    // Only a new sample is put in, since moving one that is playing stops it.
-    wanted.forEach((element, i) => {
-      if (samples.children[i] !== element) samples.insertBefore(element, samples.children[i] || null);
-    });
+    arrange(samples, speaker.samples.map(sample => rows.get(sample.seed).element));
   }
 
-  return { element: el("section", "speaker", heading, scope, voice, problem, controls, samples), show };
+  work.element.append(el("div", "d47-site-old speaker", voice, problem, controls, samples));
+  return { element: work.element, show };
 }
 
 /** What using another voice replaces, as a question. */
@@ -634,22 +659,17 @@ function whatChanges(name, question) {
   return parts.join("\n");
 }
 
-/** Plays takes one after another. Each is `{url, row}`, and `row` is marked while it plays. */
+/** Plays takes one after another. Each is `{url, line, label}`, where `line` is the id of the line it is a take of. */
 const player = (() => {
   const audio = new Audio();
   let waiting = [];
-  let row = null;
-  let label = "";
+  let now = null;
 
   function next() {
-    row?.classList.remove("playing");
-    const take = waiting.shift();
-    row = take?.row || null;
-    label = take?.label || "";
-    drawStatus();
-    if (!take) return;
-    row.classList.add("playing");
-    audio.src = take.url;
+    now = waiting.shift() || null;
+    draw();
+    if (!now) return;
+    audio.src = now.url;
     audio.play().catch(error => {
       if (error.name === "AbortError") return; // Another take was started.
       stop();
@@ -664,40 +684,14 @@ const player = (() => {
 
   function stop() {
     audio.pause();
-    play([]);
+    if (now) play([]);
   }
 
   audio.addEventListener("ended", next);
-  return { play, stop, label: () => label };
+  return { play, stop, label: () => now?.label || "", line: () => now?.line };
 })();
 
 const storyUrl = story => `/api/stories/${encodeURIComponent(story)}`;
-
-/** The rows of the story's lines, in order, and the chapters they were made from. */
-let script = { key: "", rows: [], chapters: [] };
-
-function drawRecordings(story, recordings) {
-  const there = Boolean(recordings && story.needs?.recordings);
-  $("recordings").hidden = !there;
-  if (!there) return player.stop();
-  const key = JSON.stringify([story.id, story.chapters, story.cast, story.needs.voices.map(voice => voice.core)]);
-  if (key !== script.key) {
-    player.stop();
-    script = { key, ...lineRows(story) };
-  }
-  const { recorded, recordings: all } = story.needs;
-  say($("recorded"), `${recorded} of ${count(all, "line")} recorded.`);
-  say($("recording"), whatIsRecorded(story, recordings));
-  say($("recording-failed"), recordings.failed);
-  say($("mp3s"), recordings.mp3s.left ? `Making the MP3 files: ${recordings.mp3s.left} to go.` : "");
-  say($("mp3s-failed"), recordings.mp3s.failed && `The MP3 files could not be made: ${recordings.mp3s.failed}`);
-  $("record").hidden = Boolean(recordings.problem);
-  $("record").disabled = recordings.running || recorded === all;
-  $("pause").hidden = !recordings.status;
-  $("pause").disabled = recordings.pausing;
-  for (const row of script.rows) row.show(recordings);
-  for (const chapter of script.chapters) chapter.show(recordings);
-}
 
 /** What a run waits for, or the first line in progress and how many more are made with it. */
 function whatIsRecorded(story, recordings) {
@@ -710,78 +704,582 @@ function whatIsRecorded(story, recordings) {
 
 const used = (recordings, line) => recordings.lines[line.id]?.find(take => take.used);
 
-function lineRows(story) {
-  const rows = [];
-  const chapters = story.chapters.filter(chapter => chapter.lines.length).map(chapter => {
-    const own = chapter.lines.map(line => lineRow(story, line));
-    rows.push(...own);
-    let now;
-    const all = button("Play all", () => player.play(own.filter(row => used(now, row.line)).map(row => row.recording())));
-    const left = el("span", "quiet");
-    const title = [chapter.beat, chapter.title].filter(Boolean).join(" · ");
-    return {
-      elements: [el("div", "chapter", el("h3", "", title), all, left), el("ul", "rows", ...own.map(row => row.element))],
-      show(recordings) {
-        now = recordings;
-        const missing = own.filter(row => !used(recordings, row.line)).length;
-        all.disabled = missing === own.length;
-        say(left, missing && !all.disabled ? `${count(missing, "line")} not recorded, left out` : "");
-      },
-    };
-  });
-  $("lines").replaceChildren(...chapters.flatMap(chapter => chapter.elements));
-  return { rows, chapters };
+const clock = length => `${Math.floor(length / 60)}:${String(Math.floor(length % 60)).padStart(2, "0")}`;
+
+const openStory = () => act(() => ask(`${storyUrl(current())}/open`, {}));
+const checkStory = () => act(() => ask(`${storyUrl(current())}/check`, {}));
+
+/** What to play for a take of a line. Its label gives the line's number in the script. */
+const sound = (story, line, take) => ({
+  url: `${storyUrl(story.id)}/lines/${line.id}/takes/${take.take}`,
+  line: line.id,
+  label: `Playing line ${linesOf(story).findIndex(other => other.id === line.id) + 1} · ${speakerName(story, line.speaker)}`,
+});
+
+/** Whether a line has a picture in story.md that has not been added. */
+const lacksPicture = (story, line) => Boolean(line.picture)
+  && !story.needs.pictures.find(picture => picture.id === line.picture)?.there;
+
+/** What is being done about a line's recording, or what it still needs. */
+function lineState(story, recordings, line) {
+  const taken = used(recordings, line);
+  if (recordings.working.includes(line.id)) return { kind: "now", word: "Recording now", edge: "plain" };
+  if (recordings.asked.includes(line.id)) return { kind: "", word: "Waiting to be recorded again", edge: "plain" };
+  if (lacksPicture(story, line)) return { kind: "need", word: taken ? "Picture needed" : "Picture and recording needed" };
+  if (!taken) return { kind: "need", word: recordings.lines[line.id]?.length ? "Take not used: length limit" : "Recording needed" };
+  return { kind: "met", word: `✓ ${clock(taken.seconds)}` };
 }
 
-/** A line's row. `show` brings it up to date, and `recording` is what to play for the line. */
-function lineRow(story, line) {
-  const url = `${storyUrl(story.id)}/lines/${line.id}`;
-  let now, drawnTakes = "";
-  const state = el("div");
+/** Each line's place on the bench, by its address. */
+const linePlaces = new Map();
+
+/** A line's place: its words, its takes, and what plays and records it. */
+function linePlace(url) {
+  let play = null, drawnTakes = "";
+  const work = workplace();
+  const words = el("p", "d47-site-say");
+  const limit = el("p", "d47-hint");
+  const listen = tile("Play", () => play());
+  const again = tile("Record again", () => act(() => ask(`${url}/record`, {})));
   const takes = el("ul", "takes");
-  const play = button("Play", () => player.play([recording()]));
-  const again = button("Record again", () => act(() => ask(`${url}/record`, {})));
-  const element = el("li", "line", el("span", "quiet", speakerName(story, line.speaker)),
-    el("div", "", line.text, state, takes), el("span", "", play, " ", again));
+  work.element.append(words, limit, el("div", "d47-site-tiles", listen, again), el("div", "d47-site-old", takes));
 
-  const sound = take => ({
-    url: `${url}/takes/${take.take}`,
-    row: element,
-    label: `Playing · ${speakerName(story, line.speaker)}: ${line.text}`,
-  });
-  const recording = () => sound(used(now, line));
-
-  function takeRow(take) {
+  function takeRow(story, line, take) {
     const row = el("li", "", el("span", "quiet", `Take ${take.take} · ${take.seconds} s`));
     if (take.limit) row.append(el("span", "missing", "Reached the length limit"));
-    row.append(button("Play", () => player.play([sound(take)])));
+    row.append(button("Play", () => player.play([sound(story, line, take)])));
     row.append(take.used ? el("span", "there", "In use")
       : button("Use this take", () => act(() => ask(`${url}/use`, { take: take.take }))));
     return row;
   }
 
-  function show(recordings) {
-    now = recordings;
+  function show(story, recordings, line) {
     const found = recordings.lines[line.id] || [];
     const taken = used(recordings, line);
-    const making = recordings.working.includes(line.id) ? "Recording now."
-      : recordings.asked.includes(line.id) ? "Waiting to be recorded again." : "";
-    say(state, making || (taken ? "" : found.length ? "Its take reached the length limit, so it is not used." : "Not recorded."));
-    state.className = making || taken ? "there" : "missing";
-    play.disabled = !taken;
+    const state = lineState(story, recordings, line);
+    work.head(`${speakerName(story, line.speaker)}’s line`, state.kind === "met" ? { kind: "met", word: "✓ Nothing needed" } : state);
+    say(words, line.text);
+    say(limit, !taken && found.length ? "Its take reached the length limit, so it is not used." : "");
+    play = () => player.play([sound(story, line, taken)]);
+    listen.disabled = !taken;
     again.hidden = Boolean(recordings.problem) || !found.length;
-    again.disabled = Boolean(making) || recordings.pausing;
+    again.disabled = state.edge === "plain" || recordings.pausing;
     // A single take in use has nothing to choose between.
     const shown = found.length > 1 || (found.length && !taken) ? found : [];
     const key = JSON.stringify(shown);
     if (key !== drawnTakes) {
       drawnTakes = key;
-      takes.replaceChildren(...shown.map(takeRow).reverse());
+      takes.replaceChildren(...shown.map(take => takeRow(story, line, take)).reverse());
     }
   }
 
-  return { element, line, recording, show };
+  return { element: work.element, show };
 }
+
+/** The place for the recordings of the whole story. */
+const recordingsPlace = (() => {
+  const work = workplace();
+  const recording = el("p", "said");
+  recording.setAttribute("aria-live", "polite");
+  const failed = el("p", "missing said");
+  const mp3s = el("p", "quiet");
+  const mp3sFailed = el("p", "missing said");
+  const record = tile("Record", () => act(() => ask(`${storyUrl(current())}/record`, {})));
+  const pause = tile("Pause", () => act(() => ask(`${storyUrl(current())}/record/pause`, {})));
+  work.element.append(el("div", "d47-site-old", recording, failed, mp3s, mp3sFailed), el("div", "d47-site-tiles", record, pause));
+
+  function show(story, recordings) {
+    const { recorded, recordings: all } = story.needs;
+    const left = all - recorded;
+    work.head(`${recorded} of ${count(all, "line")} recorded`, !left ? { kind: "met", word: "✓ Finished" }
+      : recordings.running ? { kind: "now", word: `${left} to go`, edge: "plain" } : { kind: "need", word: `${left} needed` });
+    say(recording, whatIsRecorded(story, recordings));
+    say(failed, recordings.failed);
+    say(mp3s, recordings.mp3s.left ? `Making the MP3 files: ${recordings.mp3s.left} to go.` : "");
+    say(mp3sFailed, recordings.mp3s.failed && `The MP3 files could not be made: ${recordings.mp3s.failed}`);
+    record.hidden = Boolean(recordings.problem);
+    record.disabled = recordings.running || !left;
+    pause.hidden = !recordings.status;
+    pause.disabled = recordings.pausing;
+  }
+
+  return { element: work.element, show };
+})();
+
+/** The place for the faults in story.md, with the one that was pressed. */
+const faultsPlace = (() => {
+  const work = workplace();
+  const where = el("p", "d47-site-mono");
+  const fault = el("p", "d47-site-say");
+  const advice = el("p", "d47-site-para");
+  work.element.append(where, fault, advice,
+    el("div", "d47-site-tiles", tile("Open story.md", openStory), tile("Check again", checkStory)));
+
+  function show(story, at) {
+    const faults = faultsOf(story);
+    const own = story.faults?.length;
+    work.head(faults.length ? `${count(faults.length, "fault")} in story.md` : "No faults in story.md",
+      faults.length ? { kind: "bad", word: own ? "Stops publishing and recording" : "Stops publishing" } : { kind: "met", word: "✓ Put right" });
+    const shown = faults[at.fault];
+    say(where, shown?.line ? `Line ${shown.line}` : "");
+    say(fault, shown?.text);
+    say(advice, faults.length && `Correct ${faults.length === 1 ? "it" : "them"} in story.md and save it. The site checks the file again by `
+      + `itself after each save.${own ? " No line can be recorded until then." : ""}`);
+  }
+
+  return { element: work.element, show };
+})();
+
+/** How the author left each story's page, by the story's id: what is on the bench and which rows are open.
+ *
+ * `at` is `{key, line, pressed, fault}`. `key` names an item as `itemsOf` does, `line` is the line in the script that led to it,
+ * `pressed` says that the author pressed that line, and `fault` is the place in the list of the fault shown. */
+const views = new Map();
+
+function viewOf(story) {
+  if (!views.has(story.id)) views.set(story.id, { at: null, open: new Set(), finished: false, faults: false });
+  return views.get(story.id);
+}
+
+/** Everything that can be on the bench, in the order it is stepped through, and whether it is still needed. A picture's key is the
+ * end of its address. A line comes after its picture, so that stepping on from it goes to the next picture in the script. */
+function itemsOf(story, recordings) {
+  const { cover, portraits, pictures: drawn, voices, recordings: all } = story.needs;
+  const lines = linesOf(story);
+  const items = new Map();
+  const add = (key, needed, line = null) => items.has(key) || items.set(key, { key, needed, line });
+  add("faults", faultsOf(story).length > 0);
+  for (const voice of voices) add(`voice/${voice.speaker}`, !voice.there);
+  add("cover", !cover);
+  for (const member of portraits) add(`cast/${member.id}`, !member.there);
+  const there = new Map(drawn.map(picture => [picture.id, picture.there]));
+  for (const line of lines) {
+    if (there.has(line.picture)) add(`lines/${line.picture}`, !there.get(line.picture), line.id);
+    add(`line/${line.id}`, false, line.id);
+  }
+  for (const picture of drawn) add(`lines/${picture.id}`, !picture.there);
+  const left = lines.find(line => !used(recordings, line));
+  if (all) add("recordings", Boolean(left), left?.id);
+  return [...items.values()];
+}
+
+const wide = matchMedia("(min-width: 984px)");
+
+/** Puts an item on the bench. The bench is under the script in a narrow window, so it is scrolled to there. */
+function press(key, line = null, fault = 0) {
+  viewOf(latest.story).at = { key, line, pressed: Boolean(line), fault };
+  draw();
+  $("bench").scrollTop = 0;
+  if (!wide.matches) scrollBy(0, $("bench").getBoundingClientRect().top - $("story").firstElementChild.offsetHeight - 16);
+}
+
+/** Puts an item on the bench and opens the chapter of the line it is for. */
+function arrive(view, story, item) {
+  view.at = { key: item.key, line: item.line, pressed: false, fault: 0 };
+  const chapter = story.chapters.findIndex(chapter => chapter.lines.some(line => line.id === item.line));
+  if (chapter >= 0) view.open.add(chapter);
+}
+
+/** Goes to the next thing that is still needed, or with -1 to the one before. */
+function step(by) {
+  const { story, recordings } = latest;
+  const view = viewOf(story);
+  const items = itemsOf(story, recordings);
+  const from = items.findIndex(item => item.key === view.at.key);
+  for (let i = 1; i <= items.length; i++) {
+    const item = items[(from + by * i + items.length) % items.length];
+    if (!item.needed) continue;
+    arrive(view, story, item);
+    draw();
+    $("bench").scrollTop = 0;
+    if (wide.matches) $("split").querySelector(".d47-site-side .selected")?.scrollIntoView({ block: "nearest" });
+    return;
+  }
+}
+
+/** Shows items in `parent`. `make` makes a row as `{element, show}`, and each row is used again for what is at its place later. */
+function rowsIn(parent, make) {
+  const rows = [];
+  return items => {
+    while (rows.length < items.length) rows.push(make());
+    items.forEach((item, i) => rows[i].show(item));
+    arrange(parent, rows.slice(0, items.length).map(row => row.element));
+  };
+}
+
+/** A row that puts something on the bench: whose it is, its words, its picture and its state. */
+function scriptRow() {
+  let go = null;
+  const who = el("span", "d47-site-state d47-site-who");
+  const words = el("span", "d47-site-line");
+  const picture = el("img");
+  picture.alt = "The picture for this line";
+  picture.loading = "lazy";
+  picture.draggable = false;
+  const thumb = el("span", "d47-site-pic thumb", picture);
+  const state = el("span");
+  const element = button("", () => go());
+  element.append(who, words, thumb, state);
+  return {
+    element,
+    show({ speaker, text, src, kind, word, selected, playing, press }) {
+      go = press;
+      say(who, speaker);
+      say(words, text);
+      if (src && picture.getAttribute("src") !== src) picture.src = src;
+      thumb.hidden = !src;
+      say(state, word);
+      mark(state, `d47-site-state ${kind}`);
+      showAs(element, `d47-list-row compact${playing ? " is-playing" : ""}`, selected);
+    },
+  };
+}
+
+/** Sets a row's classes, and says whether it is what the bench shows. */
+function showAs(element, kinds, selected) {
+  mark(element, `${kinds}${selected ? " selected" : ""}`);
+  if (selected) element.setAttribute("aria-current", "true");
+  else element.removeAttribute("aria-current");
+}
+
+/** A row of a fault, which goes to the bench when it is pressed, or of a warning, which does not. */
+function foundRow(tag, kind, word) {
+  let go = null;
+  const where = el("span", "d47-site-mono d47-site-where");
+  const text = el("span", "d47-site-line");
+  const element = el(tag, "", where, text, el("span", `d47-site-state ${kind}`, word));
+  if (tag === "button") {
+    element.type = "button";
+    element.addEventListener("click", () => go());
+  }
+  return {
+    element,
+    show(found) {
+      go = found.press;
+      const line = found.line ? `Line ${found.line}` : "";
+      if (where.textContent !== line) where.textContent = line;
+      say(text, found.text);
+      showAs(element, "d47-list-row compact d47-site-still", Boolean(found.selected));
+    },
+  };
+}
+
+const caret = () => {
+  const made = el("span", "d47-site-caret", "▼");
+  made.setAttribute("aria-hidden", "true");
+  return made;
+};
+
+/** Turns the caret of a row that opens, and says whether it is open. */
+function fold(row, open) {
+  row.firstElementChild.classList.toggle("is-shut", !open);
+  row.setAttribute("aria-expanded", String(open));
+}
+
+/** A chapter: the row that opens it, and while it is open, Play all and its lines. */
+function chapterRows() {
+  let flip = null, playAll = null;
+  const name = el("span", "d47-site-name");
+  const size = el("span", "d47-site-state");
+  const state = el("span");
+  const head = button("", () => flip());
+  head.className = "d47-list-row compact";
+  head.append(caret(), name, size, state);
+  const all = tile("Play all", () => playAll());
+  const left = el("span", "d47-hint");
+  const tools = el("div", "d47-site-tiles", all, left);
+  const lines = el("div", "d47-site-rows");
+  const element = el("div", "", head, tools, lines);
+  const showLines = rowsIn(lines, scriptRow);
+  return {
+    element,
+    show({ title, count: many, pictures: noPicture, recordings: noTake, open, rows, flip: turn, playAll: start, sounds }) {
+      [flip, playAll] = [turn, start];
+      const words = [noPicture && count(noPicture, "picture"), noTake && count(noTake, "recording")].filter(Boolean).join(" · ");
+      mark(element, `d47-site-chapter${open ? " is-open" : ""}`);
+      fold(head, open);
+      say(name, title);
+      say(size, words ? "" : count(many, "line"));
+      say(state, words ? `${words} needed` : "✓ Finished");
+      mark(state, `d47-site-state ${words ? "need" : "met"}`);
+      tools.hidden = lines.hidden = !open;
+      all.disabled = !sounds;
+      say(left, noTake && sounds ? `${count(noTake, "line")} not recorded, left out.` : "");
+      showLines(open ? rows() : []);
+    },
+  };
+}
+
+const MOST_FAULTS = 10;
+
+const showFaults = rowsIn($("fault-rows"), () => foundRow("button", "bad", "Fault"));
+const showWarnings = rowsIn($("warnings"), () => foundRow("div", "need", "Warning"));
+const showWhole = rowsIn($("whole-rows"), scriptRow);
+const showFinished = rowsIn($("finished-rows"), scriptRow);
+const showChapters = rowsIn($("chapters"), chapterRows);
+
+/** Draws a story's page from the last answer. What is typed, chosen or playing stays as it is. */
+function draw() {
+  drawStatus();
+  if (!latest || latest.story.id !== current()) return;
+  const { story, voices, recordings, drawings } = latest;
+  document.title = story.title || story.id;
+  say($("title"), story.title || story.id);
+  drawPublish(story);
+  const checked = Boolean(story.needs && recordings);
+  $("split").hidden = !checked;
+  if (!checked) return;
+  divider.show(); // Its ends depend on the width, which the page has only while it is shown.
+
+  const typing = document.activeElement;
+  const view = viewOf(story);
+  const items = itemsOf(story, recordings);
+  const todo = items.filter(item => item.needed);
+  if (!items.some(item => item.key === view.at?.key)) arrive(view, story, todo[0] || items.find(item => item.key === "cover"));
+  const faults = faultsOf(story);
+  view.at.fault = Math.max(0, Math.min(view.at.fault, faults.length - 1));
+  drawSide(story, recordings, view, faults);
+  drawBench(story, voices, recordings, drawings, view);
+
+  const place = todo.findIndex(item => item.key === view.at.key);
+  const many = $("bench-many");
+  say(many, !todo.length ? "✓ Nothing more needed" : `${todo.length} ${faults.length ? "to put right" : "still needed"}`);
+  mark(many, `d47-site-state ${todo.length ? "need" : "met"}`);
+  say($("bench-place"), place < 0 ? "" : `${place + 1} of ${todo.length}`);
+  for (const id of ["previous", "next"]) {
+    $(id).hidden = !todo.length;
+    $(id).disabled = todo.length === 1 && place === 0;
+  }
+  if (typing !== document.activeElement && typing?.isConnected) typing.focus({ preventScroll: true });
+}
+
+function drawSide(story, recordings, view, faults) {
+  const { at } = view;
+  const { cover, portraits, voices } = story.needs;
+  const warnings = story.warnings || [];
+  for (const id of ["faults-head", "faults"]) $(id).hidden = !faults.length;
+  say($("faults-aside"), `${faults.length} ${faults.length === 1 ? "stops" : "stop"} it being published`);
+  showFaults((view.faults ? faults : faults.slice(0, MOST_FAULTS)).map((fault, i) => ({
+    ...fault, selected: at.key === "faults" && at.fault === i, press: () => press("faults", null, i),
+  })));
+  const more = faults.length - MOST_FAULTS;
+  $("more-faults").hidden = more <= 0;
+  fold($("more-faults"), view.faults);
+  say($("more-faults-count"), `${more} more`);
+  say($("more-faults-state"), view.faults ? `Hide ${more}` : `Show all ${faults.length}`);
+  for (const id of ["warnings-head", "warnings"]) $(id).hidden = !warnings.length;
+  say($("warnings-name"), `${warnings.length === 1 ? "Warning" : "Warnings"} in story.md`);
+  say($("warnings-aside"), `${warnings.length === 1 ? "Does" : "Do"} not stop it being published`);
+  showWarnings(warnings);
+  $("warnings-head").classList.toggle("first", !faults.length);
+  $("whole-head").classList.toggle("first", !faults.length && !warnings.length);
+
+  const part = (key, speaker, text, there) => ({
+    speaker, text, there, ...(there ? CHOSEN : NEEDED), selected: at.key === key, press: () => press(key),
+  });
+  const parts = [
+    ...voices.map(voice => part(`voice/${voice.speaker}`, "Voice", speakerName(story, voice.speaker), voice.there)),
+    part("cover", "Cover", "Cover of the story", cover),
+    ...portraits.map(member => part(`cast/${member.id}`, "Portrait", member.name || member.id, member.there)),
+  ];
+  const left = parts.filter(one => !one.there);
+  const finished = parts.filter(one => one.there);
+  say($("whole-aside"), left.length ? `${left.length} needed` : "✓ Finished");
+  showWhole(left);
+  $("whole-rows").hidden = !left.length;
+  $("finished").hidden = !finished.length;
+  fold($("finished-fold"), view.finished);
+  say($("finished-state"), `${view.finished ? "Hide" : "Show"} ${finished.length} finished`);
+  showFinished(view.finished ? finished : []);
+  $("no-cast").hidden = Boolean(voices.length || portraits.length);
+
+  const chapters = story.chapters.map((chapter, n) => ({ ...chapter, n })).filter(chapter => chapter.lines.length);
+  const lines = chapters.reduce((sum, chapter) => sum + chapter.lines.length, 0);
+  say($("script-aside"), lines ? `${count(chapters.length, "chapter")} · ${count(lines, "line")}` : "No lines yet");
+  $("no-lines").hidden = Boolean(lines);
+  showChapters(chapters.map(chapter => drawnChapter(story, recordings, view, chapter)));
+}
+
+function drawnChapter(story, recordings, view, { n, beat, title, lines }) {
+  const { at, open } = view;
+  const recorded = lines.filter(line => used(recordings, line));
+  return {
+    title: [`Chapter ${n + 1}`, beat, title].filter(Boolean).join(" · "),
+    count: lines.length,
+    pictures: new Set(lines.filter(line => lacksPicture(story, line)).map(line => line.picture)).size,
+    recordings: new Set(lines.filter(line => !used(recordings, line)).map(line => line.id)).size,
+    sounds: recorded.length,
+    open: open.has(n),
+    flip() {
+      if (!open.delete(n)) open.add(n);
+      draw();
+    },
+    playAll: () => player.play(recorded.map(line => sound(story, line, used(recordings, line)))),
+    rows: () => lines.map(line => {
+      const picture = story.needs.pictures.find(picture => picture.id === line.picture);
+      const playing = player.line() === line.id;
+      return {
+        speaker: speakerName(story, line.speaker),
+        text: line.text,
+        src: picture?.there ? `${artUrl(story, artRoute(picture))}?${picture.stamp}` : "",
+        ...(playing ? { kind: "now", word: "Playing" } : lineState(story, recordings, line)),
+        playing,
+        selected: at.line === line.id,
+        press: () => press(lacksPicture(story, line) ? `lines/${line.picture}` : `line/${line.id}`, line.id),
+      };
+    }),
+  };
+}
+
+const artRoute = picture => `lines/${encodeURIComponent(picture.id)}`;
+
+/** Puts what the author is at on the bench, and brings every place made so far up to date. */
+function drawBench(story, voices, recordings, drawings, view) {
+  const shown = placesAt(story, recordings, view);
+  for (const speaker of voices?.speakers || []) sections.get(voiceUrl(story, speaker.speaker))?.show(story, voices, speaker);
+  const { cover, coverStamp, portraits, pictures: drawn } = story.needs;
+  pictures.get(artUrl(story, "cover"))?.show(story, "Cover of the story", cover, coverStamp);
+  for (const member of portraits) {
+    pictures.get(artUrl(story, `cast/${encodeURIComponent(member.id)}`))
+      ?.show(story, `Portrait of ${member.name || member.id}`, member.there, member.stamp);
+  }
+  for (const picture of drawn) {
+    const place = pictures.get(artUrl(story, artRoute(picture)));
+    if (!place) continue;
+    const users = usedBy(story, picture.id);
+    const whose = users.length === 1 ? `${speakerName(story, users[0].speaker)}’s line` : count(users.length, "line");
+    place.show(story, `Picture for ${whose}`, picture.there, picture.stamp, users, picture.image);
+  }
+  drawMakers(story, drawings);
+  arrange($("places"), shown.map(place => place.element));
+}
+
+const voiceUrl = (story, speaker) => `${storyUrl(story.id)}/voices/${encodeURIComponent(speaker)}`;
+
+/** The place kept in `places` at `url`, made the first time it is asked for. */
+function kept(places, url, make) {
+  if (!places.has(url)) places.set(url, make(url));
+  return places.get(url);
+}
+
+/** The places the bench shows for what the author is at, from the top. */
+function placesAt(story, recordings, { at }) {
+  const [kind, id] = at.key.split("/");
+  const picture = end => kept(pictures, artUrl(story, end), picturePlace);
+
+  /** A line's place, and the recordings from the time that the line needs one or a run is under way. */
+  function spoken(id) {
+    const line = linesOf(story).find(line => line.id === id);
+    const place = kept(linePlaces, `${storyUrl(story.id)}/lines/${id}`, linePlace);
+    place.show(story, recordings, line);
+    at.recordings ||= !used(recordings, line) || Boolean(recordings.status);
+    if (!at.recordings) return [place];
+    recordingsPlace.show(story, recordings);
+    return [place, recordingsPlace];
+  }
+
+  switch (kind) {
+    case "faults":
+      faultsPlace.show(story, at);
+      return [faultsPlace];
+    case "voice":
+      return [kept(sections, voiceUrl(story, id), speakerSection)];
+    case "recordings":
+      recordingsPlace.show(story, recordings);
+      return [recordingsPlace];
+    case "lines":
+      return [picture(`lines/${encodeURIComponent(id)}`), ...(at.pressed && recordings.lines[at.line] ? spoken(at.line) : [])];
+    case "line": {
+      const line = linesOf(story).find(line => line.id === id);
+      const drawn = story.needs.pictures.some(picture => picture.id === line.picture);
+      return [...spoken(id), ...(drawn ? [picture(`lines/${encodeURIComponent(line.picture)}`)] : [])];
+    }
+    default:
+      return [picture(id === undefined ? kind : `${kind}/${encodeURIComponent(id)}`)];
+  }
+}
+
+/** The divider shares the width between the script and the bench. The place it was left in is kept for every story. */
+const divider = (() => {
+  const KEPT = "story-site.divider";
+  const START = 52;
+  const [SCRIPT, GAP, BENCH, SIDES] = [420, 28, 480, 56]; // As the split's columns and padding in d47.css.
+  const element = $("divider");
+  const split = $("split");
+  let at = START, grabbed = null;
+
+  /** The ends of the divider in this window, in hundredths, between which neither side is too narrow. */
+  function ends() {
+    const room = split.clientWidth - SIDES - GAP;
+    if (room <= SCRIPT + BENCH) return [100 * SCRIPT / (SCRIPT + BENCH), 100 * SCRIPT / (SCRIPT + BENCH)];
+    return [Math.max(30, 100 * SCRIPT / room), Math.min(70, 100 - 100 * BENCH / room)];
+  }
+
+  const within = place => Math.min(ends()[1], Math.max(ends()[0], place));
+
+  function show() {
+    const [least, most] = ends();
+    split.style.gridTemplateColumns = `minmax(${SCRIPT}px, ${at}fr) ${GAP}px minmax(${BENCH}px, ${100 - at}fr)`;
+    element.setAttribute("aria-valuemin", Math.round(least));
+    element.setAttribute("aria-valuemax", Math.round(most));
+    element.setAttribute("aria-valuenow", Math.round(within(at)));
+  }
+
+  function move(place) {
+    at = place;
+    show();
+  }
+
+  function keep() {
+    try {
+      localStorage.setItem(KEPT, at);
+    } catch { /* The browser keeps nothing for the page. The divider still moves. */ }
+  }
+
+  function drop() {
+    if (grabbed === null) return;
+    grabbed = null;
+    split.classList.remove("is-dragging");
+    element.classList.remove("is-on");
+    keep();
+  }
+
+  element.addEventListener("pointerdown", event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    element.setPointerCapture(event.pointerId);
+    element.focus({ preventScroll: true });
+    grabbed = event.clientX - element.getBoundingClientRect().left;
+    split.classList.add("is-dragging");
+    element.classList.add("is-on");
+  });
+  element.addEventListener("pointermove", event => {
+    if (grabbed === null) return;
+    const room = split.clientWidth - SIDES - GAP;
+    move(within(100 * (event.clientX - grabbed - split.getBoundingClientRect().left - SIDES / 2) / room));
+  });
+  element.addEventListener("lostpointercapture", drop);
+  element.addEventListener("dblclick", () => {
+    move(START);
+    keep();
+  });
+  element.addEventListener("keydown", event => {
+    const [least, most] = ends();
+    const place = { ArrowLeft: within(at) - 2, ArrowRight: within(at) + 2, Home: least, End: most }[event.key];
+    if (place === undefined) return;
+    event.preventDefault();
+    move(within(place));
+    keep();
+  });
+  addEventListener("resize", show);
+
+  try {
+    const left = parseFloat(localStorage.getItem(KEPT));
+    if (left >= 30 && left <= 70) at = left;
+  } catch { /* As above. */ }
+  show();
+  return { show };
+})();
 
 const bytes = size => size >= 1048576 ? `${(size / 1048576).toFixed(1)} MB` : size >= 1024 ? `${(size / 1024).toFixed(1)} KB` : `${size} bytes`;
 
@@ -790,7 +1288,6 @@ function drawPublish(story) {
   $("publish").disabled = story.publishing;
   $("withdraw").hidden = !story.published;
   $("withdraw").disabled = story.publishing;
-  $("published").textContent = story.publishing ? "Publishing…" : story.published ? `Published as number ${story.published}.` : "";
 }
 
 /** What pressing the box's main button does; it throws an `Error` to say why it could not. */
@@ -945,11 +1442,26 @@ $("new").addEventListener("submit", event => {
   });
 });
 
-$("open").addEventListener("click", () => act(() => ask(`/api/stories/${encodeURIComponent(current())}/open`, {})));
-$("record").addEventListener("click", () => act(() => ask(`${storyUrl(current())}/record`, {})));
-$("pause").addEventListener("click", () => act(() => ask(`${storyUrl(current())}/record/pause`, {})));
+$("open").addEventListener("click", openStory);
+$("check").addEventListener("click", checkStory);
 $("stop").addEventListener("click", () => player.stop());
-$("check").addEventListener("click", () => act(() => ask(`/api/stories/${encodeURIComponent(current())}/check`, {})));
+$("previous").addEventListener("click", () => step(-1));
+$("next").addEventListener("click", () => step(1));
+
+for (const [id, part] of [["finished-fold", "finished"], ["more-faults", "faults"]]) {
+  $(id).addEventListener("click", () => {
+    const view = viewOf(latest.story);
+    view[part] = !view[part];
+    draw();
+  });
+}
+
+// A browser opens a file that is dropped beside its place, and the page and what is typed on it are gone.
+for (const kind of ["dragover", "drop"]) {
+  addEventListener(kind, event => {
+    if (event.dataTransfer?.types.includes("Files") && !event.target.closest?.("input[type=file]")) event.preventDefault();
+  });
+}
 
 addEventListener("hashchange", () => {
   failure = "";

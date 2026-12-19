@@ -5,54 +5,99 @@ body {
   background: #000;
 }
 
-.d47-site-body {
-  padding: 16px 28px 40px;
-  color: var(--d47-white);
-}
-
-.d47-site h2 {
+.d47-site-stories h2,
+dialog.d47-modal h2 {
   margin: 1.5rem 0 0.5rem;
 }
 
-.d47-site-body h2,
-.d47-site-body h3,
-.d47-site-body h4 {
+/* The script and the bench. */
+.d47-site-side .d47-list-row {
+  padding-block: 6px;
+  scroll-margin: 121px 0 16px;
+  text-align: left;
+}
+
+.d47-site-side .d47-site-line {
+  overflow-wrap: anywhere;
+}
+
+.d47-site-side > .d47-section-head.first {
+  margin-top: 0;
+}
+
+.d47-site-side button.d47-site-still {
+  cursor: pointer;
+}
+
+.d47-site-side button.d47-site-still:focus-visible {
+  background: var(--d47-tile2);
+}
+
+.d47-site-side button.d47-site-still.selected {
+  background: var(--d47-a);
+}
+
+.d47-site-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.d47-site-places {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Something on the bench can be taller than the window, so the bench scrolls by itself. 121px is its top in d47.css. The bar it
+   scrolls with is in the page's margin, so the bench is as wide with it as without it. */
+@media (min-width: 984px) {
+  .d47-site-bench {
+    max-height: calc(100vh - 137px);
+    margin-right: -12px;
+    padding-right: 2px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .d47-site-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--d47-bg);
+  }
+}
+
+/* The tools on the bench that have not been redrawn yet. */
+.d47-site-old h4 {
+  margin: 1.25rem 0 0.25rem;
   font-family: var(--d47-font-chrome);
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--d47-white);
 }
 
-.d47-site-body h2 {
-  font-size: 17px;
+.d47-site-old {
+  color: var(--d47-white);
 }
 
-.d47-site-body h3,
-.d47-site-body h4 {
-  margin: 1.25rem 0 0.25rem;
-  font-size: 14px;
-}
-
-.d47-site-body p {
+.d47-site-old p {
   margin: 0.5rem 0;
 }
 
-.d47-site-body a {
-  color: var(--d47-a);
-}
-
-/* Controls in the part of the page that has not been redrawn yet. */
-.d47-site-body button,
-.d47-site-body input:not([type="checkbox"]),
-.d47-site-body select,
-.d47-site-body textarea,
+.d47-site-old button,
+.d47-site-old input:not([type="checkbox"]),
+.d47-site-old select,
+.d47-site-old textarea,
 .d47-site select {
   font: inherit;
   color: var(--d47-white);
 }
 
-.d47-site-body button {
+.d47-site-old button {
   height: 44px;
   padding: 0 16px;
   background: var(--d47-tile);
@@ -65,25 +110,25 @@ body {
   cursor: pointer;
 }
 
-.d47-site-body button:hover {
+.d47-site-old button:hover {
   background: var(--d47-tile2);
 }
 
-.d47-site-body button:focus-visible {
+.d47-site-old button:focus-visible {
   background: var(--d47-a);
   color: var(--d47-knock);
   outline: none;
 }
 
-.d47-site-body button:disabled {
+.d47-site-old button:disabled {
   background: var(--d47-slab);
   color: var(--d47-grey2);
   cursor: default;
 }
 
-.d47-site-body input:not([type="checkbox"]):not([type="file"]),
-.d47-site-body select,
-.d47-site-body textarea {
+.d47-site-old input:not([type="checkbox"]):not([type="file"]),
+.d47-site-old select,
+.d47-site-old textarea {
   height: 44px;
   padding: 0 12px;
   background: transparent;
@@ -91,47 +136,47 @@ body {
   outline: none;
 }
 
-.d47-site-body textarea {
+.d47-site-old textarea {
   height: auto;
   padding: 10px 12px;
   line-height: 1.5;
   resize: vertical;
 }
 
-.d47-site-body input:focus,
-.d47-site-body select:focus,
-.d47-site-body textarea:focus {
+.d47-site-old input:focus,
+.d47-site-old select:focus,
+.d47-site-old textarea:focus {
   border-color: var(--d47-cyan);
 }
 
-.d47-site-body input[type="checkbox"] {
+.d47-site-old input[type="checkbox"] {
   accent-color: var(--d47-a);
 }
 
-.d47-site-body form,
-.d47-site-body .try {
+.d47-site-old form,
+.d47-site-old .try {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
   align-items: end;
 }
 
-.d47-site-body label {
+.d47-site-old label {
   display: grid;
   gap: 0.25rem;
 }
 
-.d47-site-body .quiet {
+.d47-site-old .quiet {
   color: var(--d47-grey);
 }
 
-.d47-site-body .rows {
+.d47-site-old .rows {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.d47-site-body .rows > li {
+.d47-site-old .rows > li {
   display: grid;
   grid-template-columns: 9rem 1fr auto;
   gap: 1rem;
@@ -148,10 +193,6 @@ body {
   color: var(--d47-red);
 }
 
-.d47-site-body .rows > li.place {
-  align-items: start;
-}
-
 .picture img {
   display: block;
   max-width: 10rem;
@@ -159,7 +200,7 @@ body {
   margin-bottom: 0.25rem;
 }
 
-.place.over {
+.d47-site-work.over {
   outline: 2px dashed var(--d47-blue);
 }
 
@@ -218,11 +259,6 @@ body {
   height: 12rem;
 }
 
-.speaker {
-  padding: 1rem 0;
-  border-top: 1px solid var(--d47-line2);
-}
-
 .speaker form,
 .speaker .try {
   margin: 0.5rem 0;
@@ -237,28 +273,13 @@ body {
   overflow-wrap: anywhere;
 }
 
-.line > div {
-  min-width: 0;
-}
-
-.d47-site-body .line button,
-.d47-site-body .chapter button {
-  height: 32px;
-  padding: 0 8px;
-}
-
-.line.playing {
-  box-shadow: inset 3px 0 0 var(--d47-cyan);
-}
-
 .takes {
   margin: 0.25rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-.takes li,
-.chapter {
+.takes li {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -266,27 +287,27 @@ body {
   padding: 0.15rem 0;
 }
 
-.chapter {
-  margin-top: 1.5rem;
+.d47-site-old .takes button {
+  height: 32px;
+  padding: 0 8px;
 }
 
-.chapter h3 {
-  margin: 0;
-}
-
-.d47-site-body .samples > li {
-  grid-template-columns: 1fr auto auto;
+.d47-site-old .samples > li {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+}
+
+.samples > li > :first-child,
+.samples .more {
+  flex: 1 1 100%;
+  min-width: 0;
 }
 
 .samples .buttons {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-}
-
-.samples .more {
-  grid-column: 1 / -1;
 }
 
 .heard {
