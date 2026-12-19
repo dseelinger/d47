@@ -624,9 +624,9 @@ internal sealed partial class StoryOutline
 
     private static readonly IReadOnlySet<string> NoKeys = new HashSet<string>();
 
-    private static readonly IReadOnlySet<string> StoryKeys = Words("id", "tagline", "genre");
+    private static readonly IReadOnlySet<string> StoryKeys = Words("id", "tagline", "genre", "cover");
 
-    private static readonly IReadOnlySet<string> MemberKeys = Words("which", "name", "role", "who", "link");
+    private static readonly IReadOnlySet<string> MemberKeys = Words("which", "name", "role", "who", "looks", "link");
 
     private static readonly IReadOnlySet<string> ChapterKeys = Words(Boards, Leaves);
 

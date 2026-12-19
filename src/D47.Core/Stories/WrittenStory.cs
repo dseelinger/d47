@@ -45,6 +45,10 @@ public sealed record WrittenStory
 
     public string Blurb { get; init; } = string.Empty;
 
+    /// <summary>What the author says the cover shows; null when they do not say, and in a built story.</summary>
+    [JsonIgnore]
+    public string? Cover { get; init; }
+
     /// <summary>The persona id of the core <see cref="CoreSpeaker"/> speaks as; null when the story has none.</summary>
     public string? Core { get; init; }
 
@@ -158,6 +162,10 @@ public sealed record WrittenMember
 
     /// <summary>Who they are, for a model that answers as them.</summary>
     public required string Who { get; init; }
+
+    /// <summary>What the author says they look like; null when they do not say, and in a built story.</summary>
+    [JsonIgnore]
+    public string? Looks { get; init; }
 
     /// <summary>Signal strength, 0 to 1, of the comms link they are heard through; null for in person.</summary>
     public double? Link { get; init; }

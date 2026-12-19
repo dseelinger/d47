@@ -48,6 +48,7 @@ import urllib.parse
 import candidates
 import checks
 import pictures
+import prompts
 import publish
 import recordings
 import stories
@@ -115,10 +116,11 @@ def json_object(body):
 
 
 def places(report):
-    """The words each picture starts from, by the end of the picture's address, in the order the page shows them."""
+    """The words `story.md` has for each picture, by the end of the picture's address, in the order the page shows them."""
     assets = report["assets"]
-    return {**({pictures.COVER: ""} if assets["cover"] else {}),
-            **{f"{pictures.CAST}/{member['id']}": "" for member in assets["portraits"]},
+    looks = {member["id"]: member.get("looks") for member in report["cast"]}
+    return {**({pictures.COVER: report.get("cover") or ""} if assets["cover"] else {}),
+            **{f"{pictures.CAST}/{member['id']}": looks.get(member["id"]) or "" for member in assets["portraits"]},
             **{f"{pictures.LINES}/{picture['id']}": picture["image"] for picture in assets["pictures"]}}
 
 
@@ -422,17 +424,20 @@ class Api:
 
     def drawings(self, folder, report):
         """Who can be chosen for a picture, and for each place a picture goes, by its address: its candidates, what is being made,
-        and the prompt and cast members to start with, which are those last used there."""
+        and the prompt and cast members to start with, which are those last used there, or else made from `story.md`."""
         members = self.shown_to_model(folder, report)
         there = [member["id"] for member in members]
         said = {}
         for route, words in places(report).items():
             home = candidates.home(folder, *place(route))
             made = candidates.candidates(home)
-            last = made[0] if made else {"prompt": words, "portraits": []}
+            if made:
+                prompt = made[0]["prompt"]
+                cast = [portrait["cast"] for portrait in made[0]["portraits"] if portrait["cast"] in there]
+            else:
+                prompt, cast = prompts.start(place(route)[0], words, report["cast"], members)
             said[route] = dict(
-                self.studio.picture_state(home), prompt=last["prompt"],
-                cast=[portrait["cast"] for portrait in last["portraits"] if portrait["cast"] in there],
+                self.studio.picture_state(home), prompt=prompt, cast=cast,
                 candidates=[{"n": record["seed"], "prompt": record["prompt"], "used": self.is_used(folder, route, record)}
                             for record in made])
         return {"problem": self.studio.picture_problem(), "most": studio.MOST_PORTRAITS, "cast": members, "places": said}

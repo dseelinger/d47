@@ -193,12 +193,78 @@ class PicturesMadeHere(PictureCase):
 
 
 class ThePromptAndTheCast(PictureCase):
-    def test_start_as_the_lines_image_words_or_empty_with_nobody_chosen(self):
+    def write(self, cover=None, image="a sample door", **looks):
+        """Has `story.md` say these words of the cover, the line picture and how the cast look."""
+        said = self.tool.report
+        members = [dict(member, looks=looks[member["id"]]) if member["id"] in looks else member
+                   for member in said["assets"]["portraits"]]
+        self.tool.report = dict(said, cast=members, cover=cover, assets=dict(
+            said["assets"], pictures=[{"id": PICTURE, "image": image, "lines": [LINE]}]))
+        write(self.sample, stories.DOCUMENT, json.dumps([cover, image, looks]))
+        self.get("/api/stories/sample")
+
+    def start(self, route="cover"):
+        place = self.place(route)
+        return place["prompt"].split("\n"), place["cast"]
+
+    def test_start_as_the_words_story_md_has_or_empty(self):
         self.add_portrait("pat")
-        places = self.get("/api/stories/sample")["drawings"]["places"]
-        self.assertEqual({route: (place["prompt"], place["cast"]) for route, place in places.items()},
-                         {"cover": ("", []), "cast/pat": ("", []), "cast/kit": ("", []), "cast/ash": ("", []),
-                          LINE_PICTURE: ("a sample door", [])})
+        self.assertEqual({route: self.start(route) for route in ("cover", "cast/pat", LINE_PICTURE)},
+                         {"cover": ([""], []), "cast/pat": ([""], []), LINE_PICTURE: (["Photorealistic. a sample door"], [])})
+        self.write(cover="two ships", pat="a red coat, beside kit")
+        self.assertEqual({route: self.start(route) for route in ("cover", "cast/pat", "cast/kit")},
+                         {"cover": (["Photorealistic. two ships"], []), "cast/kit": ([""], []),
+                          "cast/pat": (["Photorealistic head and shoulders portrait. a red coat, beside kit"], [])})
+
+    def test_start_with_the_first_two_named_who_have_a_portrait_in_the_order_the_model_sees_them(self):
+        for member in ("pat", "kit", "ash"):
+            self.add_portrait(member)
+        self.write(cover="ASH SAMPLE greets kit and Pat Sample", pat="a red coat", kit="a hat")
+        self.assertEqual(self.start(), ([
+            "Photorealistic. ASH SAMPLE greets kit and Pat Sample", "Kit Sample is the person in the first reference image.",
+            "Ash Sample is the person in the second reference image.", "Pat Sample: a red coat"], ["kit", "ash"]))
+
+    def test_say_how_those_named_look_until_they_have_a_portrait(self):
+        self.write(image="Pat and Kit's ship", pat="a red coat")
+        said = self.place(LINE_PICTURE)["prompt"]
+        self.assertEqual(said, "Photorealistic. Pat and Kit's ship\nPat Sample: a red coat")
+        self.add_portrait("pat")
+        self.assertEqual(self.start(LINE_PICTURE), (
+            ["Photorealistic. Pat and Kit's ship", "Pat Sample is the person in the first reference image."], ["pat"]))
+
+    def test_name_a_person_by_whole_words(self):
+        self.add_portrait("pat")
+        for words in ("a path", "patpat", "kit-pat", "pat-two", "Sample", "patsy"):
+            self.write(cover=words)
+            self.assertEqual(self.start()[1], [], words)
+        for words in ("pat", "(PAT)", "at pat's door", "pat - alone"):
+            self.write(cover=words)
+            self.assertEqual(self.start()[1], ["pat"], words)
+
+    def test_name_the_commander(self):
+        self.write(cover="the Commander")
+        self.assertEqual(self.start(), (["Photorealistic. the Commander"], []))
+        self.ship_commander()
+        self.add_portrait("pat")
+        for words in ("pat and the commander", "pat and cmdr"):
+            self.write(cover=words)
+            self.assertEqual(self.start(), ([
+                f"Photorealistic. {words}", "The Commander is the person in the first reference image.",
+                "Pat Sample is the person in the second reference image."], ["cmdr", "pat"]))
+
+    def test_start_whole_when_the_words_are_too_long_to_send(self):
+        words = "x" * studio.MOST_TEXT
+        self.write(cover=words)
+        prompt = self.place("cover")["prompt"]
+        self.assertEqual(prompt, f"Photorealistic. {words}")
+        self.assertEqual(self.refusal("cover", {"prompt": prompt}), (400, "The prompt is at most 2,000 characters."))
+
+    def test_leave_the_chosen_picture_and_recordings_when_the_words_change(self):
+        self.make("cast/pat")
+        self.send(f"{ART}/cast/pat/use", {"candidate": 1})
+        before = self.get("/api/stories/sample")["needs"]
+        self.write(cover="two ships", pat="a red coat")
+        self.assertEqual(self.get("/api/stories/sample")["needs"], before)
 
     def test_start_as_they_were_last_used_there(self):
         self.add_portrait("pat")
@@ -361,4 +427,4 @@ class AChangedImage(PictureCase):
         write(self.sample, stories.DOCUMENT, "# changed")
         self.get("/api/stories/sample")
         place = self.place(f"lines/{other}")
-        self.assertEqual((place["prompt"], place["candidates"]), ("a different door", []))
+        self.assertEqual((place["prompt"], place["candidates"]), ("Photorealistic. a different door", []))

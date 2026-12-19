@@ -475,14 +475,15 @@ function drawMakers(story, drawings) {
 const ORDER = ["first", "second"];
 const NUMBERS = { 1: "one", 2: "two", 3: "three" };
 
-/** The prompt, the cast members to choose and the pictures made, with `adding`, the place to drop a file. `show` does not touch
- * what is typed or chosen. */
+/** The prompt, the cast members to choose and the pictures made, with `adding`, the place to drop a file. `show` sets the
+ * prompt and the choices until the author changes either. */
 function pictureMaker(url, adding) {
-  let most = 0, started = false, listed = "", boxes = [], busy = false, last = null, said = "";
+  let most = 0, changed = false, listed = "", boxes = [], busy = false, last = null, said = "";
   const prompt = el("textarea", "d47-site-area");
   prompt.rows = 3;
   prompt.required = true;
   prompt.placeholder = "What the picture shows.";
+  prompt.addEventListener("input", () => { changed = true; });
   const cast = el("fieldset");
   const make = el("button", "d47-tile-button", "Make three pictures");
   const form = el("form", "d47-site-form", el("label", "", el("span", "d47-site-label", "Or make one here, from a prompt"), prompt),
@@ -532,7 +533,10 @@ function pictureMaker(url, adding) {
 
   function list(members, picked) {
     boxes = members.map(member => {
-      const tile = checkboxTile(number);
+      const tile = checkboxTile(() => {
+        changed = true;
+        number();
+      });
       tile.show(picked.includes(member.id), false, member.name);
       return { id: member.id, name: member.name, tile };
     });
@@ -591,9 +595,15 @@ function pictureMaker(url, adding) {
     busy = Boolean(drawing.making);
     const members = drawings.cast;
     const key = JSON.stringify(members.map(member => [member.id, member.name]));
-    if (!started || key !== listed) list(members, started ? chosen().map(box => box.id) : drawing.cast);
-    if (!started) prompt.value = drawing.prompt;
-    [started, listed] = [true, key];
+    if (key !== listed) list(members, changed ? chosen().map(box => box.id) : drawing.cast);
+    listed = key;
+    if (!changed) {
+      for (const box of boxes) {
+        const starts = drawing.cast.includes(box.id);
+        if (box.tile.checked !== starts) box.tile.show(starts, false, box.name);
+      }
+      if (prompt.value !== drawing.prompt) prompt.value = drawing.prompt;
+    }
     number();
     drawProblem(drawings.problem);
     wrap.className = drawings.problem ? "d47-site-stack" : "d47-site-maker";

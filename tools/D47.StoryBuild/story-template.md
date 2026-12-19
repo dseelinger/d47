@@ -29,7 +29,8 @@ Two optional lines can go straight under a spoken line:
 
     say:    the same line, spelled the way it should sound. The panel still shows your line as you wrote it.
     image:  a few words on what this line's picture shows. The app asks you for the picture.
-            Without it, the speaker's portrait is shown.
+            Without it, the speaker's portrait is shown. The picture's prompt starts from these words. Name a
+            character by their id or full name, and the app shows the picture model their portrait.
 
 Every spoken line is recorded before the story is published, so:
   - No line can say the Commander's name. "Commander" is fine.
@@ -64,10 +65,15 @@ It is never published and never given to a model.
 id: <lower-case-words-joined-by-hyphens>
 tagline: <one short sentence that sells the story>
 genre: <genre>
+cover: <what the cover picture shows; optional>
 
 <!--
 genre    Monster in the House, Golden Fleece, Dude with a Problem, Whydunit, Buddy Love,
          Rites of Passage, Fool Triumphant, Institutionalized, Out of the Bottle, Superhero
+
+cover    optional. What the cover picture shows, in a sentence or two. The story app starts the prompt for the
+         cover from it. Name a character by their id or full name, and the app shows the picture model their
+         portrait. It is never published.
 -->
 
 <!-- Said when the whole story starts, before the first beat, and when it ends, after the last. -->
@@ -213,6 +219,9 @@ role     who they are to the Commander
 who      who they are, in a sentence or two. Say whether they are a man or a woman. A model reads this when
          the Commander talks to them, along with the chapters they have been in so far, and to suggest a
          voice for that. Leave out anything they must not give away.
+looks    optional. What they look like, in a sentence or two. The story app starts the prompt for their portrait
+         from it, and adds it to a picture that names them when their portrait is not used there. It is
+         never published, and the model that answers as them never reads it.
 link     optional. How strong their comms signal is, from 0 (barely there) to 1 (clear).
          Leave it out for someone heard in person.
 -->
@@ -230,6 +239,7 @@ which: <core id>
 name: <name as shown>
 role: <who they are to the Commander>
 who: <who they are>
+looks: <what they look like; optional>
 link: <0 to 1; optional>
 
 ### <cast-id>
@@ -237,6 +247,7 @@ link: <0 to 1; optional>
 name: <name as shown>
 role: <who they are to the Commander>
 who: <who they are>
+looks: <what they look like; optional>
 
 <!--
 BEATS, CHAPTERS AND OBJECTIVES

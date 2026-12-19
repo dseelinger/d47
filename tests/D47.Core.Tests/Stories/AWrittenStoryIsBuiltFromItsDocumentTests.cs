@@ -188,6 +188,21 @@ public class AWrittenStoryIsBuiltFromItsDocumentTests
     }
 
     [Fact]
+    public void WhatTheCastAndTheCoverLookLikeChangesNoFile()
+    {
+        var document = WrittenStories.With("genre: Whydunit", "genre: Whydunit\ncover: two sample ships")
+            .Replace("link: 0.6", "looks: a sample coat\nlink: 0.6", StringComparison.Ordinal);
+        var (with, without) = (Built(document), Built());
+
+        Assert.Equal(("two sample ships", "a sample coat"), (with.Cover, with.Cast[0].Looks));
+
+        foreach (var json in new Func<WrittenStory, string>[] { StoryDocument.CardJson, StoryDocument.StoryJson, StoryDocument.LinesJson, StoryDocument.AssetsJson })
+        {
+            Assert.Equal(json(without), json(with));
+        }
+    }
+
+    [Fact]
     public void LinesWithTheSameImageWordsShareAPicture()
     {
         var story = Built(WrittenStories.With("pat: B2 starts", "pat: B2 starts\nimage: a sample\n  door"));

@@ -84,6 +84,7 @@ Each picture can be:
 
 - Added or replaced from a file, by choosing it or dropping it on the place. A picture of the wrong shape or size is refused with a sentence that gives its size. Pictures are never cropped, on the site or in the design.
 - Made on the PC, from a prompt and up to two cast members whose portraits the model is shown. The first one chosen is "first reference image" and the second is "second reference image", because the prompt refers to them by those names. Only cast members who have a portrait can be chosen. The Commander is listed with them in every story, has a portrait that d47 ships, and counts as one of the two.
+- The prompt starts from the author's words in `story.md`: `cover:` for the cover, the cast member's `looks:` for a portrait, and the note for a line picture. It starts empty without them. For the cover and a line picture, the first two people those words name who have a portrait start chosen, and the prompt says which reference image each is. Anyone else they name who has `looks:` has those words added. Both follow `story.md` and new portraits until the author types in the prompt or changes a choice. Once pictures have been made, both start as they were last used. What the box shows is exactly what the model is given.
 
 Make three pictures adds three candidates, newest first. Earlier candidates stay. Each has Use or In use, and opens at full size.
 

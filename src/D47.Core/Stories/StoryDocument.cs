@@ -43,7 +43,8 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
             Warnings,
             story.Id,
             story.Title,
-            Cast = story.Cast.Select(member => new { member.Id, member.Name }),
+            story.Cover,
+            Cast = story.Cast.Select(member => new { member.Id, member.Name, member.Looks }),
             Assets = Assets(story),
             Chapters = story.Chapters.Select(chapter => new
             {
@@ -203,6 +204,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
                 Tagline = tagline?.Value ?? string.Empty,
                 Genre = known ?? string.Empty,
                 Blurb = outline.Blurb,
+                Cover = Optional(root, "cover"),
                 Core = _core,
                 Cast = _cast,
                 Chapters = Chapters(root),
@@ -217,7 +219,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
             {
                 WrittenStory.Narrator or WrittenStory.CommanderSpeaker => [],
                 WrittenStory.CoreSpeaker => ["which"],
-                _ => ["name", "role", "who", "link"],
+                _ => ["name", "role", "who", "looks", "link"],
             };
 
             foreach (var (key, value) in node.Keys.Where(entry => !keys.Contains(entry.Key, StringComparer.OrdinalIgnoreCase)))
@@ -273,6 +275,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
                 Name = name?.Value ?? string.Empty,
                 Role = role?.Value ?? string.Empty,
                 Who = who?.Value ?? string.Empty,
+                Looks = Optional(node, "looks"),
                 Link = Link(node["link"]),
             });
         }
@@ -680,6 +683,19 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
 
             Fault(node.Line, $"{where} has no \"{key}\".");
             return null;
+        }
+
+        /// <summary>The words of a key that may be left out; null without it and while it is not filled in.</summary>
+        private string? Optional(OutlineNode node, string key)
+        {
+            var value = node[key];
+
+            if (value is { Value.Length: 0 })
+            {
+                Fault(value.Line, $"\"{key}\" has no words after it.");
+            }
+
+            return value is { Value.Length: > 0, IsUnfilled: false } ? value.Value : null;
         }
 
         private void Fault(int line, string text) => Faults.Add(new StoryFault(line, text));

@@ -56,6 +56,18 @@ public class AStoryWithFaultsStillSaysWhatItNeedsTests
     public void NotesAndCommentsAreNotInTheReport() =>
         Assert.DoesNotContain("PRIVATE", StoryDocument.Parse(WrittenStories.Document).ToReportJson(), StringComparison.Ordinal);
 
+    [Theory]
+    [InlineData("a sample\n  coat", "two sample\nships", "a sample coat", "two sample ships")]
+    [InlineData("<what they look like; optional>", "<what the cover shows; optional>", null, null)]
+    public void TheReportSaysWhatTheCastAndTheCoverLookLikeOnceFilledIn(string looks, string cover, string? looksSaid, string? coverSaid)
+    {
+        var report = Report(WrittenStories.With("genre: Whydunit", $"genre: Whydunit\ncover: {cover}")
+            .Replace("link: 0.6", $"looks: {looks}\nlink: 0.6", StringComparison.Ordinal));
+
+        Assert.Equal(coverSaid, report.TryGetProperty("cover", out var words) ? words.GetString() : null);
+        Assert.Equal(looksSaid, report.GetProperty("cast")[0].TryGetProperty("looks", out words) ? words.GetString() : null);
+    }
+
     [Fact]
     public void ACharacterWithNoIdYetIsNotAskedForAPortrait()
     {
