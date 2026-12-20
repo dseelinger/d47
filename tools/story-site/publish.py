@@ -42,7 +42,7 @@ _RELEASE_TEXT = "Stock story files downloaded by d47. Not an app version."
 
 
 class Refused(Exception):
-    """The story cannot be published as it is. `items` names each thing to put right."""
+    """The story cannot be published as it is. `items` is each thing to put right, as `item` makes it."""
 
     def __init__(self, message, items):
         super().__init__(message)
@@ -114,22 +114,84 @@ def _short(text):
     return text if len(text) <= 60 else text[:57] + "..."
 
 
+def item(kind, name, text, place=None, **more):
+    """One thing that stops a story being published: its kind, what it is about and a sentence. `place` is where the page puts
+    it right: `faults`, `voice/<speaker>`, `cover`, `cast/<cast id>`, `lines/<picture id>` or `line/<line id>`. It is None for a
+    thing that has no place there."""
+    return {"kind": kind, "name": name, "text": text, "place": place, **more}
+
+
+class _Script:
+    """The different lines of a check, in the order they are said, and what the author calls each."""
+
+    def __init__(self, report):
+        self._report = report
+        self._lines = {}
+        said = [(chapter, line) for chapter, one in enumerate(report["chapters"], 1) for line in one["lines"]]
+        for number, (chapter, line) in enumerate(said, 1):
+            self._lines.setdefault(line["id"], (number, chapter, line))
+
+    def __contains__(self, line):
+        return line in self._lines
+
+    def chapter(self, line):
+        return self._lines[line][1]
+
+    def speaker(self, line):
+        return stories.speaker_name(self._report, self._lines[line][2]["speaker"])
+
+    def name(self, line):
+        return f"{self.speaker(line)}, line {self._lines[line][0]}"
+
+    def words(self, line):
+        return f"\"{_short(self._lines[line][2]['text'])}\""
+
+    def spoken(self, line):
+        return f"{self.speaker(line)}'s line {self.words(line)}"
+
+    def users(self, picture):
+        """The lines that use a picture."""
+        return [line for line, (_, _, said) in self._lines.items() if said.get("picture") == picture]
+
+
+def _picture_item(script, picture):
+    """A missing picture, which is named by the first line that uses it and how many more do."""
+    first, *others = script.users(picture["id"]) or [None]
+    more = f" and {len(others)} more {'line' if len(others) == 1 else 'lines'}" if others else ""
+    name = script.name(first) + more if first else "Line picture"
+    whose = script.spoken(first) + more if first else f"\"{_short(picture['image'])}\""
+    return item("picture", name, f"The picture for {whose} is missing.", f"lines/{picture['id']}")
+
+
 def problems(story, report, needs, lines):
-    """What stops the story being published, one sentence each. `story` is the name of its folder, `report` its check,
-    `needs` what `Stories.needs` gives and `lines` what `Stories.lines` gives."""
-    found = [f"story.md line {fault['line']}: {fault['text']}" for fault in report["faults"]]
+    """What stops the story being published, each as `item` makes it, in the order the page steps through them. A fault has its
+    index in the page's list of faults as `fault`, and a recording the number of its line's chapter as `chapter`. `story` is the
+    name of the story's folder, `report` its check, `needs` what `Stories.needs` gives and `lines` what `Stories.lines` gives."""
     wrong_id = stories.wrong_id(story, report)
-    if wrong_id:
-        found.append(wrong_id)
+    faults = [("id", wrong_id)] if wrong_id else []
+    faults += [("fault", f"{stories.DOCUMENT} line {fault['line']}: {fault['text']}") for fault in report["faults"]]
+    found = [item(kind, stories.DOCUMENT, text, "faults", fault=at) for at, (kind, text) in enumerate(faults)]
+    for voice in needs["voices"]:
+        if not voice["there"]:
+            name = stories.speaker_name(report, voice["speaker"])
+            found.append(item("voice", name, f"{name} has no voice. No line can be recorded until every speaker has one.",
+                              f"voice/{voice['speaker']}"))
     if not needs["cover"]:
-        found.append("The cover is missing.")
-    found += [f"The portrait of {member['name']} ({member['id']}) is missing." for member in needs["portraits"]
-              if not member["there"]]
-    found += [f"The picture for \"{_short(picture['image'])}\" is missing." for picture in needs["pictures"] if not picture["there"]]
-    said = {line["id"]: line for chapter in report["chapters"] for line in chapter["lines"]}
-    found += [f"No recording of {stories.speaker_name(report, said[line]['speaker'])}: \"{_short(said[line]['text'])}\""
-              for line, found_line in lines.items() if found_line.used is None]
+        found.append(item("cover", "Cover of the story", "The cover is missing.", "cover"))
+    found += [item("portrait", member["name"] or member["id"], f"The portrait of {member['name']} ({member['id']}) is missing.",
+                   f"cast/{member['id']}") for member in needs["portraits"] if not member["there"]]
+    script = _Script(report)
+    found += [_picture_item(script, picture) for picture in needs["pictures"] if not picture["there"]]
+    found += [item("recording", script.name(line), f"No recording of {script.speaker(line)}: {script.words(line)}", f"line/{line}",
+                   chapter=script.chapter(line)) for line, found_line in lines.items() if found_line.used is None]
     return found
+
+
+def how_many(found):
+    """Says how many things stop the story. The lines with no recording are recorded together, so they count as one."""
+    kinds = [one["kind"] for one in found]
+    things = len(kinds) - max(0, kinds.count("recording") - 1)
+    return f"{things} {'thing stops' if things == 1 else 'things stop'} it being published."
 
 
 def build(folder, work, report, lines):
@@ -139,26 +201,36 @@ def build(folder, work, report, lines):
     assets, card = stories.built(folder, stories.ASSETS), stories.built(folder, "card.json")
     text = _read(os.path.join(folder, stories.BUILD, "story.json"))
     if assets is None or not isinstance(card, dict) or text is None:
-        raise Refused("The story has not been built.", ["The story has not been built yet. Check it again."])
+        raise Refused("The story has not been built.", [
+            item("check", stories.DOCUMENT, "The story has not been built yet. Check it again.")])
     if card.get("id") != story or card.get("format") != FORMAT or _id_of(text) != story:
-        raise Refused("The built story is not this story.", ["The built story is not this story's. Check it again."])
+        raise Refused("The built story is not this story.", [
+            item("check", stories.DOCUMENT, "The built story is not this story's. Check it again.")])
 
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work)
     built = os.path.join(folder, stories.BUILD)
-    missing = []
+    script, missing = _Script(report), []
     media = [(f"{line}.mp3", recordings.mp3_path(folder, line)) for line in assets["recordings"]]
     media += [(f"{picture['id']}.jpg", os.path.join(built, recordings.MEDIA, f"{picture['id']}.jpg"))
               for picture in assets["pictures"]]
     cover = (f"{story}.cover", os.path.join(built, "cover.jpg"))
     cast = [(f"{story}.{member['id']}", os.path.join(built, "cast", f"{member['id']}.jpg")) for member in assets["portraits"]]
-    for name, path in media + [cover] + cast:
-        if not os.path.isfile(path) or os.path.getsize(path) == 0:
-            missing.append(f"The file {os.path.relpath(path, folder)} is not there.")
+    places = [f"line/{line}" for line in assets["recordings"]] + [f"lines/{picture['id']}" for picture in assets["pictures"]]
+    places += ["cover"] + [f"cast/{member['id']}" for member in assets["portraits"]]
+    for place, (_, path) in zip(places, media + [cover] + cast, strict=True):
+        if os.path.isfile(path) and os.path.getsize(path) > 0:
+            continue
+        kind, _, line = place.partition("/")
+        if kind == "line" and line in script:
+            missing.append(item("mp3", script.name(line), f"The MP3 of {script.spoken(line)} is not there.", place))
+        else:
+            missing.append(item("file", os.path.basename(path), f"The file {os.path.relpath(path, folder)} is not there.", place))
     for line, found in lines.items():
         if found.used is not None and os.path.isfile(recordings.mp3_path(folder, line)) \
                 and os.stat(recordings.mp3_path(folder, line)).st_mtime_ns != found.used.saved:
-            missing.append(f"The MP3 of the line \"{line}\" is not made from the recording in use.")
+            missing.append(item("mp3", script.name(line), f"The MP3 of {script.spoken(line)} is not made from the recording in use.",
+                                f"line/{line}"))
     if missing:
         raise Refused("Files the story needs are not there.", missing)
 
@@ -361,7 +433,7 @@ class Publisher:
             if release is not None and not any(asset.get("name") == INDEX for asset in release["assets"]):
                 self._replace_index(release, story, index, index, [])
                 return
-            raise Refused("The story is not published.", ["The story is not in the list of the release."])
+            raise Refused("The story is not published.", [item("list", RELEASE, "The story is not in the list of the release.")])
         self._replace_index(release, story, index, without(index, story), [])
 
     def _replace_index(self, release, story, before, after, files):

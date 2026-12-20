@@ -67,7 +67,7 @@
       <div class="d47-site-titleline__tools">
         <button id="open" class="d47-tile-button" type="button">Open story.md</button>
         <button id="check" class="d47-tile-button" type="button">Check again</button>
-        <button id="publish" class="d47-tile-button" type="button">Publish</button>
+        <button id="publish" class="d47-tile-button" type="button" disabled>Publish</button>
         <button id="withdraw" class="d47-tile-button destructive" type="button" hidden>Withdraw</button>
       </div>
     </div>
@@ -144,11 +144,16 @@
 </dialog>
 
 <dialog id="box" class="d47-modal" aria-labelledby="box-heading">
-  <div class="d47-modal__head"><h2 id="box-heading" class="d47-modal__title"></h2></div>
-  <div class="d47-modal__body">
-    <p id="box-text" class="said"></p>
-    <ul id="box-list" class="rows"></ul>
-    <p id="box-problem" class="missing said" role="alert" hidden></p>
+  <div class="d47-modal__head">
+    <div class="d47-title-block__text"><span id="box-scope" class="d47-modal__dek"></span><h2 id="box-heading" class="d47-modal__title"></h2></div>
+    <div id="box-figure" class="d47-title-block__figure"><span class="d47-title-block__figure-label">Number</span><span id="box-number" class="d47-modal__figure-value"></span></div>
+  </div>
+  <div id="box-body" class="d47-modal__body">
+    <div id="box-changed" class="d47-notice warning" role="alert"><div class="d47-notice__main"><span class="d47-notice__label">The list has changed</span><span id="box-changed-text" class="d47-notice__text"></span></div></div>
+    <div id="box-text" class="d47-site-stack"></div>
+    <div id="box-sent"><h2 class="d47-section-head">Files to send<span id="box-count" class="d47-section-head__aside"></span></h2><div id="box-files" class="d47-site-files"></div></div>
+    <div id="box-items" class="d47-site-rows"></div>
+    <div id="box-room"></div>
   </div>
   <div class="d47-modal__foot">
     <button id="box-go" class="d47-tile-button" type="button"></button>

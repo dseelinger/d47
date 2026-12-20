@@ -30,6 +30,7 @@ that once the batch in progress is finished. `POST /api/stories/<id>/lines/<line
 size. It sends nothing. The same request with the plan's `token` as `confirm` sends the story to the release `stories-2`, and
 answers a new plan, with `changed`, when the files are not the ones the token is for. `POST .../withdraw` with `{"confirm": true}`
 takes the story's card off the release's list. These two requests are the only ones that write to GitHub, and one runs at a time.
+A refusal of either has its `error`, and the `items` to put right, as `publish.item` makes them, when it names any.
 
 Every request must name a loopback `Host`, which blocks DNS rebinding, and an `Origin`, when sent, must match it. The body
 of a change must be JSON or `application/octet-stream`, neither of which another site's page can send without a preflight,
@@ -286,7 +287,8 @@ class Api:
         if state["checking"] or (report is None and state["error"] is None):
             raise studio.Busy("The story is being checked. Try again in a moment.")
         if state["error"] is not None:
-            raise publish.Refused("The story could not be checked.", [f"story.md could not be checked: {state['error']}"])
+            raise publish.Refused("The story could not be checked.", [
+                publish.item("check", stories.DOCUMENT, f"{stories.DOCUMENT} could not be checked: {state['error']}")])
         if self.studio.recording(folder)["status"] is not None:
             raise studio.Busy("Lines are being recorded. Pause the recording and let it end first.")
         if self.mp3s.is_running(folder):
@@ -297,7 +299,7 @@ class Api:
         story = os.path.basename(folder)
         found = publish.problems(story, report, self.stories.needs(story, report, lines), lines)
         if found:
-            raise publish.Refused(f"{len(found)} {'thing stops' if len(found) == 1 else 'things stop'} it being published.", found)
+            raise publish.Refused(publish.how_many(found), found)
         self.mp3s.finish(folder)
         return publish.build(folder, os.path.join(self.publisher.work, story), report, lines)
 
@@ -705,7 +707,7 @@ class Api:
             "title": page["title"],
             "checking": page["checking"],
             "error": page["error"],
-            "faults": None if page["faults"] is None else len(page["faults"]),
+            "faults": None if page["faults"] is None else len(page["faults"]) + (page["wrongId"] is not None),
             "missing": None if needs is None else stories.missing(needs),
         }
 

@@ -14,6 +14,7 @@ from PIL import Image
 import checks
 import publish
 import server
+import stories
 from tests import test_server
 from tests.folders import LINE, OTHER_LINE, PICTURE, add_take, report, set_voice
 
@@ -177,30 +178,100 @@ class WhatIsSent(PublishCase):
 
 
 class WhatStopsIt(PublishCase):
-    def test_a_fault_a_missing_picture_and_a_missing_recording_are_each_named(self):
-        self.tool.report = report(faults=[{"line": 4, "text": "No such genre."}])
+    def check(self, **changes):
+        self.tool.report = report(**changes)
         self.post(f"{STORY}/check", {})
+
+    def items(self):
+        """Each item of the refusal as its kind, its place and its sentence."""
+        return [(item["kind"], item["place"], item["text"]) for item in self.refused()["items"]]
+
+    def test_a_fault_a_missing_picture_and_a_missing_recording_are_each_named(self):
+        self.check(faults=[{"line": 4, "text": "No such genre."}])
         os.remove(os.path.join(self.sample, "art", "cover.png"))
         os.remove(os.path.join(self.sample, "art", "cast", "pat.png"))
         os.remove(os.path.join(self.sample, "art", "lines", PICTURE + ".png"))
         os.remove(os.path.join(self.sample, "takes", LINE, "1.json"))
         said = self.refused()
         self.assertEqual(said["items"], [
-            "story.md line 4: No such genre.",
-            "The cover is missing.",
-            "The portrait of Pat Sample (pat) is missing.",
-            "The picture for \"a sample door\" is missing.",
-            "No recording of Pat Sample: \"first\"",
+            {"kind": "fault", "name": "story.md", "text": "story.md line 4: No such genre.", "place": "faults", "fault": 0},
+            {"kind": "cover", "name": "Cover of the story", "text": "The cover is missing.", "place": "cover"},
+            {"kind": "portrait", "name": "Pat Sample", "text": "The portrait of Pat Sample (pat) is missing.", "place": "cast/pat"},
+            {"kind": "picture", "name": "Pat Sample, line 1", "text": "The picture for Pat Sample's line \"first\" is missing.",
+             "place": f"lines/{PICTURE}"},
+            {"kind": "recording", "name": "Pat Sample, line 1", "text": "No recording of Pat Sample: \"first\"", "place": f"line/{LINE}",
+             "chapter": 1},
         ])
         self.assertEqual(said["error"], "5 things stop it being published.")
         self.assertEqual(self.gh.requests, [])
 
-    def test_an_id_that_is_not_the_folders_name_is_refused_in_the_words_of_the_storys_page(self):
-        self.tool.report = report(id="another")
+    def test_a_speaker_without_a_voice_comes_before_the_lines_that_need_it(self):
+        os.remove(os.path.join(self.sample, "voices", "pat", "voice.json"))
+        self.assertEqual(self.items(), [
+            ("voice", "voice/pat", "Pat Sample has no voice. No line can be recorded until every speaker has one."),
+            ("recording", f"line/{LINE}", "No recording of Pat Sample: \"first\""),
+        ])
+
+    def test_whatever_the_page_counts_as_missing_stops_it(self):
+        self.assertEqual(self.get(STORY)["missing"], 0)
+        os.remove(os.path.join(self.root, "_voices", "narrator", "voice.json"))
+        self.assertEqual(self.get(STORY)["missing"], 1)
+        self.assertEqual([place for _, place, _ in self.items()], ["voice/narrator"])
+
+    def test_the_lines_that_are_not_recorded_are_an_item_each_and_one_thing_to_do(self):
+        for line in (LINE, OTHER_LINE):
+            os.remove(os.path.join(self.sample, "takes", line, "1.json"))
+        said = self.refused()
+        self.assertEqual([(item["kind"], item["place"], item["name"]) for item in said["items"]],
+                         [("recording", f"line/{LINE}", "Pat Sample, line 1"), ("recording", f"line/{OTHER_LINE}", "Core (kex), line 2")])
+        self.assertEqual(said["error"], "1 thing stops it being published.")
+
+    def test_a_missing_picture_that_lines_share_names_the_first_and_how_many_more(self):
+        os.remove(os.path.join(self.sample, "art", "lines", PICTURE + ".png"))
+        for shared, more in ((1, " and 1 more line"), (2, " and 2 more lines")):
+            lines = [{"id": LINE, "speaker": "pat", "text": "first", "picture": PICTURE}]
+            lines += [{"id": str(n) * 32, "speaker": "core", "text": f"shared {n}", "picture": PICTURE} for n in range(shared)]
+            self.check(chapters=[{"beat": "B1", "title": "C1", "lines": [*lines, lines[0]]}])
+            found = next(item for item in self.refused()["items"] if item["kind"] == "picture")
+            self.assertEqual((found["name"], found["text"], found["place"]), (
+                f"Pat Sample, line 1{more}", f"The picture for Pat Sample's line \"first\"{more} is missing.", f"lines/{PICTURE}"))
+
+    def test_an_mp3_that_is_missing_or_not_of_the_recording_in_use_names_the_speaker_and_the_line(self):
+        self.site.api.mp3s.finish = lambda folder: None
+        os.utime(self.media(f"{LINE}.mp3"), ns=(1, 1))
+        os.remove(self.media(f"{OTHER_LINE}.mp3"))
+        self.assertEqual(self.items(), [
+            ("mp3", f"line/{OTHER_LINE}", "The MP3 of Core (kex)'s line \"second\" is not there."),
+            ("mp3", f"line/{LINE}", "The MP3 of Pat Sample's line \"first\" is not made from the recording in use."),
+        ])
+
+    def test_a_built_file_that_is_missing_leads_to_what_it_is_made_from(self):
+        build = os.path.join(self.sample, "build")
+        for name in ("cover.jpg", os.path.join("cast", "pat.jpg"), os.path.join("media", f"{PICTURE}.jpg")):
+            os.remove(os.path.join(build, name))
+        library, lines = self.stories, stories.speakers(self.tool.report)
+        with self.assertRaises(publish.Refused) as refusal:
+            publish.build(self.sample, os.path.join(self.above, "work"), self.tool.report,
+                          library.lines(self.sample, lines, self.tool.report["assets"]))
+        self.assertEqual([(item["kind"], item["place"]) for item in refusal.exception.items],
+                         [("file", f"lines/{PICTURE}"), ("file", "cover"), ("file", "cast/pat")])
+
+    def test_a_check_that_failed_has_no_place(self):
+        def fail(folder):
+            raise checks.ToolError("The file is in use.")
+        self.tool.read = fail
         self.post(f"{STORY}/check", {})
-        self.assertEqual(self.refused()["items"], [self.get(STORY)["wrongId"]])
+        self.assertEqual(self.items(), [("check", None, "story.md could not be checked: The file is in use.")])
+
+    def test_an_id_that_is_not_the_folders_name_is_refused_in_the_words_of_the_storys_page(self):
+        self.check(id="another")
+        self.assertEqual(self.items(), [("id", "faults", self.get(STORY)["wrongId"])])
         self.assertIn("Make them the same.", self.get(STORY)["wrongId"])
         self.assertEqual(self.gh.requests, [])
+
+    def test_the_faults_are_in_the_order_of_the_storys_page_where_a_wrong_id_is_first(self):
+        self.check(id="another", faults=[{"line": 4, "text": "One."}, {"line": 9, "text": "Two."}])
+        self.assertEqual([(item["kind"], item["fault"]) for item in self.refused()["items"]], [("id", 0), ("fault", 1), ("fault", 2)])
 
     def test_a_story_being_checked_recorded_or_given_its_mp3s_is_refused_and_says_so(self):
         api = self.site.api
@@ -216,7 +287,7 @@ class WhatStopsIt(PublishCase):
 
     def test_a_story_that_has_not_been_built_is_refused(self):
         os.remove(os.path.join(self.sample, "build", "story.json"))
-        self.assertIn("not been built", self.refused()["items"][0])
+        self.assertEqual(self.items(), [("check", None, "The story has not been built yet. Check it again.")])
 
 
 class TheList(PublishCase):
@@ -393,7 +464,8 @@ class Withdrawing(PublishCase):
 
     def test_a_story_that_is_not_published_is_refused(self):
         self.put_other()
-        self.assertEqual(self.refused(WITHDRAW, {"confirm": True})["items"], ["The story is not in the list of the release."])
+        self.assertEqual(self.refused(WITHDRAW, {"confirm": True})["items"], [
+            {"kind": "list", "name": "stories-2", "text": "The story is not in the list of the release.", "place": None}])
         self.assertEqual(self.gh.writes, [])
 
 

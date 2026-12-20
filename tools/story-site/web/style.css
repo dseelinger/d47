@@ -153,8 +153,21 @@ dialog.d47-modal h2 {
   overflow-wrap: anywhere;
 }
 
-#change h2 {
+#change h2,
+#box h2 {
   margin: 0;
+}
+
+/* A thing that stops a story and has no place on the page is only read. */
+div.d47-site-need,
+div.d47-site-need:hover {
+  background: var(--d47-slab);
+  cursor: default;
+}
+
+.d47-site-need .d47-hint,
+.d47-site-files .d47-hint {
+  overflow-wrap: anywhere;
 }
 
 /* The dialogs are native, so the browser's own box and backdrop are drawn over. */
@@ -176,20 +189,6 @@ dialog.d47-modal p {
   margin: 0;
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-
-dialog.d47-modal .rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-dialog.d47-modal .rows > li {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 7px 0;
-  border-bottom: 1px solid var(--d47-line2);
 }
 
 dialog.d47-modal .d47-site-area {

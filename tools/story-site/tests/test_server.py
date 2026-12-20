@@ -157,6 +157,15 @@ class TheList(SiteCase):
         self.assertEqual(listed["stories"], [
             {"id": "sample", "title": "Sample Title", "checking": False, "error": None, "faults": 0, "missing": 8}])
 
+    def test_counts_the_faults_that_the_storys_page_shows(self):
+        fault = {"line": 7, "text": "A fault."}
+        for changes, many in (({}, 0), ({"id": "another"}, 1), ({"faults": [fault]}, 1), ({"id": "another", "faults": [fault]}, 2)):
+            self.tool.report = report(**changes)
+            self.post("/api/stories/sample/check", {})
+            page = self.get("/api/stories/sample")
+            self.assertEqual(len(page["faults"]) + bool(page["wrongId"]), many)
+            self.assertEqual(self.get("/api/stories")["stories"][0]["faults"], many, changes)
+
 
 class TheWholeTemplate(SiteCase):
     def test_is_the_text_of_the_file_each_time_it_is_asked_for(self):

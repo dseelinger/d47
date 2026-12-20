@@ -1458,14 +1458,26 @@ function press(key, line = null, fault = 0) {
   viewOf(latest.story).at = { key, line, pressed: Boolean(line), fault };
   draw();
   $("bench").scrollTop = 0;
+  scrollToBench();
+}
+
+function scrollToBench() {
   if (!wide.matches) scrollBy(0, $("bench").getBoundingClientRect().top - $("story").firstElementChild.offsetHeight - 16);
 }
 
 /** Puts an item on the bench and opens the chapter of the line it is for. */
-function arrive(view, story, item) {
-  view.at = { key: item.key, line: item.line, pressed: false, fault: 0 };
+function arrive(view, story, item, fault = 0) {
+  view.at = { key: item.key, line: item.line, pressed: false, fault };
   const chapter = story.chapters.findIndex(chapter => chapter.lines.some(line => line.id === item.line));
   if (chapter >= 0) view.open.add(chapter);
+}
+
+/** Puts an item on the bench and its row in the script in view. */
+function reveal(view, story, item, fault) {
+  arrive(view, story, item, fault);
+  draw();
+  $("bench").scrollTop = 0;
+  if (wide.matches) $("split").querySelector(".d47-site-side .selected")?.scrollIntoView({ block: "nearest" });
 }
 
 /** Goes to the next thing that is still needed, or with -1 to the one before. */
@@ -1476,12 +1488,7 @@ function step(by) {
   const from = items.findIndex(item => item.key === view.at.key);
   for (let i = 1; i <= items.length; i++) {
     const item = items[(from + by * i + items.length) % items.length];
-    if (!item.needed) continue;
-    arrive(view, story, item);
-    draw();
-    $("bench").scrollTop = 0;
-    if (wide.matches) $("split").querySelector(".d47-site-side .selected")?.scrollIntoView({ block: "nearest" });
-    return;
+    if (item.needed) return reveal(view, story, item);
   }
 }
 
@@ -1875,92 +1882,211 @@ const divider = (() => {
 
 const bytes = size => size >= 1048576 ? `${(size / 1048576).toFixed(1)} MB` : size >= 1024 ? `${(size / 1024).toFixed(1)} KB` : `${size} bytes`;
 
+/** Whether a list of what to send is being made. */
+let planning = false;
+
+/** Publish is off until the line under the title says that the story is ready. */
 function drawPublish(story) {
+  const busy = story.publishing || planning;
   $("publish").textContent = story.published ? "Publish again" : "Publish";
-  $("publish").disabled = story.publishing;
+  $("publish").disabled = busy || storyState(story).kind !== "met";
   $("withdraw").hidden = !story.published;
-  $("withdraw").disabled = story.publishing;
+  $("withdraw").disabled = busy;
 }
 
-/** What pressing the box's main button does; it throws an `Error` to say why it could not. */
-let boxGo = null;
+/** What each kind of thing that stops a story being published is called. */
+const STOPS = {
+  id: "Wrong id", fault: "Fault", voice: "Voice needed", cover: "Cover needed", portrait: "Portrait needed",
+  picture: "Line picture needed", recording: "Recording needed", recordings: "Recordings needed", mp3: "MP3 needed",
+  file: "File needed", check: "Check needed", list: "Not published",
+};
 
-/** Shows the box. Without `go` it only says something. Nothing is sent until its main button is pressed. */
-function openBox({ heading, text, items = [], go = null, label = "" }) {
-  boxGo = go;
-  $("box-heading").textContent = heading;
-  $("box-text").textContent = text;
-  $("box-list").replaceChildren(...items);
-  $("box-problem").hidden = true;
-  $("box-go").hidden = !go;
-  $("box-go").disabled = false;
-  $("box-go").textContent = label;
-  if (!$("box").open) $("box").showModal();
+/** The recordings that are needed as one item, when there are several: they are one place on the bench. */
+function together(items) {
+  const lines = items.filter(item => item.kind === "recording");
+  if (lines.length < 2) return items;
+  const chapters = new Map();
+  for (const { chapter } of lines) chapters.set(chapter, (chapters.get(chapter) || 0) + 1);
+  const counts = [...chapters].map(([chapter, n]) => `${n} in Chapter ${chapter}`);
+  const last = counts.pop();
+  return [...items.filter(item => item.kind !== "recording"), { kind: "recordings", place: "recordings",
+    name: `${lines.length} lines not recorded`, text: `${counts.length ? `${counts.join(", ")} and ` : ""}${last}.` }];
 }
 
-function refusal(error) {
-  openBox({ heading: "Not sent", text: error.message, items: (error.items || []).map(item => el("li", "", item)) });
+/** A row for each thing that stops the story. One with a place on the page is pressed to go there, and any other is only read. */
+function stopRows(items) {
+  const places = latest?.story.needs && latest.recordings ? itemsOf(latest.story, latest.recordings).map(item => item.key) : [];
+  return together(items).map(item => {
+    const leads = places.includes(item.place);
+    const row = leads ? button("", () => leadTo(item)) : el("div");
+    row.className = "d47-site-need";
+    row.append(el("span", `d47-site-state ${item.place === "faults" ? "bad" : "need"}`, STOPS[item.kind]),
+      el("span", "d47-site-name", item.name), el("span", "d47-hint", item.text));
+    return row;
+  });
 }
 
-function offer(plan, url, changed) {
-  const text = [
-    changed ? "What would be sent has changed since the list was made. This is the list now." : "",
-    `${plan.title} goes to the release ${plan.release}. ${plan.published ? `It is already published as number ${plan.number}, and its files are replaced.` : `It is published as number ${plan.number}.`}`,
-    "index.json is sent last.",
-  ].filter(Boolean).join("\n");
-  openBox({
-    heading: plan.published ? "Publish again" : "Publish",
-    text,
-    items: plan.files.map(file => el("li", "", el("span", "", file.name), el("span", "quiet", bytes(file.size)))),
-    label: plan.published ? "Publish again" : "Publish",
-    async go() {
-      const answer = await ask(url, { confirm: plan.token });
-      if (answer.plan) return offer(answer.plan, url, true);
-      $("box").close();
+/** Closes the box and puts the place of `stop` on the bench. */
+function leadTo(stop) {
+  box.close();
+  const { story, recordings } = latest;
+  const item = itemsOf(story, recordings).find(item => item.key === stop.place);
+  if (!item) return; // story.md was saved since the row was drawn.
+  const view = viewOf(story);
+  view.faults ||= stop.fault >= MOST_FAULTS;
+  reveal(view, story, item, stop.fault);
+  scrollToBench();
+}
+
+/** The box that publishes, withdraws, or says why nothing was sent. Nothing is sent until its main button is pressed. */
+const box = (() => {
+  const element = $("box");
+  const slot = messageSlot();
+  const stops = el("div", "d47-site-rows");
+  slot.element.append(stops);
+  $("box-room").append(slot.element);
+  let go = null, waits = "", sending = false;
+
+  function busy(now) {
+    sending = now;
+    $("box-go").disabled = $("box-close").disabled = now;
+  }
+
+  /** `number` is at the top right, `paragraphs` and `files` are in the body, and `items` are what stops the story. Without `press`
+   * the box has only its Close button. `wait` is said while `press` runs. */
+  function open({ scope, heading, number = null, changed = "", paragraphs, files = [], items = [], label = "", destructive = false,
+    press = null, wait = "" }) {
+    [go, waits] = [press, wait];
+    $("box-scope").textContent = scope;
+    $("box-heading").textContent = heading;
+    $("box-figure").hidden = number === null;
+    $("box-number").textContent = number ?? "";
+    $("box-changed").hidden = !changed;
+    $("box-changed-text").textContent = changed;
+    $("box-text").replaceChildren(...paragraphs.map(text => el("p", "d47-site-para", text)));
+    $("box-sent").hidden = !files.length;
+    $("box-count").textContent = files.length;
+    $("box-files").replaceChildren(...files.map(file => el("div", "", el("span", "d47-hint", file.name),
+      el("span", "d47-site-mono", bytes(file.size)))));
+    $("box-items").replaceChildren(...stopRows(items));
+    $("box-items").hidden = !items.length;
+    $("box-room").hidden = $("box-go").hidden = !press;
+    $("box-go").textContent = label;
+    mark($("box-go"), `d47-tile-button${destructive ? " destructive" : ""}`);
+    $("box-close").textContent = press ? "Cancel" : "Close";
+    slot.show();
+    stops.replaceChildren();
+    busy(false);
+    if (!element.open) element.showModal();
+    $("box-body").scrollTop = 0;
+  }
+
+  async function send() {
+    const scope = $("box-scope").textContent;
+    busy(true);
+    slot.show({ waits });
+    stops.replaceChildren();
+    slot.element.scrollIntoView({ block: "nearest" });
+    try {
+      await go();
+    } catch (error) {
+      if (!element.open) return notice(failure = `${scope}: ${error.message}`);
+      if (error.items?.length) await refresh(); // So that each item finds its place.
+      busy(false);
+      $("box-close").textContent = "Close";
+      slot.show({ fails: error.message, label: "Not finished" });
+      stops.replaceChildren(...stopRows(error.items || []));
+      slot.element.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function close() {
+    busy(false);
+    if (element.open) element.close();
+  }
+
+  $("box-go").addEventListener("click", send);
+  $("box-close").addEventListener("click", close);
+  element.addEventListener("cancel", event => sending && event.preventDefault());
+  element.addEventListener("close", refresh);
+  return { open, close };
+})();
+
+/** Shows what would be sent. `changed` says so when an earlier list no longer holds. */
+function offer(plan, url, changed = "") {
+  const label = plan.published ? "Publish again" : "Publish";
+  let failed = false;
+  box.open({
+    scope: plan.title,
+    heading: label,
+    number: plan.number,
+    changed,
+    paragraphs: [
+      `${plan.title} goes to the release ${plan.release}. ${plan.published ? `It is already published as number ${plan.number}, and its files are replaced.` : `It is published as number ${plan.number}.`}`,
+      `index.json is sent last. Nothing is sent until you press ${label} here.`,
+    ],
+    files: plan.files,
+    label,
+    wait: "Sending the files…",
+    async press() {
+      let answer;
+      try {
+        answer = await ask(url, { confirm: plan.token });
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
+      if (!answer.plan) return box.close();
+      offer(answer.plan, url, "What would be sent has changed since the list was made. This is the list now. "
+        + (failed ? "Nothing more has been sent." : "Nothing has been sent."));
     },
   });
 }
 
 async function publishStory() {
-  const url = `${storyUrl(current())}/publish`;
+  const { story } = latest;
+  const url = `${storyUrl(story.id)}/publish`;
+  let answer = null, refused = null;
+  planning = true;
+  drawPublish(story);
   try {
-    offer((await ask(url, {})).plan, url, false);
+    answer = await ask(url, {});
   } catch (error) {
-    refusal(error);
+    refused = error;
   }
+  planning = false;
+  await refresh();
+  if (current() !== story.id) return;
+  if (answer) return offer(answer.plan, url);
+  const rows = stopRows(refused.items || []);
+  const leads = rows.filter(row => row.tagName === "BUTTON").length;
+  box.open({
+    scope: story.title || story.id,
+    heading: "Not sent",
+    paragraphs: [`${refused.message}${leads ? ` Press ${rows.length === 1 ? "it" : "one"} to go to its place.` : ""}`],
+    items: refused.items,
+  });
 }
 
 function withdrawStory() {
-  const url = `${storyUrl(current())}/withdraw`;
-  openBox({
+  const { story } = latest;
+  box.open({
+    scope: story.title || story.id,
     heading: "Withdraw",
-    text: "The story's card is taken off the list d47 downloads from. Its files stay in the release.",
+    number: story.published,
+    paragraphs: ["The story’s card is taken off the list d47 downloads from. Its files stay in the release."],
     label: "Withdraw",
-    async go() {
-      await ask(url, { confirm: true });
-      $("box").close();
+    destructive: true,
+    wait: "Taking the card off the list…",
+    async press() {
+      await ask(`${storyUrl(story.id)}/withdraw`, { confirm: true });
+      box.close();
     },
   });
 }
 
 $("publish").addEventListener("click", publishStory);
 $("withdraw").addEventListener("click", withdrawStory);
-$("box-close").addEventListener("click", () => $("box").close());
-$("box").addEventListener("close", () => {
-  boxGo = null;
-  refresh();
-});
-$("box-go").addEventListener("click", async () => {
-  const go = boxGo;
-  $("box-go").disabled = true;
-  try {
-    await go();
-  } catch (error) {
-    $("box-problem").textContent = [error.message, ...error.items || []].join("\n");
-    $("box-problem").hidden = false;
-    $("box-go").disabled = false;
-  }
-});
 
 async function showTemplate() {
   $("template-problem").hidden = true;
@@ -2059,7 +2185,9 @@ for (const kind of ["dragover", "drop"]) {
 
 addEventListener("hashchange", () => {
   failure = "";
+  $("publish").disabled = $("withdraw").disabled = true; // Until the answer about this story comes.
   changeBox.close();
+  box.close();
   scrollTo(0, 0);
   refresh();
 });
