@@ -8,7 +8,7 @@
 # Run /triage overnight first, then start this from a plain console, not from inside a Claude
 # session. tools\deck\run-lanes.ps1 starts one of these per lane after /triage lanes overnight.
 #
-# Each session runs /implement on the model, effort and advisor triage chose, with manual
+# Each session runs /implement on the model and effort triage chose, with manual
 # testing, the voice and every question to the maintainer switched off. Issues that are closed on
 # GitHub or labelled needs-repro are skipped. An issue that does not end in a commit on main
 # carrying "Fixes #N" is recorded as not landed, with the session's final message, in
@@ -291,11 +291,6 @@ try {
             $prompt = $unattended
         }
         $sessionArgs += @('--append-system-prompt', $prompt)
-        $advised = ''
-        if ($entry.advisor -eq 'opus') {
-            $sessionArgs += @('--advisor', 'opus')
-            $advised = ' with an opus advisor'
-        }
         if ($BudgetUsd -gt 0) { $sessionArgs += @('--max-budget-usd', $BudgetUsd) }
 
         $dir = $repo
@@ -312,14 +307,14 @@ try {
         }
 
         if ($DryRun) {
-            Report "Would run #$n on $model/$effort${advised} in ${dir}: $title"
+            Report "Would run #$n on $model/$effort in ${dir}: $title"
             continue
         }
 
         $sessionId = [guid]::NewGuid().ToString()
         $cliArgs = @('-p', "/implement $n", '--session-id', $sessionId) + $sessionArgs
         $log = Join-Path $logs "$n.log"
-        Report "$(Get-Date -Format HH:mm) #$n on $model/$effort${advised}: $title"
+        Report "$(Get-Date -Format HH:mm) #$n on $model/${effort}: $title"
 
         $waits = 0; $outOfCapacity = $false; $final = ''
         while ($true) {

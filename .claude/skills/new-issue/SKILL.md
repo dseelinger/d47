@@ -161,9 +161,9 @@ End each body with its size on a line of its own, in exactly this form, so `/tri
 Size: /implement, Sonnet, medium effort.
 ```
 
-Choose the model, effort and advisor from the table in `.claude/skills/triage/SKILL.md` under
+Choose the model and effort from the table in `.claude/skills/triage/SKILL.md` under
 **Model and effort**, within its rules: never `sonnet high`, never below `medium` on a change to
-`src/`. Add `, Opus advisor` before the full stop where that table gives one.
+`src/`.
 
 ## Everything you file is already eligible
 

@@ -29,12 +29,7 @@ history (`/implement`, under **One issue, one checkout**, has the command) and t
 session, then give the issue's prompt one paragraph saying where the design is: the design system
 card and the canvas it links.
 
-## 2. Check the advisor
-
-A subagent cannot have the Opus advisor. Under the report, list in one line the issues whose row
-has `"advisor": "opus"`; they run without it. Then go on: this is not a reason to stop.
-
-## 3. Start each lane's first issue
+## 2. Start each lane's first issue
 
 Read the `lanes` object from `.claude/triage-state.json`. For each lane, its first issue with no
 `Fixes #N` line on `main`:
@@ -85,24 +80,24 @@ How to finish:
 
 Lanes run at the same time, so start every lane's first issue before doing anything else. Then run
 `date` and print the time in the turn's text: it is the run's start, which the landing report in
-step 5 measures from.
+step 4 measures from.
 
-## 4. Wait for the notices
+## 3. Wait for the notices
 
 End the turn once every lane's first issue has started. Each subagent's completion notice starts a
 new turn here. Start no `Monitor`, `ScheduleWakeup` or watcher loop: the notices are the signal.
 
-## 5. When a subagent finishes
+## 4. When a subagent finishes
 
 Check its issue against `main` and read the subagent's final message:
 
 - **Merged** (a `Fixes #N` line on `main`): ready the lane's folder for its next issue and start it,
-  as step 3 says. A lane with no issue left is finished.
+  as step 2 says. A lane with no issue left is finished.
 - **Not merged**: the lane is paused, as `/implement` defines it. Start nothing more in that
   lane and keep the others running. Speak one sentence through `/voice` naming the lane, the
   issue and what stopped it, unless the subagent already spoke it.
 
-When the issue merged, print the landing report below. Then end the turn again, as step 4 says.
+When the issue merged, print the landing report below. Then end the turn again, as step 3 says.
 
 ### The landing report
 

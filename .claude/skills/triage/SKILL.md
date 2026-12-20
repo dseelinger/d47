@@ -73,12 +73,14 @@ size in other forms, all on a line that names `/issue-worker`:
 - `Model: Sonnet 5.5, effort high. Skill: /issue-worker.`
 
 Read every issue's size in one more call. It takes the first `Size:`, `/implement` or `/issue-worker` line that
-names a model, and prints the model, the first effort after it, and `opus` where the line names an
-Opus advisor:
+names a model, and prints the model and the first effort after it:
 
 ```bash
-gh issue list --state open --limit 300 --json number,body --jq '.[] | .number as $n | [.body | scan("(?mi)^.*(?:^[-* ]*Size:|/(?:issue-worker|implement)(?:[^-]|$)).*$")] | map(select(test("(?i)opus|sonnet|haiku"))) | first // empty | . as $l | capture("(?i)(?<m>opus|sonnet|haiku).*?[^a-z](?<e>xhigh|low|medium|high|max)([^a-z]|$)") | "\($n): \(.m | ascii_downcase) \(.e | ascii_downcase)\(if ($l | test("(?i)opus advisor|advisor[^.]*opus")) then " opus" else "" end)"'
+gh issue list --state open --limit 300 --json number,body --jq '.[] | .number as $n | [.body | scan("(?mi)^.*(?:^[-* ]*Size:|/(?:issue-worker|implement)(?:[^-]|$)).*$")] | map(select(test("(?i)opus|sonnet|haiku"))) | first // empty | . as $l | capture("(?i)(?<m>opus|sonnet|haiku).*?[^a-z](?<e>xhigh|low|medium|high|max)([^a-z]|$)") | "\($n): \(if (.m | test("(?i)sonnet")) and ($l | test("(?i)opus advisor|advisor[^.]*opus")) then "opus" else (.m | ascii_downcase) end) \(.e | ascii_downcase)"'
 ```
+
+An older body may say `Sonnet, medium effort, Opus advisor`. Claude Code no longer has an advisor, so
+the command prints that as `opus medium`. It is not a correction.
 
 An issue that prints nothing is sized from **Model and effort** below. An issue that prints a size
 uses it, unless it breaks one of that section's rules, which win over the issue:
@@ -86,7 +88,6 @@ uses it, unless it breaks one of that section's rules, which win over the issue:
 - `sonnet high` becomes `opus high`.
 - `low` becomes `medium` on any issue whose fix changes `src/`. Where the title and labels leave
   that unclear, assume it does.
-- `haiku` with an advisor loses the advisor.
 
 List each correction under the table (see **Output**), so the maintainer can fix the issue body.
 
@@ -137,21 +138,17 @@ session's first hour goes to reproducing rather than fixing.
 
 An issue's own size wins within the rules below (see **The size each issue names**); this table
 sizes the issues that state none. Emit the exact tokens, so the line can be pasted: `opus` / `sonnet` / `haiku`,
-`low` / `medium` / `high` / `xhigh` / `max`, and `opus` or nothing for the advisor.
+`low` / `medium` / `high` / `xhigh` / `max`.
 
-| Model | Effort | Advisor | When |
-| --- | --- | --- | --- |
-| `haiku` | `medium` | | A generated table or a string. Almost never — the generators are the edit point, not the table. |
-| `sonnet` | `medium` | | The default. The issue names the cause and the fix follows from it. |
-| `sonnet` | `medium` | `opus` | The cause is named but the fix is a judgement: placement, layout, which of several sites changes. |
-| `opus` | `high` | | The fix crosses a project boundary, moves a Core seam, touches `TickLoop` or its subscribers, or the issue names a symptom without a cause. |
+| Model | Effort | When |
+| --- | --- | --- |
+| `haiku` | `medium` | A generated table or a string. Almost never — the generators are the edit point, not the table. |
+| `sonnet` | `medium` | The default. The issue names the cause and the fix follows from it. |
+| `opus` | `medium` | The cause is named but the fix is a judgement: placement, layout, which of several sites changes. |
+| `opus` | `high` | The fix crosses a project boundary, moves a Core seam, touches `TickLoop` or its subscribers, or the issue names a symptom without a cause. |
 
-The advisor is a stronger model the session consults at decision points — before choosing the fix
-and before committing — while the main model does the edits, builds and tests. It does not raise
-the main model's effort, and it only helps a session that knows when to ask, so it goes on the one
-row where a single judgement sits among routine work. Do not give `haiku` an advisor, and do not
-pair `sonnet` with `high`: work that needs more than `sonnet medium` with an `opus` advisor goes to
-`opus high`.
+`opus medium` is for the one row where a single judgement sits among routine work. Do not pair
+`sonnet` with `high`: work that needs more than `sonnet medium` goes to `opus`.
 
 `low` only for a change whose diff you could write from the title. `xhigh` or `max` where the issue
 is an architecture question filed as a bug — flag those as candidates for the `needs-architect` label
@@ -317,10 +314,10 @@ Markdown, and short. Three parts:
 1. One line: how many eligible, and what the filter removed.
 2. **Next up** — the queue, as one table:
 
-   | # | Issue | Labels | Model | Effort | Advisor | Review |
-   | --- | --- | --- | --- | --- | --- | --- |
-   | [105](https://github.com/dseelinger/d47/issues/105) | Join the experimental effect on its symbol | bug, data-accuracy | `sonnet` | `medium` | `opus` | |
-   | [104](https://github.com/dseelinger/d47/issues/104) | No way to ask which engineer works in a system | enhancement | `sonnet` | `medium` | | |
+   | # | Issue | Labels | Model | Effort | Review |
+   | --- | --- | --- | --- | --- | --- |
+   | [105](https://github.com/dseelinger/d47/issues/105) | Join the experimental effect on its symbol | bug, data-accuracy | `opus` | `medium` | |
+   | [104](https://github.com/dseelinger/d47/issues/104) | No way to ask which engineer works in a system | enhancement | `sonnet` | `medium` | |
 
    The Labels cell lists every label on the issue, comma-separated, as the list call returned them.
 
@@ -338,11 +335,11 @@ Markdown, and short. Three parts:
    In lanes mode the table gains a **Lane** column first, and rows are ordered by lane, then by
    their order within it:
 
-   | Lane | # | Issue | Labels | Model | Effort | Advisor | Review |
-   | --- | --- | --- | --- | --- | --- | --- | --- |
-   | A | [794](https://github.com/dseelinger/d47/issues/794) | Rank the mission board in one place | enhancement | `sonnet` | `medium` | | |
-   | | [841](https://github.com/dseelinger/d47/issues/841) | Rank the Situation missions like the board | bug | `sonnet` | `medium` | `opus` | |
-   | B | [834](https://github.com/dseelinger/d47/issues/834) | Warn when the carrier cannot jump twice | enhancement | `sonnet` | `medium` | | |
+   | Lane | # | Issue | Labels | Model | Effort | Review |
+   | --- | --- | --- | --- | --- | --- | --- |
+   | A | [794](https://github.com/dseelinger/d47/issues/794) | Rank the mission board in one place | enhancement | `sonnet` | `medium` | |
+   | | [841](https://github.com/dseelinger/d47/issues/841) | Rank the Situation missions like the board | bug | `opus` | `medium` | |
+   | B | [834](https://github.com/dseelinger/d47/issues/834) | Warn when the carrier cannot jump twice | enhancement | `sonnet` | `medium` | |
 
    The lane's letter goes in its first row.
 3. **Not now** — one line naming anything eligible you deliberately left out of the queue, and
@@ -359,7 +356,7 @@ No launch lines. The Stream Deck's Issue key starts a session from the grid belo
 `/implement` as its opening command, so the finish line that skill defines is in its first
 message. A pasted line would bypass the skill. Given a lane letter instead of an issue number, the
 same key starts that lane's next issue — the first one with no `Fixes #N` commit on `main` — on
-that issue's model, effort and advisor.
+that issue's model and effort.
 
 No preamble, no summary of what triage is, no restating the rules above. The maintainer ran this to
 find out what to do next.
@@ -368,7 +365,7 @@ find out what to do next.
 
 After the report, write the same rows to `.claude/triage-state.json` in the main checkout with the
 Write tool. The Stream Deck's Issue key reads it: it asks for a number and launches the session on
-the model, effort and advisor chosen here, so a row missing from this file is a session that starts
+the model and effort chosen here, so a row missing from this file is a session that starts
 on the defaults.
 
 The main checkout is the first entry of `git worktree list`, whichever worktree this session runs
@@ -385,7 +382,7 @@ echo "$(git worktree list | head -1 | cut -d' ' -f1)/.claude/triage-state.json"
   "eligible": 36,
   "issues": {
     "105": {"title": "Join the experimental effect on its symbol",
-            "model": "sonnet", "effort": "medium", "advisor": "opus",
+            "model": "opus", "effort": "medium",
             "review": "/code-review"}
   }
 }
@@ -395,10 +392,8 @@ echo "$(git worktree list | head -1 | cut -d' ' -f1)/.claude/triage-state.json"
 - Every issue in the **Next up** table gets a row.
 - `model` and `effort` carry the exact tokens from the table. The launcher accepts
   `opus`/`sonnet`/`haiku` and `low`/`medium`/`high`/`xhigh`/`max`, and falls back to
-  `sonnet`/`medium` with no advisor for anything else.
-- `advisor` is `opus` or left out. The launcher passes `--advisor opus` for `opus` and nothing for
-  any other value.
-- `advisor` and `review` are optional; leave them out where the table's cell is blank.
+  `sonnet`/`medium` for anything else.
+- `review` is optional; leave it out where the table's cell is blank.
 - In lanes mode, each laned issue also carries `"lane": "A"`, and the file gains a top-level
   `lanes` object: each lane's issue numbers in work order. A plain `/triage` writes neither.
 - In overnight mode, the file gains `"mode": "overnight"` at the top level, and the issues left out
@@ -449,9 +444,6 @@ a second while one is working, whether this session started it or not.
      design is done. Name its card in the design system in the prompt.
    - The new session cannot have a higher model or effort than this one. Where the grid asks for
      more, say so in the offer, so the maintainer can raise this session first.
-   - `start_session` takes no advisor. Every session started this way gets the one in the user
-     settings, whatever the grid says. Where the grid names an advisor and the settings have none,
-     say so in the offer.
 5. **Check what landed.** The note is the session's report, not proof. Confirm the `Fixes #N` commit
    is on `main` and pushed and the issue is closed, and read the diff against the body. Report it in
    a few lines, with any manual test the session asked for.
