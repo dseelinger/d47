@@ -1,0 +1,79 @@
+name: commodity-index
+
+# Builds the commodity price index from Spansh's station dump and publishes it as the asset
+# commodities.tsv of the prerelease commodities-1. A run does nothing when the published file's
+# "# dump" line already matches the dump's Last-Modified. tools/commodity-index.py describes the format.
+#
+# The first run creates the release as a prerelease with --latest=false, because UpdateChecker reads
+# releases/latest to find app updates. The last step fails if that stops being the app's tag.
+
+on:
+  schedule:
+    - cron: "37 9 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: commodity-index
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE: commodities-1
+      ASSET: commodities.tsv
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the script on its fixture
+        run: python3 tools/commodity-index.py --check tools/fixtures/commodity-index
+
+      - name: Note the latest release
+        run: echo "LATEST_BEFORE=$(gh api repos/${{ github.repository }}/releases/latest --jq .tag_name)" >> "$GITHUB_ENV"
+
+      - name: Create the release if it does not exist
+        run: |
+          if ! gh release view "$RELEASE" > /dev/null 2>&1; then
+            gh release create "$RELEASE" --prerelease --latest=false --title "Commodity index" \
+              --notes "Commodity price index built daily from Spansh's station dump. Not an app release."
+          fi
+
+      - name: Download the published index
+        run: |
+          mkdir work
+          names=$(gh release view "$RELEASE" --json assets --jq '.assets[].name')
+          if grep -qx "$ASSET" <<< "$names"; then
+            gh release download "$RELEASE" --pattern "$ASSET" --dir work
+          else
+            echo "No published index yet; starting empty."
+          fi
+
+      - name: Compare the dump with the published index
+        run: |
+          modified=$(python3 tools/commodity-index.py --last-modified)
+          echo "Dump last modified $modified."
+          if [ -f "work/$ASSET" ] && grep -qx "# dump $modified" "work/$ASSET"; then
+            echo "UNCHANGED=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build the index
+        if: env.UNCHANGED != 'true'
+        run: python3 tools/commodity-index.py --out work/new.tsv
+
+      - name: Publish the index
+        if: env.UNCHANGED != 'true'
+        run: |
+          mv work/new.tsv "work/$ASSET"
+          gh release upload "$RELEASE" "work/$ASSET" --clobber
+
+      - name: Check the latest release is still the app's
+        run: |
+          now=$(gh api repos/${{ github.repository }}/releases/latest --jq .tag_name)
+          if [ "$now" != "$LATEST_BEFORE" ] || [ "$now" = "$RELEASE" ]; then
+            echo "releases/latest was '$LATEST_BEFORE' and is now '$now'." >&2
+            exit 1
+          fi

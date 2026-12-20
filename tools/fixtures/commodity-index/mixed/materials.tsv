@@ -1,0 +1,8 @@
+symbol	name	ledger	category
+gold	Gold	cargo	Metals
+silver	Silver	cargo	Metals
+beer	Beer	cargo	Legal Drugs
+drones	Limpet	cargo	NonMarketable
+unreported	Unreported	cargo	Metals
+salvage	Salvage	cargo	Salvage
+ancient	Ancient	material	Encoded

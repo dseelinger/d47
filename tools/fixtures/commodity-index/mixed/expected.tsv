@@ -1,0 +1,8 @@
+# built 2026-12-19T07:00:00Z
+# dump 2026-12-19T06:00:00Z
+symbol	avg_sell	max_sell	sell_stations	avg_buy	min_buy	buy_stations
+beer	100	100	1	50	50	1
+gold	9251	9501	2	7500	7000	2
+salvage			0	30	30	1
+silver			0	3500	3500	1
+unreported			0			0
