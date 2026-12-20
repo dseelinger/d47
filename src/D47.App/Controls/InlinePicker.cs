@@ -42,6 +42,9 @@ public sealed class InlinePicker : ContentControl
     /// <summary>Marks one option in the list.</summary>
     public const string OptionClass = "inline-picker-option";
 
+    /// <summary>How many columns the list has when <see cref="FourColumns"/> is set.</summary>
+    public const int FourColumnCount = 4;
+
     /// <summary>Raised with the option's id when the Commander picks one.</summary>
     public event EventHandler<string>? Picked;
 
@@ -59,12 +62,19 @@ public sealed class InlinePicker : ContentControl
     private readonly Border _list;
     private readonly ScrollViewer _scroll;
     private readonly StackPanel _options = new() { Spacing = 2 };
+    private readonly Avalonia.Controls.Primitives.UniformGrid _grid = new() { Columns = FourColumnCount };
+    private readonly StackPanel _stack;
+    private readonly TextBlock _caret;
+    private bool _fourColumns;
+    private string _valueInk = ThemeManager.WhiteKey;
+    private IDisposable? _valuePaint;
+    private readonly List<IDisposable> _openInks = [];
     private readonly List<IDisposable> _inks = [];
     private IDisposable? _openInk;
 
     public InlinePicker()
     {
-        var caret = new TextBlock
+        var caret = _caret = new TextBlock
         {
             Text = "▼",
             FontSize = TypeScale.Caption,
@@ -109,8 +119,43 @@ public sealed class InlinePicker : ContentControl
         ThemeInk.Bind(_list, Border.BackgroundProperty, ThemeManager.BarKey);
         ThemeInk.Bind(_list, Border.BorderBrushProperty, ThemeManager.AKey);
 
-        Content = new StackPanel { Children = { _button, _list } };
+        Content = _stack = new StackPanel { Children = { _button, _list } };
     }
+
+    /// <summary>
+    /// Opens the list in four columns, 44px an option and not scrolling, with the button solid A while it is open. The
+    /// control then draws only the button; the page places <see cref="List"/> under the line the button is on.
+    /// </summary>
+    public bool FourColumns
+    {
+        set
+        {
+            if (_fourColumns == value)
+            {
+                return;
+            }
+
+            _fourColumns = value;
+            _stack.Children.Clear();
+            Content = null;
+            _list.Margin = value ? new Thickness(0, 6, 0, 0) : new Thickness(0, 2, 0, 0);
+            _list.Child = value ? _grid : _scroll;
+
+            if (value)
+            {
+                Content = _button;
+            }
+            else
+            {
+                _stack.Children.Add(_button);
+                _stack.Children.Add(_list);
+                Content = _stack;
+            }
+        }
+    }
+
+    /// <summary>The open list, for a page that places it apart from the button when <see cref="FourColumns"/> is set.</summary>
+    public Border List => _list;
 
     /// <summary>Whether the list is showing.</summary>
     public bool IsOpen
@@ -121,15 +166,25 @@ public sealed class InlinePicker : ContentControl
             _list.IsVisible = value;
             _openInk?.Dispose();
             _openInk = null;
+            _openInks.ForEach(ink => ink.Dispose());
+            _openInks.Clear();
 
-            if (value)
+            if (value && _fourColumns)
+            {
+                _button.Classes.Add(ListRow.SelectedClass);
+                _openInks.Add(ThemeInk.Bind(_caret, TextBlock.ForegroundProperty, ThemeManager.KnockKey));
+            }
+            else if (value)
             {
                 _openInk = ThemeInk.Bind(_button, Button.BackgroundProperty, ThemeManager.Tile2Key);
             }
             else
             {
+                _button.Classes.Remove(ListRow.SelectedClass);
                 _button.ClearValue(Button.BackgroundProperty);
             }
+
+            PaintValue();
         }
     }
 
@@ -164,7 +219,13 @@ public sealed class InlinePicker : ContentControl
         _value.FontFamily = new FontFamily(Mono ? Fonts.MonoFamily : Fonts.ChromeFamily);
 
         var shown = new Run(value);
-        _inks.Add(ThemeInk.Bind(shown, TextElement.ForegroundProperty, valueInk));
+        _valueInk = valueInk;
+
+        if (!_fourColumns)
+        {
+            _inks.Add(ThemeInk.Bind(shown, TextElement.ForegroundProperty, valueInk));
+        }
+
         _value.Inlines ??= [];
         _value.Inlines.Clear();
         _value.Inlines.Add(shown);
@@ -176,11 +237,14 @@ public sealed class InlinePicker : ContentControl
             _value.Inlines.Add(after);
         }
 
+        PaintValue();
         _options.Children.Clear();
+        _grid.Children.Clear();
+        Avalonia.Controls.Panel target = _fourColumns ? _grid : _options;
 
         foreach (var entry in entries)
         {
-            _options.Children.Add(entry switch
+            target.Children.Add(entry switch
             {
                 InlinePickerOption option => Option(option, option.Id == current),
                 InlinePickerHeading heading => Heading(heading.Text),
@@ -188,6 +252,22 @@ public sealed class InlinePicker : ContentControl
                 InlinePickerSpace space => new Border { Height = space.Height },
                 _ => throw new ArgumentOutOfRangeException(nameof(entries)),
             });
+        }
+    }
+
+    /// <summary>A four-column button inks its value Knock while the list is open, and the value's own ink otherwise.</summary>
+    private void PaintValue()
+    {
+        _valuePaint?.Dispose();
+        _valuePaint = null;
+
+        if (_fourColumns && IsOpen)
+        {
+            _value.ClearValue(TextBlock.ForegroundProperty);
+        }
+        else if (_fourColumns)
+        {
+            _valuePaint = ThemeInk.Bind(_value, TextBlock.ForegroundProperty, _valueInk);
         }
     }
 
@@ -247,6 +327,12 @@ public sealed class InlinePicker : ContentControl
         };
         button.Classes.Add(ListRow.Class);
         button.Classes.Add(OptionClass);
+
+        if (_fourColumns)
+        {
+            button.Margin = new Thickness(1);
+        }
+
         AutomationProperties.SetName(button, option.Label);
 
         if (isCurrent)

@@ -15,6 +15,7 @@ internal static class ToolPlaces
         ["find_body"] = BodySearchPage.RootKey,
         ["find_signal"] = SignalSearchPage.RootKey,
         ["list_rares"] = RareGoodsPage.RootKey,
+        ["list_commodities"] = CommoditiesPage.RootKey,
         ["plot_route"] = RoutingPages.PlanRoot,
         [BookmarksCapability.ListTool] = RoutingPages.BookmarksRoot,
         [ExpeditionCapability.ListTool] = ExpeditionPages.RootKey,

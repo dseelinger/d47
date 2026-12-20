@@ -189,7 +189,7 @@ public sealed class TheBodiesSearchPageDrawsTheLastAnswerTests
         var (panel, window) = Shown(world);
 
         Assert.Equal(
-            [StarSystemPage.RootKey, SystemSearchPage.RootKey, StationSearchPage.RootKey, OutfittingSearchPage.RootKey, BodySearchPage.RootKey, SignalSearchPage.RootKey, RareGoodsPage.RootKey],
+            [StarSystemPage.RootKey, SystemSearchPage.RootKey, StationSearchPage.RootKey, OutfittingSearchPage.RootKey, BodySearchPage.RootKey, SignalSearchPage.RootKey, CommoditiesPage.RootKey, RareGoodsPage.RootKey],
             panel.Nav.Roots(PanelTab.Search).Select(root => root.Key));
 
         window.Close();

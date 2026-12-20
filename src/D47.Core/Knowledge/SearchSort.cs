@@ -85,12 +85,25 @@ public static class SearchSorts
         new("reported", "reported", true, "Oldest report first", "Newest report first"),
     ];
 
+    private static readonly IReadOnlyList<SearchSortField> Commodities =
+    [
+        Text("name", "name", "Name"),
+        new("galactic_average", "galactic_average", true, "Lowest first", "Highest first"),
+        new("average_sell", "average_sell", true, "Lowest first", "Highest first"),
+        new("average_buy", "average_buy", false, "Lowest first", "Highest first"),
+        new("average_profit", "average_profit", true, "Lowest first", "Highest first"),
+        new("highest_sell", "highest_sell", true, "Lowest first", "Highest first"),
+        new("lowest_buy", "lowest_buy", false, "Lowest first", "Highest first"),
+        new("highest_profit", "highest_profit", true, "Lowest first", "Highest first"),
+    ];
+
     /// <summary>The fields <paramref name="kind"/> sorts on, nearest first among them.</summary>
     public static IReadOnlyList<SearchSortField> For(GalaxySearchKind kind) => kind switch
     {
         GalaxySearchKind.Stations => Stations,
         GalaxySearchKind.Bodies => Bodies,
         GalaxySearchKind.Rares => Rares,
+        GalaxySearchKind.Commodities => Commodities,
         _ => Systems,
     };
 

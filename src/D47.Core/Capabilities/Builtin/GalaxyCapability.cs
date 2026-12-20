@@ -398,7 +398,7 @@ public static class GalaxyCapability
                     PageParameter,
                 ],
                 Handler = (arguments, cancellationToken) =>
-                    ListCommoditiesAsync(commodityIndex, markets, now, arguments, cancellationToken),
+                    ListCommoditiesAsync(commodityIndex, markets, searches, now, arguments, cancellationToken),
             },
             new ToolDefinition
             {
@@ -2146,6 +2146,7 @@ public static class GalaxyCapability
     private static async Task<ToolResult> ListCommoditiesAsync(
         ICommodityIndexSource? commodityIndex,
         Func<IReadOnlyList<MarketSnapshot>>? markets,
+        GalaxySearchBoard? searches,
         Func<DateTimeOffset>? now,
         ToolArguments arguments,
         CancellationToken cancellationToken)
@@ -2219,11 +2220,44 @@ public static class GalaxyCapability
                 .List(index, opened, one.Category, CommodityListing.DefaultOrder, descending: false)
                 .First(listed => listed.Commodity.Symbol == one.Symbol);
 
+            var inCategory = CommodityListing.List(
+                index, opened, one.Category, CommodityListing.DefaultOrder, descending: false);
+
+            searches?.Post(new GalaxySearchPosting(
+                GalaxySearchKind.Commodities,
+                new Dictionary<string, string>(StringComparer.Ordinal) { ["category"] = one.Category! },
+                null,
+                new CommoditySearchResult(
+                    inCategory, index?.PricesAt, index is null, !CommodityListing.AnyGalacticAverage(opened), one.Symbol),
+                string.Empty,
+                at));
+
             return ToolResult.Ok(
-                $"{CommodityLine(row)}, in credits per tonne.{CommodityUnknowns(row, index is not null)}{note}");
+                $"{CommodityLine(row)}, in credits per tonne.{CommodityUnknowns(row, index is not null)}{note}")
+                with { Page = PageRef.Search(GalaxySearchKind.Commodities) };
         }
 
         var rows = CommodityListing.List(index, opened, category, orderBy, descending);
+        var commodities = PageRef.Search(GalaxySearchKind.Commodities);
+
+        // The page draws every commodity asked for, so a later spoken page posts the same answer.
+        var search = SearchArguments(arguments);
+        search.Remove("limit");
+        search.Remove("commodity");
+        search.Remove("category");
+
+        if (category is not null)
+        {
+            search["category"] = category;
+        }
+
+        searches?.Post(new GalaxySearchPosting(
+            GalaxySearchKind.Commodities,
+            search,
+            null,
+            new CommoditySearchResult(rows, index?.PricesAt, index is null, !CommodityListing.AnyGalacticAverage(opened)),
+            string.Empty,
+            at));
 
         if (rows.All(row => row.GalacticAverage is null))
         {
@@ -2234,7 +2268,7 @@ public static class GalaxyCapability
 
         if (shown.Length == 0)
         {
-            return ToolResult.Ok(NothingOnPage(page, more: false) + note);
+            return ToolResult.Ok(NothingOnPage(page, more: false) + note) with { Page = commodities };
         }
 
         var said = new StringBuilder(
@@ -2256,7 +2290,7 @@ public static class GalaxyCapability
         said.Append(LastPage(page, more: page * limit < rows.Count));
         said.Append(LimitRefused(askedLimit));
 
-        return ToolResult.Ok(said.ToString());
+        return ToolResult.Ok(said.ToString()) with { Page = commodities };
     }
 
     /// <summary>The most commodities one answer names.</summary>

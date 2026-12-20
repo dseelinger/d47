@@ -27,6 +27,8 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
     private BodySearchPage? _bodies;
     private SignalSearchPage? _signals;
     private RareGoodsPage? _rares;
+    private CommoditiesPage? _commodities;
+    private readonly HashSet<DateTimeOffset> _commoditiesDrawn = [];
     private StarSystemPage? _found;
     private SystemBodyPage? _body;
     private SystemStationPage? _station;
@@ -71,6 +73,7 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
             roots.Add(new NavCrumb(OutfittingSearchPage.RootKey, "Outfitting") { Help = GalaxyCapability.Id });
             roots.Add(new NavCrumb(BodySearchPage.RootKey, "Bodies") { Help = GalaxyCapability.Id });
             roots.Add(new NavCrumb(SignalSearchPage.RootKey, "Signals") { Help = GalaxyCapability.Id });
+            roots.Add(new NavCrumb(CommoditiesPage.RootKey, "Commodities") { Help = GalaxyCapability.Id });
             roots.Add(new NavCrumb(RareGoodsPage.RootKey, "Rare goods") { Help = GalaxyCapability.Id });
         }
 
@@ -104,6 +107,7 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
         redrawn |= _outfitting is { } outfitting && host.Nav.RootKeyOf(PanelTab.Search) == OutfittingSearchPage.RootKey && outfitting.Tick();
         redrawn |= _bodies is { } bodies && host.Nav.RootKeyOf(PanelTab.Search) == BodySearchPage.RootKey && bodies.Tick();
         redrawn |= _signals is { } signals && host.Nav.RootKeyOf(PanelTab.Search) == SignalSearchPage.RootKey && signals.Tick();
+        redrawn |= _commodities is { } commodities && host.Nav.RootKeyOf(PanelTab.Search) == CommoditiesPage.RootKey && commodities.Tick();
         redrawn |= _rares is { } rares && host.Nav.RootKeyOf(PanelTab.Search) == RareGoodsPage.RootKey && rares.Tick();
 
         return redrawn;
@@ -344,6 +348,22 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
             ApplyPending();
 
             return _signals;
+        }
+
+        if (crumb.Key == CommoditiesPage.RootKey && surface.Searches is { } commoditySearches)
+        {
+            _commodities = new CommoditiesPage(
+                commoditySearches,
+                commodity => host.OpenMarket?.Invoke(commodity),
+                host.Headset,
+                host.Model?.WaitSound)
+            {
+                ColumnWidths = host.ColumnWidths,
+                ColumnArrangements = host.ColumnArrangements,
+                Drawn = _commoditiesDrawn,
+            };
+
+            return _commodities;
         }
 
         if (crumb.Key == RareGoodsPage.RootKey && surface.Searches is { } rareSearches)

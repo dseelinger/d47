@@ -20,6 +20,19 @@ public sealed record CommodityListingRow(MaterialEntry Commodity, int? GalacticA
     public int? HighestProfit => HighestSell - LowestBuy;
 }
 
+/// <summary>The answer to <c>list_commodities</c> as the Commodities page draws it.</summary>
+/// <param name="Rows">Every commodity asked for, not one spoken page.</param>
+/// <param name="PricesAt">When the station data behind the prices was published; null when the index is missing.</param>
+/// <param name="NoIndex">Whether the commodity index could not be fetched.</param>
+/// <param name="NoAverages">Whether no opened market gave any commodity a galactic average.</param>
+/// <param name="Focus">The symbol of the one commodity asked about by name, for the page to bring into view.</param>
+public sealed record CommoditySearchResult(
+    IReadOnlyList<CommodityListingRow> Rows,
+    DateTimeOffset? PricesAt,
+    bool NoIndex,
+    bool NoAverages,
+    string? Focus = null);
+
 /// <summary>The market commodities, with prices from across the galaxy, filtered and ordered.</summary>
 public static class CommodityListing
 {
@@ -49,6 +62,18 @@ public static class CommodityListing
 
     /// <summary>The categories the commodities fall into, in order.</summary>
     public static IReadOnlyList<string> Categories => [.. Commodities.Select(entry => entry.Category!).Distinct()];
+
+    /// <summary>How many commodities <paramref name="category"/> holds; all of them for null.</summary>
+    public static int Count(string? category) =>
+        category is null ? Commodities.Count : Commodities.Count(entry => entry.Category == category);
+
+    /// <summary>Whether any of <paramref name="markets"/> gives a commodity a galactic average.</summary>
+    public static bool AnyGalacticAverage(IReadOnlyList<MarketSnapshot> markets)
+    {
+        var averages = GalacticAverages(markets);
+
+        return Commodities.Any(entry => averages.ContainsKey(entry.Symbol));
+    }
 
     /// <summary>Whether <paramref name="orderBy"/> sorts best-first by descending value.</summary>
     public static bool DescendingByDefault(string orderBy) =>

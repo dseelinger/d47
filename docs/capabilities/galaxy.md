@@ -772,7 +772,9 @@ Without it, the answer is a list, all of it or one `category`. `order_by` is `ca
 `highest_profit`; without it the list is in category order, then by name within each category. `order`
 defaults to ascending for category, name, average buy and lowest buy, and descending for the rest. A
 commodity with no value under the chosen order sorts last. The answer names three commodities at
-most, then counts the rest of the page; `limit` (default 25) and `page` step through the list.
+most, then counts the rest of the page; `limit` (default 25) and `page` step through the list. The
+answer opens the Commodities page of the Search tab, which lists every commodity asked for, not one page, in the same
+category and order, with a Market search from each row. Asked about one commodity, the page opens on its category.
 
 The answer says how long ago the index's prices were collected. When the index cannot be fetched and
 no copy exists, the galactic averages are still given, and the answer says the other prices are not

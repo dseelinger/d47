@@ -44,6 +44,7 @@ public static class PageTrail
             GalaxySearchKind.Bodies => BodySearchPage.RootKey,
             GalaxySearchKind.Signals => SignalSearchPage.RootKey,
             GalaxySearchKind.Rares => RareGoodsPage.RootKey,
+            GalaxySearchKind.Commodities => CommoditiesPage.RootKey,
             _ => null,
         };
 
