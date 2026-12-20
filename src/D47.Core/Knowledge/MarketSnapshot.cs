@@ -19,6 +19,9 @@ public enum PriceSource
 /// </param>
 public sealed record MarketQuote(string Commodity)
 {
+    /// <summary>The symbol <c>MaterialCatalogue</c> keys it by; null from a source that does not send one.</summary>
+    public string? Symbol { get; init; }
+
     /// <summary>What the station charges to sell it to the Commander.</summary>
     public int BuyPrice { get; init; }
 
@@ -40,7 +43,7 @@ public sealed record MarketQuote(string Commodity)
     /// <summary>The index's demand bracket, 0 to 3.</summary>
     public int? DemandBracket { get; init; }
 
-    /// <summary>The galaxy-wide mean price.</summary>
+    /// <summary>The galaxy-wide mean price; null when unknown.</summary>
     public int? MeanPrice { get; init; }
 
     /// <summary>The market's group for the commodity, such as <c>Metals</c>.</summary>

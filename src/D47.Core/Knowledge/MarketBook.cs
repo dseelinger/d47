@@ -47,11 +47,15 @@ public sealed class MarketBook(string path, IFileSystem files, ILogger logger)
     {
         lock (_gate)
         {
-            var existing = _markets.FindIndex(known => known.IsSamePlaceAs(market.Station, market.System));
+            var existing = _markets.FindIndex(filed => filed.IsSamePlaceAs(market.Station, market.System));
 
             if (existing >= 0)
             {
-                if (_markets[existing].UpdatedAt >= market.UpdatedAt)
+                var known = _markets[existing];
+
+                // The same reading replaces one saved without galactic averages when it has them.
+                if (known.UpdatedAt > market.UpdatedAt
+                    || (known.UpdatedAt == market.UpdatedAt && (HasAverages(known) || !HasAverages(market))))
                 {
                     return false;
                 }
@@ -70,6 +74,9 @@ public sealed class MarketBook(string path, IFileSystem files, ILogger logger)
         Save();
         return true;
     }
+
+    private static bool HasAverages(MarketSnapshot market) =>
+        market.Quotes.Values.Any(quote => quote.MeanPrice is not null);
 
     public void Load()
     {
@@ -177,6 +184,16 @@ public sealed class MarketBook(string path, IFileSystem files, ILogger logger)
             writer.WriteNumber("supply", quote.Supply);
             writer.WriteNumber("demand", quote.Demand);
 
+            if (quote.Symbol is { } symbol)
+            {
+                writer.WriteString("symbol", symbol);
+            }
+
+            if (quote.MeanPrice is { } mean)
+            {
+                writer.WriteNumber("mean", mean);
+            }
+
             if (quote.IsRare)
             {
                 writer.WriteBoolean("rare", true);
@@ -214,6 +231,8 @@ public sealed class MarketBook(string path, IFileSystem files, ILogger logger)
                 SellPrice = quote.Int("sell") ?? 0,
                 Supply = quote.Int("supply") ?? 0,
                 Demand = quote.Int("demand") ?? 0,
+                Symbol = quote.String("symbol"),
+                MeanPrice = quote.Int("mean"),
                 IsRare = quote.TryGetProperty("rare", out var rare) && rare.ValueKind == JsonValueKind.True,
             };
         }
@@ -295,8 +314,8 @@ public sealed class MarketReader(string directory, MarketBook book, IFileSystem 
                 // The localised spelling is the join key with everything else: the index and the Commander
                 // both say "Low Temperature Diamonds", and only this file says
                 // "$lowtemperaturediamond_name;".
-                var name = item.String("Name_Localised")
-                           ?? JournalJson.Spoken(JournalJson.Symbol(item.String("Name")));
+                var symbol = item.Symbol("Name");
+                var name = item.String("Name_Localised") ?? JournalJson.Spoken(symbol);
 
                 if (string.IsNullOrWhiteSpace(name))
                 {
@@ -311,6 +330,10 @@ public sealed class MarketReader(string directory, MarketBook book, IFileSystem 
                     // Elite calls supply "Stock" here and the index calls it "supply".
                     Supply = item.Int("Stock") ?? 0,
                     Demand = item.Int("Demand") ?? 0,
+                    Symbol = symbol,
+
+                    // Elite writes 0 for a commodity it has no average for.
+                    MeanPrice = item.Int("MeanPrice") is { } mean and > 0 ? mean : null,
                     IsRare = item.TryGetProperty("Rare", out var rare) && rare.ValueKind == JsonValueKind.True,
                 };
             }

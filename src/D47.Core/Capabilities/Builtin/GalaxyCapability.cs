@@ -134,7 +134,13 @@ public static class GalaxyCapability
         NavigationSurface? navigation = null,
 
         // The Commander's own record of a system, which a body search is corrected by.
-        Func<long, CancellationToken, Journal.OwnSystem?>? ownScans = null) => new()
+        Func<long, CancellationToken, Journal.OwnSystem?>? ownScans = null,
+
+        // The published commodity price index, or null where none is composed.
+        ICommodityIndexSource? commodityIndex = null,
+
+        // The markets the Commander has opened, which hold Elite's galactic averages.
+        Func<IReadOnlyList<MarketSnapshot>>? markets = null) => new()
     {
         Id = Id,
         Group = "Knowledge",
@@ -357,6 +363,42 @@ public static class GalaxyCapability
                     ListRaresAsync(
                         galaxy, currentSystem, currentPosition, settings, rareIndex, searches, now, arguments,
                         cancellationToken),
+            },
+            new ToolDefinition
+            {
+                Name = "list_commodities",
+                Exercise =
+                    "Ask D47 what the average price of tritium is. The reply gives its galactic average, what "
+                    + "stations pay and charge for it on average, and the highest sell and lowest buy prices.",
+                Description =
+                    "Prices of market commodities across the galaxy, in credits per tonne: one commodity by name, or "
+                    + "a list to compare them. Each has Elite's galactic average, the average and highest sell price "
+                    + "(what a station pays), the average and lowest buy price (what a station charges), and the "
+                    + "profit between them. Names no station; for where to buy or sell use find_nearest_station, and "
+                    + "for rare goods list_rares.",
+                Parameters =
+                [
+                    ToolParameter.Text(
+                        "commodity",
+                        "One commodity, by name. Leave out to list them."),
+                    ToolParameter.OneOf(
+                        "category",
+                        "Only this category. Default all.",
+                        [.. CommodityListing.Categories]),
+                    ToolParameter.OneOf(
+                        "order_by",
+                        "What to sort by. Default category, then name.",
+                        CommodityListing.Orders),
+                    ToolParameter.OneOf(
+                        "order",
+                        "asc or desc. Default is ascending for category, name, average_buy and lowest_buy, "
+                            + "descending otherwise.",
+                        ["asc", "desc"]),
+                    LimitParameter,
+                    PageParameter,
+                ],
+                Handler = (arguments, cancellationToken) =>
+                    ListCommoditiesAsync(commodityIndex, markets, now, arguments, cancellationToken),
             },
             new ToolDefinition
             {
@@ -2099,6 +2141,158 @@ public static class GalaxyCapability
         said.Append(LimitRefused(askedLimit));
 
         return ToolResult.Ok(said.ToString()) with { Page = rares };
+    }
+
+    private static async Task<ToolResult> ListCommoditiesAsync(
+        ICommodityIndexSource? commodityIndex,
+        Func<IReadOnlyList<MarketSnapshot>>? markets,
+        Func<DateTimeOffset>? now,
+        ToolArguments arguments,
+        CancellationToken cancellationToken)
+    {
+        var orderBy = arguments.Text("order_by")?.Trim().ToLowerInvariant() ?? CommodityListing.DefaultOrder;
+
+        if (!CommodityListing.Orders.Contains(orderBy))
+        {
+            return ToolResult.Error($"order_by is one of {string.Join(", ", CommodityListing.Orders)}.");
+        }
+
+        var direction = arguments.Text("order")?.Trim().ToLowerInvariant();
+
+        if (direction is not (null or "asc" or "desc"))
+        {
+            return ToolResult.Error("order is asc or desc.");
+        }
+
+        var descending = direction is null ? CommodityListing.DescendingByDefault(orderBy) : direction == "desc";
+
+        string? category = null;
+
+        if (arguments.Text("category")?.Trim() is { Length: > 0 } askedCategory)
+        {
+            category = Catalogue.Match(CommodityListing.Categories, askedCategory);
+
+            if (category is null)
+            {
+                return ToolResult.Error($"category is one of {string.Join(", ", CommodityListing.Categories)}.");
+            }
+        }
+
+        MaterialEntry? one = null;
+
+        if (arguments.Text("commodity")?.Trim() is { Length: > 0 } named)
+        {
+            one = CommodityListing.Find(named);
+
+            if (one is null)
+            {
+                return ToolResult.Error(Catalogue.Unknown("commodity", named, CommodityListing.Near(named)));
+            }
+
+            if (one.Ledger == MaterialLedger.RareCargo)
+            {
+                return ToolResult.Ok(
+                    $"{one.Name} is a rare good, so it is not among the commodity prices. The rare goods list, "
+                    + "list_rares, has its prices.");
+            }
+        }
+
+        var limit = Limit(arguments, out var askedLimit);
+        var page = PageAsked(arguments);
+
+        var index = commodityIndex is null
+            ? null
+            : await commodityIndex.GetAsync(cancellationToken).ConfigureAwait(false);
+
+        var opened = markets?.Invoke() ?? [];
+        var at = now?.Invoke() ?? DateTimeOffset.UtcNow;
+        var note = index switch
+        {
+            null => " The commodity index could not be fetched, so the prices other than the galactic average are not known.",
+            { PricesAt: { } priced } => $" The prices other than the galactic average were collected {Since(at - priced)}.",
+            _ => string.Empty,
+        };
+
+        if (one is not null)
+        {
+            var row = CommodityListing
+                .List(index, opened, one.Category, CommodityListing.DefaultOrder, descending: false)
+                .First(listed => listed.Commodity.Symbol == one.Symbol);
+
+            return ToolResult.Ok(
+                $"{CommodityLine(row)}, in credits per tonne.{CommodityUnknowns(row, index is not null)}{note}");
+        }
+
+        var rows = CommodityListing.List(index, opened, category, orderBy, descending);
+
+        if (rows.All(row => row.GalacticAverage is null))
+        {
+            note = " No galactic average is known for these until a commodity market that lists them is opened." + note;
+        }
+
+        var shown = rows.Skip((page - 1) * limit).Take(limit).ToArray();
+
+        if (shown.Length == 0)
+        {
+            return ToolResult.Ok(NothingOnPage(page, more: false) + note);
+        }
+
+        var said = new StringBuilder(
+            PageLead("Commodities", page, limit, shown.Length, rows.Count)
+            + (category is null ? string.Empty : $" in {category}")
+            + $", by {orderBy.Replace('_', ' ')}, in credits per tonne: ");
+
+        said.Append(string.Join("; ", shown.Take(SpokenCommodities).Select(CommodityLine)));
+        said.Append('.');
+
+        if (shown.Length > SpokenCommodities)
+        {
+            said.Append(
+                CultureInfo.InvariantCulture,
+                $" {shown.Length - SpokenCommodities} more on this page.");
+        }
+
+        said.Append(note);
+        said.Append(LastPage(page, more: page * limit < rows.Count));
+        said.Append(LimitRefused(askedLimit));
+
+        return ToolResult.Ok(said.ToString());
+    }
+
+    /// <summary>The most commodities one answer names.</summary>
+    private const int SpokenCommodities = 3;
+
+    private static readonly (string Label, Func<CommodityListingRow, int?> Value)[] CommodityFigures =
+    [
+        ("galactic average", row => row.GalacticAverage),
+        ("average sell price", row => row.AverageSell),
+        ("average buy price", row => row.AverageBuy),
+        ("average profit", row => row.AverageProfit),
+        ("highest sell price", row => row.HighestSell),
+        ("lowest buy price", row => row.LowestBuy),
+        ("highest profit", row => row.HighestProfit),
+    ];
+
+    /// <summary>One listed commodity: name, category and every figure known for it.</summary>
+    private static string CommodityLine(CommodityListingRow row) =>
+        $"{row.Name} ({row.Category})"
+        + string.Concat(CommodityFigures
+            .Where(figure => figure.Value(row) is not null)
+            .Select(figure => string.Create(CultureInfo.InvariantCulture, $", {figure.Label} {figure.Value(row):N0}")));
+
+    /// <summary>
+    /// The sentence naming the figures one commodity has no value for. Without the index only the galactic average is
+    /// named, as the answer says the rest are not known.
+    /// </summary>
+    private static string CommodityUnknowns(CommodityListingRow row, bool indexed)
+    {
+        var missing = CommodityFigures
+            .Take(indexed ? CommodityFigures.Length : 1)
+            .Where(figure => figure.Value(row) is null)
+            .Select(figure => figure.Label)
+            .ToArray();
+
+        return missing.Length == 0 ? string.Empty : $" Not known: {string.Join(", ", missing)}.";
     }
 
     /// <summary>

@@ -52,6 +52,7 @@ public sealed class AppPaths
         ScreenshotThumbnails = Path.Combine(Data, "screenshot-thumbnails");
         Signals = Path.Combine(Data, "signals");
         Rares = Path.Combine(Data, "rares");
+        Commodities = Path.Combine(Data, "commodities");
         Books = Path.Combine(Data, "books");
         Gutenberg = Path.Combine(Books, "gutenberg");
         GalNet = Path.Combine(Data, "galnet.json");
@@ -171,6 +172,9 @@ public sealed class AppPaths
 
     /// <summary>The rare index, <c>rares.tsv</c>, downloaded when a rare is asked about.</summary>
     public string Rares { get; }
+
+    /// <summary>The commodity index, <c>commodities.tsv</c>, downloaded when commodity prices are asked for.</summary>
+    public string Commodities { get; }
 
     /// <summary>The book shelf: <c>shelf.json</c> and each book's paragraphs, one <c>.json</c> file per book.</summary>
     public string Books { get; }

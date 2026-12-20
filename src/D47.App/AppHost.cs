@@ -2543,6 +2543,11 @@ public sealed class AppHost : IDisposable
             files,
             () => DateTimeOffset.UtcNow,
             loggerFactory.CreateLogger<D47.App.Panel.RareIndexStore>());
+        var commodityIndexStore = new D47.App.Panel.CommodityIndexStore(
+            paths.Commodities,
+            files,
+            () => DateTimeOffset.UtcNow,
+            loggerFactory.CreateLogger<D47.App.Panel.CommodityIndexStore>());
 
         var starSystems = new D47.Knowledge.SpanshStarSystemService(
             loggerFactory.CreateLogger<D47.Knowledge.SpanshStarSystemService>());
@@ -2657,6 +2662,7 @@ public sealed class AppHost : IDisposable
             VisitedStars = visitedStars,
             SignalIndexStore = signalIndexStore,
             RareIndexStore = rareIndexStore,
+            CommodityIndexStore = commodityIndexStore,
             StorySwitch = storySwitch,
             ObjectiveCourse = objectiveCourse,
             Switches = switches,
@@ -3196,6 +3202,8 @@ public sealed class AppHost : IDisposable
                 ownScans: stores.OwnScans,
                 signalIndex: services.SignalIndexStore,
                 rareIndex: services.RareIndexStore,
+                commodityIndex: services.CommodityIndexStore,
+                markets: () => stores.MarketBook.Markets,
                 pickCommander: loop.Feed.Picks.Enqueue,
                 galNetArchive: () => late.Host?.GalNet?.Archive,
                 serverStatus: () => late.Host?.ServerStatus,
@@ -5144,6 +5152,8 @@ public sealed class AppHost : IDisposable
         public required D47.App.Panel.SignalIndexStore SignalIndexStore { get; init; }
 
         public required D47.App.Panel.RareIndexStore RareIndexStore { get; init; }
+
+        public required D47.App.Panel.CommodityIndexStore CommodityIndexStore { get; init; }
 
         public required D47.Core.Capabilities.Builtin.AdventureCapability.StorySwitch StorySwitch { get; init; }
 

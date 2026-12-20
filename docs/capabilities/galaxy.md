@@ -175,12 +175,23 @@ There is no setting for this one. The project builds an index of the rare goods 
 each rare's source price and stock, and the price it sells for far from its source - and publishes it
 as `rares.tsv` on the `rares-1` release on github.com.
 
-D47 downloads it only when a rare is asked about or listed and the copy in `data
-ares` is missing or more than
+D47 downloads it only when a rare is asked about or listed and the copy in `data\rares` is missing or more than
 3 hours old. Nothing about you goes with the request. A download replaces the copy on disk only once
 it reads as an index; one that fails leaves the old copy in use and is tried again on a later
 question, no sooner than an hour after. Until a copy exists, a rare's far sell price is the one
 committed with d47.
+
+### Commodity index {#commodity-index}
+
+There is no setting for this one. The project builds an index of commodity prices once a day from
+Spansh's station data - for each commodity, the average and highest sell price and the average and
+lowest buy price - and publishes it as `commodities.tsv` on the `commodities-1` release on github.com.
+Fleet carriers, construction sites and markets last seen more than 30 days before are left out.
+
+D47 downloads it only when you ask for commodity prices and the copy in `data\commodities` is missing
+or more than 20 hours old. Nothing about you goes with the request. A download replaces the copy on
+disk only once it reads as an index; one that fails leaves the old copy in use and is tried again when
+you next ask, no sooner than an hour after. Until a copy exists, only galactic averages are given.
 
 ### Share with EDDN {#eddn}
 
@@ -732,6 +743,40 @@ The answer names three rares at most, then counts the rest of the page; `limit` 
 `page` step through the range. The answer opens the Rare goods page of the Search tab, which lists every rare in reach, not one
 page, in the same order, with a Rare run tile on each row that fills in the Stations page for that rare. When the index cannot be fetched, rares still list with distance and
 far price, and the answer says supply and prices are not known.
+
+#### `list_commodities`
+
+Prices of market commodities across the galaxy: one commodity by name, or a list to compare them.
+
+```json
+{"type":"object","properties":{"category":{"type":"string","description":"Only this category. Default all.","enum":["Chemicals","Consumer Items","Foods","Industrial Materials","Legal Drugs","Machinery","Medicines","Metals","Minerals","Salvage","Slavery","Technology","Textiles","Waste","Weapons"]},"commodity":{"type":"string","description":"One commodity, by name. Leave out to list them."},"limit":{"type":"integer","description":"How many to return, 1 to 100. Default 25."},"order":{"type":"string","description":"asc or desc. Default is ascending for category, name, average_buy and lowest_buy, descending otherwise.","enum":["asc","desc"]},"order_by":{"type":"string","description":"What to sort by. Default category, then name.","enum":["category","name","galactic_average","average_sell","average_buy","average_profit","highest_sell","lowest_buy","highest_profit"]},"page":{"type":"integer","description":"Which page of results, from 1; each page holds limit results. Ask for page 2 and on only to continue the search just answered."}},"required":[],"additionalProperties":false}
+```
+
+It covers every market commodity except rare goods and Limpets, and names no station. Each row gives,
+in credits per tonne:
+
+- the galactic average: Elite's own figure, the one your commodity market shows. It comes from the
+  newest of the markets you have opened that has it, so it is not known until you have opened one;
+- the average and highest sell price, which is what stations pay you, and the average and lowest buy
+  price, which is what they charge you. These come from the commodity index (see
+  [Commodity index](#commodity-index));
+- the average profit, which is the average sell price minus the average buy price, and the highest
+  profit, which is the highest sell price minus the lowest buy price. Each is left out when either
+  price is missing.
+
+With `commodity`, the answer gives that commodity's figures and names the ones that are not known. A
+rare good named there is answered with a pointer to `list_rares`.
+
+Without it, the answer is a list, all of it or one `category`. `order_by` is `category`, `name`,
+`galactic_average`, `average_sell`, `average_buy`, `average_profit`, `highest_sell`, `lowest_buy` or
+`highest_profit`; without it the list is in category order, then by name within each category. `order`
+defaults to ascending for category, name, average buy and lowest buy, and descending for the rest. A
+commodity with no value under the chosen order sorts last. The answer names three commodities at
+most, then counts the rest of the page; `limit` (default 25) and `page` step through the list.
+
+The answer says how long ago the index's prices were collected. When the index cannot be fetched and
+no copy exists, the galactic averages are still given, and the answer says the other prices are not
+known.
 
 #### `find_rare_run`
 

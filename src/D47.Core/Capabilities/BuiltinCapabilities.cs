@@ -306,6 +306,12 @@ public static class BuiltinCapabilities
         // The published rare index.
         Knowledge.IRareIndexSource? rareIndex = null,
 
+        // The published commodity price index.
+        Knowledge.ICommodityIndexSource? commodityIndex = null,
+
+        // The markets the Commander has opened, which hold Elite's galactic averages.
+        Func<IReadOnlyList<Knowledge.MarketSnapshot>>? markets = null,
+
         // The standing offer to plot a neutron route's first waypoint.
         Conversation.NeutronOffer? neutronOffer = null,
 
@@ -454,7 +460,9 @@ public static class BuiltinCapabilities
             navigation,
             ownScans is null
                 ? null
-                : (address, token) => gameState.Active?.Identity.FrontierId is { Length: > 0 } fid ? ownScans.Read(fid, address, token) : null),
+                : (address, token) => gameState.Active?.Identity.FrontierId is { Length: > 0 } fid ? ownScans.Read(fid, address, token) : null,
+            commodityIndex,
+            markets),
         RouteCapability.Create(
             routes,
             trade,

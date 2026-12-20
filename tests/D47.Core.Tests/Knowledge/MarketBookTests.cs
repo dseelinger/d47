@@ -144,4 +144,98 @@ public class MarketBookTests
         Assert.Equal($"Station {MarketBook.Capacity}", book.Markets[0].Station);
         Assert.Null(book.At("System 0", "Station 0"));
     }
+
+    /// <summary>The same board as Elite writes it, with its averages; 0 is a commodity with none.</summary>
+    private const string BoardWithAverages =
+        """
+        {
+          "StationName": "Walz Depot",
+          "StarSystem": "Sol",
+          "Items": [
+            {"id":1,"Name":"$gold_name;","Name_Localised":"Gold","BuyPrice":9400,"SellPrice":9300,"MeanPrice":47609,
+             "Stock":13148,"Demand":1},
+            {"id":2,"Name":"$lowtemperaturediamond_name;","Name_Localised":"Low Temp. Diamonds","BuyPrice":0,
+             "SellPrice":100000,"MeanPrice":96438,"Stock":0,"Demand":9},
+            {"id":3,"Name":"$painite_name;","Name_Localised":"Painite","BuyPrice":0,"SellPrice":52282,"MeanPrice":0,
+             "Stock":0,"Demand":1200}
+          ]
+        }
+        """;
+
+    [Fact]
+    public void TheGalacticAverageIsReadAndSurvivesARestart()
+    {
+        _files.WriteText(Path.Combine(Root, MarketReader.MarketFile), BoardWithAverages);
+
+        var written = Book();
+
+        new MarketReader(Root, written, _files, NullLogger.Instance).Poll(new StarPosition(0, 0, 0));
+
+        var read = Book();
+        read.Load();
+
+        foreach (var book in new[] { written, read })
+        {
+            var market = Assert.Single(book.Markets);
+
+            Assert.Equal(47_609, market.Quote("Gold")?.MeanPrice);
+            Assert.Equal("gold", market.Quote("Gold")?.Symbol);
+            Assert.Null(market.Quote("Painite")?.MeanPrice);
+
+            // Elite's name for this one is not the catalogue's, so it is joined by symbol.
+            Assert.Equal(
+                96_438,
+                CommodityListing.List(null, book.Markets, "Minerals", "name", descending: false)
+                    .Single(row => row.Name == "Low Temperature Diamonds").GalacticAverage);
+        }
+    }
+
+    [Fact]
+    public void ABookWrittenBeforeAveragesLoadsWithoutThem()
+    {
+        _files.WriteText(
+            Path.Combine(Root, "data", "markets.json"),
+            """
+            {"markets":[{"station":"Walz Depot","system":"Sol","x":0,"y":0,"z":0,"largePad":true,
+             "seen":"2026-08-19T10:00:00+00:00",
+             "quotes":[{"commodity":"Gold","buy":9400,"sell":9300,"supply":13148,"demand":1}]}]}
+            """);
+
+        var book = Book();
+        book.Load();
+
+        var gold = Assert.Single(book.Markets).Quote("Gold");
+
+        Assert.Equal(9_400, gold?.BuyPrice);
+        Assert.Null(gold?.MeanPrice);
+        Assert.Null(gold?.Symbol);
+    }
+
+    [Fact]
+    public void TheSameReadingReplacesOneSavedWithoutAveragesOnce()
+    {
+        var bare = Seen(null);
+        var averaged = Seen(47_609);
+        var book = Book();
+
+        Assert.True(book.Remember(bare));
+        Assert.False(book.Remember(bare));
+        Assert.True(book.Remember(averaged));
+        Assert.Equal(47_609, Assert.Single(book.Markets).Quote("Gold")?.MeanPrice);
+
+        Assert.False(book.Remember(averaged));
+        Assert.False(book.Remember(bare));
+        Assert.Equal(47_609, Assert.Single(book.Markets).Quote("Gold")?.MeanPrice);
+
+        static MarketSnapshot Seen(int? average) => new()
+        {
+            Station = "Walz Depot",
+            System = "Sol",
+            UpdatedAt = new DateTimeOffset(2026, 8, 19, 0, 0, 0, TimeSpan.Zero),
+            Quotes = new Dictionary<string, MarketQuote>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Gold"] = new("Gold") { Symbol = "gold", SellPrice = 9_300, MeanPrice = average },
+            },
+        };
+    }
 }
