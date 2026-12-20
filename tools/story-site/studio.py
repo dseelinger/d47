@@ -141,19 +141,22 @@ class Studio:
         mine = heard.get("book") == home
         running = self.nar is not None and heard["state"] == self.nar.record.RECORDING
         with self._changed:
+            job = next((job for job in self._jobs if job.home == home and isinstance(job, OF_A_SPEAKER)), None)
+            samples = job if isinstance(job, _Samples) else None
             return {
-                "making": self._making(home),
+                "making": job and self._making(job),
+                "made": samples.made if samples else None,
+                "asked": len(samples.seeds) if samples else None,
+                "counting": samples is not None and self._counting(samples),
                 "failed": self._failed.get(home),
                 "recording": running and mine,
                 "recordingElsewhere": running and not mine,
                 "recorded": self._recorded(heard) if mine else None,
+                "recordingFailed": self.nar is not None and mine and heard["state"] == self.nar.record.FAILED,
             }
 
-    def _making(self, home):
-        """How the speaker's samples or the line read in one of them are going, or None when neither is asked for."""
-        job = next((job for job in self._jobs if job.home == home and isinstance(job, OF_A_SPEAKER)), None)
-        if job is None:
-            return None
+    def _making(self, job):
+        """How a speaker's samples or the line read in one of them are going."""
         if job.canceled.is_set():
             return "Stopping."
         if job is not self._jobs[0]:
@@ -196,8 +199,8 @@ class Studio:
                     "failed": self._failed.get(home)}
 
     def _counting(self, job):
-        """Whether `_drawing` says how many pictures are made."""
-        return not (job.canceled.is_set() or job is not self._jobs[0] or job.guarded or not job.encoded or job.made == 0)
+        """Whether `_drawing` or `_making` says how many of the job's pictures or samples are made."""
+        return not (job.canceled.is_set() or job is not self._jobs[0] or job.guarded or job.made == 0)
 
     def _drawing(self, job):
         if job.canceled.is_set():

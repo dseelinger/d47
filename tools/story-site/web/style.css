@@ -69,126 +69,7 @@ dialog.d47-modal h2 {
   }
 }
 
-/* The tools on the bench that have not been redrawn yet. */
-.d47-site-old h4 {
-  margin: 1.25rem 0 0.25rem;
-  font-family: var(--d47-font-chrome);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--d47-white);
-}
-
-.d47-site-old {
-  color: var(--d47-white);
-}
-
-.d47-site-old p {
-  margin: 0.5rem 0;
-}
-
-.d47-site-old button,
-.d47-site-old input:not([type="checkbox"]),
-.d47-site-old select,
-.d47-site-old textarea,
-.d47-site select {
-  font: inherit;
-  color: var(--d47-white);
-}
-
-.d47-site-old button {
-  height: 44px;
-  padding: 0 16px;
-  background: var(--d47-tile);
-  color: var(--d47-a);
-  font-family: var(--d47-font-chrome);
-  font-size: var(--d47-type-control);
-  font-weight: 600;
-  letter-spacing: var(--d47-track-chrome);
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.d47-site-old button:hover {
-  background: var(--d47-tile2);
-}
-
-.d47-site-old button:focus-visible {
-  background: var(--d47-a);
-  color: var(--d47-knock);
-  outline: none;
-}
-
-.d47-site-old button:disabled {
-  background: var(--d47-slab);
-  color: var(--d47-grey2);
-  cursor: default;
-}
-
-.d47-site-old input:not([type="checkbox"]):not([type="file"]),
-.d47-site-old select,
-.d47-site-old textarea {
-  height: 44px;
-  padding: 0 12px;
-  background: transparent;
-  border: 1px solid var(--d47-a);
-  outline: none;
-}
-
-.d47-site-old textarea {
-  height: auto;
-  padding: 10px 12px;
-  line-height: 1.5;
-  resize: vertical;
-}
-
-.d47-site-old input:focus,
-.d47-site-old select:focus,
-.d47-site-old textarea:focus {
-  border-color: var(--d47-cyan);
-}
-
-.d47-site-old input[type="checkbox"] {
-  accent-color: var(--d47-a);
-}
-
-.d47-site-old form,
-.d47-site-old .try {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  align-items: end;
-}
-
-.d47-site-old label {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.d47-site-old .quiet {
-  color: var(--d47-grey);
-}
-
-.d47-site-old .rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.d47-site-old .rows > li {
-  display: grid;
-  grid-template-columns: 9rem 1fr auto;
-  gap: 1rem;
-  padding: 0.4rem 0;
-  border-top: 1px solid var(--d47-line2);
-  overflow-wrap: anywhere;
-}
-
-.there {
-  color: var(--d47-blue);
-}
-
+/* The tools on the bench. */
 .missing {
   color: var(--d47-red);
 }
@@ -228,65 +109,52 @@ dialog.d47-modal h2 {
   outline: 2px dashed var(--d47-blue);
 }
 
-.speaker form,
-.speaker .try {
-  margin: 0.5rem 0;
-}
-
-.speaker .wide {
-  flex-basis: 100%;
-}
-
 .said {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
-.takes {
-  margin: 0.25rem 0 0;
-  padding: 0;
-  list-style: none;
+.d47-site-way {
+  align-items: stretch;
 }
 
-.takes li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-  padding: 0.15rem 0;
-}
-
-.d47-site-old .takes button {
-  height: 32px;
-  padding: 0 8px;
-}
-
-.d47-site-old .samples > li {
-  display: flex;
-  flex-wrap: wrap;
+.d47-site-way__line.middle {
   align-items: center;
 }
 
-.samples > li > :first-child,
-.samples .more {
-  flex: 1 1 100%;
-  min-width: 0;
+.d47-site-way__line > .d47-wait-line {
+  flex: 1 1 200px;
 }
 
-.samples .buttons {
+.d47-notice__text {
+  overflow-wrap: anywhere;
+}
+
+.d47-site-read {
   display: flex;
-  gap: 0.5rem;
-  align-items: center;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.heard {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
+.d47-site-read .d47-site-tiles {
+  margin-top: -4px;
 }
 
-.heard[hidden] {
-  display: none;
+.d47-site-track {
+  touch-action: none;
+}
+
+.d47-site-track:focus-visible {
+  outline: 2px solid var(--d47-cyan);
+}
+
+.d47-site-slot > .d47-site-say {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+#change h2 {
+  margin: 0;
 }
 
 /* The dialogs are native, so the browser's own box and backdrop are drawn over. */
@@ -329,6 +197,8 @@ dialog.d47-modal .d47-site-area {
 }
 
 .d47-site select {
+  font: inherit;
+  color: var(--d47-white);
   width: 100%;
   height: 100%;
   padding: 0;

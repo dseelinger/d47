@@ -17,11 +17,14 @@ const count = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 /** What went wrong last, shown in red in the line under the title until something else is answered. */
 let problemText = "";
 
+/** What that is called: the site did not answer, or a press was refused. */
+let problemState = "";
+
 /** The last answer about a story, so the page can be drawn when only the bench or a sound changes. */
 let latest = null;
 
 function notice(text) {
-  problemText = text;
+  [problemText, problemState] = [text, "Not done"];
   drawStatus();
 }
 
@@ -84,7 +87,7 @@ async function refresh() {
     problem = error.message;
   }
   if (turn !== asked) return;
-  problemText = problem || failure;
+  [problemText, problemState] = [problem || failure, problem ? "Stopped" : "Not done"];
   if (problem) {
     if ($("list").hidden && $("story").hidden) (story ? $("story") : $("list")).hidden = false;
     if (story && !$("title").textContent) $("title").textContent = story;
@@ -147,6 +150,35 @@ function storyState(story) {
   return { kind: "met", state: story.published ? `✓ Published as number ${story.published}` : "✓ Ready to publish", text };
 }
 
+/** What is being made for the whole story, as the line under the title says it. `part` is how much of it in 1 is done, when that is
+ * known. */
+function underWay({ story, recordings }) {
+  if (story.publishing) return { text: "Publishing…" };
+  if (recordings?.status) {
+    const { recorded, recordings: all } = story.needs;
+    return recordings.working.length && !recordings.pausing
+      ? { text: `${recordings.status} ${recorded} of ${count(all, "line")} recorded.`, part: recorded / all, pause: true }
+      : { text: recordings.status, pause: true };
+  }
+  if (!recordings?.mp3s.left) return null;
+  const { counts, part } = mp3sLeft(story, recordings.mp3s.left);
+  return { text: counts, part };
+}
+
+/** What failed last, as a state and a sentence, or null. */
+function whatFailed(shown) {
+  if (problemText) return { state: problemState, text: problemText };
+  if (!shown?.recordings || shown.story.error) return null;
+  const { failed, status, mp3s } = shown.recordings;
+  if (failed && !status) {
+    const { recorded, recordings: all } = shown.story.needs;
+    const why = /[.!?]$/.test(failed) ? failed : `${failed}.`;
+    return { state: "Recording stopped", text: `${why} ${recorded} of ${count(all, "line")} ${all === 1 ? "is" : "are"} recorded.`,
+      record: recorded < all && !shown.recordings.problem };
+  }
+  return mp3s.failed ? { state: "No MP3 files", text: `The MP3 files could not be made: ${mp3s.failed}` } : null;
+}
+
 /** Brings the line under the title up to date. It runs on every answer, because the recordings change without the page being drawn. */
 function drawStatus() {
   const story = current();
@@ -157,33 +189,28 @@ function drawStatus() {
   }
   const shown = latest?.story?.id === story ? latest : null;
   const here = shown && storyState(shown.story);
-  const playing = player.label();
-  const noMp3s = shown?.recordings?.mp3s.failed;
-  const bad = Boolean(problemText || noMp3s) || here?.kind === "bad" && Boolean(shown.story.error);
+  const failed = whatFailed(shown);
+  const bad = Boolean(failed) || here?.kind === "bad" && Boolean(shown.story.error);
   const status = $("status");
   status.classList.toggle("bad", bad);
   status.setAttribute("role", bad ? "alert" : "status");
-  const state = $("status-state");
-  if (problemText) {
-    state.textContent = "Stopped";
-    state.className = "d47-site-state bad";
-    $("status-text").textContent = problemText;
-  } else if (noMp3s && !shown.story.error) {
-    state.textContent = "No MP3 files";
-    state.className = "d47-site-state bad";
-    $("status-text").textContent = `The MP3 files could not be made: ${noMp3s}`;
-  } else {
-    state.textContent = here?.state || "";
-    state.className = `d47-site-state ${here?.kind || ""}`;
-    $("status-text").textContent = here?.text || "";
-  }
-  const left = shown?.recordings?.mp3s.left;
-  const working = bad || !shown ? "" : shown.story.publishing ? "Publishing…"
-    : shown.recordings?.status || (left ? `Making the MP3 files: ${left} to go.` : "");
-  $("status-wait").hidden = !working || Boolean(playing);
+  $("status-state").textContent = failed?.state || here?.state || "";
+  $("status-state").className = `d47-site-state ${failed ? "bad" : here?.kind || ""}`;
+  $("status-text").textContent = failed?.text || here?.text || "";
+
+  const playing = player.label();
+  const work = bad || playing || !shown ? null : underWay(shown);
+  const counted = work?.part !== undefined;
+  $("status-wait").hidden = !work || counted;
+  $("status-gauge").hidden = !counted;
+  if (counted) $("status-fill").style.width = `${100 * work.part}%`;
+  mark($("status-end"), playing ? "d47-site-state now" : `d47-site-status__text${work ? "" : " d47-hint"}`);
+  $("status-end").textContent = playing || work?.text || (bad ? "" : "Nothing is being made.");
   $("stop").hidden = !playing;
-  $("status-end").classList.toggle("d47-hint", !working && !playing);
-  $("status-end").textContent = bad ? "" : playing || working || "Nothing is being made.";
+  $("pause").hidden = !work?.pause;
+  $("pause").disabled = Boolean(shown?.recordings?.pausing);
+  if (failed?.record) showRecord($("record"), shown.story);
+  $("record").hidden = !failed?.record || Boolean(playing);
 }
 
 function drawList(answer) {
@@ -623,10 +650,6 @@ function arrange(parent, elements) {
   });
 }
 
-function field(text, input, kind = "") {
-  return el("label", kind, text, " ", input);
-}
-
 /** Shows `text` in `element`, which is hidden while there is none. */
 function say(element, text) {
   if (element.textContent !== (text || "")) element.textContent = text || "";
@@ -655,206 +678,441 @@ function seconds(clock) {
   return parts.slice(1).some(part => part >= 60) ? NaN : parts.reduce((total, part) => total * 60 + part, 0);
 }
 
-/** A speaker's place on the bench. `show` brings it up to date without touching what is typed or playing. */
+/** A row of segments of which one is chosen. `choices` is `[name, words]` each, and `pick` is called with the name pressed. */
+function segmented(label, choices, pick) {
+  const segments = new Map(choices.map(([name, words]) => {
+    const segment = button("", () => pick(name));
+    segment.append(el("span", "d47-segment__label", words));
+    return [name, segment];
+  }));
+  const row = el("div", `d47-segmented cols-${choices.length}`, ...segments.values());
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", label);
+  return {
+    element: el("div", "", el("span", "d47-site-label", label), row),
+    show(chosen) {
+      for (const [name, segment] of segments) {
+        mark(segment, `d47-segment${name === chosen ? " selected" : ""}`);
+        segment.setAttribute("aria-pressed", String(name === chosen));
+      }
+    },
+  };
+}
+
+/** The WaitMark with its sentence. */
+function waitLine() {
+  const moving = wait();
+  moving.setAttribute("role", "img");
+  const text = el("span");
+  const element = el("div", "d47-wait-line", moving, text);
+  return {
+    element,
+    show(words) {
+      say(text, words);
+      if (words) moving.setAttribute("aria-label", words);
+      element.hidden = !words;
+    },
+  };
+}
+
+/** A Notice in red with room for a label and a sentence. */
+function redNotice(kinds = "") {
+  const label = el("span", "d47-notice__label");
+  const text = el("span", "d47-notice__text");
+  const element = el("div", `d47-notice ${kinds}`.trim(), el("div", "d47-notice__main", label, text));
+  element.setAttribute("role", "alert");
+  return {
+    element,
+    show(name, words) {
+      say(label, name);
+      say(text, words);
+      element.hidden = !words;
+    },
+  };
+}
+
+/** Room kept for one message, with `tiles` at its end. `show` takes one of: `waits`, work of unknown length; `counts`, work of which
+ * `part` in 1 is done; `fails`, why something was not done, under `label`; `says`, a remark. It answers whether there is one. */
+function messageSlot(...tiles) {
+  const waiting = waitLine();
+  const countText = el("span");
+  const fill = el("div", "d47-gauge__fill");
+  const counted = el("div", "d47-site-count", countText, el("div", "d47-gauge", fill));
+  const failed = redNotice("inline");
+  const remark = el("span", "d47-hint");
+  const line = el("div", "d47-site-slot__line", waiting.element, counted, failed.element, remark, ...tiles);
+  return {
+    element: el("div", "d47-site-slot", line),
+    show({ waits = "", counts = "", part = 0, fails = "", label = "", says = "" } = {}) {
+      waiting.show(waits);
+      say(countText, counts);
+      fill.style.width = `${100 * part}%`;
+      counted.hidden = !counts;
+      failed.show(label, fails);
+      say(remark, says);
+      line.hidden = !(waits || counts || fails || says);
+      return !line.hidden;
+    },
+  };
+}
+
+const WAYS = [["file", "A sound file"], ["windows", "Windows"], ["invent", "Invented"]];
+
+/** A speaker's place on the bench: one way at a time to make a sample, the line to read and the samples. A finished voice shows its
+ * sample and one tile that opens the tools. `show` does not touch what is typed, chosen or playing. */
 function speakerSection(url) {
-  let story, voices, speaker, spoken = [], filled = "";
+  let story, voices, speaker, spoken = [], filled = "", way = "", tools = false, was = null, sending = false, refusal = "";
   const work = workplace();
-  const voice = el("p");
-  const problem = el("p", "missing said");
-  const making = el("p", "said");
-  const failed = el("p", "missing said");
-  const recorded = el("p", "said");
-  const samples = el("ul", "rows samples");
+  const unnamed = el("p", "d47-site-para", "Name the story’s core in story.md first.");
+  const openIt = el("div", "d47-site-tiles", tile("Open story.md", openStory));
+  const problem = redNotice();
   const rows = new Map();
 
-  const description = el("textarea");
-  description.rows = 2;
-  description.required = true;
-  const line = el("input");
-  line.autocomplete = "off";
-  const next = button("Pick another line", () => {
-    line.value = filled = spoken[(spoken.indexOf(line.value) + 1) % spoken.length];
-  });
-  const make = el("button", "", "Invent three voices");
-  const stop = button("Cancel", () => act(() => ask(`${url}/samples/cancel`, {})));
-  const described = el("form", "", field("Description of the voice", description, "wide"), make);
-  described.addEventListener("submit", event => {
-    event.preventDefault();
-    act(() => ask(`${url}/samples`, { description: description.value, text: line.value }));
+  const ways = segmented("Where the sample comes from", WAYS, name => {
+    way = name;
+    draw();
   });
 
   const file = el("input");
   file.type = "file";
-  file.required = true;
+  file.hidden = true;
+  const fileName = el("span", "d47-hint");
+  file.addEventListener("change", () => {
+    refusal = "";
+    draw();
+  });
   const start = el("input");
   start.value = "0:00";
-  start.size = 8;
-  const cut = el("button", "", "Make a sample");
-  const fromFile = el("form", "", field("From a sound file", file), field("Start at", start), cut);
+  start.autocomplete = "off";
+  const cut = el("button", "d47-tile-button", "Make a sample");
+  const fromFile = el("form", "d47-site-way", el("div", "d47-site-way__line",
+    el("div", "d47-site-way__file", el("span", "d47-site-label", "Sound file"),
+      el("div", "d47-site-tiles", tile("Choose a file", () => file.click()), fileName, file)),
+    el("label", "d47-site-way__start", el("span", "d47-site-label", "Start at"), el("span", "d47-field", start)), cut),
+  el("p", "d47-hint", "The sample is cut from the file. Then write down its words, so that the pace and delivery are copied too."));
   fromFile.addEventListener("submit", event => {
     event.preventDefault();
-    cut.disabled = true;
-    act(() => addSound(file.files[0], seconds(start.value.trim()))).finally(() => cut.disabled = false);
+    if (file.files.length && !sending) addSound(file.files[0], seconds(start.value.trim()));
   });
 
-  const record = button("", () => act(() => ask(`${url}/${speaker.recording ? "record/cancel" : "record"}`, {})));
-  const controls = el("div", "",
-    el("h4", "", "Copy a real voice"),
-    el("p", "quiet", "The sample is cut from a sound file or from what Windows plays. Then write down its words in the list "
-      + "below, so that the pace and delivery are copied too."),
-    fromFile, el("p", "", record), recorded,
-    el("h4", "", "Invent a voice"),
-    el("p", "quiet", "Three voices are made up from the description alone. A sound file or a recording is not used."),
-    described,
-    el("h4", "", "Hear the voices"),
-    el("div", "try", field("Line to read", line, "wide"), next, stop),
-    el("p", "quiet", "Invented voices read this line when they are made. “Hear this voice” has any sample read it, as it "
-      + "would sound in the story."),
-    making, failed);
+  const record = tile("", () => request(() => ask(`${url}/${speaker.recording ? "record/cancel" : "record"}`, {})));
+  const hearing = waitLine();
+  const recorded = el("span", "d47-hint");
+  const fromWindows = el("div", "d47-site-way", el("div", "d47-site-way__line middle", record, hearing.element, recorded),
+    el("p", "d47-hint", "Records what this PC is playing until it has heard enough speech. Then write down its words, so that the "
+      + "pace and delivery are copied too."));
 
-  async function addSound(sound, from) {
-    if (Number.isNaN(from)) throw new Error("Give the start time as minutes and seconds, such as 1:23.");
-    if (sound.size > voices.mostBytes) throw new Error(`A sound file is at most ${Math.floor(voices.mostBytes / 1048576)} MB.`);
-    await ask(`${url}/sound?${new URLSearchParams({ name: sound.name, start: from })}`, sound);
+  const description = el("textarea", "d47-site-area");
+  description.required = true;
+  description.placeholder = "What the voice sounds like.";
+  const make = el("button", "d47-tile-button", "Invent three voices");
+  const invented = el("form", "d47-site-way",
+    el("label", "", el("span", "d47-site-label", "Description of the voice"), description),
+    el("div", "d47-site-tiles", make, el("span", "d47-hint", "Made up from the description alone.")));
+  invented.addEventListener("submit", event => {
+    event.preventDefault();
+    request(() => ask(`${url}/samples`, { description: description.value, text: line.value }));
+  });
+  const forms = { file: fromFile, windows: fromWindows, invent: invented };
+
+  const line = el("input");
+  line.autocomplete = "off";
+  const next = tile("Pick another line", () => {
+    line.value = filled = spoken[(spoken.indexOf(line.value) + 1) % spoken.length];
+  });
+  const toRead = el("div", "d47-site-read",
+    el("label", "", el("span", "d47-site-label", "Line to read"), el("span", "d47-field", line)),
+    el("div", "d47-site-tiles", next),
+    el("p", "d47-hint", "Invented voices read this line when they are made. “Hear this voice” has any sample read it, as it would "
+      + "sound in the story."));
+
+  const stop = tile("Cancel", () => request(() => ask(`${url}/samples/cancel`, {})));
+  const slot = messageSlot(stop);
+  const many = el("span", "d47-section-head__aside");
+  const head = el("h2", "d47-section-head", "Samples", many);
+  const samples = el("div", "d47-site-rows");
+  const remark = el("p", "d47-hint");
+  const change = tile("Change the voice", () => {
+    tools = true;
+    draw();
+  });
+  const close = tile("Close the tools", () => {
+    [tools, refusal] = [false, ""];
+    draw();
+  });
+  const tiles = el("div", "d47-site-tiles", close);
+  work.element.append(unnamed, openIt, problem.element, ways.element, ...Object.values(forms), toRead, slot.element, head, samples,
+    remark, tiles);
+
+  /** Runs a press's request, and clears why the last sound file was refused. */
+  function request(work) {
+    refusal = "";
+    return act(work);
   }
 
-  /** Makes a sample the voice, after asking when that replaces one. */
+  /** Cuts a sample from a sound file. Why it could not be is said in the slot, unless the site did not answer. */
+  async function addSound(sound, from) {
+    refusal = Number.isNaN(from) ? "Give the start time as minutes and seconds, such as 1:23."
+      : sound.size > voices.mostBytes ? `A sound file is at most ${Math.floor(voices.mostBytes / 1048576)} MB.` : "";
+    sending = !refusal;
+    draw();
+    if (refusal) return;
+    await act(async () => {
+      try {
+        await ask(`${url}/sound?${new URLSearchParams({ name: sound.name, start: from })}`, sound);
+      } catch (error) {
+        if (!error.status) throw error;
+        refusal = error.message;
+      } finally {
+        sending = false;
+      }
+    });
+  }
+
+  /** Makes a sample the voice, after asking when that replaces one. The question is another when the recorded lines have changed. */
   async function use(seed) {
     let answer = await ask(`${url}/use`, { seed });
-    while (answer.question && confirm(whatChanges(speakerName(story, speaker.speaker), answer.question))) {
-      answer = await ask(`${url}/use`, { seed, confirm: answer.question });
+    try {
+      while (answer.question && await changeBox.asks(speakerName(story, speaker.speaker), answer.question)) {
+        answer = await ask(`${url}/use`, { seed, confirm: answer.question });
+      }
+    } finally {
+      changeBox.close();
     }
   }
 
   function row(sample) {
-    const audio = el("audio");
-    audio.controls = true;
-    audio.preload = "none";
-    audio.src = `${url}/samples/${sample.seed}`;
-    const choose = button("Use this voice", () => act(() => use(sample.seed)));
-    const used = el("span", "there", "In use");
-    const reading = el("audio");
-    reading.controls = true;
-    reading.preload = "none";
-    const heard = el("div", "heard", "The cloned voice ", reading);
-    const cut = el("div", "missing", "The reading reached the length limit, so its end may be missing.");
+    const address = `${url}/samples/${sample.seed}`;
+    const inUse = el("span", "d47-site-state met", "✓ In use");
+    const about = el("span", "d47-hint", sample.text ? `“${sample.text}” · ${sample.seconds} s`
+      : `${sample.seconds} s${sample.copied ? " · No words written down yet" : ""}`);
+    const playing = soundPlayer("the sample");
+    const choose = tile("Use this voice", () => request(() => use(sample.seed)));
     let waiting = false;
-    const hear = button("Hear this voice", () => act(async () => {
-      await ask(`${url}/samples/${sample.seed}/hear`, { text: line.value });
+    const hear = tile("Hear this voice", () => request(async () => {
+      await ask(`${address}/hear`, { text: line.value });
       waiting = true;
     }));
-    const about = el("div", "", el("div", "", sample.description),
-      el("div", "quiet", sample.text ? `“${sample.text}” · ${sample.seconds} s` : `${sample.seconds} s`));
-    const words = sample.copied ? wordsOf(sample) : "";
-    const made = el("li", "", about, audio, el("span", "buttons", hear, choose, used), el("div", "more", words, heard, cut));
+    const words = sample.copied ? wordsOf(sample) : null;
+    const buttons = el("div", "d47-site-tiles", choose, hear, ...(words ? [words.tile] : []));
+    const reading = soundPlayer("the reading");
+    const limit = el("span", "d47-field-message warning", "The reading reached the length limit, so its end may be missing.");
+    const heard = el("div", "", el("span", "d47-site-label", "The cloned voice, reading your line"), reading.element, limit);
+    const element = el("div", "", el("div", "d47-site-sample__head", el("span", "d47-site-say", sample.description), inUse),
+      about, playing.element, buttons, ...(words ? [words.form] : []), heard);
+    let read = null;
 
-    function showRow({ used: inUse, heard: take }) {
-      choose.hidden = inUse || Boolean(voices.problem);
-      used.hidden = !inUse;
-      hear.hidden = Boolean(voices.problem);
+    /** `whole` is whether the tools are open, and with them all that can be done to the sample. */
+    function showRow({ used: chosen, heard: take }, whole) {
+      const name = speakerName(story, speaker.speaker);
+      mark(element, `d47-site-sample${chosen ? " used" : ""}`);
+      inUse.hidden = !chosen;
+      playing.show({ url: address, label: `Playing a sample · ${name}` }, sample.seconds);
+      buttons.hidden = Boolean(voices.problem);
+      choose.hidden = chosen;
       hear.disabled = Boolean(speaker.making);
-      if (words) words.hidden = Boolean(voices.problem);
+      words?.show(whole && !voices.problem);
+      if (chosen && !whole && change.parentNode !== buttons) buttons.append(change);
       heard.hidden = !take;
-      cut.hidden = !take?.limit;
-      const address = take ? `${url}/samples/${sample.seed}/heard/${take.take}` : "";
-      if (take && reading.getAttribute("src") !== address) {
-        reading.src = address;
-        if (waiting && reading.isConnected) reading.play().catch(() => {}); // The browser may not let a page play by itself.
-        waiting = false;
+      limit.hidden = !take?.limit;
+      if (take) {
+        const sound = { url: `${address}/heard/${take.take}`, label: `Playing the cloned voice · ${name}` };
+        reading.show(sound, take.seconds);
+        // A reading that was asked for is played once, when nothing else is playing.
+        if (waiting && take.take !== read && element.isConnected && !player.label()) player.play([sound]);
+        if (take.take !== read) waiting = false;
+        read = take.take;
       }
       if (!speaker.making) waiting = false;
     }
-    return { element: made, show: showRow };
+    return { element, show: showRow };
   }
 
-  /** The form that makes a sample of the same sound with the words written in it. */
+  /** The tile and the form that make a sample of the same sound with the words written in it. */
   function wordsOf(sample) {
-    const text = el("textarea");
-    text.rows = 3;
+    let open = false, shown = false;
+    const text = el("textarea", "d47-site-area");
     text.required = true;
+    text.placeholder = "The words in the sample.";
     text.value = sample.text;
-    const save = el("button", "", "Save the words");
-    const form = el("form", "",
-      field("Play the sample and write exactly what is said, from its first word to its last.", text, "wide"), save);
-    const whole = el("details", "", el("summary", "", sample.text ? "Correct its words" : "Write down its words"), form,
-      el("p", "quiet", "This adds a sample with the words and keeps this one. Words that do not match the sound "
-        + "can garble the reading or cut it short."));
+    const form = el("form", "d47-site-read",
+      el("label", "", el("span", "d47-site-label", "Write exactly what is said, from its first word to its last"), text),
+      el("div", "d47-site-tiles", el("button", "d47-tile-button", "Save the words")),
+      el("p", "d47-hint", "This adds a sample with the words and keeps this one. Words that do not match the sound can garble the "
+        + "reading or cut it short."));
+    const flip = tile(sample.text ? "Correct its words" : "Write down its words", () => {
+      open = !open;
+      drawWords();
+    });
+
+    function drawWords() {
+      flip.hidden = !shown;
+      flip.setAttribute("aria-expanded", String(open));
+      form.hidden = !shown || !open;
+    }
+
     form.addEventListener("submit", event => {
       event.preventDefault();
-      act(async () => {
+      request(async () => {
         await ask(`${url}/samples/${sample.seed}/words`, { text: text.value });
-        whole.open = false;
+        open = false;
       });
     });
-    return whole;
+    return {
+      tile: flip,
+      form,
+      show(whole) {
+        shown = whole;
+        drawWords();
+      },
+    };
+  }
+
+  /** What is being made, or why something was not. */
+  function message() {
+    if (sending) return { waits: "Sending the sound file." };
+    if (speaker.counting) return { counts: speaker.making, part: speaker.made / speaker.asked };
+    if (speaker.making) return { waits: speaker.making };
+    if (refusal) return { fails: refusal, label: "No sample made" };
+    if (way === "windows" && speaker.recordingFailed) return { fails: speaker.recorded, label: "No sample made" };
+    return speaker.failed ? { fails: speaker.failed, label: "Not finished" } : {};
+  }
+
+  function draw() {
+    const there = story.needs.voices.some(voice => voice.speaker === speaker.speaker && voice.there);
+    if (was === false && there) [tools, refusal] = [false, ""]; // A voice that has just been chosen puts the tools away.
+    was = there;
+    work.head(`Voice of ${speakerName(story, speaker.speaker)}`, there ? CHOSEN : NEEDED, !speaker.named ? ""
+      : speaker.shared ? "Shared: every story with this speaker uses this voice." : "This story only: no other story uses this voice.");
+    unnamed.hidden = openIt.hidden = speaker.named;
+    problem.show("No voices or recordings can be made here", speaker.named ? voices.problem : "");
+    const able = speaker.named && !voices.problem;
+    const open = able && (!there || tools);
+    ways.element.hidden = toRead.hidden = !open;
+    ways.show(way);
+    for (const [name, form] of Object.entries(forms)) form.hidden = !open || name !== way;
+
+    say(fileName, file.files[0]?.name || "No file chosen");
+    cut.disabled = sending || !file.files.length;
+    say(record, speaker.recording ? "Cancel recording" : "Record from Windows");
+    record.disabled = Boolean(speaker.recordingElsewhere);
+    hearing.show(speaker.recording ? speaker.recorded : "");
+    say(recorded, speaker.recordingElsewhere ? "Another speaker is being recorded."
+      : speaker.recording || speaker.recordingFailed ? "" : speaker.recorded);
+    description.disabled = make.disabled = Boolean(speaker.making);
+    next.disabled = spoken.length < (spoken.includes(line.value) ? 2 : 1);
+
+    const said = slot.show(able ? message() : {});
+    slot.element.hidden = !open && !said;
+    stop.hidden = !speaker.making;
+
+    const all = !there || tools || Boolean(voices.problem);
+    const shown = speaker.samples.filter(sample => all || sample.used);
+    for (const sample of speaker.samples) if (!rows.has(sample.seed)) rows.set(sample.seed, row(sample));
+    change.hidden = !able || all;
+    if (!shown.some(sample => sample.used) && change.parentNode !== tiles) tiles.append(change);
+    for (const sample of shown) rows.get(sample.seed).show(sample, all);
+    arrange(samples, shown.map(sample => rows.get(sample.seed).element));
+    say(many, String(shown.length));
+    head.hidden = !all || !shown.length;
+    samples.hidden = !shown.length;
+    say(remark, !speaker.named ? "" : voices.problem ? "Samples and recordings made before can still be played."
+      : !all ? (shown.length ? "" : speaker.voice)
+        : shown.length ? "" : "No samples yet. Each one appears here with Play, Hear this voice and Use this voice.");
+    close.hidden = !open || !there;
+    tiles.hidden = close.hidden && (change.hidden || change.parentNode !== tiles);
   }
 
   function show(newStory, newVoices, newSpeaker) {
     [story, voices, speaker] = [newStory, newVoices, newSpeaker];
+    way ||= speaker.recording ? "windows" : "file";
     spoken = spokenBy(story, speaker.speaker);
     if (line.value === filled && !spoken.includes(filled)) line.value = filled = firstLine(spoken);
-    const there = story.needs.voices.some(voice => voice.speaker === speaker.speaker && voice.there);
-    work.head(`Voice of ${speakerName(story, speaker.speaker)}`, there ? CHOSEN : NEEDED,
-      speaker.shared ? "Shared: every story with this speaker uses this voice." : "This story only: no other story uses this voice.");
-    say(voice, !speaker.named ? "Name the story's core in story.md first."
-      : speaker.voice ? `Voice: ${speaker.voice}` : "No voice yet.");
-    say(problem, voices.problem);
-    controls.hidden = Boolean(voices.problem) || !speaker.named;
-    say(making, speaker.making);
-    say(failed, speaker.failed);
-    next.disabled = spoken.length < (spoken.includes(line.value) ? 2 : 1);
-    make.disabled = Boolean(speaker.making);
-    stop.hidden = !speaker.making;
     file.accept = voices.extensions.join(",");
-    say(record, speaker.recording ? "Cancel recording" : "Record from Windows");
-    record.disabled = speaker.recordingElsewhere;
-    say(recorded, speaker.recordingElsewhere ? "Another speaker is being recorded." : speaker.recorded);
-
-    for (const sample of speaker.samples) {
-      if (!rows.has(sample.seed)) rows.set(sample.seed, row(sample));
-      rows.get(sample.seed).show(sample);
-    }
-    arrange(samples, speaker.samples.map(sample => rows.get(sample.seed).element));
+    draw();
   }
 
-  work.element.append(el("div", "d47-site-old speaker", voice, problem, controls, samples));
   return { element: work.element, show };
 }
 
-/** What using another voice replaces, as a question. */
-function whatChanges(name, question) {
-  const total = question.stories.reduce((sum, story) => sum + story.recorded, 0);
-  const parts = [question.shared ? `Change the voice of ${name} in every story that uses it?` : `Change the voice of ${name} in this story?`];
-  parts.push(`This replaces ${count(total, "recorded line")}${question.shared && question.stories.length ? ":" : "."}`);
-  if (question.shared) parts.push(...question.stories.map(story => `  ${story.title}: ${count(story.recorded, "recorded line")}`));
-  if (question.unread.length) {
-    parts.push("", `These could not be checked, so their recorded lines are not counted: ${question.unread.join(", ")}.`);
-  }
-  parts.push("", "A published story keeps its published recordings until it is published again.");
-  return parts.join("\n");
-}
+/** Asks before a voice is replaced, with what that replaces. */
+const changeBox = (() => {
+  const box = $("change");
+  let answer = null, sending = false;
 
-/** Plays takes one after another. Each is `{url, line, label}`, where `line` is the id of the line it is a take of. */
+  function settle(yes) {
+    const tell = answer;
+    answer = null;
+    tell?.(yes);
+  }
+
+  function busy(now) {
+    sending = now;
+    $("change-go").disabled = $("change-keep").disabled = now;
+  }
+
+  $("change-go").addEventListener("click", () => {
+    busy(true);
+    settle(true);
+  });
+  $("change-keep").addEventListener("click", () => box.close());
+  box.addEventListener("cancel", event => sending && event.preventDefault());
+  box.addEventListener("close", () => settle(false));
+
+  /** Shows the question, and answers whether to change the voice. The box stays open after a yes, until it is closed or asks again. */
+  function asks(name, { shared, stories, unread }) {
+    const total = stories.reduce((sum, story) => sum + story.recorded, 0);
+    $("change-scope").textContent = shared ? "Shared by every story" : "This story only";
+    $("change-heading").textContent = `Change the voice of ${name}`;
+    $("change-question").textContent = `Change the voice of ${name} in ${shared ? "every story that uses it" : "this story"}? `
+      + `This replaces ${count(total, "recorded line")}${shared && stories.length ? ":" : "."}`;
+    const listed = shared ? stories : [];
+    $("change-stories").replaceChildren(...listed.map(story => el("div", "", el("span", "d47-hint", story.title),
+      el("span", "d47-site-mono", count(story.recorded, "recorded line")))));
+    $("change-stories").hidden = !listed.length;
+    $("change-unread").hidden = !unread.length;
+    $("change-unread-count").textContent = `${count(unread.length, "story", "stories")} not counted`;
+    $("change-unread-text").textContent = `These could not be checked, so their recorded lines are not counted: ${unread.join(", ")}.`;
+    busy(false);
+    if (!box.open) box.showModal();
+    return new Promise(done => answer = done);
+  }
+
+  function close() {
+    busy(false);
+    if (box.open) box.close();
+  }
+
+  return { asks, close };
+})();
+
+/** Plays sounds one after another, and one at a time on the whole page. Each is `{url, label}`, and a take of a line has the
+ * line's id as `line`. */
 const player = (() => {
   const audio = new Audio();
   let waiting = [];
   let now = null;
 
-  function next() {
+  function next(at = 0) {
     now = waiting.shift() || null;
+    if (now) {
+      audio.src = now.url;
+      audio.currentTime = at;
+      audio.play().catch(error => {
+        if (error.name === "AbortError") return; // Another sound was started.
+        stop();
+        if (error.name === "NotAllowedError") return; // The browser may not let a page play by itself.
+        notice(failure = `The sound could not be played: ${error.message}`);
+      });
+    }
+    drawSounds();
     draw();
-    if (!now) return;
-    audio.src = now.url;
-    audio.play().catch(error => {
-      if (error.name === "AbortError") return; // Another take was started.
-      stop();
-      notice(failure = `The take could not be played: ${error.message}`);
-    });
   }
 
-  function play(takes) {
-    waiting = [...takes];
-    next();
+  /** Plays `sounds`, the first from `at` seconds. */
+  function play(sounds, at = 0) {
+    waiting = [...sounds];
+    next(at);
   }
 
   function stop() {
@@ -862,19 +1120,110 @@ const player = (() => {
     if (now) play([]);
   }
 
-  audio.addEventListener("ended", next);
-  return { play, stop, label: () => now?.label || "", line: () => now?.line };
+  audio.addEventListener("ended", () => next());
+  audio.addEventListener("timeupdate", () => drawSounds());
+  return {
+    play,
+    stop,
+    label: () => now?.label || "",
+    line: () => now?.line,
+    url: () => now?.url,
+    at: () => audio.currentTime,
+    /** The length of what plays, once it is known. */
+    length: () => Number.isFinite(audio.duration) ? audio.duration : 0,
+    seek(place) {
+      audio.currentTime = place;
+    },
+  };
 })();
+
+/** What brings each sound player up to date. */
+const soundPlayers = new Set();
+
+const drawSounds = () => soundPlayers.forEach(drawOne => drawOne());
+
+/** Play or Stop for one sound, a track that is pressed to move along it, and its place and length. `name` is what it plays. */
+function soundPlayer(name) {
+  let sound = null, seconds = 0, at = 0;
+  const press = tile("Play", () => {
+    if (isOn()) return player.stop();
+    const from = at < seconds ? at : 0;
+    at = 0;
+    player.play([sound], from);
+  });
+  const fill = el("div", "d47-gauge__fill");
+  const track = el("div", "d47-site-track", el("div", "d47-gauge", fill));
+  track.setAttribute("role", "slider");
+  track.tabIndex = 0;
+  track.setAttribute("aria-label", `Place in ${name}`);
+  track.setAttribute("aria-valuemin", "0");
+  const time = el("span", "d47-site-mono");
+  const element = el("div", "", press, track, time);
+
+  const isOn = () => player.url() === sound.url;
+  const length = () => isOn() && player.length() || seconds;
+  const place = () => Math.min(length(), isOn() ? player.at() : at);
+
+  function drawOne() {
+    const [here, whole] = [place(), length()];
+    mark(element, `d47-site-player${isOn() ? " is-on" : ""}`);
+    say(press, isOn() ? "Stop" : "Play");
+    fill.style.width = `${whole ? 100 * here / whole : 0}%`;
+    say(time, `${clock(here)} / ${clock(whole)}`);
+    track.setAttribute("aria-valuemax", String(Math.round(whole)));
+    track.setAttribute("aria-valuenow", String(Math.round(here)));
+    track.setAttribute("aria-valuetext", `${clock(here)} of ${clock(whole)}`);
+  }
+
+  function move(to) {
+    const place = Math.min(length(), Math.max(0, to));
+    if (isOn()) player.seek(place);
+    else at = place;
+    drawOne();
+  }
+
+  function follow(event) {
+    const { left, width } = track.getBoundingClientRect();
+    move(length() * (event.clientX - left) / width);
+  }
+
+  track.addEventListener("pointerdown", event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    track.setPointerCapture(event.pointerId);
+    track.focus({ preventScroll: true });
+    follow(event);
+  });
+  track.addEventListener("pointermove", event => track.hasPointerCapture(event.pointerId) && follow(event));
+  track.addEventListener("keydown", event => {
+    const to = { ArrowLeft: place() - 1, ArrowDown: place() - 1, ArrowRight: place() + 1, ArrowUp: place() + 1, Home: 0,
+      End: length() }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    move(to);
+  });
+
+  return {
+    element,
+    /** `sound` is as `player.play` takes it, and `length` its length in seconds. */
+    show(newSound, length) {
+      if (newSound.url !== sound?.url) at = 0;
+      [sound, seconds] = [newSound, length];
+      soundPlayers.add(drawOne);
+      drawOne();
+    },
+  };
+}
 
 const storyUrl = story => `/api/stories/${encodeURIComponent(story)}`;
 
-/** What a run waits for, or the first line in progress and how many more are made with it. */
+/** The first line in progress and how many more are made with it, or "". */
 function whatIsRecorded(story, recordings) {
   const [first, ...others] = recordings.working;
-  const line = first && story.chapters.flatMap(chapter => chapter.lines).find(line => line.id === first);
-  if (!line) return recordings.status;
+  const line = first && linesOf(story).find(line => line.id === first);
+  if (!line) return "";
   const more = others.length ? ` and ${count(others.length, "more line")}` : "";
-  return `${recordings.status}\n${speakerName(story, line.speaker)}: “${line.text}”${more}`;
+  return `${speakerName(story, line.speaker)}: “${line.text}”${more}`;
 }
 
 const used = (recordings, line) => recordings.lines[line.id]?.find(take => take.used);
@@ -908,24 +1257,37 @@ function lineState(story, recordings, line) {
 /** Each line's place on the bench, by its address. */
 const linePlaces = new Map();
 
-/** A line's place: its words, its takes, and what plays and records it. */
+/** A line's place: its words, its takes or its one recording, and what records it again. */
 function linePlace(url) {
-  let play = null, drawnTakes = "";
   const work = workplace();
   const words = el("p", "d47-site-say");
-  const limit = el("p", "d47-hint");
-  const listen = tile("Play", () => play());
+  const only = soundPlayer("the recording");
+  const many = el("span", "d47-section-head__aside");
+  const list = el("div");
+  const takes = el("div", "", el("h2", "d47-section-head", "Takes", many), list);
+  const rows = new Map();
+  const slot = messageSlot();
   const again = tile("Record again", () => act(() => ask(`${url}/record`, {})));
-  const takes = el("ul", "takes");
-  work.element.append(words, limit, el("div", "d47-site-tiles", listen, again), el("div", "d47-site-old", takes));
+  const tiles = el("div", "d47-site-tiles", again);
+  work.element.append(words, only.element, takes, slot.element, tiles);
 
-  function takeRow(story, line, take) {
-    const row = el("li", "", el("span", "quiet", `Take ${take.take} · ${take.seconds} s`));
-    if (take.limit) row.append(el("span", "missing", "Reached the length limit"));
-    row.append(button("Play", () => player.play([sound(story, line, take)])));
-    row.append(take.used ? el("span", "there", "In use")
-      : button("Use this take", () => act(() => ask(`${url}/use`, { take: take.take }))));
-    return row;
+  function takeRow({ take: n, limit }) {
+    const playing = soundPlayer(`take ${n}`);
+    const use = tile("Use this take", () => act(() => ask(`${url}/use`, { take: n })));
+    const inUse = el("span", "d47-site-state met", "✓ In use");
+    const note = el("span", "d47-site-state need");
+    const element = el("div", "", el("span", "d47-site-name d47-site-take__number", `Take ${n}`), playing.element,
+      el("div", "d47-site-take__end", use, inUse), ...(limit ? [el("span", "d47-site-take__note", note)] : []));
+    return {
+      element,
+      show(story, line, take) {
+        mark(element, `d47-site-take${take.used ? " used" : ""}`);
+        playing.show(sound(story, line, take), take.seconds);
+        use.hidden = take.used;
+        inUse.hidden = !take.used;
+        say(note, `Reached the length limit${take.used ? "" : ", so it is not used by itself"}`);
+      },
+    };
   }
 
   function show(story, recordings, line) {
@@ -934,46 +1296,87 @@ function linePlace(url) {
     const state = lineState(story, recordings, line);
     work.head(`${speakerName(story, line.speaker)}’s line`, state.kind === "met" ? { kind: "met", word: "✓ Nothing needed" } : state);
     say(words, line.text);
-    say(limit, !taken && found.length ? "Its take reached the length limit, so it is not used." : "");
-    play = () => player.play([sound(story, line, taken)]);
-    listen.disabled = !taken;
-    again.hidden = Boolean(recordings.problem) || !found.length;
-    again.disabled = state.edge === "plain" || recordings.pausing;
     // A single take in use has nothing to choose between.
-    const shown = found.length > 1 || (found.length && !taken) ? found : [];
-    const key = JSON.stringify(shown);
-    if (key !== drawnTakes) {
-      drawnTakes = key;
-      takes.replaceChildren(...shown.map(take => takeRow(story, line, take)).reverse());
+    const single = taken && found.length === 1;
+    only.element.hidden = !single;
+    if (single) only.show(sound(story, line, taken), taken.seconds);
+    takes.hidden = single || !found.length;
+    say(many, String(found.length));
+    for (const take of found) {
+      if (!rows.has(take.take)) rows.set(take.take, takeRow(take));
+      rows.get(take.take).show(story, line, take);
     }
+    arrange(list, found.map(take => rows.get(take.take).element).reverse());
+    const asked = recordings.asked.includes(line.id);
+    const waits = recordings.working.includes(line.id) || asked && !recordings.working.length ? recordings.status
+      : asked ? "Waiting to be recorded again." : "";
+    slot.element.hidden = !slot.show({ waits: waits || "" });
+    tiles.hidden = Boolean(recordings.problem) || !found.length;
+    again.disabled = state.edge === "plain" || recordings.pausing;
   }
 
   return { element: work.element, show };
 }
 
+const recordLines = () => act(() => ask(`${storyUrl(current())}/record`, {}));
+const pauseLines = () => act(() => ask(`${storyUrl(current())}/record/pause`, {}));
+
+/** Why the lines of the story cannot be recorded, in the server's words, or "". */
+function whyNotRecorded(story) {
+  if (story.faults?.length) return "story.md has faults. Its lines are recorded once it has none.";
+  const mute = story.needs.voices.filter(voice => !voice.there).map(voice => speakerName(story, voice.speaker));
+  return mute.length ? `No voice yet: ${mute.join(", ")}. A speaker needs a voice before their lines are recorded.` : "";
+}
+
+/** Says on a Record tile how many lines are left, and lets it be pressed when they can be recorded. */
+function showRecord(record, story) {
+  const left = story.needs.recordings - story.needs.recorded;
+  say(record, left ? `Record ${count(left, "line")}` : "Record");
+  record.disabled = !left || Boolean(whyNotRecorded(story));
+}
+
+/** The MP3 files left to make, as `messageSlot` takes it. Each recorded line has one. */
+const mp3sLeft = (story, left) => ({ counts: `Making the MP3 files: ${left} to go.`,
+  part: story.needs.recorded ? Math.max(0, 1 - left / story.needs.recorded) : 0 });
+
 /** The place for the recordings of the whole story. */
 const recordingsPlace = (() => {
   const work = workplace();
-  const recording = el("p", "said");
-  recording.setAttribute("aria-live", "polite");
-  const failed = el("p", "missing said");
-  const mp3s = el("p", "quiet");
-  const mp3sFailed = el("p", "missing said");
-  const record = tile("Record", () => act(() => ask(`${storyUrl(current())}/record`, {})));
-  const pause = tile("Pause", () => act(() => ask(`${storyUrl(current())}/record/pause`, {})));
-  work.element.append(el("div", "d47-site-old", recording, failed, mp3s, mp3sFailed), el("div", "d47-site-tiles", record, pause));
+  const fill = el("div", "d47-gauge__fill");
+  const problem = redNotice();
+  const slot = messageSlot();
+  const line = el("span", "d47-site-say");
+  line.setAttribute("aria-live", "polite");
+  slot.element.append(line);
+  const mp3s = messageSlot();
+  const record = tile("Record", recordLines);
+  const pause = tile("Pause", pauseLines);
+  const remark = el("p", "d47-hint", "Lines that are recorded can still be played.");
+  const tiles = el("div", "d47-site-tiles", record, pause);
+  work.element.append(el("div", "d47-gauge", fill), problem.element, slot.element, mp3s.element, tiles, remark);
 
   function show(story, recordings) {
     const { recorded, recordings: all } = story.needs;
     const left = all - recorded;
+    const unable = Boolean(recordings.problem);
     work.head(`${recorded} of ${count(all, "line")} recorded`, !left ? { kind: "met", word: "✓ Finished" }
       : recordings.running ? { kind: "now", word: `${left} to go`, edge: "plain" } : { kind: "need", word: `${left} needed` });
-    say(recording, whatIsRecorded(story, recordings));
-    say(failed, recordings.failed);
-    say(mp3s, recordings.mp3s.left ? `Making the MP3 files: ${recordings.mp3s.left} to go.` : "");
-    say(mp3sFailed, recordings.mp3s.failed && `The MP3 files could not be made: ${recordings.mp3s.failed}`);
-    record.hidden = Boolean(recordings.problem);
-    record.disabled = recordings.running || !left;
+    fill.style.width = `${all ? 100 * recorded / all : 0}%`;
+    problem.show("No lines can be recorded here", recordings.problem);
+    remark.hidden = !unable;
+    const busy = slot.show(recordings.status ? { waits: recordings.status }
+      : recordings.failed ? { fails: recordings.failed, label: "Recording stopped" }
+        : { says: left && !unable ? whyNotRecorded(story) : "" });
+    say(line, whatIsRecorded(story, recordings));
+    const { left: files, failed } = recordings.mp3s;
+    // Each line's MP3 is made as soon as the line is recorded, so they are not counted during a run.
+    const more = mp3s.show(failed ? { fails: `The MP3 files could not be made: ${failed}`, label: "No MP3 files" }
+      : files && !recordings.status ? mp3sLeft(story, files) : {});
+    mp3s.element.hidden = !more;
+    slot.element.hidden = !busy && (more || unable);
+    tiles.hidden = unable;
+    showRecord(record, story);
+    record.hidden = recordings.running;
     pause.hidden = !recordings.status;
     pause.disabled = recordings.pausing;
   }
@@ -1311,6 +1714,10 @@ const artRoute = picture => `lines/${encodeURIComponent(picture.id)}`;
 /** Puts what the author is at on the bench, and brings every place made so far up to date. */
 function drawBench(story, voices, recordings, drawings, view) {
   const shown = placesAt(story, recordings, view);
+  if (recordings.status && player.label() && !shown.includes(recordingsPlace)) {
+    recordingsPlace.show(story, recordings); // PAUSE is here while the line under the title says what plays.
+    shown.push(recordingsPlace);
+  }
   for (const speaker of voices?.speakers || []) sections.get(voiceUrl(story, speaker.speaker))?.show(story, voices, speaker);
   const { cover, coverStamp, portraits, pictures: drawn } = story.needs;
   pictures.get(artUrl(story, "cover"))?.show(story, "Cover of the story", cover, coverStamp);
@@ -1620,6 +2027,8 @@ $("new").addEventListener("submit", event => {
 $("open").addEventListener("click", openStory);
 $("check").addEventListener("click", checkStory);
 $("stop").addEventListener("click", () => player.stop());
+$("pause").addEventListener("click", pauseLines);
+$("record").addEventListener("click", recordLines);
 $("previous").addEventListener("click", () => step(-1));
 $("next").addEventListener("click", () => step(1));
 
@@ -1640,6 +2049,7 @@ for (const kind of ["dragover", "drop"]) {
 
 addEventListener("hashchange", () => {
   failure = "";
+  changeBox.close();
   scrollTo(0, 0);
   refresh();
 });

@@ -1,3 +1,4 @@
+import http.client
 import io
 import json
 import os
@@ -96,6 +97,27 @@ class TheVoiceSections(VoiceCase):
         self.assertEqual(self.ask("POST", f"{PAT}/sound?name=a.wav", b"", BYTES)[0], 400)
 
 
+class ASound(VoiceCase):
+    def test_is_answered_in_the_part_that_is_asked_for(self):
+        self.make()
+        whole = self.ask("GET", f"{PAT}/samples/1")[1]
+        size = len(whole)
+        for wanted, status, data, place in (
+                (None, 200, whole, None),
+                ("bytes=0-", 206, whole, f"bytes 0-{size - 1}/{size}"),
+                ("bytes=100-199", 206, whole[100:200], f"bytes 100-199/{size}"),
+                (f"bytes={size - 5}-{size + 100}", 206, whole[-5:], f"bytes {size - 5}-{size - 1}/{size}"),
+                (f"bytes={size}-", 416, b"", f"bytes */{size}"),
+                (f"bytes={size + 9}-", 416, b"", f"bytes */{size}"),
+                ("bytes=9-3", 200, whole, None), ("bytes=-5", 200, whole, None), ("bytes=0-1,4-5", 200, whole, None)):
+            connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+            self.addCleanup(connection.close)
+            connection.request("GET", f"{PAT}/samples/1", headers={"Range": wanted} if wanted else {})
+            response = connection.getresponse()
+            self.assertEqual((response.status, response.read(), response.getheader("Content-Range"),
+                              response.getheader("Accept-Ranges")), (status, data, place, "bytes"), wanted)
+
+
 class SamplesFromADescription(VoiceCase):
     def test_are_three_that_play_and_none_is_the_voice(self):
         self.make()
@@ -121,6 +143,7 @@ class SamplesFromADescription(VoiceCase):
         self.describe()
         self.assertTrue(self.nar.looked.wait(10))
         self.assertEqual(self.speaker("pat")["making"], "Elite Dangerous is running. The samples wait until it closes.")
+        self.assertFalse(self.speaker("pat")["counting"])
         self.assertEqual(self.nar.commands, [])
         self.nar.running = []
         self.wait(lambda: self.speaker("pat")["making"] is None)
@@ -130,7 +153,8 @@ class SamplesFromADescription(VoiceCase):
         self.nar.step = threading.Semaphore(1)
         self.describe()
         self.wait(lambda: len(self.speaker("pat")["samples"]) == 1)
-        self.assertEqual(self.speaker("pat")["making"], "1 of 3 samples made.")
+        self.assertEqual([self.speaker("pat")[name] for name in ("making", "made", "asked", "counting")],
+                         ["1 of 3 samples made.", 1, 3, True])
         self.nar.running = [ELITE]
         self.nar.step.release()
         self.assertTrue(self.nar.looked.wait(10))
@@ -299,7 +323,7 @@ class HearThisVoice(CopiedCase):
         wanted = []
         self.studio.took = wanted.append
         self.hear(2)
-        self.assertEqual(self.heard(), {1: None, 2: {"take": 1, "limit": False}})
+        self.assertEqual(self.heard(), {1: None, 2: {"take": 1, "seconds": 0.5, "limit": False}})
         ((texts, _, spoken),) = self.nar.speech.calls
         self.assertEqual((texts, [words for _, words in spoken]), (["One.", "Two."], ["What was said."] * 2))
         status, data = self.ask("GET", f"{PAT}/samples/2/heard/1")
@@ -313,7 +337,7 @@ class HearThisVoice(CopiedCase):
     def test_again_is_another_reading(self):
         self.hear()
         self.hear(text="An endless line.")
-        self.assertEqual(self.heard(), {1: {"take": 2, "limit": True}})
+        self.assertEqual(self.heard(), {1: {"take": 2, "seconds": 1.0, "limit": True}})
         self.assertGreater(self.nar.speech.calls[1][1], self.nar.speech.calls[0][1])
 
     def test_waits_while_elite_is_running(self):

@@ -88,6 +88,7 @@ _TAKE = re.compile(r"/api/stories/([^/]+)/lines/([0-9a-f]{32})/takes/([0-9]{1,9}
 _ART = re.compile(r"/api/stories/([^/]+)/art/(cover|(?:cast|lines)/[^/\\:.]+)")
 _MAKE = re.compile(_ART.pattern + r"/(make|make/cancel|use)")
 _CANDIDATE = re.compile(_ART.pattern + r"/candidates/([0-9]{1,9})")
+_RANGE = re.compile(r"bytes=([0-9]{1,15})-([0-9]{0,15})")
 
 
 def host_name(host):
@@ -465,7 +466,7 @@ class Api:
 
     def heard(self, home, record):
         take = self.studio.heard(home, record)
-        return take and {"take": take.n, "limit": take.limit}
+        return take and {"take": take.n, "seconds": take.seconds, "limit": take.limit}
 
     def home(self, match):
         """The folder of the story an address names, its speaker and the speaker's home. The home is None when the story has
@@ -737,6 +738,19 @@ class Api:
         }
 
 
+def part(data, wanted):
+    """The bytes of `data` that the `Range` header `wanted` asks for, as a status, the bytes and the `Content-Range`, which is
+    None for the whole. A header that is not one range with a first byte gets the whole."""
+    match = _RANGE.fullmatch(wanted or "")
+    first, last = (int(match[1]), int(match[2] or len(data))) if match else (0, 0)
+    if match is None or match[2] and last < first:
+        return 200, data, None
+    if first >= len(data):
+        return 416, b"", f"bytes */{len(data)}"
+    asked = data[first:last + 1]
+    return 206, asked, f"bytes {first}-{first + len(asked) - 1}/{len(data)}"
+
+
 def _seconds(text):
     try:
         return float(text)
@@ -770,7 +784,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except Exception as e:
                 print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
                 status, kind, data = refused(500, "The site could not answer. Its window says why.")
+        # A browser moves along a sound only when it can ask for a part of it.
+        sound, place = method == "GET" and status == 200 and kind.startswith("audio/"), None
+        if sound:
+            status, data, place = part(data, self.headers.get("Range"))
         self.send_response(status)
+        if sound:
+            self.send_header("Accept-Ranges", "bytes")
+        if place:
+            self.send_header("Content-Range", place)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
