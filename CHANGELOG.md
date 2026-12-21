@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: a story objective can name any tool D47 has, such as `watch_video` or `start_expedition`. The story check refused 66 of them.
+
 Added: a stock story can be published before it is complete. Its line in the Catalogue and on its page says "Unfinished". When you have done every published chapter the story waits, and Your story and the Stories mini panel say "Chapter 6 is done. The next chapter is not published yet." When its author publishes more, the next chapter starts by itself. D47 asks for the list of stock stories at startup while your story waits, so you do not have to open the Stories page. If you are still on the last published chapter when more are published, the lines that would have closed the story there are not said. The story's goal is not done until its last chapter is.
 
 Added: commodity prices across the galaxy. Ask "what is the average price of tritium?" and D47 gives its galactic average, the average and highest prices stations pay, the average and lowest prices they charge, and the profit between them. It also lists commodities, all of them or one category, sorted by any of those figures: "which metals have the highest average profit?". The galactic average is Elite's own, from the newest commodity market you have opened that has it. The other prices come from an index the project publishes once a day on github.com, downloaded when you ask and the copy on disk is missing or more than 20 hours old. Rare goods stay in their own list.
