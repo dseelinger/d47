@@ -893,6 +893,9 @@ public static class AdventureFold
     /// <summary>The <see cref="AdventureStanding.FiredBy"/> of a beat met by a d47 setting.</summary>
     public const string SettingSource = "Setting";
 
+    /// <summary>The <see cref="AdventureStanding.FiredBy"/> of a beat whose activity's named subject was already there, or already gone.</summary>
+    public const string AlreadyDoneSource = "Already done";
+
     private static AdventureStanding ApplyConflict(AdventureStanding standing, AdventureTrigger trigger, JournalEvent journalEvent, AdventureWorld? world)
     {
         if (!trigger.IsResolved || world is null || Contribution(trigger, journalEvent, world, standing.Side) is not { } side)

@@ -1043,6 +1043,51 @@ public sealed class AppHost : IDisposable
     public void DidStoryActivity(D47.Core.Adventures.StoryActivity activity, string? subject = null, long? subjectAddress = null) =>
         _recordForStories?.Invoke(D47.Core.Adventures.D47Event.Did(activity, DateTimeOffset.Now, subject, subjectAddress));
 
+    /// <summary>Whether the named subject of an add or remove story activity is there now; null when d47 cannot tell. Reads files, so call it on the pool.</summary>
+    internal bool? StorySubjectIsThere(string? frontierId, D47.Core.Adventures.StoryActivity activity, string subject, long? address)
+    {
+        if (activity == D47.Core.Adventures.StoryActivities.BookmarkAdded || activity == D47.Core.Adventures.StoryActivities.BookmarkRemoved)
+        {
+            return frontierId is null || Bookmarks is not { } bookmarks
+                ? null
+                : D47.Core.Adventures.StoryActivities.AmongSystems(subject, address, bookmarks.For(frontierId).Select(bookmark => ((string?)bookmark.System, bookmark.SystemAddress)));
+        }
+
+        if (activity == D47.Core.Adventures.StoryActivities.ExpeditionStopAdded)
+        {
+            return Expeditions is not { } expeditions
+                ? null
+                : expeditions.Active(frontierId) is { } active
+                    && D47.Core.Adventures.StoryActivities.AmongSystems(subject, address, active.Stops.Select(stop => ((string?)stop.System, stop.SystemAddress)));
+        }
+
+        if (activity == D47.Core.Adventures.StoryActivities.MapLayerAdded || activity == D47.Core.Adventures.StoryActivities.MapLayerRemoved)
+        {
+            return D47.Core.Adventures.StoryActivities.AmongNames(
+                subject,
+                new D47.App.Panel.GalaxyMapLayersMemory(ViewState).Read().OnMap.Select(kind => (string?)D47.Core.Knowledge.StarCharts.Info(kind).Title));
+        }
+
+        if (activity == D47.Core.Adventures.StoryActivities.PodcastAdded || activity == D47.Core.Adventures.StoryActivities.PodcastRemoved)
+        {
+            return Podcasts is not { } podcasts
+                ? null
+                : D47.Core.Adventures.StoryActivities.AmongNames(subject, Settings.Current.Podcasts.FeedUris().Select(podcasts.TitleOf));
+        }
+
+        if (activity == D47.Core.Adventures.StoryActivities.BookAdded || activity == D47.Core.Adventures.StoryActivities.BookRemoved)
+        {
+            return D47.Core.Adventures.StoryActivities.AmongNames(subject, Books.Books.Select(book => (string?)book.Title));
+        }
+
+        if (activity == D47.Core.Adventures.StoryActivities.VideoAdded)
+        {
+            return D47.Core.Adventures.StoryActivities.AmongNames(subject, WatchStore.YourList().Select(entry => entry.Video?.Title));
+        }
+
+        return null;
+    }
+
     /// <summary>Records the Commander's pauses and the podcasts and videos added and removed; <see cref="Followed"/> does the books.</summary>
     private void FollowMediaActivities(PodcastStore podcasts)
     {
@@ -4194,6 +4239,7 @@ public sealed class AppHost : IDisposable
             RecordForStories(D47.Core.Adventures.D47Event.Did(D47.Core.Adventures.StoryActivities.ChecklistLine, now));
         };
         host._recordForStories = RecordForStories;
+        storyDirector.SubjectIsThere = host.StorySubjectIsThere;
 
         stores.Bookmarks.Added += bookmark =>
             host.DidStoryActivity(D47.Core.Adventures.StoryActivities.BookmarkAdded, bookmark.System, bookmark.SystemAddress);

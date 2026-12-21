@@ -1064,6 +1064,12 @@ a media key, and not when d47 pauses for push-to-talk, an alert, a story or anot
 podcast", "add a podcast" and "remove a podcast" may give a "name", the show; "listen to a book", "add a book" and
 "remove a book" the book's title; "watch a video" and "add a video" the video's title. A Project Gutenberg book whose
 download failed counts as neither added nor removed.
+An add or remove activity that names its subject is done by what is there: "add a bookmark", "add an expedition stop",
+"add a map layer", "add a podcast", "add a book" and "add a video" when the subject is there already, and "remove a
+bookmark", "remove a map layer", "remove a podcast" and "remove a book" when it is gone already, once the objective's
+opening lines are said. An expedition stop is looked for on the active expedition. Such an objective counts to 1, and the
+story check refuses a higher count. Without a subject a new act is still needed, and searches, plans, listening,
+watching and pausing always need one.
 
 missionFamily is the start of the game's own name, such as Mission_Courier, Mission_Delivery, Mission_Collect,
 Mission_Mining, Mission_Salvage, Mission_Rescue, Mission_Assassinate, Mission_Massacre, Mission_PassengerVIP,

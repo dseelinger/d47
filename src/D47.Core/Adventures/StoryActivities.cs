@@ -15,13 +15,27 @@ public enum ActivitySubject
     Name,
 }
 
+/// <summary>What an activity leaves behind for its subject, so an objective that names one is done when that already holds.</summary>
+public enum ActivityLeaves
+{
+    /// <summary>Only a new act does it.</summary>
+    Nothing,
+
+    /// <summary>The subject is there afterwards.</summary>
+    Subject,
+
+    /// <summary>The subject is gone afterwards.</summary>
+    NoSubject,
+}
+
 /// <summary>Something the Commander does in d47 that a story objective can ask for.</summary>
 /// <param name="Name">What the author writes, such as "search for a station".</param>
 /// <param name="Past">The same in the past tense, such as "searched for a station".</param>
 /// <param name="Tool">The tool whose clean run does it, whoever called it; null for one another signal raises.</param>
 /// <param name="Names">For a <see cref="ActivitySubject.Name"/> subject, the names it may be; null for any name.</param>
 /// <param name="Minutes">Its count is minutes played, one event per whole minute, rather than times done.</param>
-public sealed record StoryActivity(string Name, string Past, ActivitySubject Subject, string? Tool, IReadOnlyList<string>? Names = null, bool Minutes = false);
+/// <param name="Leaves">For an activity that adds or removes its subject, whether a named subject already there, or already gone, does it.</param>
+public sealed record StoryActivity(string Name, string Past, ActivitySubject Subject, string? Tool, IReadOnlyList<string>? Names = null, bool Minutes = false, ActivityLeaves Leaves = ActivityLeaves.Nothing);
 
 /// <summary>The activities a story objective can ask for.</summary>
 public static class StoryActivities
@@ -30,25 +44,25 @@ public static class StoryActivities
     public static StoryActivity ChecklistLine { get; } = new("add a checklist line", "added a checklist line", ActivitySubject.None, null);
 
     /// <summary>A bookmark added, raised by <c>BookmarkStore.Added</c>.</summary>
-    public static StoryActivity BookmarkAdded { get; } = new("add a bookmark", "added a bookmark", ActivitySubject.System, null);
+    public static StoryActivity BookmarkAdded { get; } = new("add a bookmark", "added a bookmark", ActivitySubject.System, null, Leaves: ActivityLeaves.Subject);
 
     /// <summary>A bookmark deleted, raised by <c>BookmarkStore.Deleted</c>.</summary>
-    public static StoryActivity BookmarkRemoved { get; } = new("remove a bookmark", "removed a bookmark", ActivitySubject.System, null);
+    public static StoryActivity BookmarkRemoved { get; } = new("remove a bookmark", "removed a bookmark", ActivitySubject.System, null, Leaves: ActivityLeaves.NoSubject);
 
     /// <summary>An expedition created, raised by <c>ExpeditionBook.Created</c>.</summary>
     public static StoryActivity ExpeditionCreated { get; } = new("create an expedition", "created an expedition", ActivitySubject.None, null);
 
     /// <summary>A stop added to an expedition, raised by <c>ExpeditionBook.StopAdded</c>.</summary>
-    public static StoryActivity ExpeditionStopAdded { get; } = new("add an expedition stop", "added an expedition stop", ActivitySubject.System, null);
+    public static StoryActivity ExpeditionStopAdded { get; } = new("add an expedition stop", "added an expedition stop", ActivitySubject.System, null, Leaves: ActivityLeaves.Subject);
 
     /// <summary>A watch written, raised by <c>D47.Core.Watches.WatchStore.Added</c>.</summary>
     public static StoryActivity WatchSet { get; } = new("set a watch", "set a watch", ActivitySubject.None, null);
 
     /// <summary>A Galaxy map layer newly on the map, named by its <see cref="StarCharts"/> title.</summary>
-    public static StoryActivity MapLayerAdded { get; } = new("add a map layer", "added a map layer", ActivitySubject.Name, null, LayerTitles);
+    public static StoryActivity MapLayerAdded { get; } = new("add a map layer", "added a map layer", ActivitySubject.Name, null, LayerTitles, Leaves: ActivityLeaves.Subject);
 
     /// <summary>A Galaxy map layer taken off the map, named by its <see cref="StarCharts"/> title.</summary>
-    public static StoryActivity MapLayerRemoved { get; } = new("remove a map layer", "removed a map layer", ActivitySubject.Name, null, LayerTitles);
+    public static StoryActivity MapLayerRemoved { get; } = new("remove a map layer", "removed a map layer", ActivitySubject.Name, null, LayerTitles, Leaves: ActivityLeaves.NoSubject);
 
     /// <summary>A character added, raised by <c>CharacterStore.Created</c>.</summary>
     public static StoryActivity CharacterCreated { get; } = new("create a character", "created a character", ActivitySubject.None, null);
@@ -84,19 +98,19 @@ public static class StoryActivities
     public static StoryActivity MusicPaused { get; } = new("pause the music", "paused the music", ActivitySubject.None, null);
 
     /// <summary>A podcast feed added, named by its show.</summary>
-    public static StoryActivity PodcastAdded { get; } = new("add a podcast", "added a podcast", ActivitySubject.Name, null);
+    public static StoryActivity PodcastAdded { get; } = new("add a podcast", "added a podcast", ActivitySubject.Name, null, Leaves: ActivityLeaves.Subject);
 
     /// <summary>A podcast feed removed, named by its show.</summary>
-    public static StoryActivity PodcastRemoved { get; } = new("remove a podcast", "removed a podcast", ActivitySubject.Name, null);
+    public static StoryActivity PodcastRemoved { get; } = new("remove a podcast", "removed a podcast", ActivitySubject.Name, null, Leaves: ActivityLeaves.NoSubject);
 
     /// <summary>A book put on the shelf, named by its title.</summary>
-    public static StoryActivity BookAdded { get; } = new("add a book", "added a book", ActivitySubject.Name, null);
+    public static StoryActivity BookAdded { get; } = new("add a book", "added a book", ActivitySubject.Name, null, Leaves: ActivityLeaves.Subject);
 
     /// <summary>A book taken off the shelf, named by its title.</summary>
-    public static StoryActivity BookRemoved { get; } = new("remove a book", "removed a book", ActivitySubject.Name, null);
+    public static StoryActivity BookRemoved { get; } = new("remove a book", "removed a book", ActivitySubject.Name, null, Leaves: ActivityLeaves.NoSubject);
 
     /// <summary>A video put on Your list, named by its title.</summary>
-    public static StoryActivity VideoAdded { get; } = new("add a video", "added a video", ActivitySubject.Name, null);
+    public static StoryActivity VideoAdded { get; } = new("add a video", "added a video", ActivitySubject.Name, null, Leaves: ActivityLeaves.Subject);
 
     private static IReadOnlyList<string> LayerTitles => [.. StarCharts.All.Select(kind => StarCharts.Info(kind).Title)];
 
@@ -147,6 +161,57 @@ public static class StoryActivities
     /// <summary>The activities a clean run of <paramref name="tool"/> does.</summary>
     public static IEnumerable<StoryActivity> RaisedBy(string tool) =>
         All.Where(activity => string.Equals(activity.Tool, tool, StringComparison.Ordinal));
+
+    /// <summary>Whether a system named <paramref name="subject"/>, at <paramref name="wanted"/> when known, is <paramref name="system"/>: by address when both sides have one, else by name, ignoring case.</summary>
+    public static bool SameSystem(string subject, long? wanted, string? system, long? address) =>
+        wanted is { } a && address is { } b ? a == b : string.Equals(system?.Trim(), subject?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether one of <paramref name="systems"/> is the system <paramref name="subject"/>, as <see cref="SameSystem"/> compares them.</summary>
+    public static bool AmongSystems(string subject, long? wanted, IEnumerable<(string? System, long? Address)> systems)
+    {
+        ArgumentNullException.ThrowIfNull(systems);
+
+        return systems.Any(system => SameSystem(subject, wanted, system.System, system.Address));
+    }
+
+    /// <summary>
+    /// Whether <paramref name="subject"/> is one of <paramref name="names"/>, ignoring case; null when it is not and a name is not
+    /// known yet (null), so it may be the one.
+    /// </summary>
+    public static bool? AmongNames(string subject, IEnumerable<string?> names)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+
+        var unknown = false;
+
+        foreach (var name in names)
+        {
+            if (name is null)
+            {
+                unknown = true;
+            }
+            else if (string.Equals(name.Trim(), subject?.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return unknown ? null : false;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="trigger"/> is done by what is there now rather than by a new act: its activity adds or removes its
+    /// subject, it names one, and it counts to one.
+    /// </summary>
+    public static bool IsJudgedByState(AdventureTrigger trigger)
+    {
+        ArgumentNullException.ThrowIfNull(trigger);
+
+        return trigger.Kind == TriggerKind.Activity
+            && Find(trigger.Activity) is { Leaves: not ActivityLeaves.Nothing }
+            && SubjectOf(trigger) is not null
+            && trigger.Count is null or 1;
+    }
 
     /// <summary>The subject <paramref name="trigger"/> names for its activity, or null when the activity takes none or the trigger names none.</summary>
     public static string? SubjectOf(AdventureTrigger trigger)

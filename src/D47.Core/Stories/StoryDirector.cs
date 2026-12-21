@@ -32,11 +32,14 @@ public sealed partial class StoryDirector(
     /// <summary>Commanders whose next chapter did not start; the tick does not retry until WriteNextAsync is called.</summary>
     private readonly HashSet<string> _failed = new(StringComparer.Ordinal);
 
-    /// <summary>When each Commander's setting objective may next be fired, <see cref="DateTimeOffset.MaxValue"/> while it is being fired on the pool.</summary>
-    private readonly Dictionary<string, DateTimeOffset> _settingDue = new(StringComparer.Ordinal);
+    /// <summary>When each Commander's objective met by what is there may next be fired, <see cref="DateTimeOffset.MaxValue"/> while it is being fired on the pool.</summary>
+    private readonly Dictionary<string, DateTimeOffset> _stateDue = new(StringComparer.Ordinal);
 
-    /// <summary>How long a setting objective that could not be fired waits before it is tried again.</summary>
-    private static readonly TimeSpan SettingRetry = TimeSpan.FromSeconds(10);
+    /// <summary>How long an objective met by what is there that could not be fired waits before it is tried again.</summary>
+    private static readonly TimeSpan StateRetry = TimeSpan.FromSeconds(10);
+
+    /// <summary>How long after an activity's subject was found not yet there, or not yet gone, it is looked up again.</summary>
+    private static readonly TimeSpan SubjectRecheck = TimeSpan.FromSeconds(2);
 
     /// <summary>Whether the story files are being swapped; the tick and journal events are skipped and every write is refused.</summary>
     private bool _switching;
@@ -128,6 +131,12 @@ public sealed partial class StoryDirector(
 
     /// <summary>Whether d47's settings are this Commander's now and the setting of this key has the value, or, for a null value, is not at its default. Read on the tick.</summary>
     public Func<string?, string, string?, bool> HasSetting { get; set; } = (_, _, _) => false;
+
+    /// <summary>
+    /// Whether the named subject of an add or remove activity is there now for this Commander, given its name and, for a system,
+    /// its address when known; null when d47 cannot tell. Called on the pool.
+    /// </summary>
+    public Func<string?, StoryActivity, string, long?, bool?> SubjectIsThere { get; set; } = (_, _, _, _) => null;
 
     /// <summary>Raised as the start of a chapter begins and ends, on the thread doing it.</summary>
     public event Action? WritingChanged;
@@ -591,18 +600,26 @@ public sealed partial class StoryDirector(
     }
 
     /// <summary>
-    /// Fires the setting objective <paramref name="standing"/> waits on, on the pool, once its setting has the value and the
-    /// story is not being told. Returns the work it started, or null. Does not block.
+    /// Fires the objective <paramref name="standing"/> waits on, on the pool, once what is already there does it (a setting with
+    /// its value, or the named subject of an add or remove activity there or gone) and the story is not being told. Returns the
+    /// work it started, or null. Does not block.
     /// </summary>
-    private Task<string?>? MeetSetting(string? frontierId, AdventureStanding standing, DateTimeOffset now)
+    private Task<string?>? MeetState(string? frontierId, AdventureStanding standing, DateTimeOffset now)
     {
         var key = standing.Adventure.Key;
 
-        if (standing.CurrentTrigger is not { Kind: TriggerKind.Setting, Setting: { } setting } trigger
+        if (standing.CurrentTrigger is not { } trigger)
+        {
+            return null;
+        }
+
+        var bySetting = trigger is { Kind: TriggerKind.Setting, Setting: not null };
+
+        if ((!bySetting && !StoryActivities.IsJudgedByState(trigger))
             || book.IsCatchingUp
             || book.IsStirring(frontierId, key)
             || MarkDoneRefusal(frontierId, key) is not null
-            || !HasSetting(frontierId, setting, trigger.Value))
+            || (bySetting && !HasSetting(frontierId, trigger.Setting!, trigger.Value)))
         {
             return null;
         }
@@ -611,43 +628,75 @@ public sealed partial class StoryDirector(
 
         lock (_gate)
         {
-            if (_settingDue.GetValueOrDefault(commander) > now)
+            if (_stateDue.GetValueOrDefault(commander) > now)
             {
                 return null;
             }
 
-            _settingDue[commander] = DateTimeOffset.MaxValue;
+            _stateDue[commander] = DateTimeOffset.MaxValue;
         }
+
+        var what = bySetting ? $"the setting {trigger.Setting}" : $"\"{trigger.Activity}\" for {StoryActivities.SubjectOf(trigger)}";
 
         return Task.Run(() =>
         {
-            var due = now + SettingRetry;
+            var due = now + SubjectRecheck;
 
             try
             {
+                if (!bySetting && !SubjectHolds(frontierId, trigger))
+                {
+                    return null;
+                }
+
+                due = now + StateRetry;
+
                 var refusal = MarkDoneRefusal(frontierId, key)
-                    ?? book.Step(frontierId, key, now, AdventureFold.SettingSource, (standing.Current, standing.CurrentStep));
+                    ?? book.Step(frontierId, key, now, bySetting ? AdventureFold.SettingSource : AdventureFold.AlreadyDoneSource, (standing.Current, standing.CurrentStep));
 
                 if (refusal is not null)
                 {
-                    logger.LogWarning("{Adventure}: the setting {Setting} did not finish beat {Beat}: {Refusal}", standing.Adventure.Name, setting, standing.Current + 1, refusal);
+                    logger.LogWarning("{Adventure}: {What} did not finish beat {Beat}: {Refusal}", standing.Adventure.Name, what, standing.Current + 1, refusal);
                 }
                 else
                 {
                     due = now;
-                    logger.LogInformation("{Adventure}: the setting {Setting} finished beat {Beat}", standing.Adventure.Name, setting, standing.Current + 1);
+                    logger.LogInformation("{Adventure}: {What} finished beat {Beat}", standing.Adventure.Name, what, standing.Current + 1);
                 }
             }
             finally
             {
                 lock (_gate)
                 {
-                    _settingDue[commander] = due;
+                    _stateDue[commander] = due;
                 }
             }
 
             return (string?)null;
         });
+    }
+
+    /// <summary>Whether the subject of an activity judged by state is there, or gone, as its activity leaves it. Runs on the pool.</summary>
+    private bool SubjectHolds(string? frontierId, AdventureTrigger trigger)
+    {
+        if (StoryActivities.Find(trigger.Activity) is not { } activity || StoryActivities.SubjectOf(trigger) is not { } subject)
+        {
+            return false;
+        }
+
+        bool? there;
+
+        try
+        {
+            there = SubjectIsThere(frontierId, activity, subject, trigger.SystemAddress);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not tell whether {Subject} is there for \"{Activity}\"", subject, activity.Name);
+            return false;
+        }
+
+        return activity.Leaves == ActivityLeaves.Subject ? there == true : there == false;
     }
 
     /// <summary>Why the objective of the chapter <paramref name="key"/> cannot be marked done now, or null.</summary>

@@ -472,6 +472,11 @@ public static class AdventureValidation
             {
                 yield return $"{where} counts to {minutes.ToString(CultureInfo.InvariantCulture)} minutes; \"{activity.Name}\" counts to at most {StoryActivities.MostMinutes.ToString(CultureInfo.InvariantCulture)}.";
             }
+
+            if (activity.Leaves != ActivityLeaves.Nothing && trigger.Count is > 1 && StoryActivities.SubjectOf(trigger) is { } subject)
+            {
+                yield return $"{where} counts to {trigger.Count.Value.ToString(CultureInfo.InvariantCulture)} for \"{subject}\"; \"{activity.Name}\" for a named {(activity.Subject == ActivitySubject.System ? "system" : "name")} is done once, when it is {(activity.Leaves == ActivityLeaves.Subject ? "there" : "gone")}.";
+            }
         }
 
         if (trigger.Task is { } task && task.Trim().Length > AdventureTrigger.MaxTaskLength)

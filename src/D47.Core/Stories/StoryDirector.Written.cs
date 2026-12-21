@@ -60,7 +60,7 @@ public sealed partial class StoryDirector
     }
 
     /// <summary>
-    /// <see cref="Tick"/> for a written story: fires an objective whose setting has its value, starts the next chapter once the one before it is done, and pauses the story when
+    /// <see cref="Tick"/> for a written story: fires an objective that what is already there does, starts the next chapter once the one before it is done, and pauses the story when
     /// its chapter was abandoned or removed. Once the last chapter is done, an unfinished story waits for more, and any other is
     /// finished when every line is said.
     /// </summary>
@@ -102,7 +102,7 @@ public sealed partial class StoryDirector
 
         if (standing is { IsDone: false })
         {
-            return MeetSetting(frontierId, standing, now);
+            return MeetState(frontierId, standing, now);
         }
 
         if (story.Chapters.Count < ChaptersOf(story))

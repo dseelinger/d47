@@ -752,11 +752,14 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
 
     private const string SettingStep = "Setting";
 
+    private const string AlreadyDoneStep = "AlreadyDone";
+
     /// <summary>The <see cref="AdventureStep.By"/> a step's word in the file stands for; null, for the bench, for any other word.</summary>
     private static string? SteppedBy(string? word) => word switch
     {
         CommanderStep => AdventureFold.CommanderSource,
         SettingStep => AdventureFold.SettingSource,
+        AlreadyDoneStep => AdventureFold.AlreadyDoneSource,
         _ => null,
     };
 
@@ -764,6 +767,7 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
     {
         AdventureFold.CommanderSource => CommanderStep,
         AdventureFold.SettingSource => SettingStep,
+        AdventureFold.AlreadyDoneSource => AlreadyDoneStep,
         _ => null,
     };
 
