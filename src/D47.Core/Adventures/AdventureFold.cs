@@ -257,7 +257,7 @@ public static class AdventureFold
                 journalEvent.Kind is "Promotion"
                 && trigger.Career is { } career
                 && raw.Int(career) is { } reached
-                && reached >= trigger.Rank,
+                && (trigger.RankUp || reached >= trigger.Rank),
 
             TriggerKind.Board =>
                 journalEvent.Kind is "ShipyardNew" or "ShipyardSwap"

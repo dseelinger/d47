@@ -254,7 +254,7 @@ public static class AdventureValidation
 
                         var topRank = Careers.TopRank(Careers.Match(step.Trigger.Career));
 
-                        if (step.Trigger.Rank is not { } stepRank || stepRank < 1 || stepRank > topRank)
+                        if (!step.Trigger.RankUp && (step.Trigger.Rank is not { } stepRank || stepRank < 1 || stepRank > topRank))
                         {
                             problems.Add($"{stepWhere} names rank {step.Trigger.Rank?.ToString(CultureInfo.InvariantCulture) ?? "nothing"}; ranks run 1 to {topRank}.");
                         }
@@ -648,12 +648,16 @@ public static class AdventureValidation
         }
     }
 
-    /// <summary>What is wrong with a power rank trigger: a rank under one.</summary>
+    /// <summary>What is wrong with a power rank trigger: a rank under one, or +1.</summary>
     public static IEnumerable<string> PowerRankProblems(string where, AdventureTrigger trigger)
     {
         ArgumentNullException.ThrowIfNull(trigger);
 
-        if (trigger.Rank is not > 0)
+        if (trigger.RankUp)
+        {
+            yield return $"{where} asks for one PowerPlay rank up; a PowerPlay rank is written as its number.";
+        }
+        else if (trigger.Rank is not > 0)
         {
             yield return $"{where} waits for a PowerPlay rank of {trigger.Rank?.ToString(CultureInfo.InvariantCulture) ?? "nothing"}; the rank must be 1 or more.";
         }

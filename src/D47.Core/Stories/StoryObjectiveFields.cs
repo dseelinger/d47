@@ -155,8 +155,14 @@ public static class StoryObjectiveFields
                 record.Count = Whole(value);
                 return record.Count is null ? $"\"{value}\" is not a whole number d47 can count to." : null;
             case "rank":
+                if (value.Trim() is ['+' or '-', ..] signed)
+                {
+                    record.RankUp = signed == "+1" ? true : null;
+                    return record.RankUp is null ? $"\"{value}\" is not a rank d47 can count; a rank is written as its number, or as +1 for one rank up." : null;
+                }
+
                 record.Rank = Whole(value);
-                return record.Rank is null ? $"\"{value}\" is not a whole number; a rank is written as its number." : null;
+                return record.Rank is null ? $"\"{value}\" is not a whole number; a rank is written as its number, or as +1 for one rank up." : null;
             case "jumprange":
                 record.JumpRange = double.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var range) ? range : null;
                 return record.JumpRange is null ? $"\"{value}\" is not a number of light years." : null;

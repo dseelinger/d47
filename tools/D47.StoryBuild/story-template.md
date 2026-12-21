@@ -1023,7 +1023,7 @@ Exploring
   boost          count, [filter: neutron or whitedwarf]
 
 Progress
-  rank           career, rank as a number
+  rank           career, rank as a number, or +1 for one rank up from where the Commander is
   engineer       engineer, stage: Invited or Unlocked
   board          shipType
   unlock         filter: tech broker item

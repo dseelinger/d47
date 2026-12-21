@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: a stock story can ask you to raise a rank by one, such as "raise your Combat rank by one", whatever rank you have now. Your next promotion in that rank does it, even one that goes up more than one rank. A promotion in another rank does not count, and neither does one from before the objective appeared. Mark done passes the objective. An earlier version of D47 cannot read a story that asks for this.
+
 Added: a stock story can ask you to set a course to a system, such as Tionisla. The objective is done when you plot a route that ends there, in the Galaxy map or from D47, or when you arrive there. A route that only passes through it does not count, and neither does one plotted before the objective appeared or while D47 was not running. Mark done passes the objective. An earlier version of D47 cannot read a story that asks for this.
 
 Fixed: Privacy and egress, and the answer to "what does D47 send", now say that Listen whenever I speak and Listen when I say its name download the ISSEN VAD speech detector from Hugging Face, once, whichever hearing provider or speech model you chose. They said that a hosted hearing provider or no speech model meant nothing was downloaded.

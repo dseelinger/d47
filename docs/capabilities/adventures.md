@@ -172,7 +172,7 @@ Every trigger is a comparison on a structured field rather than on a name:
 | Dock at a station | the station's market id | its name — a carrier's name is player-chosen |
 | Land on a body | system and body ids, in a `Touchdown`, or in a `Docked` at a surface port whose `ApproachSettlement` gave that body | the body's name |
 | Scan a body | system and body ids | the body's name |
-| Reach a rank | career and a number | any rank word |
+| Reach a rank | career and a number, or +1 for one rank up | any rank word |
 | Board a ship | the hull's type | the ship's name |
 | Collect the Ancient Key at a Guardian beacon | a `CollectCargo` of `ancientkey` while in a Guardian beacon system's id (the beacon's three pylons are charged with laser or railgun fire and its core scanned first) | a `DataScanned` alone, or the key collected in any other system |
 | Fit out a ship that can reach the beacon | a `Loadout` whose modules include a fuel scoop and whose `CargoCapacity` is 1 or more (a cargo rack), or a `CarrierBuy`; `MaxJumpRange` is never read, and a range stored in the objective is only the figure in its "easier with" sentence. An `FSDJump`, `Location` or `CarrierJump` into the beacon's system, or a `CarrierBuy`, also meets it, in any ship | the ship's hull or name |

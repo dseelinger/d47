@@ -265,6 +265,9 @@ public sealed record AdventureTrigger
     /// <summary>The rank to reach, 1 to 8.</summary>
     public int? Rank { get; init; }
 
+    /// <summary>For <see cref="TriggerKind.Rank"/>: one rank up from wherever the Commander is, in place of <see cref="Rank"/>.</summary>
+    public bool RankUp { get; init; }
+
     /// <summary>The hull to board, as the journal spells it: lower case, such as <c>cobramkiii</c>.</summary>
     public string? ShipType { get; init; }
 
@@ -363,7 +366,7 @@ public sealed record AdventureTrigger
         TriggerKind.Arrive or TriggerKind.Course => SystemAddress is not null,
         TriggerKind.Dock => MarketId is not null,
         TriggerKind.Land or TriggerKind.Scan => SystemAddress is not null && BodyId is not null,
-        TriggerKind.Rank => Career is not null && Rank is not null,
+        TriggerKind.Rank => Career is not null && (Rank is not null || RankUp),
         TriggerKind.Board => ShipType is not null,
         TriggerKind.Reach => true,
         TriggerKind.Unlock => Knowledge.TechBrokerCatalogue.ForName(Filter) is not null,
@@ -392,7 +395,7 @@ public sealed record AdventureTrigger
         TriggerKind.Dock => $"dock at {Station ?? Market(MarketId)}{In()}",
         TriggerKind.Land => $"land on {Body ?? Address(SystemAddress, BodyId)}{In()}",
         TriggerKind.Scan => $"scan {Body ?? Address(SystemAddress, BodyId)}{In()}",
-        TriggerKind.Rank => $"reach {Careers.RankSaid(Career, Rank)}",
+        TriggerKind.Rank => RankUp ? $"raise your {Careers.Word(Career)} rank by one" : $"reach {Careers.RankSaid(Career, Rank)}",
         TriggerKind.Board => $"board {Article(Knowledge.EliteSpecifications.HullName(ShipType) ?? ShipType ?? "an unknown ship")}",
         TriggerKind.Reach => $"fit out a ship that can reach the beacon in {System?.Trim() ?? "the Guardian beacon's system"}",
         TriggerKind.Beacon => $"collect the Ancient Key at the Guardian beacon in {System ?? BeaconName(SystemAddress) ?? Address(SystemAddress)}",
@@ -467,7 +470,7 @@ public sealed record AdventureTrigger
             TriggerKind.Dock => Named(Station) is { } station ? $"docked at {station}{In()}" : null,
             TriggerKind.Land => Named(Body) is { } body ? $"landed on {body}{In()}" : null,
             TriggerKind.Scan => Named(Body) is { } body ? $"scanned {body}{In()}" : null,
-            TriggerKind.Rank => $"reached {Careers.RankSaid(Career, Rank)}",
+            TriggerKind.Rank => RankUp ? $"raised your {Careers.Word(Career)} rank by one" : $"reached {Careers.RankSaid(Career, Rank)}",
             TriggerKind.Board => ShipType is null ? null : $"boarded {Article(Knowledge.EliteSpecifications.HullName(ShipType) ?? ShipType)}",
             TriggerKind.Reach => Named(System) is { } system ? $"fitted out a ship that can reach the beacon in {system}" : null,
             TriggerKind.Beacon => (Named(System) ?? BeaconName(SystemAddress)) is { } system ? $"collected the Ancient Key at the Guardian beacon in {system}" : null,

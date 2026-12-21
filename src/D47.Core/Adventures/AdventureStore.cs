@@ -513,6 +513,7 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         LargestPad = Enum.TryParse<PadSize>(record.LargestPad, ignoreCase: true, out var pad) ? pad : null,
         Career = Careers.Match(record.Career) ?? record.Career?.Trim(),
         Rank = record.Rank,
+        RankUp = record.RankUp == true,
         ShipType = EliteSpecifications.HullSymbol(record.ShipType) ?? record.ShipType?.Trim(),
         System = record.System?.Trim(),
         Station = record.Station?.Trim(),
@@ -549,6 +550,7 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         LargestPad = trigger.LargestPad?.ToString().ToLowerInvariant(),
         Career = trigger.Career,
         Rank = trigger.Rank,
+        RankUp = trigger.RankUp ? true : null,
         ShipType = trigger.ShipType,
         System = trigger.System,
         Station = trigger.Station,
@@ -867,6 +869,8 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         public string? Career { get; set; }
 
         public int? Rank { get; set; }
+
+        public bool? RankUp { get; set; }
 
         public string? ShipType { get; set; }
 
