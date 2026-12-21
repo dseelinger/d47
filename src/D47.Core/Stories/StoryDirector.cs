@@ -32,6 +32,12 @@ public sealed partial class StoryDirector(
     /// <summary>Commanders whose next chapter did not start; the tick does not retry until WriteNextAsync is called.</summary>
     private readonly HashSet<string> _failed = new(StringComparer.Ordinal);
 
+    /// <summary>When each Commander's setting objective may next be fired, <see cref="DateTimeOffset.MaxValue"/> while it is being fired on the pool.</summary>
+    private readonly Dictionary<string, DateTimeOffset> _settingDue = new(StringComparer.Ordinal);
+
+    /// <summary>How long a setting objective that could not be fired waits before it is tried again.</summary>
+    private static readonly TimeSpan SettingRetry = TimeSpan.FromSeconds(10);
+
     /// <summary>Whether the story files are being swapped; the tick and journal events are skipped and every write is refused.</summary>
     private bool _switching;
 
@@ -119,6 +125,9 @@ public sealed partial class StoryDirector(
 
     /// <summary>The Commander's game state, for where they are and the ship they fly.</summary>
     public Func<CommanderGameState?> Game { get; set; } = () => null;
+
+    /// <summary>Whether d47's settings are this Commander's now and the setting of this key has the value, or, for a null value, is not at its default. Read on the tick.</summary>
+    public Func<string?, string, string?, bool> HasSetting { get; set; } = (_, _, _) => false;
 
     /// <summary>Raised as the start of a chapter begins and ends, on the thread doing it.</summary>
     public event Action? WritingChanged;
@@ -579,6 +588,66 @@ public sealed partial class StoryDirector(
 
         logger.LogInformation("{Adventure}: beat {Beat} was marked done by the Commander", standing.Adventure.Name, standing.Current + 1);
         return null;
+    }
+
+    /// <summary>
+    /// Fires the setting objective <paramref name="standing"/> waits on, on the pool, once its setting has the value and the
+    /// story is not being told. Returns the work it started, or null. Does not block.
+    /// </summary>
+    private Task<string?>? MeetSetting(string? frontierId, AdventureStanding standing, DateTimeOffset now)
+    {
+        var key = standing.Adventure.Key;
+
+        if (standing.CurrentTrigger is not { Kind: TriggerKind.Setting, Setting: { } setting } trigger
+            || book.IsCatchingUp
+            || book.IsStirring(frontierId, key)
+            || MarkDoneRefusal(frontierId, key) is not null
+            || !HasSetting(frontierId, setting, trigger.Value))
+        {
+            return null;
+        }
+
+        var commander = frontierId ?? AdventureStore.NoCommander;
+
+        lock (_gate)
+        {
+            if (_settingDue.GetValueOrDefault(commander) > now)
+            {
+                return null;
+            }
+
+            _settingDue[commander] = DateTimeOffset.MaxValue;
+        }
+
+        return Task.Run(() =>
+        {
+            var due = now + SettingRetry;
+
+            try
+            {
+                var refusal = MarkDoneRefusal(frontierId, key)
+                    ?? book.Step(frontierId, key, now, AdventureFold.SettingSource, (standing.Current, standing.CurrentStep));
+
+                if (refusal is not null)
+                {
+                    logger.LogWarning("{Adventure}: the setting {Setting} did not finish beat {Beat}: {Refusal}", standing.Adventure.Name, setting, standing.Current + 1, refusal);
+                }
+                else
+                {
+                    due = now;
+                    logger.LogInformation("{Adventure}: the setting {Setting} finished beat {Beat}", standing.Adventure.Name, setting, standing.Current + 1);
+                }
+            }
+            finally
+            {
+                lock (_gate)
+                {
+                    _settingDue[commander] = due;
+                }
+            }
+
+            return (string?)null;
+        });
     }
 
     /// <summary>Why the objective of the chapter <paramref name="key"/> cannot be marked done now, or null.</summary>

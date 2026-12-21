@@ -1022,6 +1022,16 @@ Progress
   pledge         [filter: Power]
   powerrank      rank
 
+D47
+  setting        key, [value], task      (a setting of d47's has a value)
+
+A "setting" objective is done when the setting has that value, whoever changed it, and at once if it has it already. With
+no value, any value but the default will do. The story never changes the setting: the Commander does. "key" is the
+setting's name inside d47, such as callouts.homeSystem, and "task" is what the panel shows, such as "set Tionisla as your
+home system". A switch takes on or off. Have somebody say where the setting is: some are hidden until "Show every
+setting" is on, and some while another setting is off. Home system is both: it is in Settings, Your core, Exploring, and
+shows only with "Show every setting" and Arrivals on.
+
 missionFamily is the start of the game's own name, such as Mission_Courier, Mission_Delivery, Mission_Collect,
 Mission_Mining, Mission_Salvage, Mission_Rescue, Mission_Assassinate, Mission_Massacre, Mission_PassengerVIP,
 Mission_PassengerBulk or Mission_Sightseeing.

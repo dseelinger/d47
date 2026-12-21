@@ -159,6 +159,8 @@ D47.Core.Stories.StoryFault
 D47.Core.Stories.StoryObjectiveFields
 D47.Core.Stories.StoryOutline
 D47.Core.Stories.StoryPlaces
+D47.Core.Stories.StorySetting
+D47.Core.Stories.StorySettings
 D47.Core.Stories.StoryTemplate
 D47.Core.Utilities.AlarmStore.Changed
 D47.Core.Viewing.WatchStore.Remove(string, string)

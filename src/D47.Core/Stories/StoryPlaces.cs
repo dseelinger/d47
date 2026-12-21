@@ -4,7 +4,7 @@ using D47.Core.Knowledge;
 namespace D47.Core.Stories;
 
 /// <summary>
-/// Finds the systems, stations and bodies a story's document names, asking for each of them once. A place in
+/// Finds the systems, stations and bodies a story's document names, a setting's value included, asking for each of them once. A place in
 /// <paramref name="known"/> is not asked for, and each place found is added to it.
 /// </summary>
 public sealed class StoryPlaces(IStarSystemService systems, IGalaxyService galaxy, FoundPlaces known)
@@ -82,10 +82,26 @@ public sealed class StoryPlaces(IStarSystemService systems, IGalaxyService galax
 
     /// <summary>Whether the trigger has a name to look up; a beacon's address comes from the beacon table.</summary>
     private static bool NamesAPlace(AdventureTrigger trigger) =>
-        trigger.Kind != TriggerKind.Beacon && (!string.IsNullOrWhiteSpace(trigger.System) || !string.IsNullOrWhiteSpace(trigger.Station));
+        trigger.Kind != TriggerKind.Beacon
+        && (!string.IsNullOrWhiteSpace(trigger.System) || !string.IsNullOrWhiteSpace(trigger.Station) || IsSystemSetting(trigger));
+
+    private static bool IsSystemSetting(AdventureTrigger trigger) =>
+        trigger.Kind == TriggerKind.Setting
+        && !string.IsNullOrWhiteSpace(trigger.Value)
+        && StorySettings.Default.Find(trigger.Setting) is { NamesASystem: true };
 
     private async Task<(AdventureTrigger Trigger, string? Problem)> FindAsync(AdventureTrigger trigger, CancellationToken cancellationToken)
     {
+        // The setting holds a name, so two systems of the name are as good as one.
+        if (IsSystemSetting(trigger))
+        {
+            var named = await SystemsAsync(trigger.Value!, cancellationToken).ConfigureAwait(false);
+
+            return named.Count == 0
+                ? (trigger, $"There is no system called \"{trigger.Value}\".")
+                : (trigger with { Value = named[0].Name }, null);
+        }
+
         if (string.IsNullOrWhiteSpace(trigger.System))
         {
             return await FindStationAsync(trigger, null, cancellationToken).ConfigureAwait(false);

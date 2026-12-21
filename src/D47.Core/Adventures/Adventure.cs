@@ -184,6 +184,9 @@ public enum TriggerKind
 
     /// <summary><c>FactionKillBond</c> events earned on foot, from a <c>Disembark</c> or <c>DropshipDeploy</c> until the next <c>Embark</c>.</summary>
     OnFootBond,
+
+    /// <summary>The d47 setting <see cref="AdventureTrigger.Setting"/> has the value <see cref="AdventureTrigger.Value"/>, whoever set it. Met by the story's tick and by no event. Not counted.</summary>
+    Setting,
 }
 
 /// <summary>One field of an event and the value it has to hold.</summary>
@@ -315,14 +318,20 @@ public sealed record AdventureTrigger
     /// <summary>For <see cref="TriggerKind.Event"/>: the fields the event has to carry, every one holding.</summary>
     public EventFilter Where { get; init; } = EventFilter.None;
 
-    /// <summary>For <see cref="TriggerKind.Event"/>: the short phrase the step is described by, such as "analyse a Stratum sample".</summary>
+    /// <summary>For <see cref="TriggerKind.Setting"/>: the setting's key, such as <c>callouts.homeSystem</c>.</summary>
+    public string? Setting { get; init; }
+
+    /// <summary>For <see cref="TriggerKind.Setting"/>: the value the setting has to have; null for any value that is not its default.</summary>
+    public string? Value { get; init; }
+
+    /// <summary>For <see cref="TriggerKind.Event"/> and <see cref="TriggerKind.Setting"/>: the short phrase the step is described by, such as "analyse a Stratum sample".</summary>
     public string? Task { get; init; }
 
     /// <summary>Whether this kind fires on a running total rather than on one event.</summary>
     public bool IsCounted => IsCountedKind(Kind);
 
     public static bool IsCountedKind(TriggerKind kind) =>
-        kind >= TriggerKind.Bounty && kind is not (TriggerKind.Engineer or TriggerKind.Reach or TriggerKind.Unlock or TriggerKind.Pledge or TriggerKind.PowerRank or TriggerKind.Site) && !IsOnceKind(kind) && !IsMissionHandleKind(kind);
+        kind >= TriggerKind.Bounty && kind is not (TriggerKind.Engineer or TriggerKind.Reach or TriggerKind.Unlock or TriggerKind.Pledge or TriggerKind.PowerRank or TriggerKind.Site or TriggerKind.Setting) && !IsOnceKind(kind) && !IsMissionHandleKind(kind);
 
     /// <summary>Whether this kind takes part in one named mission.</summary>
     public static bool IsMissionHandleKind(TriggerKind kind) =>
@@ -347,6 +356,7 @@ public sealed record AdventureTrigger
         TriggerKind.Unlock => Knowledge.TechBrokerCatalogue.ForName(Filter) is not null,
         TriggerKind.Pledge => Filter is null || Knowledge.GalaxyFilters.Powers.Contains(Filter),
         TriggerKind.PowerRank => Rank is > 0,
+        TriggerKind.Setting => !string.IsNullOrWhiteSpace(Setting),
         TriggerKind.MissionTaken => !string.IsNullOrWhiteSpace(Handle) && (string.IsNullOrWhiteSpace(Station) || MarketId is not null),
         TriggerKind.MissionDestination or TriggerKind.MissionComplete or TriggerKind.MissionAbandon => !string.IsNullOrWhiteSpace(Handle),
         TriggerKind.Beacon => SystemAddress is { } address && GuardianCores.Beacons.ContainsKey(address),
@@ -423,13 +433,14 @@ public sealed record AdventureTrigger
         TriggerKind.MissionComplete => $"complete the {Handle?.Trim()} mission",
         TriggerKind.MissionAbandon => $"abandon the {Handle?.Trim()} mission",
         TriggerKind.Event => Task?.Trim() ?? Event?.Trim() ?? "wait for an event",
+        TriggerKind.Setting => Task?.Trim() ?? $"set {Setting?.Trim()}",
         _ => Kind.ToString(),
     };
 
     /// <summary>What the Commander did, in the past tense — "You docked at Ossen's Lantern." — or null where the trigger has no resolved name or names nothing done.</summary>
     public string? Done()
     {
-        if (!IsResolved || Kind is TriggerKind.Event)
+        if (!IsResolved || Kind is TriggerKind.Event or TriggerKind.Setting)
         {
             return null;
         }

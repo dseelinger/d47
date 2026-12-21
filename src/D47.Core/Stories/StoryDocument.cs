@@ -523,7 +523,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
                 }
             }
 
-            var trigger = WithBeacon(AdventureStore.FromTrigger(record, kind));
+            var trigger = WithSetting(WithBeacon(AdventureStore.FromTrigger(record, kind)));
 
             if (whole)
             {
@@ -540,6 +540,12 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
         private static AdventureTrigger WithBeacon(AdventureTrigger trigger) =>
             trigger.Kind == TriggerKind.Beacon && GuardianCores.Beacons.FirstOrDefault(beacon => Same(beacon.Value, trigger.System)) is { Value: not null } found
                 ? trigger with { SystemAddress = found.Key, System = found.Value }
+                : trigger;
+
+        /// <summary>A setting trigger with its key spelled as d47 spells it.</summary>
+        private static AdventureTrigger WithSetting(AdventureTrigger trigger) =>
+            trigger.Kind == TriggerKind.Setting && StorySettings.Default.Find(trigger.Setting) is { } setting
+                ? trigger with { Setting = setting.Key }
                 : trigger;
 
         /// <summary>What is wrong with one step on its own, each worded to follow "The objective".</summary>
@@ -570,6 +576,11 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
             if (trigger.Kind == TriggerKind.Site)
             {
                 problems.AddRange(SiteProblems(trigger));
+            }
+
+            if (trigger.Kind == TriggerKind.Setting && StorySettings.Default.Problem(trigger.Setting, trigger.Value) is { } setting)
+            {
+                problems.Add(setting);
             }
 
             // The handles are checked across the chapter, where the step that takes the mission is.

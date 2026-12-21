@@ -2072,7 +2072,8 @@ less the limpets aboard is under this, which keeps it quiet in a ship you are no
 
 Where you consider home, for the arrival callout. It is per Commander: each Commander on the
 machine has their own, and it is blank until they set one. There is no
-default — no journal event reports that.
+default — no journal event reports that. A stock story can have an objective that asks you to set it;
+the story never sets it for you.
 
 ---
 

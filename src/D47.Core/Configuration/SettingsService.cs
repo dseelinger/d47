@@ -310,6 +310,28 @@ public sealed class SettingsService
     public string? Read(string key) =>
         Find(key) is { Kind: not SettingKind.Secret, Binding: { } binding } ? binding.Read(Current) : null;
 
+    /// <summary>
+    /// Whether the settings are read for the Commander <paramref name="fid"/> now and the row holds <paramref name="value"/>,
+    /// ignoring case, or for a null value <see cref="IsChanged"/>. False for a secret and a read-only row.
+    /// </summary>
+    public bool Has(string? fid, string key, string? value)
+    {
+        if (!string.Equals(fid, _commanderFid, StringComparison.Ordinal)
+            || Find(key) is not { Kind: not (SettingKind.Secret or SettingKind.Info), Binding: { } binding } row)
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return IsChanged(key);
+        }
+
+        string? Stored(string? text) => TryNormalise(row, text?.Trim(), out var normalised) ? normalised : text?.Trim();
+
+        return string.Equals(Stored(binding.Read(Current)), Stored(value), StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>Whether this row's value differs from what a fresh install would show (#61).</summary>
     public bool IsChanged(string key)
     {
@@ -852,12 +874,7 @@ public sealed class SettingsService
         switch (row.Kind)
         {
             case SettingKind.Toggle:
-                normalised = value.ToLowerInvariant() switch
-                {
-                    "true" or "on" or "yes" or "enabled" or "1" => "true",
-                    "false" or "off" or "no" or "disabled" or "0" => "false",
-                    _ => null,
-                };
+                normalised = SettingRow.ToggleValue(value);
 
                 return normalised is not null;
 

@@ -425,7 +425,7 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
                 .Select(step => new AdventureStep(
                     step.Beat!.Value,
                     step.At!.Value,
-                    string.Equals(step.By?.Trim(), CommanderStep, StringComparison.Ordinal) ? AdventureFold.CommanderSource : null,
+                    SteppedBy(step.By?.Trim()),
                     Math.Max(step.Step ?? 0, 0) - (OpensWithChoice(record.Beats![step.Beat.Value]) ? 1 : 0)))
                 .Where(step => step.Step >= 0 && step.Step < beats[step.Beat].Steps.Count)],
             Events = [.. (record.Events ?? []).Where(made => made is { Name.Length: > 0, At: not null })
@@ -533,6 +533,8 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         Carrier = record.Carrier,
         Event = record.Event?.Trim(),
         Where = new EventFilter((record.Where ?? []).Where(pair => pair.Field is not null && pair.Value is not null).Select(pair => new EventField(pair.Field!.Trim(), pair.Value!.Trim()))),
+        Setting = record.Setting?.Trim(),
+        Value = record.Value?.Trim(),
         Task = record.Task?.Trim(),
     };
 
@@ -565,6 +567,8 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         Carrier = trigger.Carrier,
         Event = trigger.Event,
         Where = trigger.Where.Count > 0 ? [.. trigger.Where.Select(pair => new WhereRecord { Field = pair.Field, Value = pair.Value })] : null,
+        Setting = trigger.Setting,
+        Value = trigger.Value,
         Task = trigger.Task,
     };
 
@@ -622,7 +626,7 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         Aboard = adventure.Aboard is { } aboard ? [.. aboard] : null,
         OpeningBoards = adventure.OpeningBoards.Count > 0 ? [.. adventure.OpeningBoards] : null,
         OpeningLeaves = adventure.OpeningLeaves.Count > 0 ? [.. adventure.OpeningLeaves] : null,
-        Stepped = adventure.Stepped.Count > 0 ? [.. adventure.Stepped.Select(step => new StepRecord { Beat = step.Beat, Step = step.Step > 0 ? step.Step : null, At = step.At, By = step.By == AdventureFold.CommanderSource ? CommanderStep : null })] : null,
+        Stepped = adventure.Stepped.Count > 0 ? [.. adventure.Stepped.Select(step => new StepRecord { Beat = step.Beat, Step = step.Step > 0 ? step.Step : null, At = step.At, By = StepWord(step.By) })] : null,
         Events = adventure.Events.Count > 0
             ? [.. adventure.Events.Select(made => new EventRecord { Name = made.Name, Fields = [.. made.Fields.Select(pair => new WhereRecord { Field = pair.Field, Value = pair.Value })], At = made.At })]
             : null,
@@ -741,6 +745,23 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
 
     /// <summary>The <see cref="StepRecord.By"/> written for a step the Commander marked; a step without one is the bench's.</summary>
     private const string CommanderStep = "Commander";
+
+    private const string SettingStep = "Setting";
+
+    /// <summary>The <see cref="AdventureStep.By"/> a step's word in the file stands for; null, for the bench, for any other word.</summary>
+    private static string? SteppedBy(string? word) => word switch
+    {
+        CommanderStep => AdventureFold.CommanderSource,
+        SettingStep => AdventureFold.SettingSource,
+        _ => null,
+    };
+
+    private static string? StepWord(string? by) => by switch
+    {
+        AdventureFold.CommanderSource => CommanderStep,
+        AdventureFold.SettingSource => SettingStep,
+        _ => null,
+    };
 
     private sealed class EndingRecord
     {
@@ -878,6 +899,10 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         public string? Event { get; set; }
 
         public List<WhereRecord>? Where { get; set; }
+
+        public string? Setting { get; set; }
+
+        public string? Value { get; set; }
 
         public string? Task { get; set; }
     }

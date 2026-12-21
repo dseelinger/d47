@@ -285,6 +285,18 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
         }
     }
 
+    /// <summary>Whether a walk over the journal files is owed or running, so the standings may be behind what the journal shows.</summary>
+    public bool IsCatchingUp
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _needsCatchUp || _walking || _running;
+            }
+        }
+    }
+
     /// <summary>Every adventure this Commander has, with where each stands.</summary>
     public IReadOnlyList<AdventureStanding> Standings(string? frontierId)
     {
@@ -580,9 +592,10 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
 
     /// <summary>
     /// Fires the step an active story is waiting on without its journal event, recording it so a walk fires it again.
-    /// <paramref name="by"/> is the source the step records, the bench when null. Returns a refusal or null.
+    /// <paramref name="by"/> is the source the step records, the bench when null. With <paramref name="expected"/>, refuses
+    /// when the story waits on another step. Returns a refusal or null.
     /// </summary>
-    internal string? Step(string? frontierId, string key, DateTimeOffset now, string? by = null)
+    internal string? Step(string? frontierId, string key, DateTimeOffset now, string? by = null, (int Beat, int Step)? expected = null)
     {
         var stirred = false;
 
@@ -616,6 +629,11 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
                     if (standing.IsDone || standing.CurrentBeat is null)
                     {
                         return $"{adventure.Name} is finished.";
+                    }
+
+                    if (expected is { } waited && waited != (standing.Current, standing.CurrentStep))
+                    {
+                        return $"{adventure.Name} has moved on from that objective.";
                     }
 
                     if (_stirring.Contains(StandingKey(commander, key)))

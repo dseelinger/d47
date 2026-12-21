@@ -45,6 +45,18 @@ public class ThePlacesOfAWrittenStoryAreLookedUpTests
         Assert.Equal(("Alpha Sample 2 a", 7), (trigger.Body, trigger.BodyId));
     }
 
+    [Theory]
+    [InlineData("alpha sample", "Alpha Sample", null)]
+    [InlineData("Twin Sample", "Twin Sample", null)]
+    [InlineData("Nowhere Sample", "Nowhere Sample", "There is no system called \"Nowhere Sample\".")]
+    public async Task TheSystemASettingIsToNameIsLookedUp(string value, string written, string? fault)
+    {
+        var (document, trigger) = await Find($"do: setting\nkey: callouts.homeSystem\nvalue: {value}\ntask: set a home system");
+
+        Assert.Equal(fault, document.Faults.SingleOrDefault()?.Text);
+        Assert.Equal((written, (long?)null), (trigger.Value, trigger.SystemAddress));
+    }
+
     [Fact]
     public async Task AStationNamedAloneIsFoundAnywhere()
     {

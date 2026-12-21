@@ -93,7 +93,7 @@ public static class AdventureValidation
         ["arrive", "dock", "land", "scan", "rank", "board", "beacon", "bounty", "bond", "mission", "sell", "mine",
          "onfoot", "collect", "organic", "map", "signal", "wreck", "codex", "datasale", "salvage", "uss", "rescue", "engineer", "srv", "crew", "suitmod", "livery",
          "carrierbuy", "carrierjump", "wing", "multicrew", "squadron", "squadronfound", "conflict", "faction", "reach", "boost", "discover", "footfall", "contribute", "claim", "unlock", "pledge", "powerrank", "site",
-         "missiontaken", "missiondestination", "missioncomplete", "missionabandon", "event", "codexpicture", "newcodexpicture", "onfootbond"];
+         "missiontaken", "missiondestination", "missioncomplete", "missionabandon", "event", "codexpicture", "newcodexpicture", "onfootbond", "setting"];
 
     /// <summary>The stars a boost beat may be limited to.</summary>
     public static IReadOnlyList<string> CodexFilters { get; } = ["Biology", "StellarBodies", "Civilisations", "Guardian"];
@@ -323,6 +323,10 @@ public static class AdventureValidation
                         problems.AddRange(PowerRankProblems(stepWhere, step.Trigger));
                         break;
 
+                    case TriggerKind.Setting:
+                        problems.AddRange(SettingProblems(stepWhere, step.Trigger));
+                        break;
+
                     case TriggerKind.MissionTaken:
                         problems.AddRange(MissionFamilyProblems(stepWhere, step.Trigger));
                         break;
@@ -458,15 +462,32 @@ public static class AdventureValidation
             }
         }
 
-        if (string.IsNullOrWhiteSpace(trigger.Task))
+        if (TaskProblem(where, trigger, "an event") is { } task)
         {
-            yield return $"{where} waits for an event but gives no task to describe it.";
-        }
-        else if (trigger.Task.Trim().Length > AdventureTrigger.MaxTaskLength)
-        {
-            yield return $"{where}'s task is {trigger.Task.Trim().Length} characters; at most {AdventureTrigger.MaxTaskLength}.";
+            yield return task;
         }
     }
+
+    /// <summary>What is wrong with a setting trigger: no key, or a task that is empty or too long. Whether d47 has the setting is not checked.</summary>
+    public static IEnumerable<string> SettingProblems(string where, AdventureTrigger trigger)
+    {
+        ArgumentNullException.ThrowIfNull(trigger);
+
+        if (string.IsNullOrWhiteSpace(trigger.Setting))
+        {
+            yield return $"{where} waits for a setting but gives no key to name it.";
+        }
+
+        if (TaskProblem(where, trigger, "a setting") is { } task)
+        {
+            yield return task;
+        }
+    }
+
+    private static string? TaskProblem(string where, AdventureTrigger trigger, string waitsFor) =>
+        string.IsNullOrWhiteSpace(trigger.Task) ? $"{where} waits for {waitsFor} but gives no task to describe it."
+        : trigger.Task.Trim().Length is var length && length > AdventureTrigger.MaxTaskLength ? $"{where}'s task is {length} characters; at most {AdventureTrigger.MaxTaskLength}."
+        : null;
 
     /// <summary>What is wrong with the mission family a trigger names: one that does not start with <c>Mission_</c>, or one that is set aside.</summary>
     public static IEnumerable<string> MissionFamilyProblems(string where, AdventureTrigger trigger)

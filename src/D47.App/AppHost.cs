@@ -3575,6 +3575,7 @@ public sealed class AppHost : IDisposable
         };
 
         storyDirector.Game = () => gameState.Active;
+        storyDirector.HasSetting = settings.Has;
         storyDirector.Choices = () => settings.Current.StoryVoices;
         storyDirector.Ship = () =>
         {

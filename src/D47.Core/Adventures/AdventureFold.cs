@@ -864,6 +864,9 @@ public static class AdventureFold
     /// <summary>The <see cref="AdventureStanding.FiredBy"/> of a beat the Commander marked done.</summary>
     public const string CommanderSource = "Marked done by the Commander";
 
+    /// <summary>The <see cref="AdventureStanding.FiredBy"/> of a beat met by a d47 setting.</summary>
+    public const string SettingSource = "Setting";
+
     private static AdventureStanding ApplyConflict(AdventureStanding standing, AdventureTrigger trigger, JournalEvent journalEvent, AdventureWorld? world)
     {
         if (!trigger.IsResolved || world is null || Contribution(trigger, journalEvent, world, standing.Side) is not { } side)

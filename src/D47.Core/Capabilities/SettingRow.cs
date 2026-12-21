@@ -408,6 +408,14 @@ public sealed record SettingRow
     /// </summary>
     public bool Protected { get; init; }
 
+    /// <summary>What a toggle stores for <paramref name="value"/>, such as <c>true</c> for "on"; null for a value it does not accept.</summary>
+    public static string? ToggleValue(string value) => value.ToLowerInvariant() switch
+    {
+        "true" or "on" or "yes" or "enabled" or "1" => "true",
+        "false" or "off" or "no" or "disabled" or "0" => "false",
+        _ => null,
+    };
+
     /// <summary>Whether the model-free router can change this row from speech.</summary>
     public bool HasVoiceRoute => Commands.Count > 0 || ValuesBySound is not null;
 
