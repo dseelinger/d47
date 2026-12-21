@@ -408,6 +408,15 @@ public sealed partial class StoryDirector
         return chapter.Scripted ? WrittenVoice(frontierId, chapter, beat, line) : null;
     }
 
+    /// <summary><paramref name="line"/> with the name of the Commander <paramref name="frontierId"/> in it; null without a placeholder or a known name.</summary>
+    private string? WithName(string? frontierId, WrittenLine? line) =>
+        line?.WithName is { } named
+        && Game()?.Identity is { Name: var name } identity
+        && !string.IsNullOrWhiteSpace(name)
+        && (frontierId is null || string.Equals(identity.FrontierId, frontierId, StringComparison.Ordinal))
+            ? CommanderPlaceholders.Shown(named, name)
+            : null;
+
     private StoryLineVoice WrittenVoice(string? frontierId, Adventure chapter, int beat, int line)
     {
         var story = chapter.StoryId ?? string.Empty;
@@ -417,6 +426,13 @@ public sealed partial class StoryDirector
             .Select(run => IndexOf(run.Chapters, chapter.Key))
             .FirstOrDefault(index => index >= 0, 0);
         var source = chapter.LinesAt(beat).ElementAtOrDefault(line) is { } told ? written?.LineOf(at, beat, line, told) : null;
+
+        return SpeakerOf(chapter, written, at, beat, line, source) with { Shown = WithName(frontierId, source) };
+    }
+
+    private StoryLineVoice SpeakerOf(Adventure chapter, WrittenStory? written, int at, int beat, int line, WrittenLine? source)
+    {
+        var story = chapter.StoryId ?? string.Empty;
         var speaker = chapter.SpeakerOf(beat, line);
         var recording = new StoryRecording(story, source?.Id ?? string.Empty);
         var picture = source?.Picture is { } own ? StoryMedia.PictureName(story, own) : null;

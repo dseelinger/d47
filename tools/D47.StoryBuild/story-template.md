@@ -33,9 +33,16 @@ Two optional lines can go straight under a spoken line:
             character by their id or full name, and the app shows the picture model their portrait.
 
 Every spoken line is recorded before the story is published, so:
-  - No line can say the Commander's name. "Commander" is fine.
+  - The Commander's name is written as one of these. The panel shows the player's name there, and the voice reads
+    "Commander" for any of them. "Commander {commander-last}" is read as one "Commander".
+        {commander}         the full name
+        {commander-first}   the first word of the name
+        {commander-last}    the last word of the name
+    Where the line needs other words when it is read aloud, put them in "say:", for example
+        narrator: {commander} docked.
+        say: The Commander docked.
   - No line can name a station you asked d47 to find (see Places, below).
-  - { and } are not allowed in a spoken line.
+  - { and } are not allowed in a spoken line, except in those three, and not in "say:" at all.
 
 WHEN LINES ARE SAID
 

@@ -59,6 +59,10 @@ trimming or smoothing. There are two exceptions:
 
 - The name that the prose has for the Commander becomes "Commander" when somebody is speaking to them, and "the
   Commander" otherwise. This goes for the blurb, the tagline and `why:` too.
+- A placeholder for the Commander's name, `{commander}`, `{commander-first}` or `{commander-last}`, stays as it is
+  written, in a spoken line only. The voice reads "Commander" for it. Where narration then needs "the Commander" when it
+  is read aloud, as in `narrator: {commander} docked.`, add `say: The Commander docked.` under it, and list it as a
+  suggestion. A placeholder in a title, the blurb, the tagline or `why:` is a question.
 - A tag that only says who spoke is dropped. `"Dock it," Mara said, "and wait."` is `mara: Dock it, and wait.`
   A tag that says anything more, such as what they did or how or where they said it, is a Narrator line of its own, in
   its place, with all its words: `"Dock it," Mara said, wiping her hands.` is `mara: Dock it.` and then
@@ -66,7 +70,7 @@ trimming or smoothing. There are two exceptions:
 
 Quotation marks around a speech go, and emphasis marks go. A comma left at the end of a line becomes a full stop. All
 other punctuation stays. A line over 900 characters is split between sentences into lines of the same
-speaker. Leave one sentence over 900 as it is and list it. Do not add `say:`; that is his to add.
+speaker. Leave one sentence over 900 as it is and list it. Do not add `say:`; that is his to add, except the one for a placeholder above.
 
 **Objectives.** A note in brackets, such as `[dock at Jameson Memorial, Shinrarta Dezhra]`, is an objective, in the
 place where it stands. A note that is plainly about something else, such as a picture or the core, is used for that.
@@ -127,8 +131,8 @@ Go through every difference that `compare` prints:
 - **Dropped** may hold only tags that say who spoke, and parts of the prose that are not spoken, such as a blurb.
 - **Added** may hold only lines that he gave or approved.
 - **Changed** may hold only a capital at the start of a line that begins partway through a sentence.
-- **Names for the Commander** are right as "Commander" or "the Commander". Where the name stands unchanged under
-  any heading, or is in a line of the draft, fix it.
+- **Names for the Commander** are right as "Commander" or "the Commander", and a placeholder is right kept as it is.
+  Where the name stands unchanged under any heading, or is in a line of the draft, fix it.
 - **Headings** and **Notes in brackets** are not spoken. Check that each note was used.
 
 Put back any other word. Run both again until only these are left.
@@ -143,8 +147,8 @@ does not name.
 If the prose has the "Unfinished" note, say above the list which chapter the story stops after and which headings were
 left out, as the script printed them. He can then see whether it stopped in the right place.
 
-Below the list, show what `compare` printed under Dropped, Added and Changed, in full, and how many times the
-Commander's name became "Commander".
+Below the list, show what `compare` printed under Dropped, Added and Changed, in full, how many times the
+Commander's name became "Commander", and how many placeholders were kept.
 
 Then stop and wait. Nothing is written to the stories folder before he answers.
 

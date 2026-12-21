@@ -556,8 +556,9 @@ public string? For(StorySpeakerShown? speaker) =>
 
 ### Who speaks a story line {#story-speakers}
 
-Every line of a stock story plays the author's recording of it, word for word, on the speech channel. No voice provider is
-called, so a line costs nothing and needs no key, and no voice you set in Settings changes it.
+Every line of a stock story plays the author's recording of it, word for word, on the speech channel. The one exception is a
+line with your Commander's name in it: the recording says "Commander" there. No voice provider is called, so a line costs
+nothing and needs no key, and no voice you set in Settings changes it.
 
 - **The narrator's** lines show the Narrator's name and portrait.
 - **The story's core** shows its own name and avatar, whichever core is aboard. The **Guardian Voice Effects** you set
@@ -570,7 +571,10 @@ called, so a line costs nothing and needs no key, and no voice you set in Settin
   line does.
 
 The panel shows the line's written text. The recording may say it a little differently, where a name is said another way
-than it is spelled. System names are said and shown as written.
+than it is spelled. Where the author put your Commander's name in a line, the panel shows your name, the recording says
+"Commander", and a language model is given "Commander". A name that is all capitals in the journal is shown with only the
+first letter of each word a capital, and before D47 knows your name the panel shows "Commander". System names are said and
+shown as written.
 
 A recording that is missing or cannot be decoded is logged, and the line's text is still shown and the story goes on. With
 speech switched off, every line is shown and nothing plays. Each line is kept on the story's page on the Story bench under

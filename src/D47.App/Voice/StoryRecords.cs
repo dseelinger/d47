@@ -52,6 +52,7 @@ internal sealed class StoryRecords(
         var reached = beat >= 0 ? story?.Beats.ElementAtOrDefault(beat) : null;
         var voice = story?.StoryId is null ? null : stories.LineVoice(commander, story, beat, line);
         var picture = voice?.Picture ?? voice?.Portrait ?? pictureOf(voice?.Cast);
+        var text = voice?.Shown ?? announcement.Text;
 
         D47.Core.Adventures.AdventureMessages.Post(
             messages,
@@ -59,7 +60,7 @@ internal sealed class StoryRecords(
             story,
             key,
             beat,
-            announcement.Text,
+            text,
             DateTimeOffset.Now,
             spoken,
             picture,
@@ -74,7 +75,7 @@ internal sealed class StoryRecords(
         adventures.Told(commander, key, new D47.Core.Adventures.AdventureTold
         {
             Kind = D47.Core.Adventures.AdventureToldKind.Beat,
-            Text = announcement.Text,
+            Text = text,
             At = DateTimeOffset.Now,
             Beat = beat,
             Line = line,

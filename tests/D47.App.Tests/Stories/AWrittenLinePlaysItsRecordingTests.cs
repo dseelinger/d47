@@ -45,6 +45,23 @@ public sealed class AWrittenLinePlaysItsRecordingTests
         ],
     };
 
+    /// <summary>The story with the core's line greeting the Commander by name.</summary>
+    private static readonly WrittenStory Named = Written with
+    {
+        Chapters =
+        [
+            Written.Chapters[0] with
+            {
+                OpeningLines =
+                [
+                    Written.Chapters[0].OpeningLines[0],
+                    new WrittenLine { Id = "b", Speaker = WrittenStory.CoreSpeaker, Text = "Core line, Commander.", WithName = "Core line, {commander-last}." },
+                    Written.Chapters[0].OpeningLines[2],
+                ],
+            },
+        ],
+    };
+
     /// <summary>The whole chain for one story just picked, with its opening lines owed.</summary>
     private sealed record Rig(
         Announcer Announcer,
@@ -122,12 +139,13 @@ public sealed class AWrittenLinePlaysItsRecordingTests
     }
 
     private static async Task<Rig> BuildAsync(
-        string aboard = "covas", bool speechOff = false, string? unreadable = null, bool unpublished = false, string? without = null, bool picture = false)
+        string aboard = "covas", bool speechOff = false, string? unreadable = null, bool unpublished = false, string? without = null, bool picture = false,
+        string? commander = null)
     {
         var paths = new AppPaths(TestSurface.MemoryFolder("d47-recorded-lines"));
         var files = TestSurface.FilesFor(paths);
         var surface = AdventureFixture.Surface(paths);
-        var catalog = new StoryCatalog([StoryReleaseFixture.Card], [Written]);
+        var catalog = new StoryCatalog([StoryReleaseFixture.Card], [commander is null ? Written : Named]);
         var folder = unpublished ? FolderOf(files, paths, without, picture) : null;
         catalog = folder is null ? catalog : catalog.With(folder);
         var personas = new PersonaHost(PersonaCatalog.Resolve(aboard));
@@ -140,6 +158,7 @@ public sealed class AWrittenLinePlaysItsRecordingTests
         {
             Aboard = () => personas.Current,
             Clock = () => Now,
+            Game = () => commander is null ? null : new CommanderGameState(new CommanderIdentity("F1", commander)),
         };
         Assert.Null(await director.PickAsync(null, Id, Now, CancellationToken.None));
 
@@ -294,6 +313,45 @@ public sealed class AWrittenLinePlaysItsRecordingTests
 
         var told = rig.Book.Store.Find(null, rig.Director.Stories.Current(null)!.CurrentChapter!)!.Told;
         Assert.Equal([SpeakerPictures.Narrator, SpeakerPictures.Core("kex"), Id + ".door"], told.Select(line => line.Picture));
+    }
+
+    [Theory]
+    [InlineData("covas")]
+    [InlineData("kex")]
+    public async Task ALineWithAPlaceholderShowsTheNameAndPlaysTheRecordingOfCommander(string aboard)
+    {
+        var rig = await BuildAsync(aboard, commander: "VEX ORRIN");
+
+        await rig.SayOwedAsync();
+
+        Assert.Equal(All, rig.Names);
+        Assert.Equal("Core line, Orrin.", rig.Shown[1].Text);
+        Assert.Contains("Core line, Orrin.", rig.Played[1].Caption, StringComparison.Ordinal);
+        Assert.Equal("Core line, Orrin.", rig.Messages.All.Single(message => message.Recording!.Line == "b").Body);
+        Assert.Equal("Core line, Orrin.", rig.Book.Store.Find(null, rig.Director.Stories.Current(null)!.CurrentChapter!)!.Told[1].Text);
+        Assert.Empty(rig.Model.Requests);
+    }
+
+    [Fact]
+    public async Task TheCoreAboardTellsTheConversationCommanderAndNotTheName()
+    {
+        var rig = await BuildAsync("kex", commander: "VEX ORRIN");
+        var opening = new AdventureCallout(rig.Book) { Settle = TimeSpan.Zero }
+            .Examine(new CalloutContext(Now.AddMinutes(1), false, null, GameStatus.Unknown, NavRoute.None, [])).ToList();
+
+        var said = Assert.Single(await rig.Writer.WriteAsync(opening[1]));
+
+        Assert.Equal(("Core line, Commander.", "Core line, Orrin."), (said.ConversationLine, said.Shown));
+    }
+
+    [Fact]
+    public async Task WithNoNameKnownTheLineIsShownWithCommander()
+    {
+        var rig = await BuildAsync(commander: string.Empty);
+
+        await rig.SayOwedAsync();
+
+        Assert.Equal("Core line, Commander.", rig.Shown[1].Text);
     }
 
     [Fact]

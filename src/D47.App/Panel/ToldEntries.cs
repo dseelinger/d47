@@ -77,6 +77,11 @@ internal sealed class ToldEntries(AdventureSurface surface, Func<SpeakerPortrait
         _ => (storyId is null ? null : surface.Stories?.Speaker(storyId, speaker))?.Name ?? speaker,
     };
 
+    /// <summary>The text line <paramref name="line"/> of beat <paramref name="beat"/> is shown as, -1 for the opening, with the Commander's name where the author put it.</summary>
+    public string TextOf(Adventure adventure, int beat, int line) =>
+        (adventure.StoryId is null ? null : surface.Stories?.LineVoice(surface.Commander(), adventure, beat, line)?.Shown)
+        ?? adventure.LinesAt(beat)[line].Text;
+
     /// <summary>The picture line <paramref name="line"/> of beat <paramref name="beat"/> is shown with, -1 for the opening: the line's own when it has one, else its speaker's.</summary>
     public string? PictureOf(Adventure adventure, int beat, int line)
     {

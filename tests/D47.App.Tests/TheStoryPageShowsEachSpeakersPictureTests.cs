@@ -66,7 +66,7 @@ public sealed class TheStoryPageShowsEachSpeakersPictureTests
         Picture = picture,
     };
 
-    private static (Window Window, PanelView Panel) Open(Adventure story, SpeakerPictureFixture fixture)
+    private static (Window Window, PanelView Panel) Open(Adventure story, SpeakerPictureFixture fixture, WrittenStory? written = null, string? commander = null)
     {
         var paths = fixture.Paths;
         var store = new AdventureStore(Path.Combine(paths.Data, "adventures.json"), fixture.Files, NullLogger<AdventureStore>.Instance);
@@ -75,7 +75,10 @@ public sealed class TheStoryPageShowsEachSpeakersPictureTests
 
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), fixture.Files, NullLogger<StoryStore>.Instance);
         var director = new StoryDirector(
-            stories, book, () => new StoryCatalog([StoryFixture.Story], [Written]), (_, _) => { }, NullLogger.Instance);
+            stories, book, () => new StoryCatalog([StoryFixture.Story], [written ?? Written]), (_, _) => { }, NullLogger.Instance)
+        {
+            Game = () => commander is null ? null : new D47.Core.Journal.CommanderGameState(new D47.Core.Journal.CommanderIdentity("F1", commander)),
+        };
 
         var surface = new AdventureSurface(
             book, () => null, () => "F1", () => Now, _ => { },
@@ -182,6 +185,23 @@ public sealed class TheStoryPageShowsEachSpeakersPictureTests
 
         AssertShows(fixture, Assert.Single(Pictures(panel)), SpeakerPictures.StoryCommander);
         Assert.Contains(panel.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Commander");
+    }
+
+    [AvaloniaFact]
+    public void AnAuthoredLineWithAPlaceholderShowsTheCommandersName()
+    {
+        var fixture = Fixture("d47-story-page-placeholder");
+        var named = Written with
+        {
+            Chapters = [Written.Chapters[0] with { OpeningLines = [new WrittenLine { Id = "a", Speaker = "ren", Text = "Bay four, Commander.", WithName = "Bay four, {commander-first}." }] }],
+        };
+
+        var (_, panel) = Open(Story([new AdventureLine { Text = "Bay four, Commander.", Speaker = "ren" }], []) with { Scripted = true }, fixture, named, "VEX ORRIN");
+
+        var texts = panel.GetVisualDescendants().OfType<TextBlock>().Select(block => block.Text).ToList();
+
+        Assert.Contains("Bay four, Vex.", texts);
+        Assert.DoesNotContain("Bay four, Commander.", texts);
     }
 
     [AvaloniaFact]

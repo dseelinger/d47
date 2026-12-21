@@ -712,13 +712,14 @@ public sealed class VoicePipeline(
         }
 
         var name = announcement.Speaker is { Length: > 0 } speaker ? speaker : VoiceRoles.Called(announcement.Voice);
+        var shown = announcement.Shown ?? announcement.Text;
 
         arbiter.Enqueue(new AudioRequest
         {
             Channel = announcement.Channel,
             Clip = recorded,
             Group = announcement.Group,
-            Caption = name is null ? announcement.Text : $"[{name}] {announcement.Text}",
+            Caption = name is null ? shown : $"[{name}] {shown}",
             Picture = announcement.Picture,
             Place = PlaceOf(announcement.Voice, announcement.Speaker, voiceId: null, inCabin: false),
         });

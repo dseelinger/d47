@@ -211,7 +211,8 @@ public sealed class Announcer : IDisposable
         }
 
         // The Transcript keeps the names the voice replaced with a pronoun.
-        CalloutSaid?.Invoke(unrecorded ? $"{written.Heard} ({NotRecorded})" : written.Heard, ConversationSpeaker(written, Personas.Current.Name), written.Key, picture, written.Origin);
+        var shown = written.Shown ?? written.Heard;
+        CalloutSaid?.Invoke(unrecorded ? $"{shown} ({NotRecorded})" : shown, ConversationSpeaker(written, Personas.Current.Name), written.Key, picture, written.Origin);
         return clip;
     }
 

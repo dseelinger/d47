@@ -22,6 +22,9 @@ public sealed record StoryLineVoice(VoiceRole Role, string From, StorySpeakerSho
     /// <summary>The recording the line plays; null for a reply to the Commander.</summary>
     public StoryRecording? Recording { get; init; }
 
+    /// <summary>The line with the Commander's name in it, to show in place of its text; null when it is shown as its text.</summary>
+    public string? Shown { get; init; }
+
     /// <summary>The picture name of the line's own picture; null when it is shown with its speaker's.</summary>
     public string? Picture { get; init; }
 

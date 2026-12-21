@@ -70,6 +70,23 @@ class TheCommandersName(unittest.TestCase):
         self.assertEqual((found.dropped, found.added, found.changed), ([], [], []))
         self.assertEqual(len(found.renamed), 1)
 
+    def test_written_as_a_placeholder_is_kept_and_listed(self):
+        found = prose.compare("Vex docked. “Welcome back, {commander-last}.” It is {commander}’s ship.",
+                              ["The Commander docked.", "Welcome back, {commander-last}.", "It is {commander}'s ship."], ["Vex"])
+        self.assertEqual((found.dropped, found.added, found.changed), ([], [], []))
+        self.assertEqual([words for _, words in found.renamed], [
+            "[-Vex-] [+The Commander+] docked. “Welcome back, {commander-last}.” It",
+            "Vex docked. “Welcome back, {commander-last}.” It is {commander}’s ship",
+            "Welcome back, {commander-last}.” It is {commander}’s ship"])
+
+    def test_written_as_a_placeholder_and_spoken_as_commander_is_a_change(self):
+        self.assertEqual(differences("Hi, {commander-first}.", "Hi, Commander."),
+                         {"changed": ["Hi, [-{commander-first}-] [+Commander+]"]})
+
+    def test_written_out_does_not_become_a_placeholder(self):
+        self.assertEqual(differences("Hi, Vex.", "Hi, {commander-first}.", names=["Vex"]),
+                         {"changed": ["Hi, [-Vex-] [+{commander-first}+]"]})
+
     def test_changed_to_anything_else_is_a_change(self):
         self.assertEqual(differences("Then Vex went.", "Then he went.", names=["Vex"]), {"changed": ["Then [-Vex-] [+he+] went"]})
 
@@ -128,6 +145,10 @@ class TheReport(unittest.TestCase):
         chapters = [{"lines": [{"text": "One."}, {"text": "Two."}]}, {"lines": [{"text": "Three."}]}]
         self.assertEqual(prose.spoken_lines({"chapters": chapters}), ["One.", "Two.", "Three."])
 
+    def test_gives_a_line_with_its_placeholders(self):
+        chapters = [{"lines": [{"text": "Hi, Commander.", "withName": "Hi, {commander-last}."}]}]
+        self.assertEqual(prose.spoken_lines({"chapters": chapters}), ["Hi, {commander-last}."])
+
     def test_is_printed_with_every_difference(self):
         self.assertEqual(
             prose.describe(prose.compare("# A\n\nVex went home.", ["The Commander went."], ["Vex"])),
@@ -166,7 +187,7 @@ class AFileOfProse(unittest.TestCase):
             return f'<w:p>{styled}<w:r><w:t xml:space="preserve">{words}</w:t></w:r></w:p>'
 
         body = "".join([paragraph("A title", "Title"), paragraph("Part one", "Heading1"),
-                        paragraph("“It’s 5% *here*,” he said."), paragraph("[dock at A_B Port, Place]")])
+                        paragraph("“It’s 5% *here*, {commander-last},” he said."), paragraph("[dock at A_B Port, Place]")])
         styles = "".join(f'<w:style w:type="paragraph" w:styleId="{style}"><w:name w:val="{name}"/></w:style>'
                          for style, name in (("Title", "Title"), ("Heading1", "heading 1")))
         path = os.path.join(self.folder, "a.docx")
@@ -187,7 +208,7 @@ class AFileOfProse(unittest.TestCase):
             file.writestr("word/styles.xml", f'<w:styles xmlns:w="{WORD}">{styles}</w:styles>')
             file.writestr("word/document.xml", f'<w:document xmlns:w="{WORD}"><w:body>{body}</w:body></w:document>')
         self.assertEqual([line for line in prose.read(path).split("\n") if line],
-                         ["# A title", "# Part one", "“It’s 5% *here*,” he said.", "[dock at A_B Port, Place]"])
+                         ["# A title", "# Part one", "“It’s 5% *here*, {commander-last},” he said.", "[dock at A_B Port, Place]"])
 
 
 if __name__ == "__main__":

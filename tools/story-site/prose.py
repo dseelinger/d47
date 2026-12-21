@@ -5,7 +5,7 @@
 
 `text` prints the prose as plain text. `compare` prints every word that the story drops, adds or changes. PROSE is a .md, .txt
 or .docx file. REPORT is what `d47-story-build check <story folder> --json` printed. Each `--commander` is a name that the
-prose has for the Commander.
+prose has for the Commander. A placeholder for the Commander's name, such as {commander-last}, is compared as it is written.
 
 A note in brackets that begins with "Unfinished", such as [Unfinished: more chapters to come], ends the prose at the end of the
 chapter it is in. Both commands leave out what follows, and say so on standard error.
@@ -38,7 +38,7 @@ _UNFINISHED = re.compile(r"\s*unfinished\s*(?:[^\w\s]|$)", re.IGNORECASE)
 _CHAPTER = re.compile(r"chapter\b", re.IGNORECASE)
 _ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
 _EMPHASIS = re.compile(r"\*|(?<![^\W_])_+|_+(?![^\W_])")
-_WORD = re.compile(r"[^\W_]+(?:(?:['’ʼ‐‑-]|(?<=\d)[.,:](?=\d))[^\W_]+)*|[%&@#/+$£€¥°§]")
+_WORD = re.compile(r"\{commander(?:-first|-last)?\}(?:['’ʼ][sS])?|[^\W_]+(?:(?:['’ʼ‐‑-]|(?<=\d)[.,:](?=\d))[^\W_]+)*|[%&@#/+$£€¥°§]")
 _POSSESSIVE = re.compile(r"(.+?)('s|'S)?")
 
 
@@ -48,13 +48,14 @@ class Unreadable(Exception):
 
 @dataclasses.dataclass(frozen=True)
 class Word:
-    """A word from `start` to `end` of its text. `key` is what it is compared by, and `name` is whether it is a name that the
-    prose has for the Commander."""
+    """A word from `start` to `end` of its text. `key` is what it is compared by, `name` is whether it is a name that the
+    prose has for the Commander, and `placeholder` whether it is a placeholder for the Commander's name."""
 
     key: str
     start: int
     end: int
     name: bool = False
+    placeholder: bool = False
 
 
 @dataclasses.dataclass
@@ -142,13 +143,14 @@ def _line(text, at):
 
 
 def spoken_lines(report):
-    """The words of every spoken line in a check's report, in the order they are said."""
-    return [line["text"] for chapter in report["chapters"] for line in chapter["lines"]]
+    """The words of every spoken line in a check's report, in the order they are said, with their placeholders."""
+    return [line.get("withName") or line["text"] for chapter in report["chapters"] for line in chapter["lines"]]
 
 
 def compare(prose, lines, names=()):
     """How the spoken `lines` differ from `prose`. `names` are the prose's names for the Commander, which are spoken as
-    "Commander" or "the Commander". Headings and bracketed notes are not spoken, and are listed apart."""
+    "Commander" or "the Commander". A placeholder kept as it is written is listed with them. Headings and bracketed notes are
+    not spoken, and are listed apart."""
     text, headings, notes = _speakable(prose)
     said = "\n".join(_plain(line) for line in lines)
     old, new = _named(_words(text), names), _words(said)
@@ -158,8 +160,9 @@ def compare(prose, lines, names=()):
     matcher = difflib.SequenceMatcher(None, [word.key for word in old], [word.key for word in new], autojunk=False)
     for kind, i1, i2, j1, j2 in matcher.get_opcodes():
         if kind == "equal":
-            found.renamed += [_shown(text, old, at, at + 1, _slice(said, new, j1 + at - i1, j1 + at - i1 + 1))
-                              for at in range(i1, i2) if old[at].name and at not in with_the]
+            found.renamed += [_kept(text, old, at) if old[at].placeholder
+                              else _shown(text, old, at, at + 1, _slice(said, new, j1 + at - i1, j1 + at - i1 + 1))
+                              for at in range(i1, i2) if (old[at].name or old[at].placeholder) and at not in with_the]
             continue
         if _gains_the(old, i1, i2, new, j1, j2):
             j2 -= 1
@@ -209,7 +212,8 @@ def _plain(line):
 
 
 def _words(text):
-    return [Word(_key(match.group()), match.start(), match.end()) for match in _WORD.finditer(text)]
+    return [Word(_key(match.group()), match.start(), match.end(), placeholder=match.group().startswith("{"))
+            for match in _WORD.finditer(text)]
 
 
 def _key(word):
@@ -260,6 +264,12 @@ def _shown(text, words, first, last, said):
     marked = ([f"[-{text[start:end]}-]"] if first < last else []) + ([f"[+{said}+]"] if said else [])
     space = " " if first == last else ""
     return text.count("\n", 0, start) + 1, " ".join(f"{before}{space}{' '.join(marked)}{space}{after}".split())
+
+
+def _kept(text, words, at):
+    """The line that the placeholder `words[at]` is on, and the words around it, unmarked."""
+    first, last = max(0, at - AROUND), min(len(words), at + AROUND + 1) - 1
+    return text.count("\n", 0, words[at].start) + 1, " ".join(text[words[first].start:words[last].end].split())
 
 
 def main(arguments):

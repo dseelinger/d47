@@ -377,6 +377,7 @@ internal sealed class LineWriter
         Pinned = voice.Pinned,
         Picture = voice.Picture is { } own && HasPicture(own) ? own : voice.Portrait ?? PictureOf(voice.Cast),
         Recording = voice.Recording,
+        Shown = voice.Shown,
     };
 
     /// <summary>

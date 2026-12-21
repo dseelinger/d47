@@ -50,7 +50,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
             {
                 chapter.Beat,
                 chapter.Title,
-                Lines = LinesOf(chapter).Select(line => new { line.Id, line.Speaker, line.Text, line.Picture, line.Image }),
+                Lines = LinesOf(chapter).Select(line => new { line.Id, line.Speaker, line.Text, line.WithName, line.Picture, line.Image }),
             }),
         });
     }
@@ -116,16 +116,22 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
 
     internal static string JsonText<T>(T value) => JsonSerializer.Serialize(value, WrittenStory.Json).ReplaceLineEndings("\n") + "\n";
 
-    /// <summary>A line whose voice reads <paramref name="say"/>, or the text when that is null.</summary>
-    private static WrittenLine Line(string speaker, string text, string? say, string? image) => new()
+    /// <summary>A line whose voice reads <paramref name="say"/>, or the text when that is null, with "Commander" for a placeholder.</summary>
+    private static WrittenLine Line(string speaker, string text, string? say, string? image)
     {
-        Id = Hash($"{speaker}\n{say ?? text}"),
-        Speaker = speaker,
-        Text = text,
-        Picture = image is null ? null : Hash(image),
-        Words = say ?? text,
-        Image = image,
-    };
+        var said = CommanderPlaceholders.Said(text);
+
+        return new WrittenLine
+        {
+            Id = Hash($"{speaker}\n{say ?? said}"),
+            Speaker = speaker,
+            Text = said,
+            WithName = CommanderPlaceholders.Placeholder().IsMatch(text) ? text : null,
+            Picture = image is null ? null : Hash(image),
+            Words = say ?? said,
+            Image = image,
+        };
+    }
 
     private static string Hash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..32];
 
@@ -666,13 +672,22 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
                     Fault(line.Text.Line, "This line has no words.");
                 }
 
+                if (HasBrace(CommanderPlaceholders.Placeholder().Replace(line.Text.Value, string.Empty)))
+                {
+                    Fault(line.Text.Line,
+                        $"A spoken line cannot have {{ or }} in it, except in {CommanderPlaceholders.Full}, {CommanderPlaceholders.First} and "
+                        + $"{CommanderPlaceholders.Last}: it is recorded, so nothing else can be put in as it plays.");
+                }
+
+                if (line.Say is { } say && HasBrace(say.Value))
+                {
+                    Fault(say.Line,
+                        $"\"say:\" cannot have {{ or }} in it, so none of {CommanderPlaceholders.Full}, {CommanderPlaceholders.First} and "
+                        + $"{CommanderPlaceholders.Last} either: it is the words the voice reads, which are the same for every player.");
+                }
+
                 foreach (var words in new[] { line.Text, line.Say }.OfType<OutlineText>())
                 {
-                    if (words.Value.AsSpan().ContainsAny('{', '}'))
-                    {
-                        Fault(words.Line, "A spoken line cannot have { or } in it: it is recorded, so nothing can be put in as it plays.");
-                    }
-
                     if (words.Value.Length > AdventureLimits.MaxLineLength)
                     {
                         Fault(words.Line, $"This line is {words.Value.Length} characters; at most {AdventureLimits.MaxLineLength}.");
@@ -687,6 +702,8 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
 
             return spoken;
         }
+
+        private static bool HasBrace(string text) => text.AsSpan().ContainsAny('{', '}');
 
         private OutlineText? Needed(OutlineNode node, string key, string where)
         {

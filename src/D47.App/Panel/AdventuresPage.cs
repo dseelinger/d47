@@ -789,10 +789,10 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
 
     private Control Spoken(Adventure adventure, int beat, int index, Func<string?, string?> named)
     {
-        var line = adventure.LinesAt(beat)[index];
+        var text = _entries.TextOf(adventure, beat, index);
 
         return _entries.Pictured(
-            named(line.Speaker) is { } name ? Labelled(name, line.Text) : Text(line.Text, TypeScale.Body),
+            named(adventure.SpeakerOf(beat, index)) is { } name ? Labelled(name, text) : Text(text, TypeScale.Body),
             _entries.PictureOf(adventure, beat, index));
     }
 

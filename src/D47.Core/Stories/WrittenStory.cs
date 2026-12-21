@@ -275,8 +275,11 @@ public sealed record WrittenLine
     /// <summary><see cref="WrittenStory.Narrator"/>, <see cref="WrittenStory.CoreSpeaker"/>, <see cref="WrittenStory.CommanderSpeaker"/> or a cast id.</summary>
     public required string Speaker { get; init; }
 
-    /// <summary>The line as the panel shows it.</summary>
+    /// <summary>The line as the panel shows it, with "Commander" where <see cref="WithName"/> has a placeholder.</summary>
     public required string Text { get; init; }
+
+    /// <summary>The line with its <see cref="CommanderPlaceholders"/>; null when it has none.</summary>
+    public string? WithName { get; init; }
 
     /// <summary>The name of the line's own picture: a hash of <see cref="Image"/>; null for the speaker's portrait.</summary>
     public string? Picture { get; init; }

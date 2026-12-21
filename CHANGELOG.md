@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: a stock story can show your Commander name in a line. The line's message, its entry in the chapter and the mini panel show your name where the author put it, and the recording says "Commander". A name in capitals in the journal is shown with only the first letter of each word a capital, and before D47 knows your name the line shows "Commander". A language model is given "Commander", not your name. An earlier version of D47 shows such a line with "Commander".
+
 Fixed: a story objective can name any tool D47 has, such as `watch_video` or `start_expedition`. The story check refused 66 of them.
 
 Added: a stock story can be published before it is complete. Its line in the Catalogue and on its page says "Unfinished". When you have done every published chapter the story waits, and Your story and the Stories mini panel say "Chapter 6 is done. The next chapter is not published yet." When its author publishes more, the next chapter starts by itself. D47 asks for the list of stock stories at startup while your story waits, so you do not have to open the Stories page. If you are still on the last published chapter when more are published, the lines that would have closed the story there are not said. The story's goal is not done until its last chapter is.
