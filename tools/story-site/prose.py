@@ -6,6 +6,9 @@
 `text` prints the prose as plain text. `compare` prints every word that the story drops, adds or changes. PROSE is a .md, .txt
 or .docx file. REPORT is what `d47-story-build check <story folder> --json` printed. Each `--commander` is a name that the
 prose has for the Commander.
+
+A note in brackets that begins with "Unfinished", such as [Unfinished: more chapters to come], ends the prose at the end of the
+chapter it is in. Both commands leave out what follows, and say so on standard error.
 """
 
 import argparse
@@ -31,6 +34,8 @@ _LINK = re.compile(r"!?\[([^\[\]\n]*)\]\([^()\s]+\)")
 # A note ends in the paragraph it starts in.
 _NOTE = re.compile(r"(?<!\\)\[((?:[^\[\]\n]|\n(?!\s*\n))*)\]")
 _HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+(.*?)[ \t#]*$", re.MULTILINE)
+_UNFINISHED = re.compile(r"\s*unfinished\s*(?:[^\w\s]|$)", re.IGNORECASE)
+_CHAPTER = re.compile(r"chapter\b", re.IGNORECASE)
 _ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
 _EMPHASIS = re.compile(r"\*|(?<![^\W_])_+|_+(?![^\W_])")
 _WORD = re.compile(r"[^\W_]+(?:(?:['’ʼ‐‑-]|(?<=\d)[.,:](?=\d))[^\W_]+)*|[%&@#/+$£€¥°§]")
@@ -95,6 +100,45 @@ def decode(data):
         except UnicodeDecodeError:
             text = data.decode("cp1252", "replace")
     return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def published(prose):
+    """The prose up to the end of the chapter that has the first "Unfinished" note, and a sentence that says where that is. All of
+    the prose and None without such a note. The chapter's heading is the one the note is under that begins with "Chapter", or the
+    last one before the note when none does. The chapter ends at the next heading that is not below its own."""
+    text = _LINK.sub(_blank, _COMMENT.sub(_blank, prose))
+    note = next((note for note in _NOTE.finditer(text) if _UNFINISHED.match(note.group(1))), None)
+    if note is None:
+        return prose, None
+    headings = [heading for heading in _HEADING.finditer(text) if heading.group(1)]
+    above = [heading for heading in headings if heading.start() <= note.start()]
+    below = [heading for heading in headings if heading.start() > note.start()]
+    around = []
+    for heading in reversed(above):
+        if not around or _level(heading) < _level(around[-1]):
+            around.append(heading)
+    own = next((heading for heading in around if _CHAPTER.match(heading.group(1))), around[0] if around else None)
+    level = _level(own) if own else 6
+    chapter = f'"{own.group(1)}"' if own else "the text before the first heading"
+    at = f'The "Unfinished" note on line {_line(text, note.start())} is in {chapter}.'
+    end = next((heading.start() for heading in below if _level(heading) <= level), None)
+    if end is None:
+        return prose, f"{at} No later chapter follows it, so nothing is left out."
+    left = "".join(f"\n  line {_line(text, heading.start())}: {heading.group(1)}" for heading in below if heading.start() >= end)
+    return prose[:end], f"{at} Everything from line {_line(text, end)} on is left out:{left}"
+
+
+def _blank(match):
+    """Spaces in place of a match, with its line breaks kept."""
+    return re.sub(r"[^\n]", " ", match.group())
+
+
+def _level(heading):
+    return len(heading.group().split()[0])
+
+
+def _line(text, at):
+    return text.count("\n", 0, at) + 1
 
 
 def spoken_lines(report):
@@ -231,7 +275,9 @@ def main(arguments):
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
     try:
-        prose = read(options.prose)
+        prose, stopped = published(read(options.prose))
+        if stopped:
+            print(stopped, file=sys.stderr)
         if options.command == "text":
             sys.stdout.write(prose)
             return 0

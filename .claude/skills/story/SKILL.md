@@ -30,7 +30,13 @@ Print the prose as plain text, in the Bash tool from the repository's root. It r
 python tools/story-site/prose.py text "<file>" > "<scratchpad>/prose.txt"
 ```
 
-Read all of it. Then find whether the story was converted before: a folder in `C:\dev\d47\stories` whose
+A note in brackets that begins with "Unfinished", such as `[Unfinished: more chapters to come]`, marks a story that is
+published before it is complete. The script stops at the end of the chapter that has the note, and prints on standard
+error which chapter that is and which headings it left out. If it took a scene's heading for the chapter's, stop and ask
+him to put the note straight under the chapter's heading. Convert only what is in `prose.txt`. Do not read, convert or
+ask about the chapters after it.
+
+Read all of `prose.txt`. Then find whether the story was converted before: a folder in `C:\dev\d47\stories` whose
 `story.md` has this story's title or id.
 
 - No folder: this is a first conversion.
@@ -73,6 +79,12 @@ ask for the line. Do not write it.
 **Order.** Lines are said in this order: what starts (story, beat, chapter, objective), then what ends (objective,
 chapter, beat, story). Words before the place where an objective is done go under its `starts:`, or the chapter's.
 Words after it go under its `ends:`, or the next objective's `starts:`.
+
+**Unfinished.** Where the prose has the "Unfinished" note, put `unfinished:` beside the story's own `starts:`. All of
+the chapter that has the note is converted, the text below the note too. That text belongs to the chapter, unless the
+note says that it goes under `unfinished:`. Do not write the story's `ends:`, or the last beat's `ends:` while the beat
+may get more chapters, and do not suggest an ending. Keep a story's `ends:` that the present `story.md` already has. A
+`story.md` that has `unfinished:` when the prose no longer has the note loses it and its lines.
 
 **Beats and chapters.** Use the prose's own parts and chapters. Where it has none, suggest them. A beat has one of
 the template's fifteen names.
@@ -121,6 +133,9 @@ Put every question and suggestion in one numbered list, in one message, so that 
 question tool that splits them up. For each one, say where it is in the story. Mark each as a question, a suggestion or
 an inferred objective, and write a suggestion out in full. Say that "yes to the rest" approves every suggestion he
 does not name.
+
+If the prose has the "Unfinished" note, say above the list which chapter the story stops after and which headings were
+left out, as the script printed them. He can then see whether it stopped in the right place.
 
 Below the list, show what `compare` printed under Dropped, Added and Changed, in full, and how many times the
 Commander's name became "Commander".

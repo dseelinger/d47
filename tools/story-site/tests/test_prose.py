@@ -87,6 +87,42 @@ class WhatIsNotSpoken(unittest.TestCase):
         self.assertEqual(differences("He [left.\n\nShe] stayed.", "He left.", "She stayed."), {})
 
 
+class AnUnfinishedStory(unittest.TestCase):
+    def test_stops_at_the_end_of_the_chapter_with_the_note(self):
+        kept = "# Story\n\n## One\n\nHe left.\n\n## Two\n\nShe stayed.\n\n[Unfinished: more to come]\n\nShe slept.\n\n"
+        text, stopped = prose.published(f"{kept}## Three\n\nLater.\n\n# Part two\n\n## Four\n\nLast.")
+        self.assertEqual(text, kept)
+        self.assertEqual(stopped, 'The "Unfinished" note on line 11 is in "Two". Everything from line 15 on is left out:\n'
+                                  "  line 15: Three\n  line 19: Part two\n  line 21: Four")
+
+    def test_keeps_the_headings_below_the_chapter_and_stops_at_one_above_it(self):
+        kept = "## One\n\n[UNFINISHED]\n\n### A scene\n\nHe left.\n\n"
+        self.assertEqual(prose.published(f"{kept}# Part two\n\nLater.")[0], kept)
+
+    def test_keeps_the_later_scenes_of_a_chapter_whose_heading_says_chapter(self):
+        kept = "# Part one\n\n## Chapter 1\n\n### Morning\n\n[Unfinished]\n\n### Evening\n\nShe slept.\n\n"
+        self.assertEqual(prose.published(f"{kept}## Chapter 2\n\nLater.")[0], kept)
+
+    def test_does_not_take_a_chapter_that_ended_before_the_note(self):
+        kept = "## Chapter 1\n\nHe left.\n\n# Epilogue\n\n[Unfinished]\n\n## A scene\n\nShe slept.\n\n"
+        self.assertEqual(prose.published(f"{kept}# Part two\n\nLater.")[0], kept)
+
+    def test_may_have_its_note_in_the_heading_or_above_every_heading(self):
+        for kept in ("## One [unfinished]\n\nHe left.\n\n", "He left. [Unfinished.]\n\n"):
+            self.assertEqual(prose.published(f"{kept}## Two\n\nLater.")[0], kept)
+
+    def test_is_whole_when_no_chapter_follows(self):
+        text, stopped = prose.published("## One\n\nHe left.\n\n[Unfinished]")
+        self.assertEqual(text, "## One\n\nHe left.\n\n[Unfinished]")
+        self.assertIn("nothing is left out", stopped)
+
+    def test_is_marked_by_nothing_else(self):
+        for words in ("[scan the unfinished station]", "[Unfinished station: scan it]", "Unfinished: more.",
+                      "<!-- [Unfinished] -->", "[Unfinished](https://example.com)"):
+            written = f"## One\n\n{words}\n\n## Two\n\nLater."
+            self.assertEqual(prose.published(written), (written, None))
+
+
 class TheReport(unittest.TestCase):
     def test_gives_the_lines_in_the_order_they_are_said(self):
         chapters = [{"lines": [{"text": "One."}, {"text": "Two."}]}, {"lines": [{"text": "Three."}]}]
