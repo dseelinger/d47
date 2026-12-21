@@ -529,7 +529,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
                 }
             }
 
-            var trigger = WithSetting(WithBeacon(AdventureStore.FromTrigger(record, kind)));
+            var trigger = WithActivity(WithSetting(WithBeacon(AdventureStore.FromTrigger(record, kind))));
 
             if (whole)
             {
@@ -553,6 +553,16 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
             trigger.Kind == TriggerKind.Setting && StorySettings.Default.Find(trigger.Setting) is { } setting
                 ? trigger with { Setting = setting.Key }
                 : trigger;
+
+        /// <summary>An activity trigger with its name spelled as d47 spells it, counting to one when it gives no count.</summary>
+        private static AdventureTrigger WithActivity(AdventureTrigger trigger) =>
+            trigger.Kind != TriggerKind.Activity
+                ? trigger
+                : trigger with
+                {
+                    Activity = StoryActivities.Find(trigger.Activity)?.Name ?? trigger.Activity,
+                    Count = trigger.Count ?? 1,
+                };
 
         /// <summary>What is wrong with one step on its own, each worded to follow "The objective".</summary>
         private static IEnumerable<string> Problems(AdventureTrigger trigger, string? find)

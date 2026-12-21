@@ -93,7 +93,7 @@ public static class AdventureValidation
         ["arrive", "dock", "land", "scan", "rank", "board", "beacon", "bounty", "bond", "mission", "sell", "mine",
          "onfoot", "collect", "organic", "map", "signal", "wreck", "codex", "datasale", "salvage", "uss", "rescue", "engineer", "srv", "crew", "suitmod", "livery",
          "carrierbuy", "carrierjump", "wing", "multicrew", "squadron", "squadronfound", "conflict", "faction", "reach", "boost", "discover", "footfall", "contribute", "claim", "unlock", "pledge", "powerrank", "site",
-         "missiontaken", "missiondestination", "missioncomplete", "missionabandon", "event", "codexpicture", "newcodexpicture", "onfootbond", "setting"];
+         "missiontaken", "missiondestination", "missioncomplete", "missionabandon", "event", "codexpicture", "newcodexpicture", "onfootbond", "setting", "activity"];
 
     /// <summary>The stars a boost beat may be limited to.</summary>
     public static IReadOnlyList<string> CodexFilters { get; } = ["Biology", "StellarBodies", "Civilisations", "Guardian"];
@@ -430,6 +430,42 @@ public static class AdventureValidation
             {
                 yield return problem;
             }
+        }
+
+        if (trigger.Kind == TriggerKind.Activity)
+        {
+            foreach (var problem in ActivityProblems(where, trigger))
+            {
+                yield return problem;
+            }
+        }
+    }
+
+    /// <summary>What is wrong with an activity trigger: an activity d47 does not have, a subject field the activity does not take, or a task that is too long.</summary>
+    public static IEnumerable<string> ActivityProblems(string where, AdventureTrigger trigger)
+    {
+        ArgumentNullException.ThrowIfNull(trigger);
+
+        if (StoryActivities.Find(trigger.Activity) is not { } activity)
+        {
+            yield return $"{where} names the activity \"{trigger.Activity?.Trim() ?? string.Empty}\"; the activities are {string.Join(", ", StoryActivities.All.Select(known => known.Name))}.";
+        }
+        else
+        {
+            if (!string.IsNullOrWhiteSpace(trigger.System) && activity.Subject != ActivitySubject.System)
+            {
+                yield return $"{where} gives a \"system\", which \"{activity.Name}\" does not take.";
+            }
+
+            if (!string.IsNullOrWhiteSpace(trigger.Name) && activity.Subject != ActivitySubject.Name)
+            {
+                yield return $"{where} gives a \"name\", which \"{activity.Name}\" does not take.";
+            }
+        }
+
+        if (trigger.Task is { } task && task.Trim().Length > AdventureTrigger.MaxTaskLength)
+        {
+            yield return $"{where}'s task is {task.Trim().Length} characters; at most {AdventureTrigger.MaxTaskLength}.";
         }
     }
 

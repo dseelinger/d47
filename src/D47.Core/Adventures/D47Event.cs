@@ -17,6 +17,30 @@ public sealed record D47Event(string Name, IReadOnlyList<EventField> Fields, Dat
     /// <summary>The Commander saved their own picture for a codex entry. Fields: <c>Entry</c>, <c>Region</c> and <c>OnRecord</c> (<c>true</c> or <c>false</c>).</summary>
     public const string CodexPicture = "CodexPicture";
 
+    /// <summary>The Commander did one of <see cref="StoryActivities.All"/>. Fields: <c>Activity</c>, its name, and <c>Subject</c> where the raiser knows one.</summary>
+    public const string Activity = "Activity";
+
+    /// <summary>The <see cref="Activity"/> events a tool call makes, whoever called it; none when the handler did not run and return no error.</summary>
+    public static IReadOnlyList<D47Event> Did(ToolInvocation invocation, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(invocation);
+
+        return invocation.Ran ? [.. StoryActivities.RaisedBy(invocation.Tool).Select(activity => Did(activity, at))] : [];
+    }
+
+    /// <summary>The <see cref="Activity"/> event for <paramref name="activity"/>, done for <paramref name="subject"/> when it is given.</summary>
+    public static D47Event Did(StoryActivity activity, DateTimeOffset at, string? subject = null)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+
+        return new D47Event(
+            Activity,
+            string.IsNullOrWhiteSpace(subject)
+                ? [new EventField("Activity", activity.Name)]
+                : [new EventField("Activity", activity.Name), new EventField("Subject", subject.Trim())],
+            at);
+    }
+
     /// <summary>The <see cref="ToolRun"/> a tool call makes, or null when the model called it or the handler did not run and return no error.</summary>
     public static D47Event? Ran(ToolInvocation invocation, DateTimeOffset at)
     {

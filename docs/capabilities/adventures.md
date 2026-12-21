@@ -39,9 +39,9 @@ nav_order: 115
 </svg>
 </section>
 <section>
-<h2><span class="num">2</span> Fly. The next objective arrives when your journal or a setting earns it.</h2>
+<h2><span class="num">2</span> Fly. The next objective arrives when your journal, a setting or something you do in D47 earns it.</h2>
 <p class="say">Fly as you normally would, and listen for the next objective.</p>
-<p class="expect">When your journal shows a jump, dock or scan that earns it, or a D47 setting has the value it asks for, your core speaks the next objective.</p>
+<p class="expect">When your journal shows a jump, dock or scan that earns it, a D47 setting has the value it asks for, or you do the D47 activity it asks for, such as a station search, your core speaks the next objective.</p>
 <svg viewBox="0 0 880 168" role="img" aria-label="A jump or a docking in the journal moves the story to its next objective">
  <rect x="20" y="24" width="250" height="72" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
  <text x="145" y="56" text-anchor="middle" font-size="16" font-weight="700" fill="var(--text)">YOU JUMP</text>
@@ -59,7 +59,7 @@ nav_order: 115
 <p class="say">Wait for the game to move. If you did the objective and the story has not moved, say "mark this objective done". A stock story's objectives are fixed.</p>
 <p class="expect">Mark done, under NEXT on a story chapter's page, moves the story on as if the journal had shown the objective.</p>
 <p class="expect">An objective to board a ship has a button beside Mark done that plans that ship, or shows it when you own it or have planned it. An objective to reach a stage with an engineer, sell data or apply suit mods has one that opens the engineer's page, the unsold data page or the suits page, when that page is on.</p>
-<svg viewBox="0 0 880 192" role="img" aria-label="A story only moves when Elite writes something to the journal">
+<svg viewBox="0 0 880 192" role="img" aria-label="A story only moves when Elite writes something to the journal or you do something in D47 it asks for">
  <rect x="20" y="20" width="840" height="152" fill="var(--surface)" stroke="var(--danger)" stroke-width="2.5"/>
  <text x="440" y="62" text-anchor="middle" font-size="19" font-weight="800" fill="var(--danger)">A story moves when the game does.</text>
  <text x="440" y="98" text-anchor="middle" font-size="16" fill="var(--text)">Sitting in the menu, nothing happens.</text>
@@ -156,7 +156,7 @@ nav_order: 115
 
 A stock story is written by a person: someone wants something, there is a belief the events exist to
 test, a turn where it stops being what it looked like, and an ending that means something. It is told
-in its author's recordings, anchored to the galaxy by objectives, begun by you, and advanced by your own journal and by the D47 settings it asks for.
+in its author's recordings, anchored to the galaxy by objectives, begun by you, and advanced by your own journal and by the D47 settings and activities it asks for.
 
 The drive behind it is to add story to a sandbox, which sandboxes deeply lack. It is deliberately
 **not** a checklist of things to complete.
@@ -219,6 +219,7 @@ Every trigger is a comparison on a structured field rather than on a name:
 | Reach a PowerPlay rank | a `PowerplayRank` event whose `Rank` is at least the asked rank | a lower rank |
 | Work for a faction | `+` marks in the `FactionEffects` of a `MissionCompleted` for one faction, optionally in one `SystemAddress`; `++++` counts as four | anything else |
 | Change a D47 setting | the setting has the value the author names, or any value but its default when they name none, whoever set it: you, a hotkey, a phrase or the model. If it has the value when the objective starts, the objective is done once its opening lines are said | another Commander's value for a setting each Commander has their own of, such as the home system. While the story is off or paused nothing is done; the value counts when it runs again. The story never changes a setting |
+| Do something in D47 | an activity from a fixed list, such as `search for a station`, done by a `search_stations` run, or `add a checklist line`, done after the objective appears, whoever started it: a page, a hotkey, a phrase or the model. Counted; another page of search results is another search | a call the argument guard refused or that returned an error, a run of another tool, or one made before the objective appeared |
 
 Every trigger after the seventh is counted except the engineer stage, the beacon-reach objective, the tech broker unlock, the PowerPlay pledge and rank, the site objectives, the setting objective, and the once kinds (carrier buy, squadron, squadron founding and system claim), which each fire once. A counted objective fires when its total reaches its count, and only what happens
 after the objective before it has fired counts. It has no place of its own; a chapter that needs it done
@@ -299,7 +300,7 @@ the headset. The mini panel has no strip.
 Beginning and abandoning a story are your acts, on the panel. So are pausing and resuming
 a stock story, by voice or by the **Story on** checkbox, and asking for its last lines again. The core can
 *read* the story — that is what it is for, so it can play off it — and can change nothing about
-it. A hostile message arriving in your comms panel cannot propose a story, end one, or delete one.
+it. A hostile message arriving in your comms panel cannot propose a story, end one, or delete one. An activity the core runs for you, such as a station search you asked for, can complete an objective that asks for it.
 
 It also costs nothing: none of this is on the advertised tool surface.
 
@@ -413,7 +414,7 @@ added to the catalog the page says "No stories yet." Each story is a card with i
 one, "Unfinished" if its author is still adding chapters, its tagline and a blurb. Each card has the story's cover at its left, 160 by 240 and never cropped or stretched, then the title, the genre line, the tagline, the blurb cut at four lines (three when the title or genre line wraps) and the rating; the cast is not on the card. A card is at least 460 wide, so two stand side by side in a window 922 wide or more, and on the VR panel at its default size. A story's page shows the cover at 288 by 432 beside the title, genre line, tagline, the whole blurb, the rating and **Begin story**, with the cast under it. A story's page opens alone, the full width of the page up to 900 wide, with the breadcrumb leading back to the Catalogue; no list is drawn beside it. A story whose cover is not on disk is drawn with no cover and no gap, and the cover appears when it arrives. The current story's card on **Your story** has the same cover, where the story stands, the tagline and the next objective, with its buttons in a row under the card. The sentence at the top reads "Show all stories with ANY RATING sorted by CATALOGUE ORDER". It narrows the list by star rating and sorts it by catalogue order, by genre or by highest rating. The sort by genre puts the genres in order from A to Z, and keeps catalogue order within a genre.
 
 A story is a row of chapters. Each chapter has objectives, and each objective is met by something the journal
-records, or by a D47 setting that has the value it asks for. **Begin story** starts chapter one. The next chapter starts as soon as the one
+records, by a D47 setting that has the value it asks for, or by a D47 activity it asks for. **Begin story** starts chapter one. The next chapter starts as soon as the one
 before it is done; no part of a story waits for a day to pass. Every Commander gets the same objectives, whatever they
 fly and whatever their ranks. A story needs no language model. Galaxy search is used only for a chapter that sends you
 to a station near you, which D47 finds when that chapter starts. When the search fails, the chapter does not start, the
@@ -674,7 +675,7 @@ How much you like crime.
 
 ### Marking an objective done
 
-Only the journal, or a D47 setting for an objective that asks for one, completes an objective on its own. When you did the objective and the journal missed it, press **Mark
+Only the journal, a D47 setting or a D47 activity, for an objective that asks for one, completes an objective on its own. When you did the objective and the journal missed it, press **Mark
 done** under NEXT, beside the ship button, on a story chapter's page, in the
 window and on the VR big panel. It asks "Mark "The Anchorage" done? The story moves on as if the journal had shown it." (with
 the objective's title), and on **Mark it done** the objective fires: its lines are told, the story waits on the next one, and

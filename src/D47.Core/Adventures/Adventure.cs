@@ -187,6 +187,9 @@ public enum TriggerKind
 
     /// <summary>The d47 setting <see cref="AdventureTrigger.Setting"/> has the value <see cref="AdventureTrigger.Value"/>, whoever set it. Met by the story's tick and by no event. Not counted.</summary>
     Setting,
+
+    /// <summary>The Commander does the d47 activity <see cref="AdventureTrigger.Activity"/>, whoever ran it, optionally for one subject. Counted.</summary>
+    Activity,
 }
 
 /// <summary>One field of an event and the value it has to hold.</summary>
@@ -324,7 +327,13 @@ public sealed record AdventureTrigger
     /// <summary>For <see cref="TriggerKind.Setting"/>: the value the setting has to have; null for any value that is not its default.</summary>
     public string? Value { get; init; }
 
-    /// <summary>For <see cref="TriggerKind.Event"/> and <see cref="TriggerKind.Setting"/>: the short phrase the step is described by, such as "analyse a Stratum sample".</summary>
+    /// <summary>For <see cref="TriggerKind.Activity"/>: the activity's name as <see cref="StoryActivities"/> spells it, such as "search for a station".</summary>
+    public string? Activity { get; init; }
+
+    /// <summary>For <see cref="TriggerKind.Activity"/>: the name an activity whose subject is a name has to be done for.</summary>
+    public string? Name { get; init; }
+
+    /// <summary>For <see cref="TriggerKind.Event"/>, <see cref="TriggerKind.Setting"/> and <see cref="TriggerKind.Activity"/>: the short phrase the step is described by, such as "analyse a Stratum sample".</summary>
     public string? Task { get; init; }
 
     /// <summary>Whether this kind fires on a running total rather than on one event.</summary>
@@ -344,6 +353,7 @@ public sealed record AdventureTrigger
     /// <summary>Whether the ids this kind matches on are all present.</summary>
     public bool IsResolved => IsCounted
         ? Count >= 1 && (Kind != TriggerKind.Faction || !string.IsNullOrWhiteSpace(Faction)) && (Kind != TriggerKind.Event || !string.IsNullOrWhiteSpace(Event))
+            && (Kind != TriggerKind.Activity || StoryActivities.Find(Activity) is not null)
         : Kind switch
     {
         TriggerKind.Engineer => !string.IsNullOrWhiteSpace(Engineer) && EngineerStages.Rank(Stage) > 0,
@@ -434,6 +444,7 @@ public sealed record AdventureTrigger
         TriggerKind.MissionAbandon => $"abandon the {Handle?.Trim()} mission",
         TriggerKind.Event => Task?.Trim() ?? Event?.Trim() ?? "wait for an event",
         TriggerKind.Setting => Task?.Trim() ?? $"set {Setting?.Trim()}",
+        TriggerKind.Activity => Task?.Trim() ?? StoryActivities.Find(Activity)?.Name ?? Activity?.Trim() ?? "do something in d47",
         _ => Kind.ToString(),
     };
 
@@ -507,6 +518,9 @@ public sealed record AdventureTrigger
             TriggerKind.MissionDestination => $"reached the destination of the {Handle?.Trim()} mission",
             TriggerKind.MissionComplete => $"completed the {Handle?.Trim()} mission",
             TriggerKind.MissionAbandon => $"abandoned the {Handle?.Trim()} mission",
+            TriggerKind.Activity => StoryActivities.Find(Activity) is { } activity
+                ? Count > 1 ? $"{activity.Past} {Times()}" : activity.Past
+                : null,
             _ => null,
         };
 
@@ -562,7 +576,7 @@ public sealed record AdventureTrigger
             TriggerKind.Contribute => string.IsNullOrWhiteSpace(Commodity)
                 ? $"Tons delivered to construction sites: {of}"
                 : $"Tons of {CommodityWord()} delivered to construction sites: {of}",
-            TriggerKind.Event => $"{Capital(Describe())}: {of}",
+            TriggerKind.Event or TriggerKind.Activity => $"{Capital(Describe())}: {of}",
             _ => $"{Capital(CommodityWord())} refined: {of} t",
         };
     }
@@ -627,7 +641,7 @@ public sealed record AdventureTrigger
             TriggerKind.Contribute => string.IsNullOrWhiteSpace(Commodity)
                 ? $"{of} t delivered to construction sites."
                 : $"{of} t of {CommodityWord()} delivered to construction sites.",
-            TriggerKind.Event => $"{of}, {Describe()}.",
+            TriggerKind.Event or TriggerKind.Activity => $"{of}, {Describe()}.",
             _ => $"{Progress(done)}.",
         };
     }

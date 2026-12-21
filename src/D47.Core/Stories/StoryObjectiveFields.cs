@@ -75,6 +75,7 @@ public static class StoryObjectiveFields
         [TriggerKind.NewCodexPicture] = ["count"],
         [TriggerKind.OnFootBond] = ["count", "faction"],
         [TriggerKind.Setting] = ["key", "value", "task"],
+        [TriggerKind.Activity] = ["activity", "count", System, "name", "task"],
     };
 
     /// <summary>Every field any kind takes.</summary>
@@ -139,6 +140,12 @@ public static class StoryObjectiveFields
                 return null;
             case "value":
                 record.Value = value;
+                return null;
+            case "activity":
+                record.Activity = value;
+                return null;
+            case "name":
+                record.Name = value;
                 return null;
             case "task":
                 record.Task = value;

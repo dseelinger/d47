@@ -535,6 +535,8 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         Where = new EventFilter((record.Where ?? []).Where(pair => pair.Field is not null && pair.Value is not null).Select(pair => new EventField(pair.Field!.Trim(), pair.Value!.Trim()))),
         Setting = record.Setting?.Trim(),
         Value = record.Value?.Trim(),
+        Activity = record.Activity?.Trim(),
+        Name = record.Name?.Trim(),
         Task = record.Task?.Trim(),
     };
 
@@ -569,6 +571,8 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         Where = trigger.Where.Count > 0 ? [.. trigger.Where.Select(pair => new WhereRecord { Field = pair.Field, Value = pair.Value })] : null,
         Setting = trigger.Setting,
         Value = trigger.Value,
+        Activity = trigger.Activity,
+        Name = trigger.Name,
         Task = trigger.Task,
     };
 
@@ -903,6 +907,10 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         public string? Setting { get; set; }
 
         public string? Value { get; set; }
+
+        public string? Activity { get; set; }
+
+        public string? Name { get; set; }
 
         public string? Task { get; set; }
     }

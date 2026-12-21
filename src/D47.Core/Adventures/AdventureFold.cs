@@ -111,9 +111,9 @@ public sealed record AdventureStanding
     /// <summary>The trigger of the step the story is waiting on.</summary>
     public AdventureTrigger? CurrentTrigger => CurrentObjective?.Trigger;
 
-    /// <summary>The system the step the story is waiting on is in, or null for a rank or a step tied to no system.</summary>
+    /// <summary>The system the step the story is waiting on is in, or null for a rank, an activity or a step tied to no system.</summary>
     public string? Destination =>
-        CurrentTrigger is { Kind: not TriggerKind.Rank, System: { Length: > 0 } system } ? system : null;
+        CurrentTrigger is { Kind: not (TriggerKind.Rank or TriggerKind.Activity), System: { Length: > 0 } system } ? system : null;
 
     /// <summary>Whether the step the story is waiting on is its beat's last.</summary>
     public bool OnLastStep => CurrentBeat is not null && CurrentStep >= StepsOf(Current).Count - 1;
@@ -444,6 +444,12 @@ public static class AdventureFold
             TriggerKind.Event =>
                 journalEvent.Kind == trigger.Event
                 && trigger.Where.All(pair => FieldHolds(raw, pair)),
+
+            TriggerKind.Activity =>
+                journalEvent.Kind == D47Event.Activity
+                && string.Equals(raw.String("Activity"), trigger.Activity?.Trim(), StringComparison.OrdinalIgnoreCase)
+                && (StoryActivities.SubjectOf(trigger) is not { } subject
+                    || string.Equals(raw.String("Subject")?.Trim(), subject, StringComparison.OrdinalIgnoreCase)),
 
             _ => false,
         };
@@ -847,7 +853,7 @@ public static class AdventureFold
         return adventure.Beats
             .SelectMany(beat => beat.Steps)
             .SelectMany(step => step.FailsOn.Select(AdventureValidation.FailTrigger).Prepend(step.Trigger))
-            .Any(trigger => trigger.Kind == TriggerKind.Event && Matches(trigger, made)
+            .Any(trigger => trigger.Kind is TriggerKind.Event or TriggerKind.Activity && Matches(trigger, made)
                 || trigger.Kind is TriggerKind.CodexPicture or TriggerKind.NewCodexPicture && made.Kind == D47Event.CodexPicture);
     }
 

@@ -25,6 +25,7 @@ public class TheAcknowledgementSaysWhatTheCommanderDidTests
         Engineer = "Felicity Farseer",
         Stage = "Unlocked",
         SiteName = "Site 7",
+        Activity = StoryActivities.All[0].Name,
         Filter = kind switch
         {
             TriggerKind.Unlock => TechBrokerCatalogue.Joined[0].Name,

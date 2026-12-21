@@ -4129,8 +4129,24 @@ public sealed class AppHost : IDisposable
             });
         }
 
-        capabilities.ToolInvoked += invocation => RecordForStories(D47.Core.Adventures.D47Event.Ran(invocation, DateTimeOffset.Now));
-        checklists.LineAdded += scope => RecordForStories(D47.Core.Adventures.D47Event.LineAdded(scope, DateTimeOffset.Now));
+        capabilities.ToolInvoked += invocation =>
+        {
+            var now = DateTimeOffset.Now;
+
+            RecordForStories(D47.Core.Adventures.D47Event.Ran(invocation, now));
+
+            foreach (var activity in D47.Core.Adventures.D47Event.Did(invocation, now))
+            {
+                RecordForStories(activity);
+            }
+        };
+        checklists.LineAdded += scope =>
+        {
+            var now = DateTimeOffset.Now;
+
+            RecordForStories(D47.Core.Adventures.D47Event.LineAdded(scope, now));
+            RecordForStories(D47.Core.Adventures.D47Event.Did(D47.Core.Adventures.StoryActivities.ChecklistLine, now));
+        };
         host.CodexPictureSet.PictureSaved += key =>
         {
             if (key.EntryId is not { } entryId)
