@@ -479,6 +479,7 @@ public partial class MainWindow : Window
                 AskSurveyed = host.Galaxy is { } bodySurveys ? bodySurveys.SystemBiologyAsync : null,
                 MapLookups = new GalaxyMapLookups(host.Loggers.CreateLogger<GalaxyMapLookups>()),
                 GalaxyLayers = new GalaxyMapLayersMemory(host.ViewState),
+                LayerMoved = host.MapLayerMoved,
                 Searches = host.GalaxySearches,
                 Pins = host.Pins,
                 Expeditions = host.Expeditions,

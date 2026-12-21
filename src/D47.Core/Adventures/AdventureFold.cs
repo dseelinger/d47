@@ -448,8 +448,7 @@ public static class AdventureFold
             TriggerKind.Activity =>
                 journalEvent.Kind == D47Event.Activity
                 && string.Equals(raw.String("Activity"), trigger.Activity?.Trim(), StringComparison.OrdinalIgnoreCase)
-                && (StoryActivities.SubjectOf(trigger) is not { } subject
-                    || string.Equals(raw.String("Subject")?.Trim(), subject, StringComparison.OrdinalIgnoreCase)),
+                && ActivitySubjectHolds(trigger, raw),
 
             _ => false,
         };
@@ -467,6 +466,27 @@ public static class AdventureFold
     }
 
     /// <summary>A string field holds when the folded symbols are equal, a boolean when it is present and equal; a missing field never holds.</summary>
+    /// <summary>
+    /// Whether an activity event was done for the subject <paramref name="trigger"/> names, or true when it names none. A system
+    /// matches by address when both sides have one, else by name, ignoring case.
+    /// </summary>
+    private static bool ActivitySubjectHolds(AdventureTrigger trigger, JsonElement raw)
+    {
+        if (StoryActivities.SubjectOf(trigger) is not { } subject)
+        {
+            return true;
+        }
+
+        if (StoryActivities.Find(trigger.Activity)?.Subject == ActivitySubject.System
+            && trigger.SystemAddress is { } wanted
+            && long.TryParse(raw.String("SubjectAddress"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var address))
+        {
+            return address == wanted;
+        }
+
+        return string.Equals(raw.String("Subject")?.Trim(), subject, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool FieldHolds(JsonElement raw, EventField pair)
     {
         if (raw.ValueKind != JsonValueKind.Object || !raw.TryGetProperty(pair.Field, out var value))

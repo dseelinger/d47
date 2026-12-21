@@ -1036,6 +1036,19 @@ public sealed class AppHost : IDisposable
 
     public D47.Core.Knowledge.ExpeditionBook? Expeditions { get; private set; }
 
+    /// <summary>Hands a d47 event to the stories on the pool; null until the stories are wired.</summary>
+    private Action<D47.Core.Adventures.D47Event?>? _recordForStories;
+
+    /// <summary>Records that the Commander did <paramref name="activity"/>, for a story objective that asks for it. Safe on the tick thread.</summary>
+    public void DidStoryActivity(D47.Core.Adventures.StoryActivity activity, string? subject = null, long? subjectAddress = null) =>
+        _recordForStories?.Invoke(D47.Core.Adventures.D47Event.Did(activity, DateTimeOffset.Now, subject, subjectAddress));
+
+    /// <summary>Records a Galaxy map layer put on the map or taken off it, by its chart title.</summary>
+    public void MapLayerMoved(D47.Core.Knowledge.StarChartKind kind, bool onMap) =>
+        DidStoryActivity(
+            onMap ? D47.Core.Adventures.StoryActivities.MapLayerAdded : D47.Core.Adventures.StoryActivities.MapLayerRemoved,
+            D47.Core.Knowledge.StarCharts.Info(kind).Title);
+
     public SurfaceMarks SurfaceMarks { get; private set; } = new();
 
     public D47.Core.Knowledge.EarlierFinds EarlierFinds { get; private set; } = new();
@@ -4147,6 +4160,16 @@ public sealed class AppHost : IDisposable
             RecordForStories(D47.Core.Adventures.D47Event.LineAdded(scope, now));
             RecordForStories(D47.Core.Adventures.D47Event.Did(D47.Core.Adventures.StoryActivities.ChecklistLine, now));
         };
+        host._recordForStories = RecordForStories;
+
+        stores.Bookmarks.Added += bookmark =>
+            host.DidStoryActivity(D47.Core.Adventures.StoryActivities.BookmarkAdded, bookmark.System, bookmark.SystemAddress);
+        stores.Bookmarks.Deleted += bookmark =>
+            host.DidStoryActivity(D47.Core.Adventures.StoryActivities.BookmarkRemoved, bookmark.System, bookmark.SystemAddress);
+        stores.Expeditions.Created += _ => host.DidStoryActivity(D47.Core.Adventures.StoryActivities.ExpeditionCreated);
+        stores.Expeditions.StopAdded += stop =>
+            host.DidStoryActivity(D47.Core.Adventures.StoryActivities.ExpeditionStopAdded, stop.System, stop.SystemAddress);
+        checklists.LineCompleted += () => host.DidStoryActivity(D47.Core.Adventures.StoryActivities.ChecklistLineFinished);
         host.CodexPictureSet.PictureSaved += key =>
         {
             if (key.EntryId is not { } entryId)
@@ -4563,6 +4586,7 @@ public sealed class AppHost : IDisposable
             foundations.Paths.WatchesFile,
             foundations.Files,
             foundations.LoggerFactory.CreateLogger<D47.Core.Watches.WatchStore>());
+        watchStore.Added += _ => host.DidStoryActivity(D47.Core.Adventures.StoryActivities.WatchSet);
         var bgsTick = host.BgsTick = new BgsTickWatch(
             bgsTickSource,
             () => gameState.IsGameRunning || watchStore.Watches.Any(watch => watch is { Enabled: true, Kind: not D47.Core.Watches.WatchKind.NextSystem }),
@@ -6026,6 +6050,7 @@ public sealed class AppHost : IDisposable
                     D47.Core.Characters.SeatMigration.RoleVoices(Settings.Current.Speech),
                     _loggerFactory.CreateLogger(typeof(D47.Core.Characters.SeatMigration)));
 
+                characters.Created += _ => DidStoryActivity(D47.Core.Adventures.StoryActivities.CharacterCreated);
                 _characters = characters;
             }
 

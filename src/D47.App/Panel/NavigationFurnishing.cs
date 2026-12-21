@@ -246,6 +246,12 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
                     }
 
                     galaxyPage.PlanChosen += kind => _planOnMap = kind;
+
+                    if (surface.LayerMoved is { } layerMoved)
+                    {
+                        galaxyPage.LayerMoved += layerMoved;
+                    }
+
                     galaxyPage.ExpeditionChosen += shown =>
                     {
                         _expeditionOnMap = shown;

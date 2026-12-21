@@ -1,3 +1,5 @@
+using D47.Core.Knowledge;
+
 namespace D47.Core.Adventures;
 
 /// <summary>The field an activity objective may name to say what the activity has to be done for.</summary>
@@ -17,13 +19,43 @@ public enum ActivitySubject
 /// <param name="Name">What the author writes, such as "search for a station".</param>
 /// <param name="Past">The same in the past tense, such as "searched for a station".</param>
 /// <param name="Tool">The tool whose clean run does it, whoever called it; null for one another signal raises.</param>
-public sealed record StoryActivity(string Name, string Past, ActivitySubject Subject, string? Tool);
+/// <param name="Names">For a <see cref="ActivitySubject.Name"/> subject, the names it may be; null for any name.</param>
+public sealed record StoryActivity(string Name, string Past, ActivitySubject Subject, string? Tool, IReadOnlyList<string>? Names = null);
 
 /// <summary>The activities a story objective can ask for.</summary>
 public static class StoryActivities
 {
     /// <summary>A line put on a checklist, raised by <c>ChecklistService.LineAdded</c>.</summary>
     public static StoryActivity ChecklistLine { get; } = new("add a checklist line", "added a checklist line", ActivitySubject.None, null);
+
+    /// <summary>A bookmark added, raised by <c>BookmarkStore.Added</c>.</summary>
+    public static StoryActivity BookmarkAdded { get; } = new("add a bookmark", "added a bookmark", ActivitySubject.System, null);
+
+    /// <summary>A bookmark deleted, raised by <c>BookmarkStore.Deleted</c>.</summary>
+    public static StoryActivity BookmarkRemoved { get; } = new("remove a bookmark", "removed a bookmark", ActivitySubject.System, null);
+
+    /// <summary>An expedition created, raised by <c>ExpeditionBook.Created</c>.</summary>
+    public static StoryActivity ExpeditionCreated { get; } = new("create an expedition", "created an expedition", ActivitySubject.None, null);
+
+    /// <summary>A stop added to an expedition, raised by <c>ExpeditionBook.StopAdded</c>.</summary>
+    public static StoryActivity ExpeditionStopAdded { get; } = new("add an expedition stop", "added an expedition stop", ActivitySubject.System, null);
+
+    /// <summary>A watch written, raised by <c>D47.Core.Watches.WatchStore.Added</c>.</summary>
+    public static StoryActivity WatchSet { get; } = new("set a watch", "set a watch", ActivitySubject.None, null);
+
+    /// <summary>A Galaxy map layer newly on the map, named by its <see cref="StarCharts"/> title.</summary>
+    public static StoryActivity MapLayerAdded { get; } = new("add a map layer", "added a map layer", ActivitySubject.Name, null, LayerTitles);
+
+    /// <summary>A Galaxy map layer taken off the map, named by its <see cref="StarCharts"/> title.</summary>
+    public static StoryActivity MapLayerRemoved { get; } = new("remove a map layer", "removed a map layer", ActivitySubject.Name, null, LayerTitles);
+
+    /// <summary>A character added, raised by <c>CharacterStore.Created</c>.</summary>
+    public static StoryActivity CharacterCreated { get; } = new("create a character", "created a character", ActivitySubject.None, null);
+
+    /// <summary>A checklist line ticked by hand or by this tick's journal events, raised by <c>ChecklistService.LineCompleted</c>.</summary>
+    public static StoryActivity ChecklistLineFinished { get; } = new("finish a checklist line", "finished a checklist line", ActivitySubject.None, null);
+
+    private static IReadOnlyList<string> LayerTitles => [.. StarCharts.All.Select(kind => StarCharts.Info(kind).Title)];
 
     public static IReadOnlyList<StoryActivity> All { get; } =
     [
@@ -41,6 +73,15 @@ public static class StoryActivities
         new("plan a carrier route", "planned a carrier route", ActivitySubject.None, "plot_carrier_route"),
         new("plan an outfitting route", "planned an outfitting route", ActivitySubject.None, "plot_outfitting_route"),
         ChecklistLine,
+        BookmarkAdded,
+        BookmarkRemoved,
+        ExpeditionCreated,
+        ExpeditionStopAdded,
+        WatchSet,
+        MapLayerAdded,
+        MapLayerRemoved,
+        CharacterCreated,
+        ChecklistLineFinished,
     ];
 
     /// <summary>The activity of this name, compared without case or surrounding spaces; null for a name the list does not hold.</summary>

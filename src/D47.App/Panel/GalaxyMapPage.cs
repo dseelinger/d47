@@ -743,13 +743,30 @@ public sealed partial class GalaxyMapPage : UserControl
     /// <summary>Raised when the Layers picker is taken, with the kinds chosen.</summary>
     public event Action<IReadOnlyList<StarChartKind>>? LayersChosen;
 
+    /// <summary>
+    /// Raised by <see cref="ChooseLayers"/> for each kind it put on the map (true) or took off it (false), against the layers last
+    /// saved by any surface; not for a kind ticked or unticked that stays on the map.
+    /// </summary>
+    public event Action<StarChartKind, bool>? LayerMoved;
+
     /// <summary>Puts exactly <paramref name="kinds"/> on the map, saves them, and redraws the rail and the map.</summary>
     public void ChooseLayers(IEnumerable<StarChartKind> kinds)
     {
         var before = _layers.OnMap;
+        var saved = _memory?.Read().OnMap ?? before;
 
         _layers.Choose(kinds);
         _memory?.Write(_layers);
+
+        foreach (var kind in _layers.OnMap.Where(kind => !saved.Contains(kind)))
+        {
+            LayerMoved?.Invoke(kind, true);
+        }
+
+        foreach (var kind in saved.Where(kind => !_layers.OnMap.Contains(kind)))
+        {
+            LayerMoved?.Invoke(kind, false);
+        }
 
         var added = _layers.OnMap.Where(kind => !before.Contains(kind)).Select(kind => (int?)_layers.OnMap.ToList().IndexOf(kind)).FirstOrDefault();
 

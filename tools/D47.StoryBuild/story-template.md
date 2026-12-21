@@ -1039,14 +1039,21 @@ home system". A switch takes on or off. Have somebody say where the setting is: 
 setting" is on, and some while another setting is off. Home system is both: it is in Settings, Your core, Exploring, and
 shows only with "Show every setting" and Arrivals on.
 
-  activity       activity, [count], [task]   (the Commander does something in d47)
+  activity       activity, [count], [system], [name], [task]   (the Commander does something in d47)
 
 An "activity" objective is done when the Commander does that thing in d47 after the objective appears, whoever starts it:
 a page, a hotkey, a phrase or the core. "count" is how many times, 1 when it is left out. Without "task" the panel shows
 the activity's name. Another page of search results is another search. The activities are:
   search for a system, search for a station, search for a body, search for a signal, search outfitting,
   check the market, plan a trade run, find the best cargo, plan a neutron route, plan a road to riches,
-  plan an exobiology route, plan a carrier route, plan an outfitting route, add a checklist line
+  plan an exobiology route, plan a carrier route, plan an outfitting route, add a checklist line,
+  add a bookmark, remove a bookmark, create an expedition, add an expedition stop, set a watch,
+  add a map layer, remove a map layer, create a character, finish a checklist line
+"add a bookmark", "remove a bookmark" and "add an expedition stop" may give a "system": then only a bookmark or stop in
+that system counts, under any name. "add a map layer" and "remove a map layer" may give a "name", the layer's title in
+the Galaxy map's Layers picker, such as Guardian beacons. Without them any bookmark, stop or layer counts. Renaming a
+bookmark or editing a character counts as nothing, and so does ticking a layer that stays on the map. "finish a
+checklist line" is a line ticked by hand, or one the journal ticks while d47 runs.
 
 missionFamily is the start of the game's own name, such as Mission_Courier, Mission_Delivery, Mission_Collect,
 Mission_Mining, Mission_Salvage, Mission_Rescue, Mission_Assassinate, Mission_Massacre, Mission_PassengerVIP,

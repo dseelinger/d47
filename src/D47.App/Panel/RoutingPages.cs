@@ -68,6 +68,9 @@ public sealed record RoutingSurface(
     /// <summary>Which Galaxy map layers and travels range were left on.</summary>
     public GalaxyMapLayersMemory? GalaxyLayers { get; init; }
 
+    /// <summary>Told when a Galaxy map layer is put on the map (true) or taken off it (false); null where nothing listens.</summary>
+    public Action<StarChartKind, bool>? LayerMoved { get; init; }
+
     /// <summary>Spansh's surveyed biology already held, by system, for On this body.</summary>
     public D47.Core.Knowledge.SurveyedBiology? Surveyed { get; init; }
 

@@ -61,6 +61,12 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
     /// <summary>Raised when a bookmark is added, renamed or deleted, whoever changed it.</summary>
     public event Action? Changed;
 
+    /// <summary>Raised after <see cref="Add"/> adds a bookmark, with the bookmark; not by a rename, an update or a load.</summary>
+    public event Action<Bookmark>? Added;
+
+    /// <summary>Raised after <see cref="Delete"/> deletes a bookmark, with the bookmark it deleted.</summary>
+    public event Action<Bookmark>? Deleted;
+
     public void Load()
     {
         try
@@ -178,6 +184,8 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
 
         logger.LogInformation("Bookmarked \"{System}\" as \"{Name}\"", system, name);
 
+        Added?.Invoke(bookmark with { Name = name });
+
         return true;
     }
 
@@ -243,9 +251,13 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
     /// </summary>
     public bool Delete(string frontierId, string name)
     {
+        Bookmark? deleted;
+
         lock (_writeGate)
         {
-            if (Find(frontierId, name) is null)
+            deleted = Find(frontierId, name);
+
+            if (deleted is null)
             {
                 return false;
             }
@@ -262,6 +274,8 @@ public sealed class BookmarkStore(string path, IFileSystem files, ILogger<Bookma
         }
 
         logger.LogInformation("Deleted the bookmark \"{Name}\"", name);
+
+        Deleted?.Invoke(deleted);
 
         return true;
     }
