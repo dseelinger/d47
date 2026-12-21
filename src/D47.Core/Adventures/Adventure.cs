@@ -190,6 +190,9 @@ public enum TriggerKind
 
     /// <summary>The Commander does the d47 activity <see cref="AdventureTrigger.Activity"/>, whoever ran it, optionally for one subject. Counted.</summary>
     Activity,
+
+    /// <summary>A route plotted after the step appeared whose last hop is <see cref="AdventureTrigger.SystemAddress"/>, or an <c>FSDJump</c>, <c>Location</c> or <c>CarrierJump</c> into it. Not counted.</summary>
+    Course,
 }
 
 /// <summary>One field of an event and the value it has to hold.</summary>
@@ -340,7 +343,7 @@ public sealed record AdventureTrigger
     public bool IsCounted => IsCountedKind(Kind);
 
     public static bool IsCountedKind(TriggerKind kind) =>
-        kind >= TriggerKind.Bounty && kind is not (TriggerKind.Engineer or TriggerKind.Reach or TriggerKind.Unlock or TriggerKind.Pledge or TriggerKind.PowerRank or TriggerKind.Site or TriggerKind.Setting) && !IsOnceKind(kind) && !IsMissionHandleKind(kind);
+        kind >= TriggerKind.Bounty && kind is not (TriggerKind.Engineer or TriggerKind.Reach or TriggerKind.Unlock or TriggerKind.Pledge or TriggerKind.PowerRank or TriggerKind.Site or TriggerKind.Setting or TriggerKind.Course) && !IsOnceKind(kind) && !IsMissionHandleKind(kind);
 
     /// <summary>Whether this kind takes part in one named mission.</summary>
     public static bool IsMissionHandleKind(TriggerKind kind) =>
@@ -357,7 +360,7 @@ public sealed record AdventureTrigger
         : Kind switch
     {
         TriggerKind.Engineer => !string.IsNullOrWhiteSpace(Engineer) && EngineerStages.Rank(Stage) > 0,
-        TriggerKind.Arrive => SystemAddress is not null,
+        TriggerKind.Arrive or TriggerKind.Course => SystemAddress is not null,
         TriggerKind.Dock => MarketId is not null,
         TriggerKind.Land or TriggerKind.Scan => SystemAddress is not null && BodyId is not null,
         TriggerKind.Rank => Career is not null && Rank is not null,
@@ -385,6 +388,7 @@ public sealed record AdventureTrigger
     public string Describe() => Kind switch
     {
         TriggerKind.Arrive => $"arrive at {System ?? Address(SystemAddress)}",
+        TriggerKind.Course => $"plot a course to {System ?? Address(SystemAddress)}",
         TriggerKind.Dock => $"dock at {Station ?? Market(MarketId)}{In()}",
         TriggerKind.Land => $"land on {Body ?? Address(SystemAddress, BodyId)}{In()}",
         TriggerKind.Scan => $"scan {Body ?? Address(SystemAddress, BodyId)}{In()}",
@@ -459,6 +463,7 @@ public sealed record AdventureTrigger
         string? did = Kind switch
         {
             TriggerKind.Arrive => Named(System) is { } system ? $"arrived at {system}" : null,
+            TriggerKind.Course => Named(System) is { } system ? $"plotted a course to {system}" : null,
             TriggerKind.Dock => Named(Station) is { } station ? $"docked at {station}{In()}" : null,
             TriggerKind.Land => Named(Body) is { } body ? $"landed on {body}{In()}" : null,
             TriggerKind.Scan => Named(Body) is { } body ? $"scanned {body}{In()}" : null,

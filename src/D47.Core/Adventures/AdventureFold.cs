@@ -228,6 +228,12 @@ public static class AdventureFold
                 journalEvent.Kind is "FSDJump" or "Location" or "CarrierJump"
                 && raw.Long("SystemAddress") == trigger.SystemAddress,
 
+            // Elite plots no route to the system the Commander is in, and a carrier or taxi jump plots none.
+            TriggerKind.Course =>
+                journalEvent.Kind is "FSDJump" or "Location" or "CarrierJump"
+                    && raw.Long("SystemAddress") == trigger.SystemAddress
+                || journalEvent.Kind == D47Event.CoursePlotted && PlottedTo(trigger, raw),
+
             TriggerKind.Dock =>
                 journalEvent.Kind is "Docked"
                 && raw.Long("MarketID") == trigger.MarketId,
@@ -453,6 +459,12 @@ public static class AdventureFold
             _ => false,
         };
     }
+
+    /// <summary>Whether a plotted route ends in the trigger's system: by address when the route file gave one, else by name, ignoring case.</summary>
+    private static bool PlottedTo(AdventureTrigger trigger, JsonElement raw) =>
+        long.TryParse(raw.String("SystemAddress"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var address)
+            ? address == trigger.SystemAddress
+            : string.Equals(raw.String("System")?.Trim(), trigger.System?.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private static bool IsPictureOnRecord(JournalEvent journalEvent) =>
         journalEvent.Kind == D47Event.CodexPicture && journalEvent.Raw.String("OnRecord") == "true";
@@ -873,7 +885,7 @@ public static class AdventureFold
         return adventure.Beats
             .SelectMany(beat => beat.Steps)
             .SelectMany(step => step.FailsOn.Select(AdventureValidation.FailTrigger).Prepend(step.Trigger))
-            .Any(trigger => trigger.Kind is TriggerKind.Event or TriggerKind.Activity && Matches(trigger, made)
+            .Any(trigger => trigger.Kind is TriggerKind.Event or TriggerKind.Activity or TriggerKind.Course && Matches(trigger, made)
                 || trigger.Kind is TriggerKind.CodexPicture or TriggerKind.NewCodexPicture && made.Kind == D47Event.CodexPicture);
     }
 

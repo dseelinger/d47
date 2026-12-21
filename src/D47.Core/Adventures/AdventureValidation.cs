@@ -93,7 +93,7 @@ public static class AdventureValidation
         ["arrive", "dock", "land", "scan", "rank", "board", "beacon", "bounty", "bond", "mission", "sell", "mine",
          "onfoot", "collect", "organic", "map", "signal", "wreck", "codex", "datasale", "salvage", "uss", "rescue", "engineer", "srv", "crew", "suitmod", "livery",
          "carrierbuy", "carrierjump", "wing", "multicrew", "squadron", "squadronfound", "conflict", "faction", "reach", "boost", "discover", "footfall", "contribute", "claim", "unlock", "pledge", "powerrank", "site",
-         "missiontaken", "missiondestination", "missioncomplete", "missionabandon", "event", "codexpicture", "newcodexpicture", "onfootbond", "setting", "activity"];
+         "missiontaken", "missiondestination", "missioncomplete", "missionabandon", "event", "codexpicture", "newcodexpicture", "onfootbond", "setting", "activity", "course"];
 
     /// <summary>The stars a boost beat may be limited to.</summary>
     public static IReadOnlyList<string> CodexFilters { get; } = ["Biology", "StellarBodies", "Civilisations", "Guardian"];
@@ -277,6 +277,14 @@ public static class AdventureValidation
                         if (step.Trigger.SystemAddress is null && string.IsNullOrWhiteSpace(step.Trigger.System))
                         {
                             problems.Add($"{stepWhere} arrives nowhere: it names no system.");
+                        }
+
+                        break;
+
+                    case TriggerKind.Course:
+                        if (step.Trigger.SystemAddress is null && string.IsNullOrWhiteSpace(step.Trigger.System))
+                        {
+                            problems.Add($"{stepWhere} plots a course nowhere: it names no system.");
                         }
 
                         break;

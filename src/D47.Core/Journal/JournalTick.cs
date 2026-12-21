@@ -112,6 +112,11 @@ public sealed class JournalTick(JournalTick.Sources sources)
     /// <summary>The route file checked against Elite's route targets, folded after the file is polled.</summary>
     public LiveRoute LiveRoute { get; } = new();
 
+    /// <summary>Raised on the tick thread with the last hop of each route the Commander shown plots while d47 runs, and its <c>NavRoute</c> event's time. A handler must not block.</summary>
+    public event Action<RouteHop, DateTimeOffset>? CoursePlotted;
+
+    private readonly PlottedCourse _plotted = new();
+
     /// <summary>The settlement the Commander approached and has not left, which ambience follows.</summary>
     public SettlementVisit Settlement { get; } = new();
 
@@ -151,6 +156,12 @@ public sealed class JournalTick(JournalTick.Sources sources)
 
         // The game's own route, so it follows the Commander Elite is running rather than the one shown.
         LiveRoute.Fold(events, route.Current, gameState.InGame?.Location);
+
+        // Only a route plotted while d47 runs counts: the file keeps only the latest route, so a replay cannot rebuild one.
+        if (_plotted.Fold(shown, route.Current, live: !context.IsFirst) is { } plotted)
+        {
+            CoursePlotted?.Invoke(plotted.Destination, plotted.At);
+        }
 
         // Elite rewrites this one on outfitting and on a module being switched off, so it is read on the same
         // terms as the other two: only when its write time moves.

@@ -983,6 +983,7 @@ WHAT AN OBJECTIVE CAN BE   ("count" is how many; fields in [brackets] are option
 
 Going somewhere
   arrive         system
+  course         system            (plot a route that ends there, or arrive there)
   dock           system, station   or   find: station
   land           system, body
   scan           system, body

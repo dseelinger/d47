@@ -168,6 +168,7 @@ Every trigger is a comparison on a structured field rather than on a name:
 | Trigger | Matched on | Never on |
 |---|---|---|
 | Arrive at a system | the system's id | its name |
+| Set a course to a system | the system's id in the last hop of `NavRoute.json`, read after a `NavRoute` event while d47 runs and after the objective appeared, or an `FSDJump`, `Location` or `CarrierJump` into it | its name, an `FSDTarget`, or a hop before the last |
 | Dock at a station | the station's market id | its name — a carrier's name is player-chosen |
 | Land on a body | system and body ids, in a `Touchdown`, or in a `Docked` at a surface port whose `ApproachSettlement` gave that body | the body's name |
 | Scan a body | system and body ids | the body's name |

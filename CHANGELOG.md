@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: a stock story can ask you to set a course to a system, such as Tionisla. The objective is done when you plot a route that ends there, in the Galaxy map or from D47, or when you arrive there. A route that only passes through it does not count, and neither does one plotted before the objective appeared or while D47 was not running. Mark done passes the objective. An earlier version of D47 cannot read a story that asks for this.
+
 Fixed: Privacy and egress, and the answer to "what does D47 send", now say that Listen whenever I speak and Listen when I say its name download the ISSEN VAD speech detector from Hugging Face, once, whichever hearing provider or speech model you chose. They said that a hosted hearing provider or no speech model meant nothing was downloaded.
 
 Added: a stock story objective that asks you to add or remove something by name, such as bookmarking Tionisla or taking the Deaths layer off the Galaxy map, is done when it is already that way. Once the objective's opening lines are said, it is done if Tionisla is already bookmarked, or the Deaths layer is not on the map, so you do not have to undo something to do it again. This covers bookmarks, expedition stops on your active expedition, map layers, podcasts, books and a video on Your list. An objective that names nothing still needs you to do it, and so do searches, plans, listening, watching and pausing.

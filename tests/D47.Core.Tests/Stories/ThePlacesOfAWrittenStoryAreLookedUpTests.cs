@@ -69,6 +69,7 @@ public class ThePlacesOfAWrittenStoryAreLookedUpTests
     [Theory]
     [InlineData("do: arrive\nsystem: Nowhere Sample", "There is no system called \"Nowhere Sample\".")]
     [InlineData("do: arrive\nsystem: Twin Sample", "There are 2 systems called \"Twin Sample\".")]
+    [InlineData("do: course\nsystem: Nowhere Sample", "There is no system called \"Nowhere Sample\".")]
     [InlineData("do: dock\nsystem: Alpha Sample\nstation: No Port", "There is no station called \"No Port\" in Alpha Sample.")]
     [InlineData("do: dock\nsystem: Alpha Sample\nstation: Moving Port", "There is no station called \"Moving Port\" in Alpha Sample.")]
     [InlineData("do: sell\ncount: 10\nstation: Common Port", "There are 2 stations called \"Common Port\"; add its system.")]
@@ -81,6 +82,23 @@ public class ThePlacesOfAWrittenStoryAreLookedUpTests
 
         Assert.StartsWith(fault, reported.Text, StringComparison.Ordinal);
         Assert.Equal(WrittenStories.LineOf(WrittenStories.With(Claim, objective), objective.Split('\n')[0]), reported.Line);
+    }
+
+    [Fact]
+    public async Task ACourseIsWrittenWithItsSystemsId()
+    {
+        var (document, trigger) = await Find("do: course\nsystem: alpha sample");
+
+        Assert.Empty(document.Faults);
+        Assert.Equal((TriggerKind.Course, "Alpha Sample", 1L), (trigger.Kind, trigger.System, trigger.SystemAddress));
+    }
+
+    [Fact]
+    public void ACourseWithNoSystemIsAFault()
+    {
+        var document = WrittenStories.With(Claim, "do: course\nwhy: O3 why");
+
+        Assert.Contains(StoryDocument.Parse(document).Faults, fault => fault.Text.Contains("names no system", StringComparison.Ordinal));
     }
 
     [Fact]

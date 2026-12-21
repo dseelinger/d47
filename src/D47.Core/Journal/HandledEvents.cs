@@ -58,6 +58,7 @@ public static class HandledEvents
         "CommunityGoalDiscard",
         "CommunityGoalJoin",
         "CommunityGoalReward",
+        "CoursePlotted",
         "CreateSuitLoadout",
         "CrewAssign",
         "CrewFire",

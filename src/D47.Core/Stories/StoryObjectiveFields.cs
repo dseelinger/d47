@@ -76,6 +76,7 @@ public static class StoryObjectiveFields
         [TriggerKind.OnFootBond] = ["count", "faction"],
         [TriggerKind.Setting] = ["key", "value", "task"],
         [TriggerKind.Activity] = ["activity", "count", System, "name", "task"],
+        [TriggerKind.Course] = [System],
     };
 
     /// <summary>Every field any kind takes.</summary>

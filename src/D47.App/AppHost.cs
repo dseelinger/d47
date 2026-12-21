@@ -4238,6 +4238,7 @@ public sealed class AppHost : IDisposable
             RecordForStories(D47.Core.Adventures.D47Event.LineAdded(scope, now));
             RecordForStories(D47.Core.Adventures.D47Event.Did(D47.Core.Adventures.StoryActivities.ChecklistLine, now));
         };
+        loop.Feed.CoursePlotted += (destination, at) => RecordForStories(D47.Core.Adventures.D47Event.Plotted(destination, at));
         host._recordForStories = RecordForStories;
         storyDirector.SubjectIsThere = host.StorySubjectIsThere;
 
