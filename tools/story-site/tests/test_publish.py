@@ -177,6 +177,61 @@ class WhatIsSent(PublishCase):
         self.assertEqual(self.gh.requests, [])
 
 
+class WhatChangesForAPlayer(PublishCase):
+    def shape(self, *titles):
+        """Checks the story as having these chapters, each with the sample's lines."""
+        lines = report()["chapters"][0]["lines"]
+        self.tool.report = report(chapters=[{"beat": f"B{at}", "title": title, "lines": lines} for at, title in enumerate(titles, 1)])
+        self.post(f"{STORY}/check", {})
+
+    def published_as(self, *titles):
+        """Publishes the story, then puts a `.sealed` on the release that holds these chapters."""
+        self.publish()
+        story = json.dumps({"format": 2, "id": "sample", "title": "Sample Title", "chapters": [{"title": title} for title in titles]})
+        (key,) = [key for key, (name, _) in self.gh.assets.items() if name == "sample.sealed"]
+        self.gh.assets[key] = ("sample.sealed", publish.seal(story.encode("utf-8")).encode("ascii"))
+
+    def changed(self):
+        return self.plan()["chapters"]
+
+    def test_a_first_publish_says_nothing(self):
+        self.shape("One", "Two")
+        self.assertEqual(self.changed(), {"changed": [], "unread": False})
+        self.assertEqual(self.gh.writes, [])
+
+    def test_the_same_chapters_and_added_chapters_say_nothing(self):
+        self.shape("One", "Two")
+        self.published_as("One", "Two")
+        self.assertEqual(self.changed(), {"changed": [], "unread": False})
+        self.shape("One", "Two", "Three")
+        self.assertEqual(self.changed(), {"changed": [], "unread": False})
+
+    def test_an_inserted_chapter_names_each_published_chapter_that_moved(self):
+        self.published_as("One", "Two")
+        self.shape("One", "Between", "Two")
+        self.assertEqual(self.changed()["changed"], [{"number": 2, "title": "Two", "kind": "moved"}])
+
+    def test_a_removed_or_renamed_chapter_is_gone(self):
+        self.published_as("One", "Two", "Three")
+        self.shape("One", "Deux", "Three")
+        self.assertEqual(self.changed()["changed"], [{"number": 2, "title": "Two", "kind": "gone"}])
+        self.shape("One")
+        self.assertEqual([(c["number"], c["kind"]) for c in self.changed()["changed"]], [(2, "gone"), (3, "gone")])
+
+    def test_chapters_with_one_title_are_told_apart_by_place(self):
+        self.published_as("Same", "Same")
+        self.shape("Same", "Other", "Same")
+        self.assertEqual(self.changed()["changed"], [{"number": 2, "title": "Same", "kind": "moved"}])
+
+    def test_a_published_story_that_cannot_be_read_says_so_and_still_publishes(self):
+        self.shape("One")
+        self.publish()
+        (key,) = [key for key, (name, _) in self.gh.assets.items() if name == "sample.sealed"]
+        self.gh.assets[key] = ("sample.sealed", b"not a story")
+        self.assertEqual(self.changed(), {"changed": [], "unread": True})
+        self.assertEqual(self.publish()["published"]["id"], "sample")
+
+
 class WhatStopsIt(PublishCase):
     def check(self, **changes):
         self.tool.report = report(**changes)

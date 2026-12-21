@@ -27,7 +27,7 @@ that once the batch in progress is finished. `POST /api/stories/<id>/lines/<line
 `.../use` with `{"take"}` makes a take its recording. `GET .../lines/<line id>/takes/<n>` answers a take's FLAC.
 
 `POST /api/stories/<id>/publish` with `{}` makes the story's files and answers a `plan`: the title, the release and each file with its
-size. It sends nothing. The same request with the plan's `token` as `confirm` sends the story to the release `stories-2`, and
+size, and `chapters`: the published chapters that are gone or in another place. It sends nothing. The same request with the plan's `token` as `confirm` sends the story to the release `stories-2`, and
 answers a new plan, with `changed`, when the files are not the ones the token is for. `POST .../withdraw` with `{"confirm": true}`
 takes the story's card off the release's list. These two requests are the only ones that write to GitHub, and one runs at a time.
 A refusal of either has its `error`, and the `items` to put right, as `publish.item` makes them, when it names any.

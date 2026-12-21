@@ -78,6 +78,7 @@ class Built(typing.NamedTuple):
     title: str
     files: list
     card: dict
+    chapters: tuple = ()
 
     @property
     def token(self):
@@ -107,6 +108,22 @@ def seal(story_json):
     packer = zlib.compressobj(9, zlib.DEFLATED, -15)
     text = base64.b64encode(packer.compress(story_json) + packer.flush()).decode("ascii")
     return "\n".join(text[at:at + 100] for at in range(0, len(text), 100)) + "\n"
+
+
+def unseal(text):
+    """The bytes `seal` packed into `text`."""
+    return zlib.decompress(base64.b64decode(text), -15)
+
+
+def moved_chapters(published, titles):
+    """Each published chapter that is not at its place among `titles`, as its number, its title and whether it is `gone` or
+    `moved`. Chapters after the published ones are not looked at."""
+    found = []
+    for at, title in enumerate(published):
+        if at < len(titles) and titles[at] == title:
+            continue
+        found.append({"number": at + 1, "title": title, "kind": "moved" if title in titles else "gone"})
+    return found
 
 
 def _short(text):
@@ -251,7 +268,7 @@ def build(folder, work, report, lines):
         pictured[name] = files[-1].sha256
     card = dict(card, sealedSha256=files[0].sha256, mediaSha256=files[1].sha256, cover=cover[0],
                 castPictures=[name for name, _ in cast], pictureSha256=pictured)
-    return Built(story, report["title"] or story, files, card)
+    return Built(story, report["title"] or story, files, card, [chapter["title"] for chapter in report["chapters"]])
 
 
 def _read(path):
@@ -407,9 +424,27 @@ class Publisher:
         text = index_text(merged).encode("utf-8")
         had = any(_is(other, built.story) for other in index)
         self._remember(built.story, index)
+        chapters = self._compare(release, built) if had else {"changed": [], "unread": False}
         return {"id": built.story, "title": built.title, "release": RELEASE, "token": _digest(built.token, index), "number": number,
-                "published": had, "files": [{"name": file.name, "size": file.size} for file in built.files]
+                "published": had, "chapters": chapters, "files": [{"name": file.name, "size": file.size} for file in built.files]
                 + [{"name": INDEX, "size": len(text)}]}
+
+    def _compare(self, release, built):
+        """The published chapters that are gone or elsewhere in `built`. `unread` is true when the published story is not readable."""
+        asset = next((asset for asset in release["assets"] if asset.get("name") == built.story + SEALED), None)
+        try:
+            if asset is None:
+                raise Failed("no sealed file")
+            done = self._gh.api("-H", "Accept: application/octet-stream", f"repos/{SLUG}/releases/assets/{asset['id']}")
+            if done.returncode != 0:
+                raise Failed(_said(done))
+            published = json.loads(unseal(done.stdout.decode("ascii")))
+            titles = [chapter["title"] for chapter in published["chapters"]]
+            if not all(isinstance(title, str) for title in titles):
+                raise ValueError
+        except (Failed, ValueError, KeyError, TypeError, zlib.error):
+            return {"changed": [], "unread": True}
+        return {"changed": moved_chapters(titles, built.chapters), "unread": False}
 
     def send(self, built):
         """Uploads the files of `built`, then the list with its card, and reads the list again to see that it holds the

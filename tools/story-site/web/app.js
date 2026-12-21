@@ -2012,10 +2012,20 @@ const box = (() => {
   return { open, close };
 })();
 
+/** The sentences that warn about published chapters that are gone or in another place. */
+function chapterWarning(chapters) {
+  if (!chapters) return [];
+  if (chapters.unread) return ["The chapters of the published story could not be read, so they were not compared with these."];
+  if (!chapters.changed.length) return [];
+  const rows = chapters.changed.map(chapter => `Chapter ${chapter.number}, "${chapter.title}", is ${chapter.kind === "moved" ? "in another place" : "gone"}.`);
+  return [rows.join(" "), "A renamed chapter counts as gone. A player partway through the story may repeat a chapter or miss one."];
+}
+
 /** Shows what would be sent. `changed` says so when an earlier list no longer holds. */
 function offer(plan, url, changed = "") {
   const label = plan.published ? "Publish again" : "Publish";
   let failed = false;
+  const chapters = chapterWarning(plan.chapters);
   box.open({
     scope: plan.title,
     heading: label,
@@ -2023,6 +2033,7 @@ function offer(plan, url, changed = "") {
     changed,
     paragraphs: [
       `${plan.title} goes to the release ${plan.release}. ${plan.published ? `It is already published as number ${plan.number}, and its files are replaced.` : `It is published as number ${plan.number}.`}`,
+      ...chapters,
       `index.json is sent last. Nothing is sent until you press ${label} here.`,
     ],
     files: plan.files,
