@@ -424,7 +424,8 @@ When the last objective is done and its lines are said, the story is **Finished*
 
 An unfinished story is not Finished at its last published chapter. It waits there, and **Your story** and the Stories mini
 panel say "Chapter 6 is done. The next chapter is not published yet." When its author publishes more, D47 downloads the
-story again and the next chapter starts by itself. A waiting story can be shelved, switched off or abandoned like any other;
+story again and the next chapter starts by itself. If you are still on the last published chapter when that happens, the
+lines that would have closed the story there are not said. A waiting story can be shelved, switched off or abandoned like any other;
 a shelved one starts its new chapter when it is active again.
 
 #### Who speaks

@@ -90,6 +90,11 @@ public sealed partial class StoryDirector
             return null;
         }
 
+        if (standing is not null)
+        {
+            RenewClosingLines(frontierId, story, standing.Adventure);
+        }
+
         if (story.IsWithoutOdyssey || standing is { IsDone: false })
         {
             return null;
@@ -136,6 +141,21 @@ public sealed partial class StoryDirector
             ArchiveChapters(frontierId);
             return (string?)null;
         });
+    }
+
+    /// <summary>
+    /// Gives <paramref name="current"/>, when it began as its story's last chapter, the closing lines its file has now: the
+    /// story's <c>ends</c> or <c>unfinished</c> lines leave it when chapters are published after it.
+    /// </summary>
+    private void RenewClosingLines(string? frontierId, Story story, Adventure current)
+    {
+        if (story.Chapters.Count == story.ChapterCount
+            && catalog().Written(story.Id)?.Chapters.ElementAtOrDefault(story.Chapters.Count - 1) is { } chapter
+            && string.Equals(chapter.Title, current.Name, StringComparison.Ordinal)
+            && chapter.Objectives.Select(objective => objective.Title).SequenceEqual(current.Beats.Select(beat => beat.Title), StringComparer.Ordinal))
+        {
+            book.ReplaceClosingLines(frontierId, current.Key, chapter.ClosingLines);
+        }
     }
 
     /// <summary>Records whether the story waits for its next chapter to be published, with what its file says of it.</summary>

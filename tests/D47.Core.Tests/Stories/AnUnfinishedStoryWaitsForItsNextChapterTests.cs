@@ -1,5 +1,6 @@
 using System.Text.Json;
 using D47.Core.Goals;
+using D47.Core.Journal;
 using D47.Core.Stories;
 using Xunit;
 
@@ -138,6 +139,85 @@ public sealed class AnUnfinishedStoryWaitsForItsNextChapterTests
         world.Catalog = new StoryCatalog([world.Card]);
         await world.TickAsync();
         Assert.True(world.Current!.IsWaiting);
+    }
+
+    /// <summary>A run on the third and last chapter of <paramref name="document"/>, with none of its objectives done.</summary>
+    private static async Task<WrittenStoryWorld> OnTheLastChapterAsync(string document)
+    {
+        var world = new WrittenStoryWorld(document);
+        Assert.Null(await world.PickAsync());
+
+        while (world.Current is not { Chapters.Count: 3 })
+        {
+            await world.MarkDoneAsync();
+        }
+
+        return world;
+    }
+
+    [Fact]
+    public async Task TheBlocksLinesAreNotSaidOnceMoreChaptersArePublished()
+    {
+        var world = await OnTheLastChapterAsync(Part(3));
+
+        world.Catalog = Published(WrittenStories.Document);
+        await world.TickAsync();
+        await world.PlayOutAsync();
+
+        Assert.Equal(["B2 starts", "O6 ends", "B2 ends", "story ends"], world.Said.SkipWhile(line => line != "B2 starts"));
+        Assert.Equal(StoryState.Finished, world.Stories.Runs(Commander).Single().State);
+    }
+
+    [Fact]
+    public async Task TheStorysEndsAreNotSaidOnceMoreChaptersArePublished()
+    {
+        var world = await OnTheLastChapterAsync(Part(3).Replace("unfinished:\n\ncore: more to come\n\n", string.Empty, StringComparison.Ordinal));
+
+        world.Catalog = Published(WrittenStories.Document);
+        await world.TickAsync();
+        await world.PlayOutAsync();
+
+        Assert.Equal(["B2 starts", "O6 ends", "B2 ends", "story ends"], world.Said.SkipWhile(line => line != "B2 starts"));
+    }
+
+    [Fact]
+    public async Task TheBlocksLinesAreNotSaidWhenTheyWereStillOwedAsMoreChaptersArrived()
+    {
+        var world = await OnTheLastChapterAsync(Part(3));
+
+        while (world.Book.IsStirring(Commander, world.Current!.CurrentChapter!))
+        {
+            await world.TickAsync();
+        }
+
+        // In danger, so the lines wait.
+        world.Status = new GameStatus { Flags = StatusFlags.InDanger, ReadAt = world.Now };
+        Assert.Null(world.Director.MarkObjectiveDone(Commander, world.Now));
+        await world.TickAsync();
+        Assert.True(world.Current!.IsWaiting);
+        var third = world.Current.CurrentChapter!;
+
+        world.Catalog = Published(WrittenStories.Document);
+        await world.TickAsync();
+        Assert.False(world.Book.IsStirring(Commander, third));
+
+        world.Status = GameStatus.Unknown;
+        await world.PlayOutAsync();
+
+        Assert.DoesNotContain("more to come", world.Said);
+        Assert.Equal("story ends", world.Said[^1]);
+    }
+
+    [Fact]
+    public async Task AWaitingRunKeepsTheBlocksLinesItHasSaid()
+    {
+        var world = await WaitingAsync();
+        var third = world.Current!.CurrentChapter!;
+
+        world.Catalog = Published(WrittenStories.Document);
+        await world.TickAsync();
+
+        Assert.Equal("more to come", world.Book.Store.Find(Commander, third)!.Beats[^1].Lines[^1].Text);
     }
 
     [Fact]

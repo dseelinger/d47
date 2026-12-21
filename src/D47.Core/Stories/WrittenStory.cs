@@ -225,6 +225,9 @@ public sealed record WrittenChapter
         })],
     };
 
+    /// <summary>The lines said once the chapter's last objective is done, as <see cref="ToAdventure"/> makes them.</summary>
+    public IReadOnlyList<AdventureLine> ClosingLines => [.. Objectives[^1].Lines.Select(Spoken)];
+
     private static AdventureLine Spoken(WrittenLine line) => new() { Text = line.Text, Speaker = line.Speaker };
 }
 

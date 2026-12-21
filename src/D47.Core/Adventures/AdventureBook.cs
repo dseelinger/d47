@@ -179,6 +179,44 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
         }
     }
 
+    /// <summary>
+    /// Replaces the lines of a scripted chapter's last beat with <paramref name="lines"/>, unless that would change a line
+    /// already said. Stops the waiting when no line is owed any more.
+    /// </summary>
+    public void ReplaceClosingLines(string? frontierId, string key, IReadOnlyList<AdventureLine> lines)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+
+        var commander = frontierId ?? AdventureStore.NoCommander;
+
+        lock (_rewriteGate)
+        {
+            if (store.Find(commander, key) is not { Scripted: true, Beats.Count: > 0 } adventure)
+            {
+                return;
+            }
+
+            var last = adventure.Beats[^1];
+            var said = adventure.Said is { } heard && heard.Beat == adventure.Beats.Count - 1 ? heard.Line + 1 : 0;
+
+            if (last.Lines.SequenceEqual(lines) || !last.Lines.Take(said).SequenceEqual(lines.Take(said)))
+            {
+                return;
+            }
+
+            if (store.Save(commander, adventure with { Beats = [.. adventure.Beats.SkipLast(1), last with { Lines = lines }] }) is { } refusal)
+            {
+                logger.LogWarning("Could not replace the last lines of {Name}: {Refusal}", adventure.Name, refusal);
+                return;
+            }
+        }
+
+        if (Standing(commander, key)?.Unsaid() is not { Count: > 0 })
+        {
+            Quiet(commander, key);
+        }
+    }
+
     /// <summary>Files one exchange as an aside on each active story it mentions, returning how many it filed.</summary>
     public int FileAsides(string? frontierId, string? asked, string? answered, DateTimeOffset at)
     {
