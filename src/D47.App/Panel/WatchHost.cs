@@ -554,7 +554,21 @@ public sealed class WatchHost : IDisposable
         return Play(title, Video.Source == PlaySource(title) && Video.State == VideoState.Failed ? Video.Position : null);
     }
 
-    public void Pause() => Video.Pause(VideoPause.Commander);
+    /// <summary>Raised after the Commander's pause took effect, including over a pause d47 made.</summary>
+    public event Action? CommanderPaused;
+
+    /// <summary>The Commander's pause, from the page, a phrase or a media key.</summary>
+    public void Pause()
+    {
+        var was = Video.PausedFor;
+
+        Video.Pause(VideoPause.Commander);
+
+        if (was != VideoPause.Commander && Video.PausedFor == VideoPause.Commander)
+        {
+            CommanderPaused?.Invoke();
+        }
+    }
 
     /// <summary>Starts the current title again from its first second.</summary>
     public bool FromStart() => Current is { } title && Play(title, TimeSpan.Zero);

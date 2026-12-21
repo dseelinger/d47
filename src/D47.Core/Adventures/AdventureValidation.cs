@@ -441,7 +441,7 @@ public static class AdventureValidation
         }
     }
 
-    /// <summary>What is wrong with an activity trigger: an activity d47 does not have, a subject field the activity does not take, a name it does not allow, or a task that is too long.</summary>
+    /// <summary>What is wrong with an activity trigger: an activity d47 does not have, a subject field the activity does not take, a name it does not allow, too many minutes, or a task that is too long.</summary>
     public static IEnumerable<string> ActivityProblems(string where, AdventureTrigger trigger)
     {
         ArgumentNullException.ThrowIfNull(trigger);
@@ -466,6 +466,11 @@ public static class AdventureValidation
                 && !names.Contains(trigger.Name.Trim(), StringComparer.OrdinalIgnoreCase))
             {
                 yield return $"{where} names \"{trigger.Name.Trim()}\" for \"{activity.Name}\"; the names are {string.Join(", ", names)}.";
+            }
+
+            if (activity.Minutes && trigger.Count is { } minutes && minutes > StoryActivities.MostMinutes)
+            {
+                yield return $"{where} counts to {minutes.ToString(CultureInfo.InvariantCulture)} minutes; \"{activity.Name}\" counts to at most {StoryActivities.MostMinutes.ToString(CultureInfo.InvariantCulture)}.";
             }
         }
 

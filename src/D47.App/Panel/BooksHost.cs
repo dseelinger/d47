@@ -48,6 +48,31 @@ public sealed class BooksHost(
     /// <summary>Raised, on the calling thread, after a book was taken off the shelf.</summary>
     public event Action? Changed;
 
+    /// <summary>Raised, on the calling thread, after the Commander's pause stopped the book being read.</summary>
+    public event Action? CommanderPaused;
+
+    /// <summary>Raised, on the calling thread, after a book that was not on the shelf was put on it.</summary>
+    public event Action<ShelfBook>? BookAdded;
+
+    /// <summary>Raised, on the calling thread, after <see cref="TakeOff"/> took a book off the shelf.</summary>
+    public event Action<ShelfBook>? BookRemoved;
+
+    /// <summary>The Commander's pause of the book being read, from the page, a phrase or a media key.</summary>
+    public void Pause()
+    {
+        if (Player.Now is not { Pause: not StoryRunPause.Commander })
+        {
+            return;
+        }
+
+        Player.Pause(StoryRunPause.Commander);
+
+        if (Player.Now is { Pause: StoryRunPause.Commander })
+        {
+            CommanderPaused?.Invoke();
+        }
+    }
+
     /// <summary>Raised, on any thread, when a file was added to or removed from the books folder.</summary>
     public event Action? FilesChanged;
 
@@ -61,9 +86,16 @@ public sealed class BooksHost(
     {
         reading = false;
 
-        if (Folder?.AddToShelf(file) is null)
+        var isNew = Shelf.Find(file.Source) is null;
+
+        if (Folder?.AddToShelf(file) is not { } added)
         {
             return false;
+        }
+
+        if (isNew)
+        {
+            BookAdded?.Invoke(added);
         }
 
         Changed?.Invoke();
@@ -79,9 +111,16 @@ public sealed class BooksHost(
     /// </summary>
     public async Task<bool?> AddAndReadAsync(GutenbergBook book, CancellationToken cancellationToken = default)
     {
+        var isNew = Shelf.Find(BookSource.FromGutenberg(book.Id)) is null;
+
         if (downloads is null || await downloads.AddAsync(book, cancellationToken).ConfigureAwait(true) is not { } added)
         {
             return null;
+        }
+
+        if (isNew)
+        {
+            BookAdded?.Invoke(added);
         }
 
         Changed?.Invoke();
@@ -185,7 +224,13 @@ public sealed class BooksHost(
             Player.Stop();
         }
 
+        var entry = Shelf.Find(source);
         var removed = Shelf.TakeOff(source);
+
+        if (removed && entry is not null)
+        {
+            BookRemoved?.Invoke(entry);
+        }
 
         Changed?.Invoke();
 

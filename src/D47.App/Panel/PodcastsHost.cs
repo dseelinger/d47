@@ -30,6 +30,23 @@ public sealed class PodcastsHost(
     /// <summary>Raised, on any thread, after a show was refreshed, added or removed, or its continuous play changed.</summary>
     public event Action? Changed;
 
+    /// <summary>Raised after the Commander's pause from the page took effect.</summary>
+    public event Action? CommanderPaused;
+
+    /// <summary>The Commander's pause from the page.</summary>
+    public string Pause()
+    {
+        var wasPlaying = Player.State is { Playing: true };
+        var said = Player.Pause();
+
+        if (wasPlaying && !PodcastPlayer.Refused(said))
+        {
+            CommanderPaused?.Invoke();
+        }
+
+        return said;
+    }
+
     /// <summary>The cached show of each feed added, in the order added.</summary>
     public IReadOnlyList<CachedShow> Shows => shows();
 

@@ -1048,12 +1048,22 @@ the activity's name. Another page of search results is another search. The activ
   check the market, plan a trade run, find the best cargo, plan a neutron route, plan a road to riches,
   plan an exobiology route, plan a carrier route, plan an outfitting route, add a checklist line,
   add a bookmark, remove a bookmark, create an expedition, add an expedition stop, set a watch,
-  add a map layer, remove a map layer, create a character, finish a checklist line
+  add a map layer, remove a map layer, create a character, finish a checklist line,
+  listen to a podcast, listen to a book, watch a video, listen to music,
+  pause a podcast, pause a book, pause a video, pause the music,
+  add a podcast, remove a podcast, add a book, remove a book, add a video
 "add a bookmark", "remove a bookmark" and "add an expedition stop" may give a "system": then only a bookmark or stop in
 that system counts, under any name. "add a map layer" and "remove a map layer" may give a "name", the layer's title in
 the Galaxy map's Layers picker, such as Guardian beacons. Without them any bookmark, stop or layer counts. Renaming a
 bookmark or editing a character counts as nothing, and so does ticking a layer that stays on the map. "finish a
 checklist line" is a line ticked by hand, or one the journal ticks while d47 runs.
+For "listen to a podcast", "listen to a book", "watch a video" and "listen to music" the count is in minutes played, 1
+to 60, and the panel shows the progress in minutes. The minutes add up across pauses while the objective is current;
+paused, stalled and loading time does not count. A pause counts when the Commander makes it, from the page, a phrase or
+a media key, and not when d47 pauses for push-to-talk, an alert, a story or another medium starting. "listen to a
+podcast", "add a podcast" and "remove a podcast" may give a "name", the show; "listen to a book", "add a book" and
+"remove a book" the book's title; "watch a video" and "add a video" the video's title. A Project Gutenberg book whose
+download failed counts as neither added nor removed.
 
 missionFamily is the start of the game's own name, such as Mission_Courier, Mission_Delivery, Mission_Collect,
 Mission_Mining, Mission_Salvage, Mission_Rescue, Mission_Assassinate, Mission_Massacre, Mission_PassengerVIP,

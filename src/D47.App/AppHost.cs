@@ -1043,6 +1043,34 @@ public sealed class AppHost : IDisposable
     public void DidStoryActivity(D47.Core.Adventures.StoryActivity activity, string? subject = null, long? subjectAddress = null) =>
         _recordForStories?.Invoke(D47.Core.Adventures.D47Event.Did(activity, DateTimeOffset.Now, subject, subjectAddress));
 
+    /// <summary>Records the Commander's pauses and the podcasts and videos added and removed; <see cref="Followed"/> does the books.</summary>
+    private void FollowMediaActivities(PodcastStore podcasts)
+    {
+        void Did(D47.Core.Adventures.StoryActivity activity, string? subject) => DidStoryActivity(activity, subject);
+
+        if (PodcastDesk is { } desk)
+        {
+            desk.CommanderPaused += () => Did(D47.Core.Adventures.StoryActivities.PodcastPaused, null);
+        }
+
+        Music.CommanderPaused += () => Did(D47.Core.Adventures.StoryActivities.MusicPaused, null);
+        WatchHost.CommanderPaused += () => Did(D47.Core.Adventures.StoryActivities.VideoPaused, null);
+        WatchStore.Added += entry => Did(D47.Core.Adventures.StoryActivities.VideoAdded, entry.Video?.Title);
+
+        var feeds = new D47.Core.Podcasts.PodcastFeedActivities(Settings.Current.Podcasts.FeedUris(), podcasts.TitleOf, Did);
+        Settings.Changed += change => feeds.FeedsAre(change.Settings.Podcasts.FeedUris());
+        podcasts.Changed += feeds.ShowsRead;
+    }
+
+    /// <summary>Records the Commander's pauses of a book and the books put on and taken off the shelf.</summary>
+    private D47.App.Panel.BooksHost Followed(D47.App.Panel.BooksHost books)
+    {
+        books.CommanderPaused += () => DidStoryActivity(D47.Core.Adventures.StoryActivities.BookPaused);
+        books.BookAdded += book => DidStoryActivity(D47.Core.Adventures.StoryActivities.BookAdded, book.Title);
+        books.BookRemoved += book => DidStoryActivity(D47.Core.Adventures.StoryActivities.BookRemoved, book.Title);
+        return books;
+    }
+
     /// <summary>Records a Galaxy map layer put on the map or taken off it, by its chart title.</summary>
     public void MapLayerMoved(D47.Core.Knowledge.StarChartKind kind, bool onMap) =>
         DidStoryActivity(
@@ -4289,6 +4317,7 @@ public sealed class AppHost : IDisposable
             (feed, continuous, order) => host.Settings.Replace(
                 "a podcast show's continuous play was set",
                 current => current with { Podcasts = current.Podcasts.WithPlay(feed, continuous, order) }));
+        host.FollowMediaActivities(podcasts);
         host.Music.Played += track => _ = host.MusicPack.Played(track);
         host.MusicRejectDeleter = new MusicRejectDeleter(
             paths.MusicPack,
@@ -4575,6 +4604,19 @@ public sealed class AppHost : IDisposable
 
         // Reads no game state; registered after the journal poll all the same. Only queues a save.
         tick.Add("podcast", context => host.PodcastPlayer?.Tick(context.Now));
+
+        // Reads the players' state with no I/O; each minute is recorded on the pool.
+        var mediaMinutes = new D47.Core.Adventures.MediaMinutes();
+        tick.Add("media minutes", context =>
+        {
+            var playing = MediaPlayingNow.Of(
+                host.Audio, host.PodcastPlayer, host.BookPlayer, host.Video, host.WatchHost.Loaded ? host.WatchHost.Current : null, host.Music);
+
+            foreach (var (activity, subject) in mediaMinutes.Tick(context.Now, playing))
+            {
+                host.DidStoryActivity(activity, subject);
+            }
+        });
 
         // After ambience, so it reads this tick's running state.
         var viewState = foundations.ViewState;
@@ -6127,6 +6169,7 @@ public sealed class AppHost : IDisposable
                         ? desk.PlayFeed(feed)
                         : Task.FromResult("Podcasts are not available."));
                 store.Changed += _podcastsHost.RaiseChanged;
+                _podcastsHost.CommanderPaused += () => DidStoryActivity(D47.Core.Adventures.StoryActivities.PodcastPaused);
 
                 var shown = Settings.Current.Podcasts.Shows;
 
@@ -6153,7 +6196,7 @@ public sealed class AppHost : IDisposable
         () => Books.Books,
         BookPlayer.Play,
         () => BookPlayer.Now?.ToBookNow(),
-        () => BookPlayer.Pause(StoryRunPause.Commander),
+        BooksHost.Pause,
         BookPlayer.Resume,
         BooksHost.NextChapter,
         BooksHost.BackAParagraph,
@@ -6189,7 +6232,7 @@ public sealed class AppHost : IDisposable
     private D47.App.Panel.BooksHost? _booksHost;
 
     /// <summary>What Media › Books reads and does, shared by the window and the headset.</summary>
-    public D47.App.Panel.BooksHost BooksHost => _booksHost ??= new D47.App.Panel.BooksHost(
+    public D47.App.Panel.BooksHost BooksHost => _booksHost ??= Followed(new D47.App.Panel.BooksHost(
         Books,
         BookPlayer,
         () => Settings.Current.Books,
@@ -6202,7 +6245,7 @@ public sealed class AppHost : IDisposable
         BookCatalogue,
         BookDownloads,
         (providerId, voiceId, token) => Auditions?.AuditionBookVoiceAsync(providerId, voiceId, token)
-            ?? Task.CompletedTask);
+            ?? Task.CompletedTask));
 
     private D47.App.Panel.CastVoiceSurface? _castVoices;
 

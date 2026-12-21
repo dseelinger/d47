@@ -519,7 +519,8 @@ public sealed record AdventureTrigger
             TriggerKind.MissionComplete => $"completed the {Handle?.Trim()} mission",
             TriggerKind.MissionAbandon => $"abandoned the {Handle?.Trim()} mission",
             TriggerKind.Activity => StoryActivities.Find(Activity) is { } activity
-                ? Count > 1 ? $"{activity.Past} {Times()}" : activity.Past
+                ? activity.Minutes ? $"{activity.Past} for {Counted("minute", "minutes")}"
+                : Count > 1 ? $"{activity.Past} {Times()}" : activity.Past
                 : null,
             _ => null,
         };
@@ -576,13 +577,17 @@ public sealed record AdventureTrigger
             TriggerKind.Contribute => string.IsNullOrWhiteSpace(Commodity)
                 ? $"Tons delivered to construction sites: {of}"
                 : $"Tons of {CommodityWord()} delivered to construction sites: {of}",
+            TriggerKind.Activity when InMinutes => $"{Capital(Describe())}: {of} minutes",
             TriggerKind.Event or TriggerKind.Activity => $"{Capital(Describe())}: {of}",
             _ => $"{Capital(CommodityWord())} refined: {of} t",
         };
     }
 
-    /// <summary>Whether this kind counts tons or credits, which are said at each quarter of the count rather than at every increase.</summary>
-    private bool CountsInQuarters => Kind is TriggerKind.Sell or TriggerKind.Mine or TriggerKind.Contribute or TriggerKind.DataSale;
+    /// <summary>Whether this kind counts tons, credits or minutes, which are said at each quarter of the count rather than at every increase.</summary>
+    private bool CountsInQuarters => Kind is TriggerKind.Sell or TriggerKind.Mine or TriggerKind.Contribute or TriggerKind.DataSale || InMinutes;
+
+    /// <summary>Whether this is an activity counted in minutes played.</summary>
+    private bool InMinutes => Kind == TriggerKind.Activity && StoryActivities.Find(Activity) is { Minutes: true };
 
     /// <summary>Whether a total rising from <paramref name="before"/> to <paramref name="after"/> is said: every increase, or for tons and credits a new quarter of the count.</summary>
     public bool SpeaksAt(int before, int after)
@@ -641,6 +646,7 @@ public sealed record AdventureTrigger
             TriggerKind.Contribute => string.IsNullOrWhiteSpace(Commodity)
                 ? $"{of} t delivered to construction sites."
                 : $"{of} t of {CommodityWord()} delivered to construction sites.",
+            TriggerKind.Activity when InMinutes => $"{of} minutes, {Describe()}.",
             TriggerKind.Event or TriggerKind.Activity => $"{of}, {Describe()}.",
             _ => $"{Progress(done)}.",
         };

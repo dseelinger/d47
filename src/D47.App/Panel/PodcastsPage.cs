@@ -144,7 +144,7 @@ public sealed class PodcastsPage : UserControl, IPageSummary, IPageChrome
         _back.Click += (_, _) => Report(_host.Player.SkipBack());
         _forward.Click += (_, _) => Report(_host.Player.SkipForward());
         _next.Click += async (_, _) => Report(await _host.Player.Next());
-        _play.Click += (_, _) => Report(_host.Player.State is { Playing: true, PausedByCommander: false } ? _host.Player.Pause() : _host.Player.Resume());
+        _play.Click += (_, _) => Report(_host.Player.State is { Playing: true, PausedByCommander: false } ? _host.Pause() : _host.Player.Resume());
 
         _level.ValueChanged += (_, _) =>
         {

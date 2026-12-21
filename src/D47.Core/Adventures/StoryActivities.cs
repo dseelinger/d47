@@ -20,7 +20,8 @@ public enum ActivitySubject
 /// <param name="Past">The same in the past tense, such as "searched for a station".</param>
 /// <param name="Tool">The tool whose clean run does it, whoever called it; null for one another signal raises.</param>
 /// <param name="Names">For a <see cref="ActivitySubject.Name"/> subject, the names it may be; null for any name.</param>
-public sealed record StoryActivity(string Name, string Past, ActivitySubject Subject, string? Tool, IReadOnlyList<string>? Names = null);
+/// <param name="Minutes">Its count is minutes played, one event per whole minute, rather than times done.</param>
+public sealed record StoryActivity(string Name, string Past, ActivitySubject Subject, string? Tool, IReadOnlyList<string>? Names = null, bool Minutes = false);
 
 /// <summary>The activities a story objective can ask for.</summary>
 public static class StoryActivities
@@ -55,6 +56,48 @@ public static class StoryActivities
     /// <summary>A checklist line ticked by hand or by this tick's journal events, raised by <c>ChecklistService.LineCompleted</c>.</summary>
     public static StoryActivity ChecklistLineFinished { get; } = new("finish a checklist line", "finished a checklist line", ActivitySubject.None, null);
 
+    /// <summary>The most minutes a minutes activity counts to.</summary>
+    public const int MostMinutes = 60;
+
+    /// <summary>A minute of a podcast episode played, named by its show.</summary>
+    public static StoryActivity PodcastListened { get; } = new("listen to a podcast", "listened to a podcast", ActivitySubject.Name, null, Minutes: true);
+
+    /// <summary>A minute of a shelf book read aloud, named by its title.</summary>
+    public static StoryActivity BookListened { get; } = new("listen to a book", "listened to a book", ActivitySubject.Name, null, Minutes: true);
+
+    /// <summary>A minute of a video played, named by its title.</summary>
+    public static StoryActivity VideoWatched { get; } = new("watch a video", "watched a video", ActivitySubject.Name, null, Minutes: true);
+
+    /// <summary>A minute of ambient music played.</summary>
+    public static StoryActivity MusicListened { get; } = new("listen to music", "listened to music", ActivitySubject.None, null, Minutes: true);
+
+    /// <summary>A podcast paused by the Commander from the page, a phrase or a media key.</summary>
+    public static StoryActivity PodcastPaused { get; } = new("pause a podcast", "paused a podcast", ActivitySubject.None, null);
+
+    /// <summary>A book paused by the Commander from the page, a phrase or a media key.</summary>
+    public static StoryActivity BookPaused { get; } = new("pause a book", "paused a book", ActivitySubject.None, null);
+
+    /// <summary>A video paused by the Commander from the page, a phrase or a media key.</summary>
+    public static StoryActivity VideoPaused { get; } = new("pause a video", "paused a video", ActivitySubject.None, null);
+
+    /// <summary>Ambient music paused by the Commander from the page, a phrase or a media key.</summary>
+    public static StoryActivity MusicPaused { get; } = new("pause the music", "paused the music", ActivitySubject.None, null);
+
+    /// <summary>A podcast feed added, named by its show.</summary>
+    public static StoryActivity PodcastAdded { get; } = new("add a podcast", "added a podcast", ActivitySubject.Name, null);
+
+    /// <summary>A podcast feed removed, named by its show.</summary>
+    public static StoryActivity PodcastRemoved { get; } = new("remove a podcast", "removed a podcast", ActivitySubject.Name, null);
+
+    /// <summary>A book put on the shelf, named by its title.</summary>
+    public static StoryActivity BookAdded { get; } = new("add a book", "added a book", ActivitySubject.Name, null);
+
+    /// <summary>A book taken off the shelf, named by its title.</summary>
+    public static StoryActivity BookRemoved { get; } = new("remove a book", "removed a book", ActivitySubject.Name, null);
+
+    /// <summary>A video put on Your list, named by its title.</summary>
+    public static StoryActivity VideoAdded { get; } = new("add a video", "added a video", ActivitySubject.Name, null);
+
     private static IReadOnlyList<string> LayerTitles => [.. StarCharts.All.Select(kind => StarCharts.Info(kind).Title)];
 
     public static IReadOnlyList<StoryActivity> All { get; } =
@@ -82,6 +125,19 @@ public static class StoryActivities
         MapLayerRemoved,
         CharacterCreated,
         ChecklistLineFinished,
+        PodcastListened,
+        BookListened,
+        VideoWatched,
+        MusicListened,
+        PodcastPaused,
+        BookPaused,
+        VideoPaused,
+        MusicPaused,
+        PodcastAdded,
+        PodcastRemoved,
+        BookAdded,
+        BookRemoved,
+        VideoAdded,
     ];
 
     /// <summary>The activity of this name, compared without case or surrounding spaces; null for a name the list does not hold.</summary>

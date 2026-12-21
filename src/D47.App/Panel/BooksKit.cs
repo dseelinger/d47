@@ -224,7 +224,7 @@ internal static class BooksKit
         }
         else
         {
-            host.Player.Pause(StoryRunPause.Commander);
+            host.Pause();
         }
     }
 
