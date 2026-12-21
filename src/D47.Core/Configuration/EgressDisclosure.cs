@@ -1065,6 +1065,28 @@ public static class EgressDisclosure
                 Active: true,
                 Summary: $"The {selected} speech model, fetched once if not already on disk.");
 
+        if (Capabilities.Builtin.ListeningCapability.IsHandsFree(settings.Listening.Mode))
+        {
+            const string detector =
+                "Listening is hands-free, so the ISSEN VAD speech detector is downloaded from this host — once, "
+                + "if it is not already on disk. Nothing about you goes with the request — no audio, no transcript, "
+                + "no key, no identifier.";
+
+            hearing = hearing.Active
+                ? hearing with
+                {
+                    What = $"{hearing.What} {detector}",
+                    Summary = $"{hearing.Summary} The ISSEN VAD speech detector, fetched once if not already on disk.",
+                }
+                : new EgressEntry(
+                    SpeechModels,
+                    NameOf(SpeechModels),
+                    Listening.SpeechModels.Host,
+                    detector,
+                    Active: true,
+                    Summary: "The ISSEN VAD speech detector, fetched once if not already on disk.");
+        }
+
         var chatterbox = Audio.VoiceGroups.Selected(settings.Speech).Values.Any(id =>
             string.Equals(id, Audio.TtsProviderCatalog.ChatterboxId, StringComparison.OrdinalIgnoreCase));
 

@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: Privacy and egress, and the answer to "what does D47 send", now say that Listen whenever I speak and Listen when I say its name download the ISSEN VAD speech detector from Hugging Face, once, whichever hearing provider or speech model you chose. They said that a hosted hearing provider or no speech model meant nothing was downloaded.
+
 Changed: in Listen whenever I speak and Listen when I say its name, a speech detector, ISSEN VAD, decides when you are talking. It tells speech from other sound, so what echo cancellation leaves of D47's own voice from speakers opens the microphone far less often. It is about 18 MB, downloaded once from Hugging Face when you first choose one of those settings. Until it has downloaded, or if it cannot load, the loudness detector decides as before, and How much louder than the room speech has to be applies only to that.
 
 Added: a stock story can show your Commander name in a line. The line's message, its entry in the chapter and the mini panel show your name where the author put it, and the recording says "Commander". A name in capitals in the journal is shown with only the first letter of each word a capital, and before D47 knows your name the line shows "Commander". A language model is given "Commander", not your name. An earlier version of D47 shows such a line with "Commander".
