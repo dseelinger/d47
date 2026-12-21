@@ -9,7 +9,7 @@ using D47.Core.Storage;
 
 namespace D47.Core.Stories;
 
-/// <summary>A stock story as its author wrote it: the card's words, the cast, and every chapter finished.</summary>
+/// <summary>A stock story as its author wrote it: the card's words, the cast, and its chapters.</summary>
 public sealed record WrittenStory
 {
     /// <summary>The speaker id of the narrator.</summary>
@@ -51,6 +51,10 @@ public sealed record WrittenStory
 
     /// <summary>The persona id of the core <see cref="CoreSpeaker"/> speaks as; null when the story has none.</summary>
     public string? Core { get; init; }
+
+    /// <summary>Whether the author will publish more chapters after the last one here.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Unfinished { get; init; }
 
     /// <summary>The author's own characters; the narrator, the core and the Commander are not among them.</summary>
     public IReadOnlyList<WrittenMember> Cast { get; init; } = [];

@@ -14,7 +14,7 @@ namespace D47.App.Panel;
 /// Fetches stock stories from the <c>stories-2</c> release into <c>data\stories\</c>: the list once per session with
 /// the covers and cast pictures it names and every story on disk with a file that differs from the SHA-256 on its card, a
 /// story's text and media file when its page opens or it is picked, and a running story's missing files at startup. Every
-/// fetch runs on the pool.
+/// fetch runs on the pool. The app also asks for the list at startup, while a story waits for its next chapter to be published.
 /// </summary>
 public sealed partial class StoryDownloader
 {

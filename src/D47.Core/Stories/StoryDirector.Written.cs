@@ -50,6 +50,7 @@ public sealed partial class StoryDirector
             PublicLayer = $"{card.Title}\n{card.Genre}\n{card.Tagline}\n\n{card.Blurb}",
             Format = card.Format,
             ChapterCount = written.Chapters.Count,
+            Unfinished = written.Unfinished,
             PickedAt = now,
         });
         logger.LogInformation("Picked the story {Title}", card.Title);
@@ -59,8 +60,9 @@ public sealed partial class StoryDirector
     }
 
     /// <summary>
-    /// <see cref="Tick"/> for a written story: starts the next chapter once the one before it is done, finishes the story once
-    /// its last chapter is done and every line is said, and pauses it when its chapter was abandoned or removed.
+    /// <see cref="Tick"/> for a written story: starts the next chapter once the one before it is done, and pauses the story when
+    /// its chapter was abandoned or removed. Once the last chapter is done, an unfinished story waits for more, and any other is
+    /// finished when every line is said.
     /// </summary>
     private Task<string?>? TickWritten(string? frontierId, Story story, DateTimeOffset now)
     {
@@ -95,10 +97,30 @@ public sealed partial class StoryDirector
 
         if (story.Chapters.Count < ChaptersOf(story))
         {
+            if (story.Waiting)
+            {
+                SetWaiting(frontierId, story, waiting: false);
+            }
+
+            if (story.IsOff)
+            {
+                return null;
+            }
+
             // A file that has landed since is the one refusal tried again unasked.
             return WriteFailed(frontierId) && (NotStarted(frontierId) != NoStoryFile || catalog().Written(story.Id) is null)
                 ? null
                 : Task.Run(() => StartWrittenAsync(frontierId, CancellationToken.None));
+        }
+
+        if (IsUnfinished(story))
+        {
+            if (story is not { Waiting: true, Unfinished: true } || story.ChapterCount != ChaptersOf(story))
+            {
+                SetWaiting(frontierId, story, waiting: true);
+            }
+
+            return null;
         }
 
         if (story.Chapters.Any(chapter => book.Standing(frontierId, chapter)?.Unsaid() is { Count: > 0 }))
@@ -106,7 +128,7 @@ public sealed partial class StoryDirector
             return null;
         }
 
-        stories.Save(frontierId, story with { State = StoryState.Finished, StoppedAt = now });
+        stories.Save(frontierId, story with { State = StoryState.Finished, StoppedAt = now, Unfinished = false, Waiting = false });
         logger.LogInformation("{Title} is finished", story.Title);
 
         return Task.Run(() =>
@@ -116,7 +138,22 @@ public sealed partial class StoryDirector
         });
     }
 
-    /// <summary>How many chapters a written story has: its file's, or the count its current chapter began with when the file is gone.</summary>
+    /// <summary>Records whether the story waits for its next chapter to be published, with what its file says of it.</summary>
+    private void SetWaiting(string? frontierId, Story story, bool waiting)
+    {
+        var count = ChaptersOf(story);
+        var unfinished = IsUnfinished(story);
+
+        stories.Update(frontierId, story.Id, saved => saved.PickedAt == story.PickedAt && saved.State == StoryState.Running && saved.Chapters.Count == story.Chapters.Count
+            ? saved with { Waiting = waiting, Unfinished = unfinished, ChapterCount = count }
+            : saved);
+        logger.LogInformation(waiting ? "{Title} waits for its next chapter to be published" : "{Title} has its next chapter", story.Title);
+    }
+
+    /// <summary>Whether a written story is unfinished: what its file says, or what the file said last when it is gone.</summary>
+    private bool IsUnfinished(Story story) => catalog().Written(story.Id)?.Unfinished ?? story.Unfinished;
+
+    /// <summary>How many chapters a written story has: its file's, or <see cref="Story.ChapterCount"/> when the file is gone.</summary>
     private int ChaptersOf(Story story) => catalog().Written(story.Id)?.Chapters.Count ?? story.ChapterCount;
 
     /// <summary>
@@ -179,7 +216,7 @@ public sealed partial class StoryDirector
             .Select(line => line.Line.Speaker)
             .ToHashSet(StringComparer.Ordinal);
 
-        var dropped = story with { Chapters = kept, Introduced = [.. story.Introduced.Where(heard.Contains)] };
+        var dropped = story with { Chapters = kept, Waiting = false, Introduced = [.. story.Introduced.Where(heard.Contains)] };
         stories.Save(frontierId, story.State == StoryState.Paused ? dropped.Resumed() : dropped);
         Began?.Invoke();
         return null;
@@ -299,7 +336,7 @@ public sealed partial class StoryDirector
         }
 
         stories.Update(frontierId, still.Id, saved => saved.PickedAt == still.PickedAt && saved.IsCurrent
-            ? saved with { Chapters = [.. saved.Chapters, key], ChapterCount = written.Chapters.Count }
+            ? saved with { Chapters = [.. saved.Chapters, key], ChapterCount = written.Chapters.Count, Unfinished = written.Unfinished, Waiting = false }
             : saved);
         logger.LogInformation("{Title}: chapter {Number}, {Name}, begins", still.Title, still.Chapters.Count + 1, chapter.Title);
         ArchiveChapters(frontierId);

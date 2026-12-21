@@ -118,7 +118,7 @@ public sealed record GoalStanding
         }
         else if (Note is { Length: > 0 } note)
         {
-            parts.Add(note + ".");
+            parts.Add(note.EndsWith('.') ? note : note + ".");
         }
         else if (Have is { } have && Need is { } need)
         {

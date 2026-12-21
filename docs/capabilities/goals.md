@@ -211,7 +211,8 @@ button does nothing while d47 is still answering.
 
 The stock story you are running appears beside the others, with its chapter and current objective as
 the note, for example "Chapter 4 of 18. Now: kill bonds for LTT 7786 Labour, 3 of 8". The note says so when the story is paused or
-switched off, a finished story shows as done, and an abandoned one is not shown. You can remove it
+switched off. When you have done every published chapter of an unfinished story, the note is "Chapter 6 of 6 so far. The next
+chapter is not published yet." and the goal is not done. A finished story shows as done, and an abandoned one is not shown. You can remove it
 like any other goal, but it cannot be put on the checklist or ticked: it is worked out from the
 story itself.
 

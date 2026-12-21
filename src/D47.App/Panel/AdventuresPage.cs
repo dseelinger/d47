@@ -188,7 +188,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
             return;
         }
 
-        var storyCard = WritingStoryCard(standings);
+        var storyCard = StoryBetweenChaptersCard(standings);
 
         if (storyCard is not null)
         {
@@ -215,12 +215,12 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
     private static List<AdventureStanding> Chapters(AdventureSurface surface) =>
         [.. surface.Book.Standings(surface.Commander()).Where(standing => standing.Adventure.StoryId is not null)];
 
-    /// <summary>The key of the one chapter under way when it is all Your story would list: no writing card, no other chapter.</summary>
+    /// <summary>The key of the one chapter under way when it is all Your story would list: no story card, no other chapter.</summary>
     internal static string? SoleChapter(AdventureSurface surface) => SoleChapter(surface, Chapters(surface));
 
     private static string? SoleChapter(AdventureSurface surface, IReadOnlyList<AdventureStanding> standings)
     {
-        if (WritingStory(surface, standings) is not null)
+        if (StoryBetweenChapters(surface, standings) is not null)
         {
             return null;
         }
@@ -233,8 +233,8 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return cards.Count == 1 ? cards[0].Adventure.Key : null;
     }
 
-    /// <summary>The Commander's stock story while its next chapter is being started or did not start and no chapter of it is live.</summary>
-    private static (Story Story, bool Writing)? WritingStory(AdventureSurface surface, IReadOnlyList<AdventureStanding> standings)
+    /// <summary>The Commander's stock story while its next chapter is being started, did not start or is not published, and no chapter of it is live.</summary>
+    private static (Story Story, bool Writing)? StoryBetweenChapters(AdventureSurface surface, IReadOnlyList<AdventureStanding> standings)
     {
         if (surface.Stories is not { } director)
         {
@@ -244,7 +244,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         var commander = surface.Commander();
         var writing = director.IsWriting(commander);
 
-        if (director.Stories.Current(commander) is not { } story || !(writing || director.WriteFailed(commander)))
+        if (director.Stories.Current(commander) is not { } story || !(writing || director.WriteFailed(commander) || story.IsWaiting))
         {
             return null;
         }
@@ -260,10 +260,10 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return (story, writing);
     }
 
-    /// <summary>A card for the Commander's stock story while its next chapter is being started or did not start and no chapter of it is live.</summary>
-    private Control? WritingStoryCard(IReadOnlyList<AdventureStanding> standings)
+    /// <summary>A card for the story of <see cref="StoryBetweenChapters"/>, with Try again when its chapter did not start; null for none.</summary>
+    private Control? StoryBetweenChaptersCard(IReadOnlyList<AdventureStanding> standings)
     {
-        if (WritingStory(_surface, standings) is not var (story, writing) || _surface.Stories is not { } director)
+        if (StoryBetweenChapters(_surface, standings) is not var (story, writing) || _surface.Stories is not { } director)
         {
             return null;
         }
@@ -275,7 +275,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         body.Children.Add(RowName(story.Title));
         body.Children.Add(RowSecondary("Your story — " + StoriesView.StandingOf(director, story, commander).Clause));
 
-        if (!writing)
+        if (!writing && director.WriteFailed(commander))
         {
             var again = new Button { Content = StoriesView.AgainLabel, HorizontalAlignment = HorizontalAlignment.Left };
             again.Click += (_, _) => _ = Task.Run(() => director.WriteNextAsync(commander, CancellationToken.None));

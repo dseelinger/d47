@@ -487,7 +487,7 @@ public sealed partial class StoryDirector(
             return null;
         }
 
-        stories.Save(frontierId, paused.Resumed() with { Chapters = [.. paused.Chapters.SkipLast(1)] });
+        stories.Save(frontierId, paused.Resumed() with { Chapters = [.. paused.Chapters.SkipLast(1)], Waiting = false });
         Began?.Invoke();
         return await StartWrittenAsync(frontierId, cancellationToken).ConfigureAwait(false);
     }
@@ -786,7 +786,7 @@ public sealed partial class StoryDirector(
             book.Abandon(frontierId, key, now);
         }
 
-        stories.Save(frontierId, story with { State = state, StoppedAt = now });
+        stories.Save(frontierId, story with { State = state, StoppedAt = now, Waiting = false });
         logger.LogInformation("{Title} is {State}", story.Title, state);
         ArchiveChapters(frontierId);
     }

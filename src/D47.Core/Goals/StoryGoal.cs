@@ -8,6 +8,9 @@ public static class StoryGoal
 {
     public const string KeyPrefix = "story.";
 
+    /// <summary>What follows the chapter count while the story waits for more to be published.</summary>
+    private const string NotPublished = " so far. The next chapter is not published yet.";
+
     /// <summary>
     /// The goal for the Commander's current story, else their last finished one; null for a story that was abandoned or
     /// switched. <paramref name="chapter"/> is the standing of the story's current chapter.
@@ -38,8 +41,8 @@ public static class StoryGoal
             Need = total,
             Source = GoalSource.Live,
             Started = story.PickedAt,
-            Note = finished ? null : Note(story, $"Chapter {Math.Max(1, story.Chapters.Count)} of {total}", current),
-            Track = GoalTrack.Written(total, done),
+            Note = finished ? null : Note(story, $"Chapter {Math.Max(1, story.Chapters.Count)} of {total}{(story.IsWaiting ? NotPublished : string.Empty)}", current),
+            Track = GoalTrack.Written(story.IsWaiting ? total + 1 : total, done),
             IsDone = finished,
         };
     }

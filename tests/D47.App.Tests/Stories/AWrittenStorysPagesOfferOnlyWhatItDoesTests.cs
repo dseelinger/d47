@@ -55,11 +55,11 @@ public sealed class AWrittenStorysPagesOfferOnlyWhatItDoesTests
     private sealed record Built(PanelView Panel, Window Window, StoryDirector Director, AdventureSurface Surface, AdventureCapability.AdventureDesk Desk);
 
     /// <summary>The Stories tab with the one story listed and no language model configured.</summary>
-    private static Built Open()
+    private static Built Open(WrittenStory? written = null)
     {
         var paths = new AppPaths(TestSurface.MemoryFolder("d47-written-pages"));
         var adventures = AdventureFixture.Surface(paths);
-        var catalog = new StoryCatalog([Card], [Written]);
+        var catalog = new StoryCatalog([Card with { Unfinished = written?.Unfinished == true }], [written ?? Written]);
         var director = new StoryDirector(
             StoryStore.Open(Path.Combine(paths.Data, "story.json"), TestSurface.FilesFor(paths), NullLogger<StoryStore>.Instance),
             adventures.Book,
@@ -232,6 +232,42 @@ public sealed class AWrittenStorysPagesOfferOnlyWhatItDoesTests
         await UntilAsync(() => Volatile.Read(ref tries) == 1 && !built.Director.IsWriting(Commander));
 
         built.Window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task AStoryWaitingForItsNextChapterSaysSoOnEveryPage()
+    {
+        const string Waits = "hapter 1 is done. The next chapter is not published yet.";
+
+        using var look = AppLook.Put(ThemeCatalog.Elite, null);
+        var built = Open(StoryReleaseFixture.Written with { Unfinished = true });
+        Assert.Null(await built.Director.PickAsync(Commander, Card.Id, Now, CancellationToken.None));
+        Assert.Null(built.Director.MarkObjectiveDone(Commander, Now));
+        Assert.Null(built.Director.Tick(Commander, Now));
+
+        built.Panel.Nav.SelectRoot(AdventuresPage.RootKey);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains(Drawn(built.Panel), text => text.Equals("Your story — c" + Waits, StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain("Try again", Buttons(built.Panel));
+        Assert.DoesNotContain(Drawn(built.Panel), text => text.StartsWith("No stories", StringComparison.Ordinal));
+        Save(built.Window, "written-story-waiting.png");
+
+        built.Panel.Nav.SelectRoot(StoriesView.RootKey);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains(Drawn(built.Panel), text => text.Equals("Your story — c" + Waits, StringComparison.OrdinalIgnoreCase));
+        Save(built.Window, "written-story-waiting-catalogue.png");
+
+        Go(built, StoriesView.ReadPrefix + Card.Id);
+        Assert.Contains(Drawn(built.Panel), text => text.Contains("UNFINISHED", StringComparison.Ordinal));
+        Assert.DoesNotContain(Drawn(built.Panel), text => text.Contains("The end.", StringComparison.Ordinal));
+        built.Window.Close();
+
+        var mini = new Window { Width = 500, Height = 400, Content = new AdventureMini(built.Surface) };
+        mini.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("C" + Waits, mini.GetVisualDescendants().OfType<TextBlock>().Select(block => block.Text));
+        Save(mini, "written-story-waiting-mini.png");
+        mini.Close();
     }
 
     private static void Save(Window window, string name)

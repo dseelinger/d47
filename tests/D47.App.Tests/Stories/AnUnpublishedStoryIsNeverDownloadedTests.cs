@@ -31,6 +31,16 @@ public sealed class AnUnpublishedStoryIsNeverDownloadedTests
     }
 
     [Fact]
+    public void TheCatalogueRowNamesAnUnfinishedStory()
+    {
+        var card = StoryReleaseFixture.Card;
+
+        Assert.DoesNotContain(StoriesView.UnfinishedMark, StoriesView.RowFacts(card), StringComparison.Ordinal);
+        Assert.EndsWith(" · Unfinished", StoriesView.RowFacts(card with { Unfinished = true }), StringComparison.Ordinal);
+        Assert.EndsWith(" · Unfinished · Unpublished", StoriesView.RowFacts(card with { Unfinished = true, Unpublished = true }), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheJumpListNamesEveryChapterWithItsBeat()
     {
         var written = StoryReleaseFixture.Written with

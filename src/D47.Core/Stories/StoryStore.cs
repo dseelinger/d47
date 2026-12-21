@@ -113,6 +113,9 @@ public sealed class StoryStore
         }
     }
 
+    /// <summary>Whether any Commander's current story <see cref="Story.IsWaiting"/>.</summary>
+    public bool AnyWaiting => All().Any(entry => entry.Story.IsWaiting);
+
     /// <summary>The Backstory the Commander had before their first story, or null when none is kept.</summary>
     public string? DefaultBackstory(string? frontierId)
     {

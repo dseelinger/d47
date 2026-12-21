@@ -203,6 +203,14 @@ public sealed class TheCompositionKeepsItsOrderTests
     }
 
     [Fact]
+    public void TheStoryListIsAskedForOnlyOnceItsHandlerIsThere()
+    {
+        var host = Stage("ComposeHost");
+
+        Assert.True(Subscription(host, "EndUnlisted") < First(host, "AskForList"));
+    }
+
+    [Fact]
     public void DirectionsBeginBeforeProposalsAreReworded()
     {
         var host = Stage("ComposeHost");

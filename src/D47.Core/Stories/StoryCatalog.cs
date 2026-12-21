@@ -35,6 +35,9 @@ public sealed record StoryCard
     [JsonIgnore]
     public bool Unpublished { get; init; }
 
+    /// <summary>Whether the author will publish more of the story's chapters.</summary>
+    public bool Unfinished { get; init; }
+
     public required string Id { get; init; }
 
     public int Number { get; init; }

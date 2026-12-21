@@ -571,8 +571,9 @@ public static class EgressDisclosure
             StockStories,
             NameOf(StockStories),
             GitHubReleasesEndpoint,
-            "A request for the list of stock stories when the Stories page first opens in a session, and for the "
-            + "covers and cast pictures it names, kept on disk. A story's own two files, its text and its media file with "
+            "A request for the list of stock stories when the Stories page first opens in a session, or at startup "
+            + "while your story waits for its next chapter to be published, and for "
+            + "the covers and cast pictures it names, kept on disk. A story's own two files, its text and its media file with "
             + "the recordings and pictures of its lines, are requested when you open its page or pick it, when one of "
             + "them is missing for a story under way, and when the story was published again. Nothing else goes with it: "
             + "no key, no Commander name, no position and nothing from your journal.",

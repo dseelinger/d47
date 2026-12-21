@@ -287,7 +287,7 @@ in the [Language model](conversation.md#fetch-model-updates) settings turns it o
 
 **Stock stories** — `github.com`, which redirects to GitHub's asset storage, from the `stories-2`
 release. D47 asks for the list of stock stories and the covers and cast pictures it names the first time the
-Stories page opens in a session. It asks for a story's text and its media file, which holds the recordings and
+Stories page opens in a session, or at startup while your story waits for its next chapter to be published. It asks for a story's text and its media file, which holds the recordings and
 pictures of its lines, when you open its page or pick it, when one is missing for a story under way, and when the
 story was published again. They are kept in `data\stories`.
 Nothing about you goes with it: no key, no Commander name, no position and nothing from your journal.

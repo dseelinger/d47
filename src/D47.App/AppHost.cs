@@ -3953,6 +3953,12 @@ public sealed class AppHost : IDisposable
             }
         };
 
+        // After ListFetched has its handler, because the list is fetched once a session.
+        if (stores.StoryStore.AnyWaiting)
+        {
+            _ = stores.StoryDownloads.AskForList();
+        }
+
         // Runs from before the record existed are filled once, off the tick, when the Commander is known.
         var backfillStarted = 0;
 

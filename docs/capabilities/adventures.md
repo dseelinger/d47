@@ -406,9 +406,10 @@ folder that cannot be read leaves the story as it was and says why. None of this
 ### Stock stories
 
 Open **Catalogue** on the Stories tab for the stock stories. Each one is written by a person from its first line to
-its last, and D47 plays it as it was written: no language model writes, changes or adds a line. Until stories are
+its last, and D47 plays it as it was written: no language model writes, changes or adds a line. A story can be
+published before it is complete, and its author adds the later chapters as they are written. Until stories are
 added to the catalog the page says "No stories yet." Each story is a card with its title, its genre, its core if it has
-one, its tagline and a blurb. Each card has the story's cover at its left, 160 by 240 and never cropped or stretched, then the title, the genre line, the tagline, the blurb cut at four lines (three when the title or genre line wraps) and the rating; the cast is not on the card. A card is at least 460 wide, so two stand side by side in a window 922 wide or more, and on the VR panel at its default size. A story's page shows the cover at 288 by 432 beside the title, genre line, tagline, the whole blurb, the rating and **Begin story**, with the cast under it. A story's page opens alone, the full width of the page up to 900 wide, with the breadcrumb leading back to the Catalogue; no list is drawn beside it. A story whose cover is not on disk is drawn with no cover and no gap, and the cover appears when it arrives. The current story's card on **Your story** has the same cover, where the story stands, the tagline and the next objective, with its buttons in a row under the card. The sentence at the top reads "Show all stories with ANY RATING sorted by CATALOGUE ORDER". It narrows the list by star rating and sorts it by catalogue order, by genre or by highest rating. The sort by genre puts the genres in order from A to Z, and keeps catalogue order within a genre.
+one, "Unfinished" if its author is still adding chapters, its tagline and a blurb. Each card has the story's cover at its left, 160 by 240 and never cropped or stretched, then the title, the genre line, the tagline, the blurb cut at four lines (three when the title or genre line wraps) and the rating; the cast is not on the card. A card is at least 460 wide, so two stand side by side in a window 922 wide or more, and on the VR panel at its default size. A story's page shows the cover at 288 by 432 beside the title, genre line, tagline, the whole blurb, the rating and **Begin story**, with the cast under it. A story's page opens alone, the full width of the page up to 900 wide, with the breadcrumb leading back to the Catalogue; no list is drawn beside it. A story whose cover is not on disk is drawn with no cover and no gap, and the cover appears when it arrives. The current story's card on **Your story** has the same cover, where the story stands, the tagline and the next objective, with its buttons in a row under the card. The sentence at the top reads "Show all stories with ANY RATING sorted by CATALOGUE ORDER". It narrows the list by star rating and sorts it by catalogue order, by genre or by highest rating. The sort by genre puts the genres in order from A to Z, and keeps catalogue order within a genre.
 
 A story is a row of chapters. Each chapter has objectives, and each objective is met by something the journal
 records, as in any story on this tab. **Begin story** starts chapter one. The next chapter starts as soon as the one
@@ -420,6 +421,11 @@ story's page says why, and **Try again** repeats the search.
 Every line is said word for word, in the order it was written. Where the author wrote no line, D47 says nothing.
 The lines of one chapter are all said before the first line of the next, and a line waits while you are in danger.
 When the last objective is done and its lines are said, the story is **Finished**. No message follows it.
+
+An unfinished story is not Finished at its last published chapter. It waits there, and **Your story** and the Stories mini
+panel say "Chapter 6 is done. The next chapter is not published yet." When its author publishes more, D47 downloads the
+story again and the next chapter starts by itself. A waiting story can be shelved, switched off or abandoned like any other;
+a shelved one starts its new chapter when it is active again.
 
 #### Who speaks
 
@@ -453,7 +459,7 @@ again, the earlier run stays there.
 
 A story that is withdrawn ends by itself. Runs of the old form, in which a model wrote the chapters, ended the first time
 D47 started after that change, and a Commander whose Backstory was that story's words got their own back. From then on a run ends when the list of stock stories, fetched when the Stories page
-first opens in a session, no longer has its story. A failed fetch, or no list, ends nothing. A story played from your own
+first opens in a session or at startup while your story waits for its next chapter, no longer has its story. A failed fetch, or no list, ends nothing. A story played from your own
 folder on the Story bench is not ended. The run's page says "This story was withdrawn, so it has ended.", and when it was
 your current story the ship posts the same sentence as a message under the story's title. Its chapters, messages,
 recordings and log stay and the Story bench still opens it.
@@ -469,7 +475,8 @@ seen a `LoadGame`, stories run.
 Stock stories are files on the `stories-2` release of the repository. The first time the Stories page
 opens in a session, D47 fetches `index.json` into `data\stories`, shows the stories already on disk at
 once and redraws when the new list lands. The list's cards carry `"format": 2`; a card with any other format is ignored.
-With no release, or an empty list, the Catalogue is empty.
+With no release, or an empty list, the Catalogue is empty. When your story waits for its next chapter to be published,
+D47 fetches the list at startup instead, so the chapter arrives without the page being opened.
 
 A story is two files:
 
@@ -797,7 +804,8 @@ story, of a beat, of a chapter and of an objective. They are said in this order:
    in its beat, the chapter's, then its first objective's.
 2. When an objective is done: its closing lines, then the next objective's opening lines.
 3. When the chapter's last objective is done: that objective's closing lines, the chapter's, the beat's if the chapter is
-   the last in its beat, and the story's if it is the last of all.
+   the last in its beat, and the story's if it is the last of all. In an unfinished story, the author's `unfinished:` lines
+   take the place of the story's, and the story's own closing lines are not said until its author has finished it.
 
 A character comes aboard, or leaves, when the chapter's own opening lines start or when an objective is done, as the author
 says. A line already said is not said again after a restart; D47 goes on from the first line you have not heard.

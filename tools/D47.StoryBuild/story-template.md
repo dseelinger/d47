@@ -56,6 +56,23 @@ When several end together, the order is objective, chapter, beat, story.
 When several start together, the order is story, beat, chapter, objective.
 Finishing the last objective of a beat can play six sets in a row, so one or two of them is usually enough.
 
+PUBLISHING A STORY BEFORE IT IS COMPLETE
+
+To publish a story whose last chapters are not written yet, put "unfinished:" beside the story's own "starts:" and
+"ends:". It goes nowhere else:
+
+    unfinished:
+
+    narrator: <said when the last published chapter is done>
+
+It takes as many lines as you like, or none. They are said after the last chapter's and its beat's. The story's own
+"ends:" lines are left out until you delete "unfinished:" and its lines. A player who has done every published chapter
+waits there, and the next chapter starts when you publish it.
+
+  - Add new chapters after the published ones.
+  - Leave out the last beat's "ends:" while the beat may get more chapters. Otherwise it is said twice.
+  - Publish the ending with at least one new chapter. Without one, a player who is waiting never hears the "ends:" lines.
+
 NOTES
 
 A paragraph that starts with "note:" is for you alone. It can go under the genre, or any beat, chapter or objective.
@@ -945,7 +962,8 @@ ends:
 <speaker>: <line; optional>
 
 <!--
-The story ends when its last objective is done. The lines under its own "ends:" are the last thing said.
+The story ends when its last objective is done. The lines under its own "ends:" are the last thing said, unless it has
+"unfinished:" (see Publishing a story before it is complete, above).
 
 PLACES
 

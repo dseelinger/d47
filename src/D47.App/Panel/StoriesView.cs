@@ -287,9 +287,13 @@ public sealed class StoriesView : UserControl, IPageSummary
     /// <summary>The mark of a card read from the maintainer's folder.</summary>
     internal const string UnpublishedMark = "Unpublished";
 
-    /// <summary>What a card's row says under the title: the genre, then the core when it has one, then the Unpublished mark.</summary>
+    /// <summary>The mark of a card whose author will publish more chapters.</summary>
+    internal const string UnfinishedMark = "Unfinished";
+
+    /// <summary>What a card's row says under the title: the genre, then the core when it has one, then the Unfinished and Unpublished marks.</summary>
     internal static string RowFacts(StoryCard card) =>
         (card.Core is null ? card.Genre : $"{card.Genre} · {card.CoreName}")
+        + (card.Unfinished ? $" · {UnfinishedMark}" : string.Empty)
         + (card.Unpublished ? $" · {UnpublishedMark}" : string.Empty);
 
     private void FilterChanged()
@@ -493,6 +497,11 @@ public sealed class StoriesView : UserControl, IPageSummary
         if (story.IsOff)
         {
             return new StoryStanding(StoryStandingKind.Off, "switched off. No objectives or lines until you switch it on.");
+        }
+
+        if (story.IsWaiting)
+        {
+            return new StoryStanding(StoryStandingKind.Waiting, $"chapter {told.ToString(CultureInfo.InvariantCulture)} is done. The next chapter is not published yet.");
         }
 
         return story.State == StoryState.Paused
@@ -1126,6 +1135,7 @@ internal enum StoryStandingKind
     Failed,
     Off,
     Paused,
+    Waiting,
     UnderWay,
 }
 

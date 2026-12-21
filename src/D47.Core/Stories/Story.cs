@@ -5,7 +5,7 @@ namespace D47.Core.Stories;
 /// <summary>Where a picked story stands.</summary>
 public enum StoryState
 {
-    /// <summary>A chapter is under way or being started.</summary>
+    /// <summary>A chapter is under way or being started, or the story waits for its next chapter to be published.</summary>
     Running,
 
     /// <summary>The current chapter was abandoned on the Adventures page; Resume begins it again.</summary>
@@ -17,7 +17,7 @@ public enum StoryState
     /// <summary>Stopped by Abandon while current, or withdrawn.</summary>
     Ended,
 
-    /// <summary>Its last chapter is done.</summary>
+    /// <summary>Its last chapter is done, and its author has finished it.</summary>
     Finished,
 
     /// <summary>Set aside by Switch or No story: switched off until it is made active again.</summary>
@@ -47,8 +47,18 @@ public sealed record Story
     /// <summary>Whether the run was ended because its story was withdrawn.</summary>
     public bool Withdrawn { get; init; }
 
-    /// <summary>How many chapters the story had when its current chapter began; 0 for a run that is not of a written story.</summary>
+    /// <summary>How many chapters the story had when its current chapter began, or since then when it began or stopped waiting for one; 0 for a run that is not of a written story.</summary>
     public int ChapterCount { get; init; }
+
+    /// <summary>Whether the story's file was <see cref="WrittenStory.Unfinished"/> when <see cref="ChapterCount"/> was read from it.</summary>
+    public bool Unfinished { get; init; }
+
+    /// <summary>Whether the last published chapter of an unfinished story is done and no later one is published.</summary>
+    public bool Waiting { get; init; }
+
+    /// <summary>Whether the story runs with nothing to play until its author publishes the next chapter.</summary>
+    [JsonIgnore]
+    public bool IsWaiting => Waiting && State == StoryState.Running;
 
     /// <summary>The chapters' adventure keys, oldest first.</summary>
     public IReadOnlyList<string> Chapters { get; init; } = [];

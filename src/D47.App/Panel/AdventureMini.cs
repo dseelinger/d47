@@ -141,7 +141,7 @@ public sealed class AdventureMini : UserControl
         return line;
     }
 
-    /// <summary>What to do next, or why there is nothing to do: a chapter being started or that did not start, the story off or paused, or the end.</summary>
+    /// <summary>What to do next, or why there is nothing to do: a chapter being started, that did not start or that is not published, the story off or paused, or the end.</summary>
     private void AddObjective(D47.Core.Stories.StoryDirector? director, D47.Core.Stories.Story? story, AdventureStanding? standing, string? commander)
     {
         if (director is not null && story is not null)

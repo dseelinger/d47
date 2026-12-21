@@ -72,6 +72,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
             story.Genre,
             story.Blurb,
             story.Core,
+            Unfinished = story.Unfinished ? true : (bool?)null,
             Cast = story.Cast.Select(member => new StoryCardMember(member.Id, member.Name, member.Role)),
         });
     }
@@ -206,6 +207,7 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
                 Blurb = outline.Blurb,
                 Cover = Optional(root, "cover"),
                 Core = _core,
+                Unfinished = root.Unfinished is not null,
                 Cast = _cast,
                 Chapters = Chapters(root),
             };
@@ -342,7 +344,8 @@ public sealed partial record StoryDocument(WrittenStory Story, IReadOnlyList<Sto
             }
 
             var opening = Spoken(root.Starts);
-            var closing = Spoken(root.Ends);
+            var ending = Spoken(root.Ends);
+            var closing = root.Unfinished is { } unfinished ? Spoken(unfinished) : ending;
             var chapters = new List<WrittenChapter>();
 
             foreach (var beat in root.Children)

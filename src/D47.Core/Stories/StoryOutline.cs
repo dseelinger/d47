@@ -68,6 +68,9 @@ internal sealed class OutlineNode(OutlineLevel level, string name, int line)
 
     public List<OutlineLine> Ends { get; } = [];
 
+    /// <summary>The lines of <c>unfinished</c>, which only the story takes; null without it.</summary>
+    public List<OutlineLine>? Unfinished { get; set; }
+
     public List<OutlineNode> Children { get; } = [];
 
     public OutlineText? this[string key] => Keys.Find(entry => string.Equals(entry.Key, key, StringComparison.OrdinalIgnoreCase)).Value;
@@ -88,6 +91,8 @@ internal sealed partial class StoryOutline
     public const string StartsKey = "starts";
 
     public const string EndsKey = "ends";
+
+    public const string UnfinishedKey = "unfinished";
 
     public const string Boards = "boards";
 
@@ -298,7 +303,9 @@ internal sealed partial class StoryOutline
     private bool EndsNote(string? token, string value) =>
         _section != 1
         && (((Is(token, Boards) || Is(token, Leaves)) && (Ids().IsMatch(value) || Placeholder().IsMatch(value)))
-            || ((Is(token, StartsKey) || Is(token, EndsKey)) && value.Length == 0));
+            || (IsMoment(token) && value.Length == 0));
+
+    private static bool IsMoment(string? token) => Is(token, StartsKey) || Is(token, EndsKey) || Is(token, UnfinishedKey);
 
     private void Prose(string line, int number)
     {
@@ -341,7 +348,7 @@ internal sealed partial class StoryOutline
             return;
         }
 
-        if (Is(token, StartsKey) || Is(token, EndsKey))
+        if (IsMoment(token))
         {
             Moment(token.ToLowerInvariant(), text);
             return;
@@ -411,11 +418,18 @@ internal sealed partial class StoryOutline
         }
     }
 
-    /// <summary>Begins the lines of <c>starts</c> or <c>ends</c>. Those of a heading that has neither go nowhere.</summary>
+    /// <summary>Begins the lines of <c>starts</c>, <c>ends</c> or <c>unfinished</c>. Those of a heading that does not take it go nowhere.</summary>
     private void Moment(string key, OutlineText text)
     {
         _open = null;
         _lastLine = null;
+
+        if (key == UnfinishedKey && _node.Level != OutlineLevel.Story)
+        {
+            Fault(text.Line, $"\"{key}\" goes under the story alone, beside its own \"starts:\" and \"ends:\".");
+            _moment = [];
+            return;
+        }
 
         if (_node.Level is OutlineLevel.Cast or OutlineLevel.Member or OutlineLevel.Step)
         {
@@ -426,9 +440,16 @@ internal sealed partial class StoryOutline
             return;
         }
 
-        _moment = key == StartsKey ? _node.Starts : _node.Ends;
+        var again = key == UnfinishedKey && _node.Unfinished is not null;
 
-        if (_moment.Count > 0)
+        _moment = key switch
+        {
+            StartsKey => _node.Starts,
+            EndsKey => _node.Ends,
+            _ => _node.Unfinished ??= [],
+        };
+
+        if (again || _moment.Count > 0)
         {
             Fault(text.Line, $"\"{key}\" is given twice here.");
         }
@@ -496,8 +517,9 @@ internal sealed partial class StoryOutline
         Story.Keys.AddRange(early.Keys);
         Story.Starts.AddRange(early.Starts);
         Story.Ends.AddRange(early.Ends);
+        Story.Unfinished = early.Unfinished;
 
-        if (early.Keys.Count > 0 || early.Starts.Count > 0 || early.Ends.Count > 0)
+        if (early.Keys.Count > 0 || early.Starts.Count > 0 || early.Ends.Count > 0 || early.Unfinished is not null)
         {
             Fault(number, "The title comes first, above everything else.");
         }
@@ -611,7 +633,7 @@ internal sealed partial class StoryOutline
         _objective.Children.Add(_node = new OutlineNode(level, name, number));
     }
 
-    /// <summary>The keys a heading takes, besides <c>starts</c>, <c>ends</c> and <c>note</c>.</summary>
+    /// <summary>The keys a heading takes, besides <c>starts</c>, <c>ends</c>, <c>unfinished</c> and <c>note</c>.</summary>
     private static IReadOnlySet<string> KeysOf(OutlineLevel level) => level switch
     {
         OutlineLevel.Story => StoryKeys,
@@ -636,7 +658,7 @@ internal sealed partial class StoryOutline
 
     /// <summary>The words the format reads for itself, which no cast id may be.</summary>
     public static readonly IReadOnlySet<string> Reserved =
-        Words([Note, Say, Image, StartsKey, EndsKey, WrittenStory.ShipSpeaker, .. StoryKeys, .. MemberKeys, .. ObjectiveKeys]);
+        Words([Note, Say, Image, StartsKey, EndsKey, UnfinishedKey, WrittenStory.ShipSpeaker, .. StoryKeys, .. MemberKeys, .. ObjectiveKeys]);
 
     private static HashSet<string> Words(params IEnumerable<string> words) => words.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
