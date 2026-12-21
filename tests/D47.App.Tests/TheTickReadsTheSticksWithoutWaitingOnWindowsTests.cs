@@ -15,23 +15,25 @@ public class TheTickReadsTheSticksWithoutWaitingOnWindowsTests
     private const string Stick = "stick-1";
 
     [Fact]
-    public async Task ASampleThatHangsLeavesTheTickTheSampleBeforeIt()
+    public void ASampleThatHangsLeavesTheTickTheSampleBeforeIt()
     {
         var cancel = TestContext.Current.CancellationToken;
         using var reader = new HangingReader(new FakeHotasReader().Holding(Stick, 8, 3));
-        using var sampler = new ControllerSampler(reader, NullLogger<ControllerSampler>.Instance);
+        using var sampler = new ControllerSampler(reader, NullLogger<ControllerSampler>.Instance, () => TimeSpan.Zero);
 
         sampler.Sample();
         reader.Hang();
 
-        var hung = Task.Run(sampler.Sample, cancel);
+        // A thread of its own, as the sampler has, so a busy thread pool cannot delay the hung read.
+        var hung = new Thread(sampler.Sample) { IsBackground = true };
+        hung.Start();
 
         Assert.True(reader.Entered.Wait(TimeSpan.FromSeconds(5), cancel));
         Assert.True(sampler.IsSettled);
         Assert.Single(sampler.Poll(), reading => reading.Id == Stick && reading.Buttons[3]);
 
         reader.Release();
-        await hung.WaitAsync(TimeSpan.FromSeconds(5), cancel);
+        Assert.True(hung.Join(TimeSpan.FromSeconds(5)));
     }
 
     [Fact]
