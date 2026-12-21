@@ -96,6 +96,12 @@ photograph taken there, set in space or on Elite Dangerous's worlds, ships and s
 lettering, and nothing the plot has not shown yet. Name a character by their id or full name, and the Commander as
 "Commander". The Commander's face is never seen.
 
+The picture model draws the present day unless it is told otherwise. Every `looks:`, `cover:` and `image:` says "science
+fiction" and names at least one thing that shows it: in what people wear or carry, in the place around them, or both. A
+`looks:` puts it in the clothing or equipment, since a portrait shows little else. Name the thing itself, such as a
+pressure suit with a sealed collar, a holographic chart or a bulkhead door. "Futuristic" alone is not enough, and neither
+is an ordinary item such as a white coat, scrubs, an office suit or a tablet.
+
 **Everything else.** Titles, `tagline`, the blurb, `why:`, `role:` and `who:` use his words where the prose has them.
 Where it does not, and for `id`, `genre`, `which:`, `boards:` and `leaves:` when the prose does not settle them, write
 a suggestion. `who:` is read by the model that answers as the character, so it leaves out what they must not give
