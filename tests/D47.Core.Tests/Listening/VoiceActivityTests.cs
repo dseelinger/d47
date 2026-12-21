@@ -168,8 +168,12 @@ public class VoiceActivityTests
     {
         var now = Start;
         var loud = Gate();
-        var deaf = Gate();
-        deaf.Voice.Sensitivity = 30;
+        var deaf = new ListenGate(Rate, NullLogger<ListenGate>.Instance, new VoiceActivityDetector(Rate) { Sensitivity = 30 })
+        {
+            Mode = ListenMode.VoiceActivity,
+            Capturing = true,
+            EchoCancelled = true,
+        };
 
         foreach (var gate in new[] { loud, deaf })
         {
@@ -308,7 +312,13 @@ public class VoiceActivityTests
     [Fact]
     public void ChangingDeviceForgetsTheRoomItHadLearned()
     {
-        var gate = Gate();
+        var energy = new VoiceActivityDetector(Rate);
+        var gate = new ListenGate(Rate, NullLogger<ListenGate>.Instance, energy)
+        {
+            Mode = ListenMode.VoiceActivity,
+            Capturing = true,
+            EchoCancelled = true,
+        };
         var now = Start;
 
         // In a loud room, a steady sound lower than the room is not speech.
@@ -318,7 +328,7 @@ public class VoiceActivityTests
 
         gate.Reset();
 
-        Assert.False(gate.Voice.Settled);
+        Assert.False(energy.Settled);
 
         Feed(gate, Room(TimeSpan.FromSeconds(2)), ref now);
         Feed(gate, Room(TimeSpan.FromMilliseconds(500), level: 0.05f), ref now);

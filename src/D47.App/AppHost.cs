@@ -2404,7 +2404,12 @@ public sealed class AppHost : IDisposable
         // Listening.
         var models = new HttpModelStore(paths, loggerFactory.CreateLogger<HttpModelStore>());
         var transcriber = StartupTimer.Time("transcriber", () => new LocalTranscriber(loggerFactory));
-        var gate = new ListenGate(WasapiMicrophone.SampleRate, loggerFactory.CreateLogger<ListenGate>());
+        var gate = new ListenGate(
+            WasapiMicrophone.SampleRate,
+            loggerFactory.CreateLogger<ListenGate>(),
+            new FallbackVoiceDetector(
+                new VoiceActivityDetector(WasapiMicrophone.SampleRate),
+                loggerFactory.CreateLogger<FallbackVoiceDetector>()));
 
         // Between the microphone and the gate, consuming the arbiter's render reference tap rather than a
         // loopback capture.

@@ -401,9 +401,17 @@ on one of the smaller models unless you have cycles to spare.
 listening could start capturing on your machine. You can still say *"listen for your name"* or *"stop listening
 all the time"*, which go through the keyword router rather than through the model.
 
+**What decides that you are talking.** A speech detector, ISSEN VAD: a small model that runs on
+the processor and tells speech from other sound, including what is left of Directive 47's own voice
+after [echo cancellation](#echo-cancellation). It is about 18 MB, downloaded once from Hugging Face
+the first time a hands-free setting is chosen. Until it has downloaded, or if it cannot load, a
+loudness detector decides instead, and [the row below](#sensitivity) sets how loud. The log says
+which of the two is running.
+
 #### How much louder than the room speech has to be {#sensitivity}
 
-Only applies hands free. Directive 47 measures your room continuously — falling to a new quiet
+Only applies hands free, and only to the loudness detector that stands in while ISSEN VAD is
+downloading or cannot load. ISSEN VAD has no setting. Directive 47 measures your room continuously — falling to a new quiet
 almost at once, rising to a new loud slowly — so this is a **margin above whatever your room
 happens to be**, not a fixed loudness. That is what makes one number work across a headset boom, a
 desk condenser and a laptop array, whose levels differ by tens of decibels.
@@ -765,7 +773,12 @@ Read-only, and answered from the parser's own table rather than by the model.
 ring buffer; the gate decides which part of that stream was speech addressed to D47. It also means
 the key-down path awaits nothing.
 
-Voice activity is a detector on the same `Write` path opening the same gate; the wake word does
+Voice activity is a detector on the same `Write` path opening the same gate. The gate takes an
+`IVoiceActivityDetector` from its caller; the app gives it a `FallbackVoiceDetector`, which runs
+`IssenVoiceDetector` (`D47.Stt`, on ONNX Runtime) once the model is loaded and the energy
+`VoiceActivityDetector` until then or after the model throws. ISSEN VAD takes 40 ms frames, opens
+after two in a row at a probability of 0.5 or over, and closes after the silence setting's hangover
+that began under 0.35 with no frame back at 0.5 (`SpeechProbabilityRule`); the wake word does
 not touch the gate at all, because it decides about *words* rather than about audio — the detector
 segments the stream, the speech model turns a segment into text, and `WakeWordGate` decides whether that
 text was addressed to D47. Everything said in the room is transcribed before it can be discarded.

@@ -573,8 +573,9 @@ public static class ListeningCapability
                 Label = "How much louder than the room speech has to be",
                 Unit = "dB",
                 Help =
-                    "Lower hears more and will open on a cough or a keyboard; higher waits until you "
-                    + "are clearly talking. D47 measures the room continuously, so this is a margin "
+                    "Applies only to the loudness detector D47 uses while its speech detector, ISSEN VAD, is "
+                    + "downloading or cannot load. Lower hears more and will open on a cough or a keyboard; higher "
+                    + "waits until you are clearly talking. D47 measures the room continuously, so this is a margin "
                     + "above whatever your room happens to be, not a fixed loudness.",
                 Kind = SettingKind.Number,
                 Minimum = 3,

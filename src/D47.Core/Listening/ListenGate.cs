@@ -93,7 +93,9 @@ public enum UtteranceEnd
 }
 
 /// <summary>Push-to-talk as one gate policy over a continuous audio stream (Phase 6).</summary>
-public sealed class ListenGate(int sampleRate, ILogger<ListenGate> logger) : ICaptureSink
+/// <param name="voice">The detector the hands-free modes run on; the energy detector when null.</param>
+public sealed class ListenGate(int sampleRate, ILogger<ListenGate> logger, IVoiceActivityDetector? voice = null)
+    : ICaptureSink
 {
     /// <summary>
     /// How much audio from before the key-down is included. 500 ms comfortably covers the 100 ms
@@ -113,7 +115,7 @@ public sealed class ListenGate(int sampleRate, ILogger<ListenGate> logger) : ICa
     public int SampleRate { get; } = sampleRate;
 
     /// <summary>The detector the continuous modes run on.</summary>
-    public VoiceActivityDetector Voice { get; } = new(sampleRate);
+    public IVoiceActivityDetector Voice { get; } = voice ?? new VoiceActivityDetector(sampleRate);
 
     /// <summary>Whether the gate is currently open.</summary>
     public bool IsListening { get; private set; }

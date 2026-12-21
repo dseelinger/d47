@@ -13,8 +13,11 @@ public enum VoiceActivity
     Ended,
 }
 
-/// <summary>Whether somebody is talking (Phase 13, "Voice Activity Detection").</summary>
-public sealed class VoiceActivityDetector
+/// <summary>
+/// Whether somebody is talking, from how far each frame's level sits above the room (Phase 13, "Voice Activity
+/// Detection"). The fallback while no model detector is loaded.
+/// </summary>
+public sealed class VoiceActivityDetector : IVoiceActivityDetector
 {
     /// <summary>What an all-zero frame reports as.</summary>
     private const double SilenceDb = -100;

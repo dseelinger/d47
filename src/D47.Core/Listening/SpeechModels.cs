@@ -10,6 +10,9 @@ public enum SpeechRuntime
 
     /// <summary>CrispASR's library, on the CPU only.</summary>
     CrispAsr,
+
+    /// <summary>ONNX Runtime, on the CPU, for <see cref="SpeechModels.VoiceDetector"/>.</summary>
+    OnnxRuntime,
 }
 
 /// <summary>One speech-to-text model the Commander can choose (Phase 6, "STT Model Choice").</summary>
@@ -101,6 +104,21 @@ public static class SpeechModels
             Speed = "faster than Base",
         },
     ];
+
+    /// <summary>
+    /// ISSEN VAD, which decides when the Commander is talking in the hands-free modes. Not a choice in the settings
+    /// row: it is fetched when a hands-free mode is selected.
+    /// </summary>
+    public static SpeechModel VoiceDetector { get; } =
+        new("issen-vad", "ISSEN VAD", 18, "4554d039090ef096d79fa9f156790b94285aa1a5517b56f6a30dc4f7ba33a9ae")
+        {
+            Runtime = SpeechRuntime.OnnxRuntime,
+            FileName = "issen-vad.onnx",
+            Repository = "isseninc/issen-vad",
+            Revision = "494930745576c2d01cf38e7574e106301e36e5ac",
+            EnglishOnly = false,
+            Speed = "40 ms a frame",
+        };
 
     /// <summary>
     /// Whether this processor has AVX2 and FMA. CrispASR's build is compiled for both with no fallback, and an

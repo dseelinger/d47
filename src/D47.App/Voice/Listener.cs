@@ -71,6 +71,12 @@ public sealed class Listener : IDisposable
     /// <summary>The model currently being fetched, or null.</summary>
     private string? _fetching;
 
+    /// <summary>1 while ISSEN VAD is being fetched or loaded.</summary>
+    private int _preparingDetector;
+
+    /// <summary>ISSEN VAD once loaded, which the gate's detector runs on.</summary>
+    private IssenVoiceDetector? _issen;
+
     /// <summary>The key and button slots of push-to-talk and comms push-to-talk.</summary>
     private static readonly string[] PushToTalkSlots =
     [
@@ -513,6 +519,70 @@ public sealed class Listener : IDisposable
         }
     }
 
+    /// <summary>
+    /// Fetches ISSEN VAD if it is not on disk and loads it into the gate's detector, off the calling thread. The
+    /// energy detector runs until it is loaded, and stays when the fetch or the load fails.
+    /// </summary>
+    private void PrepareVoiceDetector()
+    {
+        if (_gate.Voice is not FallbackVoiceDetector { HasModel: false } chosen ||
+            Interlocked.CompareExchange(ref _preparingDetector, 1, 0) != 0)
+        {
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            var model = SpeechModels.VoiceDetector;
+
+            try
+            {
+                if (!_models.IsInstalled(model))
+                {
+                    _logger.LogInformation(
+                        "{Detector} is not installed; hands-free listening uses {Running} while it downloads",
+                        IssenVoiceDetector.Name,
+                        chosen.Running);
+
+                    var result = await _models.InstallAsync(model).ConfigureAwait(false);
+
+                    if (!result.Success)
+                    {
+                        _logger.LogWarning(
+                            "{Detector} could not be downloaded: {Detail}. Hands-free listening uses {Running}",
+                            IssenVoiceDetector.Name,
+                            result.Detail ?? "no detail given",
+                            chosen.Running);
+
+                        return;
+                    }
+                }
+
+                var detector = new IssenVoiceDetector(_models.PathOf(model)!, _gate.SampleRate);
+
+                if (Interlocked.CompareExchange(ref _issen, detector, null) is not null)
+                {
+                    detector.Dispose();
+                    return;
+                }
+
+                chosen.Use(detector, IssenVoiceDetector.Name);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "{Detector} could not be loaded; hands-free listening uses {Running}",
+                    IssenVoiceDetector.Name,
+                    chosen.Running);
+            }
+            finally
+            {
+                Volatile.Write(ref _preparingDetector, 0);
+            }
+        });
+    }
+
     /// <summary>Closes the listening microphone for a take of the Commander's voice; true when it was open.</summary>
     public bool PauseListening()
     {
@@ -550,8 +620,21 @@ public sealed class Listener : IDisposable
         };
 
         _gate.PreRoll = TimeSpan.FromMilliseconds(listening.PreRollMilliseconds);
-        _gate.Voice.Sensitivity = listening.Sensitivity;
+        var energy = _gate.Voice switch
+        {
+            FallbackVoiceDetector chosen => chosen.Energy,
+            VoiceActivityDetector alone => alone,
+            _ => null,
+        };
+
+        energy?.Sensitivity = listening.Sensitivity;
+
         _gate.Voice.Hangover = TimeSpan.FromMilliseconds(listening.SilenceMilliseconds);
+
+        if (_gate.IsContinuous)
+        {
+            PrepareVoiceDetector();
+        }
 
         // Started before the microphone, so the first buffer off a freshly opened device is already going
         // through it.
@@ -776,6 +859,12 @@ public sealed class Listener : IDisposable
         _microphone.Dispose();
         _transcriber.Dispose();
         _probe.Dispose();
+
+        if (Interlocked.Exchange(ref _issen, null) is { } issen)
+        {
+            (_gate.Voice as FallbackVoiceDetector)?.UseEnergy();
+            issen.Dispose();
+        }
 
         lock (_hosted)
         {

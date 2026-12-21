@@ -226,6 +226,11 @@ Vendored inside a package, and not covered by that package's own licence
                            is chosen as the speech model, and is downloaded on request rather than
                            shipped.
 
+    ISSEN VAD v1.1         Apache-2.0, by ISSEN, built on Inworld SAVA, from the repository
+                           isseninc/issen-vad at commit 494930745576c2d01cf38e7574e106301e36e5ac.
+                           It decides when the Commander is talking in the hands-free listening
+                           modes, and is downloaded when one is chosen rather than shipped.
+
 
 Other third-party components
 ----------------------------

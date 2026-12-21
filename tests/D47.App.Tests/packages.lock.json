@@ -600,6 +600,7 @@
         "type": "Project",
         "dependencies": {
           "D47.Core": "[0.1.0, )",
+          "Microsoft.ML.OnnxRuntime": "[1.32.0, )",
           "Whisper.net": "[1.9.6, )",
           "Whisper.net.Runtime": "[1.9.6, )",
           "Whisper.net.Runtime.Vulkan": "[1.9.6, )"
