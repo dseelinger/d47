@@ -210,7 +210,7 @@ record, F14 pause and F16 mic are still bound in OBS but no key sends them. OBS 
 The launchers open `claude` in the repo with a name, model, effort and an opening slash command.
 **Issue** is the one that asks a question first: it reads an issue number from the terminal and
 takes that issue's model and effort from `.claude/triage-state.json`, which `/triage` writes. A
-number triage does not name starts on `sonnet`/`medium` and says so. The session cannot correct
+number triage does not name starts on `opus`/`medium` and says so. The session cannot correct
 itself afterwards — the desktop app refuses `set_session_model` and `set_session_effort` for the
 session making the call — so the launcher is the only place this can be set.
 **Desktop**, on Mobile only, types `/desktop` into the focused terminal to hand that session to the

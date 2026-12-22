@@ -63,7 +63,7 @@ line `Fixes #N`. An eligible issue with a needed issue that is not done is **wai
 
 ## The size each issue names
 
-/architect and /new-issue end each body with a line `Size: /implement, Sonnet, medium effort.`
+/architect and /new-issue end each body with a line `Size: /implement, Opus, medium effort.`
 Issues filed before the skill was renamed say `/issue-worker` in that line. Older issues state the
 size in other forms, all on a line that names `/issue-worker`:
 
@@ -143,12 +143,12 @@ sizes the issues that state none. Emit the exact tokens, so the line can be past
 | Model | Effort | When |
 | --- | --- | --- |
 | `haiku` | `medium` | A generated table or a string. Almost never — the generators are the edit point, not the table. |
-| `sonnet` | `medium` | The default. The issue names the cause and the fix follows from it. |
-| `opus` | `medium` | The cause is named but the fix is a judgement: placement, layout, which of several sites changes. |
+| `sonnet` | `low` | A change outside `src/` whose diff you could write from the title. |
+| `opus` | `medium` | The default. The cause is named, whether the fix follows from it or is a judgement. |
 | `opus` | `high` | The fix crosses a project boundary, moves a Core seam, touches `TickLoop` or its subscribers, or the issue names a symptom without a cause. |
 
-`opus medium` is for the one row where a single judgement sits among routine work. Do not pair
-`sonnet` with `high`: work that needs more than `sonnet medium` goes to `opus`.
+Size an issue `sonnet` only at `low`; one whose own line says `sonnet medium` keeps it. Do not pair
+`sonnet` with `high`: work that needs more than `sonnet low` goes to `opus`.
 
 `low` only for a change whose diff you could write from the title. `xhigh` or `max` where the issue
 is an architecture question filed as a bug — flag those as candidates for the `needs-architect` label
@@ -392,7 +392,7 @@ echo "$(git worktree list | head -1 | cut -d' ' -f1)/.claude/triage-state.json"
 - Every issue in the **Next up** table gets a row.
 - `model` and `effort` carry the exact tokens from the table. The launcher accepts
   `opus`/`sonnet`/`haiku` and `low`/`medium`/`high`/`xhigh`/`max`, and falls back to
-  `sonnet`/`medium` for anything else.
+  `opus`/`medium` for anything else.
 - `review` is optional; leave it out where the table's cell is blank.
 - In lanes mode, each laned issue also carries `"lane": "A"`, and the file gains a top-level
   `lanes` object: each lane's issue numbers in work order. A plain `/triage` writes neither.

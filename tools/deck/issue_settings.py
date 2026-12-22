@@ -33,7 +33,7 @@ import lane_folder
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 STATE = os.path.join(REPO, '.claude', 'triage-state.json')
 
-DEFAULT_MODEL = 'sonnet'
+DEFAULT_MODEL = 'opus'
 DEFAULT_EFFORT = 'medium'
 MODELS = ('opus', 'sonnet', 'haiku')
 EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')

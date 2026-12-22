@@ -158,7 +158,7 @@ thorough.
 End each body with its size on a line of its own, in exactly this form, so `/triage` reads it:
 
 ```
-Size: /implement, Sonnet, medium effort.
+Size: /implement, Opus, medium effort.
 ```
 
 Choose the model and effort from the table in `.claude/skills/triage/SKILL.md` under

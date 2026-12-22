@@ -65,7 +65,7 @@ One recommendation, not a survey: the issue, and its model and effort. No
 launch line — the Stream Deck's Issue key starts the session with `/implement` and reads the
 model and effort from `.claude/triage-state.json`, which uses `/triage`'s table for
 both. Where the issue you recommend has no row there, say so: the key would start it on
-`sonnet`/`medium`, and `/triage` has to run again first.
+`opus`/`medium`, and `/triage` has to run again first.
 
 One line on why it is next. If the honest answer is that two are equally good, say that in one
 sentence and pick one anyway — the maintainer asked for a decision, not a comparison.

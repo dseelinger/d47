@@ -7,12 +7,17 @@ sizes the issues that state none. Emit the exact tokens, so the line can be past
 | Model | Effort | When |
 | --- | --- | --- |
 | `haiku` | `medium` | A generated table or a string. Almost never — the generators are the edit point, not the table. |
-| `sonnet` | `medium` | The default. The issue names the cause and the fix follows from it. |
-| `opus` | `medium` | The cause is named but the fix is a judgement: placement, layout, which of several sites changes. |
+| `sonnet` | `low` | A change outside `src/` whose diff you could write from the title. |
+| `opus` | `medium` | The default. The cause is named, whether the fix follows from it or is a judgement. |
 | `opus` | `high` | The fix crosses a project boundary, moves a Core seam, touches `TickLoop` or its subscribers, or the issue names a symptom without a cause. |
 
-`opus medium` is for the one row where a single judgement sits among routine work. Do not pair
-`sonnet` with `high`: work that needs more than `sonnet medium` goes to `opus`.
+Size an issue `sonnet` only at `low`; one whose own line says `sonnet medium` keeps it. Do not pair
+`sonnet` with `high`: work that needs more than `sonnet low` goes to `opus`.
 
 `low` only for a change whose diff you could write from the title. `xhigh` or `max` where the issue
 is an architecture question filed as a bug — flag those as candidates for the `needs-architect` label
+instead of picking an effort for them.
+
+Never go below `medium` on anything in `src/`. `TreatWarningsAsErrors` is on and there is no
+`#pragma warning disable` in the tree, so a careless fix does not merely read badly, it fails to
+build.
