@@ -176,7 +176,7 @@ public sealed record AdventureStory(
     bool CoreIsStock = false,
     string? Home = null,
     bool Remembered = false,
-    IReadOnlyList<GoalClimbStep>? Goals = null,
+    GoalClimbStep? Goal = null,
     IReadOnlyList<string>? Aboard = null,
     IReadOnlyList<Stories.StorySwitch>? Due = null,
     IReadOnlyList<NotablePlace>? Sights = null)
@@ -2918,7 +2918,7 @@ public sealed partial class AdventureGenerator(
         }
 
         AppendGenre(text, story);
-        AppendGoals(text, story);
+        AppendGoal(text, story);
 
         text.AppendLine();
         text.AppendLine(
@@ -3168,40 +3168,37 @@ public sealed partial class AdventureGenerator(
         }
     }
 
-    /// <summary>The Commander's goals the chapter works, and which drawn activities work each.</summary>
-    private static void AppendGoals(StringBuilder text, AdventureStory story)
+    /// <summary>The area of the Commander's Goals the chapter works, and the objective or drawn activity that works it.</summary>
+    private static void AppendGoal(StringBuilder text, AdventureStory story)
     {
-        if (story.Goals is { Count: > 0 } goals)
+        if (story.Goal is not { } goal)
         {
-            text.AppendLine();
-
-            foreach (var goal in goals)
-            {
-                var drawn = goals.Count > 1 && Earning(goal, goals, story.Slots) is { Length: > 0 } earning ? $"The drawn activities to {earning}" : "The drawn activities";
-
-                text.AppendLine(goal.Objective is { } objective
-                    ? $"This chapter's Goals objective works the Commander's goal \"{goal.Name}\", and the chapter must contain it: {GoalLine(objective)}. Its want and its turn give the Commander a reason for it."
-                    : Careers.IsNavy(goal.Draw)
-                        ? $"{drawn} work the Commander's goal \"{goal.Name}\": the missions are for factions of the {(goal.Draw == Careers.Empire ? "Empire" : "Federation")}, which is what earns {Careers.Word(goal.Draw)} rank, so the story gives the Commander a reason to work for them."
-                        : $"{drawn} work the Commander's goal \"{goal.Name}\".");
-            }
-
-            if (goals.Count > 1)
-            {
-                text.AppendLine(
-                    $"The chapter works both goals, \"{goals[0].Name}\" and \"{goals[1].Name}\", in one story line: its want and its turn give the Commander one reason for both.");
-            }
+            return;
         }
-    }
 
-    /// <summary>The phrases of the drawn slots credited to <paramref name="goal"/>, joined with "and".</summary>
-    private static string Earning(GoalClimbStep goal, IReadOnlyList<GoalClimbStep> goals, IReadOnlyList<DrawnActivity>? slots) =>
-        string.Join(" and ", (slots ?? [])
-            .Zip(GoalClimb.Credited(goals, slots))
-            .Where(pair => pair.Second == goal)
-            .Select(pair => RefusedActivities.Phrase(pair.First.Kind, pair.First.Family))
-            .OfType<string>()
-            .Distinct(StringComparer.Ordinal));
+        text.AppendLine();
+        text.Append($"The Commander set their stories to work on what they are furthest behind in, one step at a time. This chapter works on their {goal.Area}: ");
+
+        if (goal.Objective is { } objective)
+        {
+            text.AppendLine($"it must contain {GoalLine(objective)}. Its want and its turn give the Commander a reason for it.");
+        }
+        else
+        {
+            var phrases = GoalClimb.Earning(goal, story.Slots)
+                .Select(slot => RefusedActivities.Phrase(slot.Kind, slot.Family))
+                .OfType<string>()
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            text.Append($"the drawn {(phrases.Count == 1 ? "activity" : "activities")} to {string.Join(" and ", phrases)} {(phrases.Count == 1 ? "raises" : "raise")} it.");
+            text.AppendLine(Careers.IsNavy(goal.Draw)
+                ? $" The missions are for factions of the {(goal.Draw == Careers.Empire ? "Empire" : "Federation")}, which is what earns {Careers.Word(goal.Draw)} rank, so the story gives the Commander a reason to work for them."
+                : string.Empty);
+        }
+
+        text.AppendLine("No line asks them for more of it than that.");
+    }
 
     /// <summary>A Goals objective as the writer is told it, and as a refusal names it.</summary>
     private static string GoalLine(AdventureTrigger objective) => objective.Kind switch

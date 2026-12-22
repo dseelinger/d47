@@ -114,15 +114,15 @@ public class CarrierSquadronAndTeamBeatsTests
     public void ATeamStepOfAGoalIsPlannedOnlyWhereTheCommanderCanDoIt()
     {
         AdventureTrigger Step(TriggerKind kind) => new() { Kind = kind };
-        var buy = new GoalClimbStep("carrier", "Carrier") { Objective = Step(TriggerKind.CarrierBuy) };
-        var found = new GoalClimbStep("squadron", "Squadron") { Objective = Step(TriggerKind.SquadronFound) };
-        var rich = Inputs(Bounty) with { Credits = 10_472_082_550, Goals = [buy] };
+        var buy = new GoalClimbStep("carrier") { Objective = Step(TriggerKind.CarrierBuy) };
+        var found = new GoalClimbStep("squadron") { Objective = Step(TriggerKind.SquadronFound) };
+        var rich = Inputs(Bounty) with { Credits = 10_472_082_550, Goal = buy };
 
         Assert.NotNull(ChapterPlanner.Plan(rich, Places(), 3).Plan);
         Assert.Equal(ChapterRules.Team, ChapterPlanner.Plan(rich with { Carrier = new CarrierState { CallSign = "AAA-111" } }, Places(), 3).Refusal?.Rule);
         Assert.Equal(ChapterRules.Team, ChapterPlanner.Plan(rich with { Credits = 6_000_000_000 }, Places(), 3).Refusal?.Rule);
-        Assert.NotNull(ChapterPlanner.Plan(Inputs(Bounty) with { Credits = 20_000_000, Goals = [found] }, Places(), 3).Plan);
-        Assert.Equal(ChapterRules.Team, ChapterPlanner.Plan(Inputs(Bounty) with { Credits = 19_999_999, Goals = [found] }, Places(), 3).Refusal?.Rule);
-        Assert.Equal(ChapterRules.Team, ChapterPlanner.Plan(Inputs(Bounty) with { Credits = 50_000_000, InSquadron = true, Goals = [found] }, Places(), 3).Refusal?.Rule);
+        Assert.NotNull(ChapterPlanner.Plan(Inputs(Bounty) with { Credits = 20_000_000, Goal = found }, Places(), 3).Plan);
+        Assert.Equal(ChapterRules.Team, ChapterPlanner.Plan(Inputs(Bounty) with { Credits = 19_999_999, Goal = found }, Places(), 3).Refusal?.Rule);
+        Assert.Equal(ChapterRules.Team, ChapterPlanner.Plan(Inputs(Bounty) with { Credits = 50_000_000, InSquadron = true, Goal = found }, Places(), 3).Refusal?.Rule);
     }
 }

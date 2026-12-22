@@ -91,7 +91,7 @@ public sealed class APickedCommandersOwnRecordsReachAChapterTests
     private static (AdventureOutcome Result, int Requests) Generate(GameStateStore store)
     {
         var provider = new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying(Lines()), RoundScriptedLlmProvider.Saying(NothingObjected));
-        var board = new GoalClimbStep("ship", "Fly an Alliance Chieftain")
+        var board = new GoalClimbStep("ship")
         {
             Objective = new AdventureTrigger { Kind = TriggerKind.Board, ShipType = "typex" },
         };
@@ -99,7 +99,7 @@ public sealed class APickedCommandersOwnRecordsReachAChapterTests
         var generator = PlannedChapterWorld.Generator(provider, state: () => store.Active);
 
         var result = generator.GenerateAsync(
-            new AdventureAsk(AdventureReach.Session, Story: new AdventureStory(Id, Card.Title, Card.Describe(), Secret.Secret, 3, true, Goals: [board])),
+            new AdventureAsk(AdventureReach.Session, Story: new AdventureStory(Id, Card.Title, Card.Describe(), Secret.Secret, 3, true, Goal: board)),
             Now,
             CancellationToken.None).GetAwaiter().GetResult();
 

@@ -155,9 +155,7 @@ public static class ChapterPlanner
             }
         }
 
-        var goals = inputs.Goals.Select(step => step.Objective).OfType<AdventureTrigger>().ToList();
-
-        foreach (var goal in goals)
+        if (inputs.Goal?.Objective is { } goal)
         {
             if (goal is { Kind: TriggerKind.Board, ShipType: { } symbol } && ChapterFit.BoardWhy(symbol, inputs.Owns(symbol), inputs.Credits) is { } why)
             {
@@ -203,7 +201,7 @@ public static class ChapterPlanner
         }
 
         var board = swap is null ? inputs.Board : null;
-        var content = inputs.Slots.Count + (sight ? 1 : 0) + goals.Count + (end is null && landing is null ? 0 : 1) + (swap is null ? 0 : 1) + (board is null ? 0 : 1) + (last is null ? 0 : 1);
+        var content = inputs.Slots.Count + (sight ? 1 : 0) + (inputs.Goal?.Objective is null ? 0 : 1) + (end is null && landing is null ? 0 : 1) + (swap is null ? 0 : 1) + (board is null ? 0 : 1) + (last is null ? 0 : 1);
         var rewriting = inputs.Functions is not null;
         var most = inputs.Objectives?.Most ?? MostObjectives;
 
@@ -269,9 +267,9 @@ public static class ChapterPlanner
             }
         }
 
-        foreach (var goal in goals)
+        if (inputs.Goal?.Objective is { } wanted)
         {
-            built.Add((PlannedPurpose.Goal, [planning.Goal(goal)]));
+            built.Add((PlannedPurpose.Goal, [planning.Goal(wanted)]));
         }
 
         if (end is not null)

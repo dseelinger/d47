@@ -60,9 +60,6 @@ public sealed class DrawFleet
         ];
     }
 
-    /// <summary>Whether one ship passes every gate of <paramref name="row"/>.</summary>
-    public bool Passes(DrawableActivity row) => Held.Any(held => ChapterActivities.Passes(row, held));
-
     /// <summary>
     /// The ship whose loadout sets <paramref name="row"/>'s count, and the hull to name when it is not the ship aboard. The ship aboard
     /// when it passes the row, otherwise the passing ship with the largest hold for a tons row and the one seen last for any other;

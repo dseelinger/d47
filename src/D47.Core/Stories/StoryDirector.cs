@@ -126,10 +126,10 @@ public sealed class StoryDirector(
     /// <summary>What turns the Commander's words into a detour, or null; with none, a story objective cannot be changed.</summary>
     public DetourProposer? Detours { get; set; }
 
-    /// <summary>The engineer route a Goals story's engineers arc reads, or null; with none, that arc gives no step.</summary>
+    /// <summary>The engineer route <see cref="RaiseWeakestAreas"/> reads for the engineers area, or null; with none, that area gives no step.</summary>
     public Func<EngineerReport?>? Engineers { get; set; }
 
-    /// <summary>The last walk over the Commander's journals, for the Goals arcs the game has not reported this session.</summary>
+    /// <summary>The last walk over the Commander's journals, for the Goals areas the game has not reported this session.</summary>
     public Func<GoalMine?>? Mine { get; set; }
 
     /// <summary>Commanders with a chapter being written.</summary>
@@ -475,12 +475,8 @@ public sealed class StoryDirector(
     /// <summary>The Commander's game state, for whether the ship they are in can reach the beacon.</summary>
     public Func<CommanderGameState?> Game { get; set; } = () => null;
 
-    /// <summary>Every built-in Goals arc as it stands now, which a Goals story's clues and finale wait on; an empty list holds them.</summary>
-    public Func<IReadOnlyList<GoalStanding>> Goals { get; set; } = () => [];
-
-    /// <summary>The <see cref="Goals"/> the story with this id works: the arcs its card lists, or every arc.</summary>
-    public IReadOnlyList<GoalStanding> GoalsOf(string? storyId) =>
-        GoalClimb.Listed(Goals(), storyId is null ? null : catalog().Find(storyId)?.GoalArcs);
+    /// <summary>Whether the Commander set their stories to raise the Goals areas they are furthest behind in.</summary>
+    public Func<bool> RaiseWeakestAreas { get; set; } = () => false;
 
     /// <summary>How much the Commander likes each career, for the draw of a chapter's activities.</summary>
     public Func<Configuration.CareerRatingSettings?> Ratings { get; set; } = () => null;
@@ -642,7 +638,6 @@ public sealed class StoryDirector(
             BeaconNarrated = narrated,
             BeaconsRemembered = remembered,
             ClueChapter = narrated || remembered > 0 ? 1 : null,
-            GoalsAtPick = card.Goals ? GoalClimb.Overall(GoalClimb.Listed(Goals(), card.GoalArcs)) : null,
         };
 
         stories.Save(frontierId, story);
@@ -2245,12 +2240,15 @@ public sealed class StoryDirector(
             }
 
             var refusedKey = closedMarketId is null ? RefusedKey : null;
+            var refusedArea = closedMarketId is null && Standing.CurrentTrigger is { } unwanted && GoalClimb.AreaOf(unwanted) is { } area
+                && still.AreasWorked.GetValueOrDefault(still.Chapters.Count) == area ? area : null;
             var moved = draft.Sight is { } sight && !string.Equals(sight, chapter.Sight, StringComparison.OrdinalIgnoreCase)
                 ? _sights.FirstOrDefault(place => string.Equals(place.System, sight, StringComparison.OrdinalIgnoreCase))
                 : null;
             Director.Stories.Update(FrontierId, _story.Id, current =>
             {
                 current = refusedKey is null || current.Refused.Contains(refusedKey) ? current : current with { Refused = [.. current.Refused, refusedKey] };
+                current = refusedArea is null || current.AreasRefused.Contains(refusedArea) ? current : current with { AreasRefused = [.. current.AreasRefused, refusedArea] };
 
                 return moved is not null && current.DrawnSpan is { } span ? current with { DrawnSpan = DrawnSpans.MoveSight(span, moved) } : current;
             });
@@ -3100,8 +3098,7 @@ public sealed class StoryDirector(
         catalog().Secret(story.Id) is not null
             ? StoryClues.Due(
                 story,
-                story is { Detour: null, Rewrite: null, CurrentChapter: { } key } && IsOver(book.Standing(frontierId, key)),
-                () => GoalClimb.Overall(GoalsOf(story.Id)))
+                story is { Detour: null, Rewrite: null, CurrentChapter: { } key } && IsOver(book.Standing(frontierId, key)))
             : null;
 
     /// <summary>Whether a chapter is finished, with any ending it reached stored.</summary>
@@ -3553,12 +3550,10 @@ public sealed class StoryDirector(
             return new("The chapter before is no longer on file.");
         }
 
-        var engineerReport = Engineers?.Invoke();
         var span = replacing || story.DrawnSpan is not { } open
             ? story.DrawnSpan
             : DrawnSpans.Next(
-                open, Game()?.Location.StarPos, story.Chapters, story.ChangedChapters, Weights(Game()?.Statistics ?? CareerStatistics.Empty).Weight(Career.Exploration),
-                engineerReport is not null && GoalBook.NextEngineer(engineerReport)?.Engineer.IsFarFromTheBubble == true);
+                open, Game()?.Location.StarPos, story.Chapters, story.ChangedChapters, Weights(Game()?.Statistics ?? CareerStatistics.Empty).Weight(Career.Exploration));
 
         if (!replacing && span is { Phase: DrawnSpanPhase.Out, Kind: DrawnSpanKind.Exploration } outward && Game()?.Location.StarPos is { } from
             && !await PlacesAtTheEndAsync(from, outward, cancellationToken).ConfigureAwait(false))
@@ -3567,7 +3562,7 @@ public sealed class StoryDirector(
         }
 
         var spanClosedAt = !replacing && story.DrawnSpan is not null && span is null ? number - 1 : story.SpanClosedAt;
-        var finaleFrom = replacing ? story.FinaleFrom : story.FinaleFrom ?? (FinaleDue(story) && span is null && !StillTravelling(secret, story, Game()?.Location.StarPos) ? number : null);
+        var finaleFrom = replacing ? story.FinaleFrom : story.FinaleFrom ?? (StoryClues.FinaleDue(story) && span is null && !StillTravelling(secret, story, Game()?.Location.StarPos) ? number : null);
         var finaleChapter = number - finaleFrom + 1;
         var keptDestination = rewriting && finaleChapter == 1 ? story.FinaleDestination : null;
         var stage = finaleChapter is null ? StoryClues.Stage(story) : StoryStage.Finale;
@@ -3639,34 +3634,30 @@ public sealed class StoryDirector(
         }
 
         var sightseeing = sights.Count > 0;
-        IReadOnlyList<GoalClimbStep> goals = [];
-        Engineer? farEngineer = null;
-
-        if (story.BeaconScanAt is not null && finaleChapter is null && catalog().Find(story.Id) is { Goals: true } goalsCard)
-        {
-            var listed = GoalClimb.Listed(GoalClimb.Standings(game, Mine?.Invoke()), goalsCard.GoalArcs);
-
-            IReadOnlyList<GoalClimbStep> Climb(EngineerSteps offered) =>
-                GoalClimb.Steps(
-                    listed,
-                    game,
-                    engineerReport,
-                    row => ChapterDraw.Drawable(row, DrawFleet.Of(game).Held, stationsInReach, story.Refused, frontlineInReach, stateFamiliesInReach, warInReach, front is not null),
-                    offered);
-
-            var travellingToEngineer = span is { Kind: DrawnSpanKind.Engineers, Phase: DrawnSpanPhase.Out or DrawnSpanPhase.Back };
-
-            // A far engineer is never carried plainly; a long enough story opens a span for them below.
-            goals = Climb(travellingToEngineer ? EngineerSteps.None : EngineerSteps.NotFarAway);
-            farEngineer = travellingToEngineer ? null : GoalClimb.FarEngineer(Climb(EngineerSteps.All), engineerReport, position);
-        }
-
         var weights = Weights(statistics);
         var fixedPlaces = FixedPlaces(story, finaleChapter) + (finaleChapter is null && (ChapterBand.ReservesAPlace(game?.Location.StarPos, inTheBlack) || homeLeg is not null || heading is not null || pulled || spanTravels) ? 1 : 0) + (sightseeing ? 1 : 0)
             + (span is { } first && first.Opened == number ? 1 : 0);
-        IReadOnlyList<Func<DrawableActivity, bool>> limits = span is { } later && number > later.Opened
-            ? [DrawnSpans.FirstSlot, .. GoalClimb.Limits(goals).Skip(1)]
-            : GoalClimb.Limits(goals);
+        var raising = RaiseWeakestAreas();
+        GoalClimbStep? goal = null;
+
+        // Act one ends with the chapter in ClueChapter, or before chapter one where a jump passed it.
+        if (raising && story.BeaconScanAt is not null && finaleChapter is null && number > (story.ClueChapter ?? 0))
+        {
+            var held = DrawFleet.Of(game).Held;
+
+            goal = GoalClimb.Next(
+                GoalClimb.Standings(game, Mine?.Invoke()),
+                game,
+                Engineers?.Invoke(),
+                weights,
+                row => (!row.PlaceBefore || fixedPlaces < ChapterDraw.MostPlaces)
+                    && ChapterDraw.Drawable(row, held, stationsInReach, story.Refused, frontlineInReach, stateFamiliesInReach, warInReach, front is not null),
+                [.. story.AreasWorked.Where(worked => worked.Key < number && worked.Key >= number - GoalClimb.RecentChapters).Select(worked => worked.Value)],
+                story.Refused,
+                story.AreasRefused);
+        }
+
+        var limits = GoalClimb.Limits(goal, exploring: span is { } later && number > later.Opened);
 
         IReadOnlyList<DrawnActivity>? Drawn(int places) =>
             ChapterDraw.Draw(
@@ -3676,7 +3667,7 @@ public sealed class StoryDirector(
                 odyssey: true,
                 previous is null ? [] : AdventureGenerator.RecentActivities(previous),
                 story.Refused,
-                ChapterFit.IsComfortChapter(afterBeacon),
+                !raising && ChapterFit.IsComfortChapter(afterBeacon),
                 statistics,
                 places,
                 ChapterDraw.Seed(story.Id, number, replacing ? -rewrites : null),
@@ -3685,7 +3676,7 @@ public sealed class StoryDirector(
                 NeverCompleted(),
                 Tools is null ? null : StepEventCatalogue.Default,
                 Tools?.Invoke(),
-                GoalClimb.Slots(goals),
+                GoalClimb.Slots(goal),
                 limits,
                 frontlineInReach,
                 stateFamiliesInReach,
@@ -3717,28 +3708,8 @@ public sealed class StoryDirector(
             inTheBlack = true;
         }
 
-        // The engineer span opens in place of the objective, whatever the Exploration weight; a second draw keeps a place for its travel stop.
-        var engineerOpened = false;
-
-        if (slots is not null
-            && farEngineer is not null
-            && !authored
-            && !sightseeing
-            && span is null
-            && gates.HoldsWithoutWeight
-            && gates is { At: { } engineerFrom }
-            && DrawnSpans.OpenEngineer(number, story.Pacing, farEngineer, engineerFrom) is { } engineerSpan
-            && Drawn(fixedPlaces + 1) is { } engineerTravelling)
-        {
-            span = engineerSpan;
-            slots = engineerTravelling;
-            inTheBlack = true;
-            engineerOpened = true;
-        }
-
         // The second draw keeps a place for the stop the span travels to.
         if (slots is not null
-            && !engineerOpened
             && gates.Hold
             && Drawn(fixedPlaces + 1) is { } travelling
             && DrawnSpans.Explores(travelling)
@@ -3750,8 +3721,8 @@ public sealed class StoryDirector(
             inTheBlack = true;
         }
 
-        // A limited draw that fell back to the whole table works no arc.
-        goals = GoalClimb.Worked(goals, slots);
+        // A limited draw that fell back to the whole table works no area.
+        goal = GoalClimb.Worked(goal, slots);
 
         var opening = Opening(frontierId, story, secret, handed, game?.Ship.Type);
 
@@ -3772,7 +3743,7 @@ public sealed class StoryDirector(
                 slots,
                 finaleChapter > 1 ? story.FinaleDestination : keptDestination,
                 homeLeg,
-                goals.Count > 0 ? goals : null,
+                goal,
                 game?.Ship.Type,
                 inTheBlack,
                 sightseeing ? sights : null,
@@ -3833,6 +3804,7 @@ public sealed class StoryDirector(
             Rewrite = null,
             Rewrites = rewrites,
             ChangedChapters = setAside ? [.. still.ChangedChapters, key] : still.ChangedChapters,
+            AreasWorked = AreasWorked(still, number, goal),
         });
         logger.LogInformation("{Title}: chapter {Number}, {Name}, begins", story.Title, number, draft.Name);
 
@@ -3848,6 +3820,19 @@ public sealed class StoryDirector(
 
         ArchiveChapters(frontierId);
         return new(null);
+    }
+
+    /// <summary>The areas worked once chapter <paramref name="number"/> works <paramref name="goal"/>'s: its own, and those of the chapters a replacement of it looks back on.</summary>
+    private static Dictionary<int, string> AreasWorked(Story story, int number, GoalClimbStep? goal)
+    {
+        var worked = story.AreasWorked.Where(entry => entry.Key < number && entry.Key >= number - GoalClimb.RecentChapters).ToDictionary(entry => entry.Key, entry => entry.Value);
+
+        if (goal is not null)
+        {
+            worked[number] = goal.Key;
+        }
+
+        return worked;
     }
 
     /// <summary>The set-aside chapter handed to the writer: from the rewrite marker when there is one, otherwise from the detour.</summary>
@@ -3889,7 +3874,7 @@ public sealed class StoryDirector(
         IReadOnlyList<DrawnActivity>? slots,
         AdventureDestination? destination,
         string? home = null,
-        IReadOnlyList<GoalClimbStep>? goals = null,
+        GoalClimbStep? goal = null,
         string? hull = null,
         bool inTheBlack = false,
         IReadOnlyList<NotablePlace>? sights = null,
@@ -3927,7 +3912,7 @@ public sealed class StoryDirector(
             Aboard()?.Stock == true,
             home,
             story.BeaconsRemembered > 0,
-            goals,
+            goal,
             StoryAboard.BySpan(secret, story),
             StoryAboard.Due(secret, story, handed, hull),
             sights)
@@ -3956,9 +3941,6 @@ public sealed class StoryDirector(
     /// <summary>Whether the story's current stage lies in a span whose destination the Commander has not reached.</summary>
     private static bool StillTravelling(StorySecret secret, Story story, StarPosition? at) =>
         at is not null && StoryBlack.Leg(secret, StoryClues.BeatKeys(story.Pacing, StoryClues.Stage(story), true, null), story.TowardLegs, at) is { Reached: false };
-
-    private bool FinaleDue(Story story) =>
-        StoryClues.FinaleDue(story, story.GoalsAtPick is not null && GoalClimb.AllDone(GoalsOf(story.Id)));
 
     /// <summary>
     /// Whether chapter <paramref name="number"/> draws activities: every chapter after the beacon scan, and before it an act-one

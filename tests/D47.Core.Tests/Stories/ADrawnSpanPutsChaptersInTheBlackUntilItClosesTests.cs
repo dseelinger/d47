@@ -185,7 +185,7 @@ public sealed class ADrawnSpanPutsChaptersInTheBlackUntilItClosesTests
     /// Stations 0.85 of the fixture's reach of 3,050 light years out from the bubble, every 5 degrees across the headings a drawn span
     /// may take, so a chapter out has a last stop near any target it opens toward, and one at <see cref="Away"/>'s target.
     /// </summary>
-    private static IReadOnlyList<StationSummary> OnTheWayOut() =>
+    internal static IReadOnlyList<StationSummary> OnTheWayOut() =>
     [
         .. Enumerable.Range(-13, 27).Select(step =>
         {

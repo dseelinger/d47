@@ -45,6 +45,7 @@ public class CommanderScopeTests
                     PassengersRating = 80,
                     SearchAndRescueRating = 80,
                     CrimeRating = 80,
+                    RaiseWeakestAreas = true,
                 },
             ],
         };

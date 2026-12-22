@@ -917,7 +917,7 @@ credits at the last load cover the price plus a reserve: the price again or 500,
 Where a fixed threshold above is higher, it applies. A hull already owned is allowed at any balance, and a
 hull with no price in d47's table is refused unless owned. The planner refuses a Goals step that would spend past
 the reserve. Saving up and buying therefore fall in separate
-chapters. In a chapter built on drawn activities a purchase comes only from its Goals step, which is held to the same reserve.
+chapters. In a chapter built on drawn activities a purchase comes only from its Goals step ([Raise my weakest areas](#raise-weakest-areas)), which is held to the same reserve.
 
 **The reach limits one hop.** A chapter's reach is the longest one hop may be, not how far the chapter
 goes: a farther place is reached over several hops. In a chapter of a span the draw opened (below), the reach also
@@ -982,9 +982,9 @@ The target is a point, not a catalogued place: 0.75 × R light years from where 
 
 The span has three phases, settled from your position when each new chapter is written. Out becomes There once you are within 0.25 × R of the target, or Back when S is 0. There counts S down one per chapter and becomes Back at 0. Back closes the span once you are within 1,000 light years of where it opened. Out or There becomes Back when the last two chapters were both changed, by the rule for heading home, or when your Exploration weight is 0. While a drawn span is open, every chapter is in the black as above, the finale waits until it closes, a rewrite or replacement keeps it and never rolls, and each chapter after the first draws its first activity from Exploration and Exobiology rows only. The span and the number of the chapter the last one closed at are kept with the story across a restart.
 
-**How a drawn span's chapters travel.** In every chapter of a drawn span, the hops from where it starts through each place objective add up to no more than R, the trip itself aside. A chapter Out or Back also takes R as the longest one hop may be. The chapter Out makes the whole trip: it ends within 0.25 × R of the target, or, when the span heads for a sight or an engineer, in that system. The chapter Back makes the whole trip to within 1,000 light years of where the span opened. A chapter There makes no trip and plans at the session reach from where you are. A chapter Out or Back is offered the notable places nearest its stops on the way and its end, which are favoured and never required. When you did not get there in the chapter Out, the next chapter makes the trip again. If the galaxy search then lists no station or landable body near an Exploration span's target, the span turns Back. The writer is told R and, when the ship aboard is not the one that gives it, which ship does and where it is stored.
+**How a drawn span's chapters travel.** In every chapter of a drawn span, the hops from where it starts through each place objective add up to no more than R, the trip itself aside. A chapter Out or Back also takes R as the longest one hop may be. The chapter Out makes the whole trip: it ends within 0.25 × R of the target, or, when the span heads for a sight, in that system. The chapter Back makes the whole trip to within 1,000 light years of where the span opened. A chapter There makes no trip and plans at the session reach from where you are. A chapter Out or Back is offered the notable places nearest its stops on the way and its end, which are favoured and never required. When you did not get there in the chapter Out, the next chapter makes the trip again. If the galaxy search then lists no station or landable body near an Exploration span's target, the span turns Back. The writer is told R and, when the ship aboard is not the one that gives it, which ship does and where it is stored.
 
-**The comfort zone.** Every third chapter after the beacon scan, d47 picks the activity your
+**The comfort zone.** Every third chapter after the beacon scan, unless [Raise my weakest areas](#raise-weakest-areas) is on, d47 picks the activity your
 `Statistics` show you have done least, and it is the first of the chapter's drawn activities:
 
 | Activity | Figure |
@@ -1115,7 +1115,7 @@ A short story is planned by the same planner and draw as a story chapter. The mo
   after the activities, and the labels come from code: setup, complication, turn, setback and resolution, and for *Long*
   the opening, the hesitation and the closing as well.
 - **The ship.** A ship the brief names is boarded first, unless it is the ship you are in, **This ship only** is chosen,
-  or you cannot afford it with the credit reserve a Goals story keeps. **This ship only** also limits the draw to the ship aboard.
+  or you cannot afford it with the credit reserve a story chapter keeps. **This ship only** also limits the draw to the ship aboard.
 - **The place.** A system the brief names is the last objective, an arrival there however far it is.
 - **The words.** One model call writes the title, spine, opening, reply and each objective's title and lines and each step's reason,
   given your brief for its theme and mood. Its answer has no field for a place, a kind or a count. The code checks and
@@ -1129,50 +1129,41 @@ where they differ, the latest thing you said counts. A remark that asks for a pl
 objectives again from all of it, never drawing an activity you asked to drop. Any other remark, such as "make it
 darker", keeps every objective exactly as it is and writes the words again in the light of what you said.
 
-### A Goals story {#goals-stories}
+### Raise my weakest areas {#raise-weakest-areas}
 
-A stock story whose card sets `"goals": true` is a Goals story. Each of its chapters after the beacon scan and before the
-finale works two of your Goals arcs: the unfinished ones with the lowest share of their whole, so the arcs rise together.
-Powerplay runs to rank 100 and a career to Elite V, so at Powerplay rank 20 and Combat rank 6 the Powerplay arc is
-further behind and is worked first. An arc whose progress d47 cannot read counts as not started, and a tie goes to the
-arc first on the Goals page. While d47 knows you are not pledged to a Power, the pledge comes before every other arc.
-`GoalClimb.Steps` makes the choice and gives the chapter one step for each of the first two arcs that can give one, or
-for one arc when only one can. The arc furthest behind takes two of the chapter's three drawn activities and the
-second takes one; a lone arc takes all three. When only one activity can be drawn for the first arc, the second arc
-takes its other place. Each step is one of these:
+**Raise my weakest areas** is a checkbox in the Stories settings, above the career ratings. It is off until you turn it on,
+kept per Commander, and applies to whichever stock story you are playing. Say "raise my weakest areas" or "stop raising my
+weakest areas"; the model cannot change it. With it on, each chapter between act one and the finale has at most one Goals
+step: one step in the area of your Goals with the lowest share done. The areas are the five career ranks, the Federation and Empire ranks, Powerplay, the engineers and the ships.
+Powerplay runs to rank 100 and a career to Elite V, so at Powerplay rank 20 and Combat rank 6 Powerplay is further behind.
+A tie goes to the area first on the Goals page. A story's clues and finale do not wait for the step.
+
+`GoalClimb.Next` picks the area and gives the chapter one of these:
 
 - A career or navy within a quarter of its next rank: an objective for that rank.
-- A career or navy further from it: the drawn activities are only ones that earn that rank. Combat: bounties, bonds,
-  conflicts, and massacre and assassination missions. Trade: selling cargo and trade missions. Exploration:
-  cartographic data sales, discoveries, mapping and first footfalls. Exobiology: organic samples and organic data
-  sales. Mercenary: kill bonds earned on foot, and on-foot massacre, onslaught, assassination and defence missions.
-  A navy: missions, and the writer is told they are for that superpower's factions.
-- Powerplay: a pledge objective while you are unpledged, otherwise an objective for the next Powerplay rank.
-- Engineers: an objective to reach the next stage with the first engineer on the unlock route. An engineer out at Colonia (more than 5,000 light years from Sol) more than 1,000 light years from the Commander is never carried plainly. In a story of 11 chapters or more the chapter opens a span of kind Engineers toward their system, whatever the Exploration weight, and the chapter out ends on arriving there; the span stays There while the next engineer on the route is out at Colonia, each chapter there carrying this step, then turns Back as any span does. In a shorter story the step is not offered for such an engineer.
+- A career or navy further from it: one of the chapter's three drawn activities is one that earns the rank, and the other two
+  are drawn as usual. Combat: bounties, bonds, conflicts, and massacre and assassination missions. Trade: selling cargo,
+  mining, trade and passenger missions, and search and rescue. Exploration: cartographic data sales, discoveries, mapping and
+  first footfalls. Exobiology: organic samples and organic data sales. Mercenary: kill bonds earned on foot, and on-foot
+  massacre, onslaught, assassination and defence missions. A navy: missions, and the writer is told they are for that
+  superpower's factions.
+- Powerplay: an objective for the next Powerplay rank.
+- Engineers: an objective to reach the next stage with the first engineer on the unlock route. An engineer out at Colonia
+  (more than 5,000 light years from Sol) is passed over for the next on the route unless you are within 1,000 light years of them.
 - Ships: an objective to board the cheapest hull you do not own.
 
-An arc is passed over for the next one when it has no step to give now: a pledge while d47 has not read whether you
-are pledged, a hull your credits do not cover, no engineer on the route, or a career none of whose activities can be
-drawn, given your ranks, your ship and the activities the story has refused. An objective step takes the place of one drawn activity, and a chapter without that
-objective is refused like a chapter missing a drawn activity. With two steps the writer is told both goals and asked
-for one story line that gives you a reason for both. A rewritten chapter carries no Goals step.
+An objective takes the place of one drawn activity. An area a chapter worked is not picked for the next three chapters while
+another area can give a step. An area is passed over when:
 
-A Goals story's clues follow your Goals progress as well as its chapters. Overall progress is the mean share done of
-every built-in Goals arc, with an arc d47 cannot read counted as 0. Powerplay counts while you are unpledged, and so
-does an arc you removed from the Goals page. Each clue before the finale waits for
-its chapter to be finished and also for overall progress to reach an even step on the way from where it stood when you picked the story
-to 100%. With fourteen clues and 40% at the pick, the first clue waits for 44% and the fifth for 60%. While
-progress is short of the step, the story goes on with chapters that give no clue. Its finale waits
-for the last clue and for every built-in Goal to be done; once the finale has begun, it is not withdrawn. A drop in progress,
-such as the ship collection reading 0 before the fleet has been listed this session, holds the next clue and takes
-back none already given. The story's entry on the Goals page says what it is waiting for: "Clue 5 waits for Goals
-progress of 60%; you are at 37%", or "The finale waits for every Goal: 9 of 11 done". The Story Bench cannot jump a
-Goals story.
+- d47 does not know its progress, such as the ships before your fleet has been listed this session;
+- you are not pledged to a Power, for Powerplay. No chapter asks you to pledge;
+- you refused its objective in this story, for example with **Never ask this**;
+- you rate its career 0. Combat at 0 also rules out Mercenary;
+- it has no step to give now: a hull your credits do not cover, no engineer on the route, or a career none of whose
+  activities can be drawn, given your ranks, your ships, what is within reach and the activities the story has refused.
 
-A Goals story's card may also list `goalArcs`, the keys of the arcs it works, such as
-`["rank.combat", "rank.trade", "rank.explore", "rank.soldier", "rank.exobiologist"]` for Elite V in the five careers.
-Its chapters' steps, its overall progress, its finale and its Goals page entry then read only those arcs, and the
-pledge step is offered only when `powerplay` is listed. A card without the list works every arc.
+With no step to give, the chapter is drawn as usual. While the setting is on no chapter is a comfort-zone chapter, so a chapter
+never has two such asks. A chapter with a drawn activity for an area has no event step.
 
 ### What you like doing {#career-ratings}
 

@@ -142,9 +142,6 @@ public sealed record Story
     /// <summary>The id of the ending option the Commander chose, once they have.</summary>
     public string? EndingChoice { get; init; }
 
-    /// <summary>The Commander's overall Goals progress, 0 to 1, when a Goals story was picked; null for any other story.</summary>
-    public double? GoalsAtPick { get; init; }
-
     /// <summary>The number of the first finale chapter, once the finale has begun.</summary>
     public int? FinaleFrom { get; init; }
 
@@ -164,6 +161,12 @@ public sealed record Story
     /// <summary>The activities the Commander refused, as <see cref="RefusedActivities"/> keys. No later beat of this story asks for one.</summary>
     public IReadOnlyList<string> Refused { get; init; } = [];
 
+    /// <summary>The <see cref="Goals.GoalCatalogue"/> area each of the last chapters worked, by chapter number; a chapter that worked none is absent.</summary>
+    public IReadOnlyDictionary<int, string> AreasWorked { get; init; } = new Dictionary<int, string>();
+
+    /// <summary>The areas whose objective the Commander refused in this story; no later chapter works one.</summary>
+    public IReadOnlyList<string> AreasRefused { get; init; } = [];
+
     /// <summary>The chapters, by key, in which the Commander applied a Change objective replacement.</summary>
     public IReadOnlyList<string> ChangedChapters { get; init; } = [];
 
@@ -180,6 +183,7 @@ public sealed record Story
     public string? HomeTarget { get; init; }
 
     /// <summary>The span in the black the draw opened, while it is open; null when none.</summary>
+    [JsonConverter(typeof(DrawnSpanConverter))]
     public DrawnSpan? DrawnSpan { get; init; }
 
     /// <summary>The number of the last chapter of the last drawn span to close; null before one has.</summary>

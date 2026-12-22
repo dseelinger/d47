@@ -70,11 +70,9 @@ public static class StoryClues
     /// <summary>
     /// The clue the running story owes the Commander now, or null. A clue before the finale is due when
     /// <paramref name="chapterDone"/>, the current chapter is finished, and that chapter came after
-    /// <see cref="Story.ClueChapter"/>; in a Goals story it also waits for <paramref name="goals"/>, the overall Goals
-    /// progress, to reach its <see cref="GoalsThreshold"/>. A finale clue is due as its chapter begins.
-    /// <paramref name="goals"/> is read last, only for a Goals story, and none counts as 0.
+    /// <see cref="Story.ClueChapter"/>. A finale clue is due as its chapter begins.
     /// </summary>
-    public static StoryClueDue? Due(Story story, bool chapterDone, Func<double>? goals = null)
+    public static StoryClueDue? Due(Story story, bool chapterDone)
     {
         ArgumentNullException.ThrowIfNull(story);
 
@@ -95,8 +93,7 @@ public static class StoryClues
         if (!chapterDone
             || story.CluesGiven >= pacing.Clues
             || story.BeaconScanAt is null
-            || story.Chapters.Count <= (story.ClueChapter ?? 0)
-            || (story.GoalsAtPick is not null && GoalsHeld(story, story.CluesGiven, goals?.Invoke() ?? 0)))
+            || story.Chapters.Count <= (story.ClueChapter ?? 0))
         {
             return null;
         }
@@ -104,34 +101,14 @@ public static class StoryClues
         return new StoryClueDue(story.Id, story.CluesGiven);
     }
 
-    /// <summary>
-    /// The overall Goals progress a Goals story's clue before the finale waits for, by its 0-based index: even steps
-    /// from <see cref="Story.GoalsAtPick"/> to 1, the last step left to the finale. 0 for any other story.
-    /// </summary>
-    public static double GoalsThreshold(Story story, int index)
-    {
-        ArgumentNullException.ThrowIfNull(story);
-
-        return story.GoalsAtPick is { } start
-            ? start + ((1 - start) * (index + 1) / (story.Pacing.Clues + 1))
-            : 0;
-    }
-
-    /// <summary>Whether <paramref name="goals"/>, the overall Goals progress, is short of the clue's <see cref="GoalsThreshold"/>; reaching it counts.</summary>
-    public static bool GoalsHeld(Story story, int index, double goals) => goals < GoalsThreshold(story, index) - 1e-9;
-
-    /// <summary>
-    /// Whether the next chapter written opens the finale: every clue before the finale given, and in a Goals story
-    /// <paramref name="goalsDone"/>, every Goal done.
-    /// </summary>
-    public static bool FinaleDue(Story story, bool goalsDone = false)
+    /// <summary>Whether the next chapter written opens the finale: every clue before the finale given.</summary>
+    public static bool FinaleDue(Story story)
     {
         ArgumentNullException.ThrowIfNull(story);
 
         return story.FinaleFrom is null
             && story.CluesGiven >= story.Pacing.Clues
-            && story.BeaconScanAt is not null
-            && (story.GoalsAtPick is null || goalsDone);
+            && story.BeaconScanAt is not null;
     }
 
     /// <summary>Whether the story's last finale chapter is under way and its clue given, so the story finishes when the chapter does.</summary>

@@ -64,6 +64,8 @@ public static class AdventureCapability
 
     public const string CastReactionsKey = "adventures.castReactions";
 
+    public const string RaiseWeakestAreasKey = "adventures.raiseWeakestAreas";
+
     public const string RatingKeyPrefix = "adventures.rating.";
 
     private const string RatingsGroup = "What you like doing";
@@ -423,6 +425,38 @@ public static class AdventureCapability
                 Binding = SettingBinding.Toggle(
                     s => s.Callouts.CastReactions,
                     (s, on) => s with { Callouts = s.Callouts with { CastReactions = on } }),
+            },
+            new SettingRow
+            {
+                Key = RaiseWeakestAreasKey,
+                Exercise =
+                    "Open the Stories tab, settings strip, and find Raise my weakest areas (off by default), above What you "
+                    + "like doing. Turn it on with a stock story past act one: the next chapter written has one objective or "
+                    + "activity for the career, navy or Powerplay rank, engineer or ship you are furthest behind in, and a "
+                    + "chapter within three of it works another. Turn it off, or say \"stop raising my weakest areas\": the next chapter is drawn from your ratings "
+                    + "alone. The model cannot do this: it is refused if it asks.",
+                Label = "Raise my weakest areas",
+                Help =
+                    "Each chapter of a stock story, between act one and the finale, asks for one step in what you are furthest "
+                    + "behind in: one of your five career ranks, your Federation or Empire rank, your Powerplay rank, an engineer or "
+                    + "a ship you do not own. It asks for one rank, one engineer stage or one ship at a time, and does not come back "
+                    + "to the same area for three chapters while another can give a step.\n\n"
+                    + "A career you rate 0 is left out, and so is anything you have refused in the story. Off, chapters are drawn "
+                    + "from the ratings below alone. Say \"raise my weakest areas\" or \"stop raising my weakest areas\".",
+                Kind = SettingKind.Toggle,
+                DocsAnchor = "raise-weakest-areas",
+                Scope = SettingScope.Commander,
+
+                // It steers what the story asks of the Commander; a model may not set it.
+                Protected = true,
+                Commands =
+                [
+                    new SettingCommandPhrase("raise my weakest areas", "true"),
+                    new SettingCommandPhrase("stop raising my weakest areas", "false"),
+                ],
+                Binding = SettingBinding.Toggle(
+                    s => s.RaiseWeakestAreas,
+                    (s, on) => s with { RaiseWeakestAreas = on }),
             },
             .. Ratings.Select(CareerRatingRow),
         ],

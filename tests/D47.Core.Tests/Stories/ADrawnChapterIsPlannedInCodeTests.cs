@@ -248,13 +248,13 @@ public sealed class ADrawnChapterIsPlannedInCodeTests
     [Fact]
     public void ABoardGoalLeavesTheCreditReserve()
     {
-        var board = new GoalClimbStep("ship", "Fly an Anaconda") { Objective = new AdventureTrigger { Kind = TriggerKind.Board, ShipType = "anaconda" } };
+        var board = new GoalClimbStep("ship") { Objective = new AdventureTrigger { Kind = TriggerKind.Board, ShipType = "anaconda" } };
         var price = EliteSpecifications.Ship("anaconda")!.Cost!.Value;
 
-        var rich = Planned(Inputs(Bounty) with { Goals = [board], Credits = ChapterFit.Needed(price) }, Places());
+        var rich = Planned(Inputs(Bounty) with { Goal = board, Credits = ChapterFit.Needed(price) }, Places());
 
         Assert.Contains(rich.Objectives, objective => objective.Purpose == PlannedPurpose.Goal && objective.Steps[0].ShipType == "anaconda");
-        AssertRefused(ChapterRules.Reserve, Inputs(Bounty) with { Goals = [board], Credits = price }, Places());
+        AssertRefused(ChapterRules.Reserve, Inputs(Bounty) with { Goal = board, Credits = price }, Places());
     }
 
     [Fact]
@@ -401,8 +401,8 @@ public sealed class ADrawnChapterIsPlannedInCodeTests
             Assert.DoesNotContain(Steps(Planned(Inputs(Bounty, Codex), Places(), seed)), step => milestones.Contains(step.Kind));
         }
 
-        var rank = new GoalClimbStep("combat", "Combat Elite") { Objective = new AdventureTrigger { Kind = TriggerKind.Rank, Career = "Combat", Rank = 4 } };
-        var goal = Assert.Single(Planned(Inputs(Bounty) with { Goals = [rank] }, Places()).Objectives, objective => objective.Purpose == PlannedPurpose.Goal);
+        var rank = new GoalClimbStep("combat") { Objective = new AdventureTrigger { Kind = TriggerKind.Rank, Career = "Combat", Rank = 4 } };
+        var goal = Assert.Single(Planned(Inputs(Bounty) with { Goal = rank }, Places()).Objectives, objective => objective.Purpose == PlannedPurpose.Goal);
 
         Assert.Equal(TriggerKind.Rank, goal.Steps.Single().Kind);
     }
@@ -411,9 +411,9 @@ public sealed class ADrawnChapterIsPlannedInCodeTests
     public void ATeamGoalTheCommanderCannotMeetIsRefused()
     {
         var jump = TeamBeats.Kinds.First(kind => TeamBeats.Why(kind, false, false, 10_000_000) is not null);
-        var step = new GoalClimbStep("team", "Team") { Objective = new AdventureTrigger { Kind = jump } };
+        var step = new GoalClimbStep("team") { Objective = new AdventureTrigger { Kind = jump } };
 
-        AssertRefused(ChapterRules.Team, Inputs(Bounty) with { Goals = [step] }, Places());
+        AssertRefused(ChapterRules.Team, Inputs(Bounty) with { Goal = step }, Places());
     }
 
     [Fact]
@@ -461,9 +461,9 @@ public sealed class ADrawnChapterIsPlannedInCodeTests
     [Fact]
     public void ContentOverEightObjectivesIsRefused()
     {
-        var goals = Enumerable.Range(0, 6).Select(index => new GoalClimbStep($"g{index}", "Goal") { Objective = new AdventureTrigger { Kind = TriggerKind.Rank, Career = "Trade", Rank = 9 } }).ToList();
+        var goal = new GoalClimbStep("rank.trade") { Objective = new AdventureTrigger { Kind = TriggerKind.Rank, Career = "Trade", Rank = 9 } };
 
-        AssertRefused(ChapterRules.Count, Inputs(Bounty, Codex, Salvage) with { Goals = goals }, Places());
+        AssertRefused(ChapterRules.Count, Inputs([.. Enumerable.Repeat(Bounty, 8)]) with { Goal = goal }, Places());
     }
 
     private static void AssertRefused(string rule, ChapterInputs inputs, ChapterPlaces places)

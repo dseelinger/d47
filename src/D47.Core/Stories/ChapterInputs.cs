@@ -42,7 +42,8 @@ public sealed record ChapterInputs
 
     public IReadOnlyList<DrawnActivity> Slots { get; init; } = [];
 
-    public IReadOnlyList<GoalClimbStep> Goals { get; init; } = [];
+    /// <summary>The chapter's step in a Goals area; null for none.</summary>
+    public GoalClimbStep? Goal { get; init; }
 
     /// <summary>The Guardian beacon an act-one chapter ends on; null where it ends on none.</summary>
     public AdventureBeacon? Beacon { get; init; }
@@ -129,7 +130,7 @@ public sealed record ChapterInputs
             ClosedMarketId = ask.Rewrite?.ClosedMarketId,
             Stage = StageOf(story?.Stage),
             Slots = story?.Slots ?? [],
-            Goals = story?.Goals ?? [],
+            Goal = story?.Goal,
             Beacon = story?.FinaleChapter is null ? story?.Beacon : null,
             BeaconAway = story?.FinaleChapter is null ? story?.BeaconAway : null,
             Destination = story?.Destination,

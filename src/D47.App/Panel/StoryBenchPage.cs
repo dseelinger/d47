@@ -759,12 +759,12 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
 
     // ---- jump --------------------------------------------------------------------------------
 
-    /// <summary>The jump choices for a story: each clue not yet given, by number, then the finale; empty once the story is in its finale, and for a Goals story.</summary>
+    /// <summary>The jump choices for a story: each clue not yet given, by number, then the finale; empty once the story is in its finale.</summary>
     internal static IReadOnlyList<(string Label, StoryJumpTarget Target)> JumpChoices(Story story)
     {
         var choices = new List<(string, StoryJumpTarget)>();
 
-        if (!story.IsCurrent || story.FinaleFrom is not null || story.GoalsAtPick is not null)
+        if (!story.IsCurrent || story.FinaleFrom is not null)
         {
             return choices;
         }

@@ -753,9 +753,7 @@ public sealed partial class AdventureGenerator
     private static string PurposeLine(PlannedObjective objective, AdventureStory? story) => objective.Purpose switch
     {
         PlannedPurpose.Sight => " It goes to see one of the chapter's sights" + (story?.Sights?.FirstOrDefault(sight => objective.Steps.Any(step => AtSight(sight, step))) is { } seen ? $": {seen.Name}." : ".") + SightReason,
-        PlannedPurpose.Goal => story?.Goals?.FirstOrDefault(goal => goal.Objective is { } wanted && objective.Steps.Any(step => step.Kind == wanted.Kind)) is { } goal
-            ? $" It is the chapter's Goals objective, working the Commander's goal \"{goal.Name}\"."
-            : " It is the chapter's Goals objective.",
+        PlannedPurpose.Goal => $" It is the chapter's step in what the Commander is furthest behind in{(story?.Goal is { } goal ? $", their {goal.Area}" : string.Empty)}.",
         PlannedPurpose.Band => " It is the chapter's last stop, nearer Sol.",
         PlannedPurpose.Leg => objective.Steps.Count > 1
             ? " It is the chapter's trip: its last step is where the trip ends, and the steps before it are stops on the way."

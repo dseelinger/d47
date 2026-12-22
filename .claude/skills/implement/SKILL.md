@@ -588,7 +588,7 @@ are standing instructions, as the push is for code issues.
     first, as `/storytime`'s draft page does, showing each changed field before and after. It is
     published only on the maintainer's word.
   - A change to fields only (`aboard`, `recorded`, `link`, `effects`, `primary`, `pinned`, and card
-    flags such as `goals` and `beaconTrip`) is published without stopping.
+    flags such as `beaconTrip`) is published without stopping.
 - **Surprise stories.** Map the id to its story as `/storytime`'s Writing one does. In chat, voice,
   the report and any artifact, the story appears only as ids, faults by field, and issue numbers.
   Nothing is shown for review, and the story is published without stopping.

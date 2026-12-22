@@ -73,7 +73,7 @@ public sealed partial class AdventureGenerator
     }
 
     /// <summary>
-    /// The planner's inputs for <paramref name="ask"/>'s rewrite: its activities and Goals steps, the labels of the objectives it
+    /// The planner's inputs for <paramref name="ask"/>'s rewrite: its activities and Goals step, the labels of the objectives it
     /// replaces, and a refused objective's place to avoid.
     /// </summary>
     internal static ChapterInputs RewriteInputs(CommanderGameState? state, AdventureAsk ask, string? homeSystem)
@@ -87,7 +87,7 @@ public sealed partial class AdventureGenerator
         return ChapterInputs.Of(state, ask, homeSystem) with
         {
             Slots = RewriteSlots(ask, replacing),
-            Goals = RewriteGoals(ask, replacing),
+            Goal = RewriteGoal(ask, replacing),
             Functions = [.. rewrite.Chapter.Beats.Skip(rewrite.From).Select(beat => beat.Function ?? ChapterFunctions.Complication)],
             Avoid = rewrite is { Remark: null, ClosedMarketId: null } ? [current.Steps[Math.Min(rewrite.Step, current.Steps.Count - 1)].Trigger] : [],
         };
@@ -129,8 +129,8 @@ public sealed partial class AdventureGenerator
         return [.. rewrite.Activity is { } wanted ? [wanted] : Array.Empty<DrawnActivity>(), .. held];
     }
 
-    /// <summary>The story's Goals steps whose objective a replaced objective held, without the current one's when <paramref name="replacing"/>.</summary>
-    private static IReadOnlyList<Goals.GoalClimbStep> RewriteGoals(AdventureAsk ask, bool replacing)
+    /// <summary>The story's Goals step when a replaced objective held its objective, not counting the current one when <paramref name="replacing"/>; otherwise null.</summary>
+    private static Goals.GoalClimbStep? RewriteGoal(AdventureAsk ask, bool replacing)
     {
         var rewrite = ask.Rewrite!;
         var kinds = rewrite.Chapter.Beats
@@ -140,7 +140,7 @@ public sealed partial class AdventureGenerator
             .Select(step => step.Trigger.Kind)
             .ToHashSet();
 
-        return [.. (ask.Story?.Goals ?? []).Where(goal => goal.Objective is { } objective && kinds.Contains(objective.Kind))];
+        return ask.Story?.Goal is { Objective: { } objective } goal && kinds.Contains(objective.Kind) ? goal : null;
     }
 
     /// <summary>A rewrite's head: why the objectives are new, the facts and story, the chapter so far, and the objective replaced.</summary>
