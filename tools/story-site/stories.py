@@ -8,11 +8,12 @@
       art/cover.*                        the pictures in use, as uploaded or made here
       art/cast/<cast id>.*
       art/lines/<picture id>.*
+      art/bases/<sha256>.*               base images to show the model (see bases.py)
       art/candidates/                    pictures made on this PC, to pick from (see candidates.py)
         cover/<n>.png, <n>.json
         cast/<cast id>/<n>.png, <n>.json
         lines/<picture id>/<n>.png, <n>.json
-      art/replaced/                      each picture that another took the place of
+      art/replaced/                      each picture that another took the place of, and each base image removed
       voices/<cast id>/                  candidates/, voice.wav and voice.json, as in _voices (see voices.py)
       voices/cmdr/                       the Commander's voice in this story, the same way
       takes/<line id>/                   the line's recordings (see takes.py)

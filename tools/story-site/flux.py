@@ -38,8 +38,8 @@ MODELS = {
 }
 
 # Free MB on the GPU that making pictures needs. With the longest prompt, PyTorch reserved 9,382 MB to encode it and 9,108 MB
-# to draw a cover with two portraits, and the worker leaves 1,000 MB of the free memory to CUDA and other programs.
-FREE_MB = 10500
+# to draw a cover with two reference pictures and 9,652 MB with three, and the worker leaves 1,000 MB of the free memory to CUDA and other programs.
+FREE_MB = 10800
 
 REQUIREMENTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "requirements-flux.txt")
 

@@ -472,25 +472,59 @@ function drawMakers(story, drawings) {
   }
 }
 
-const ORDER = ["first", "second"];
+const ORDER = ["first", "second", "third"];
 const NUMBERS = { 1: "one", 2: "two", 3: "three" };
 
-/** The prompt, the cast members to choose and the pictures made, with `adding`, the place to drop a file. `show` sets the
+/** The prompt, the cast members and base images to choose and the pictures made, with `adding`, the place to drop a file. `show` sets the
  * prompt and the choices until the author changes either. */
 function pictureMaker(url, adding) {
-  let most = 0, changed = false, listed = "", boxes = [], busy = false, last = null, said = "";
+  let most = 0, mostReferences = 0, changed = false, listed = "", boxes = [], busy = false, last = null, said = "";
+  let basesListed = "", baseBoxes = [];
+  const basesUrl = `${url.split("/art/")[0]}/bases`;
+  const added = new Set(); // The base images added here that are not ticked yet.
   const prompt = el("textarea", "d47-site-area");
   prompt.rows = 3;
   prompt.required = true;
   prompt.placeholder = "What the picture shows.";
   prompt.addEventListener("input", () => { changed = true; });
   const cast = el("fieldset");
+  const chooseBases = el("input");
+  chooseBases.type = "file";
+  chooseBases.accept = "image/png,image/jpeg,image/webp";
+  chooseBases.multiple = true;
+  chooseBases.hidden = true;
+  chooseBases.addEventListener("change", () => {
+    const files = [...chooseBases.files];
+    chooseBases.value = "";
+    act(() => addBases(files));
+  });
+  const basesLabel = el("legend", "d47-site-label");
+  const baseRows = el("div", "d47-site-cands");
+  const bases = el("fieldset", "d47-site-bases", basesLabel, baseRows,
+    el("div", "d47-site-tiles", tile("Add base images", () => chooseBases.click()), chooseBases,
+      el("span", "d47-hint", "Any shape. Or drop them here. Say in the prompt what to take from each one.")));
+  bases.addEventListener("dragover", event => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    event.stopPropagation(); // Dropped anywhere else in the place, a file becomes the picture itself.
+    bases.classList.add("over");
+  });
+  bases.addEventListener("dragleave", () => bases.classList.remove("over"));
+  bases.addEventListener("drop", event => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    bases.classList.remove("over");
+    const files = [...event.dataTransfer.files];
+    act(() => addBases(files));
+  });
   const make = el("button", "d47-tile-button", "Make three pictures");
   const form = el("form", "d47-site-form", el("label", "", el("span", "d47-site-label", "Or make one here, from a prompt"), prompt),
-    cast, el("div", "d47-site-tiles", make));
+    cast, bases, el("div", "d47-site-tiles", make));
   form.addEventListener("submit", event => {
     event.preventDefault();
-    act(() => ask(`${url}/make`, { prompt: prompt.value, cast: chosen().map(box => box.id) }));
+    act(() => ask(`${url}/make`, { prompt: prompt.value, cast: chosen().map(box => box.id),
+      bases: chosenBases().map(box => box.id) }));
   });
 
   const problemText = el("span", "d47-notice__text");
@@ -520,15 +554,50 @@ function pictureMaker(url, adding) {
   const ahead = [];
 
   const chosen = () => boxes.filter(box => box.tile.checked);
+  const chosenBases = () => baseBoxes.filter(box => box.tile.checked);
 
-  /** Says which reference image each chosen portrait is, and lets no more than `most` be chosen. */
+  /** Says which reference image each chosen portrait and base image is, and lets no more than `most` portraits and
+   * `mostReferences` of both be chosen. */
   function number() {
-    const picked = chosen();
+    const members = chosen();
+    const picked = [...members, ...chosenBases()];
+    const full = picked.length >= mostReferences;
     for (const box of boxes) {
       const at = picked.indexOf(box);
-      box.tile.show(at >= 0, busy || (at < 0 && picked.length >= most),
+      box.tile.show(at >= 0, busy || (at < 0 && (full || members.length >= most)),
         at < 0 ? box.name : `${box.name} · ${ORDER[at]} reference image`);
     }
+    for (const box of baseBoxes) {
+      const at = picked.indexOf(box);
+      box.tile.show(at >= 0, busy || (at < 0 && full), at < 0 ? "Use" : `Reference ${at + 1}`);
+    }
+  }
+
+  /** Adds each file to the story's base images, to be ticked here. */
+  async function addBases(files) {
+    for (const file of files) {
+      added.add((await ask(basesUrl, file)).id);
+      changed = true;
+    }
+  }
+
+  function listBases(ids, picked) {
+    baseBoxes = ids.map((id, at) => {
+      const name = `Base image ${at + 1}`;
+      const picture = pictureButton("");
+      picture.show(`${basesUrl}/${id}`, name, `Open base image ${at + 1} at full size`);
+      const box = checkboxTile(() => {
+        changed = true;
+        number();
+      });
+      box.element.setAttribute("aria-description", name);
+      box.show(picked.includes(id), false, "Use");
+      const remove = tile("Remove", () => act(() => ask(`${basesUrl}/${id}/remove`, {})));
+      remove.setAttribute("aria-label", `Remove base image ${at + 1}`);
+      return { id, tile: box, element: el("figure", "d47-site-cand", picture.element, box.element, remove) };
+    });
+    baseRows.replaceChildren(...baseBoxes.map(box => box.element));
+    baseRows.hidden = !ids.length;
   }
 
   function list(members, picked) {
@@ -551,12 +620,19 @@ function pictureMaker(url, adding) {
     picture.show(`${url}/candidates/${n}`, `Picture ${n}`, `Open picture ${n} at full size`);
     picture.element.title = words;
     const use = tile("Use", () => act(() => ask(`${url}/use`, { candidate: n })));
+    const base = tile("Use as a base", () => act(async () => {
+      const response = await fetch(`${url}/candidates/${n}`);
+      if (!response.ok) throw new Error("There is no such picture.");
+      await addBases([await response.blob()]);
+    }));
     const used = el("div", "d47-site-cand__used", el("span", "d47-site-state met", "✓ In use"));
     return {
-      element: el("figure", "d47-site-cand", picture.element, use, used),
+      element: el("figure", "d47-site-cand", picture.element, use, used, base),
       show(candidate) {
         use.hidden = candidate.used;
         used.hidden = !candidate.used;
+        base.disabled = candidate.base;
+        say(base, candidate.base ? "A base image" : "Use as a base");
       },
     };
   }
@@ -591,13 +667,26 @@ function pictureMaker(url, adding) {
 
   function show(drawings, drawing) {
     last = [drawings, drawing];
-    most = drawings.most;
+    [most, mostReferences] = [drawings.most, drawings.mostReferences];
     busy = Boolean(drawing.making);
     const members = drawings.cast;
     const key = JSON.stringify(members.map(member => [member.id, member.name]));
     if (key !== listed) list(members, changed ? chosen().map(box => box.id) : drawing.cast);
     listed = key;
+    const baseKey = JSON.stringify(drawings.bases);
+    if (baseKey !== basesListed) listBases(drawings.bases, changed ? chosenBases().map(box => box.id) : drawing.bases);
+    basesListed = baseKey;
+    say(basesLabel, `Base images · ${NUMBERS[mostReferences] || mostReferences} at most, counting cast members`);
+    for (const box of baseBoxes) {
+      if (added.delete(box.id) && !box.tile.checked && chosen().length + chosenBases().length < mostReferences) {
+        box.tile.show(true, false, "Use");
+      }
+    }
     if (!changed) {
+      for (const box of baseBoxes) {
+        const starts = drawing.bases.includes(box.id);
+        if (box.tile.checked !== starts) box.tile.show(starts, false, "Use");
+      }
       for (const box of boxes) {
         const starts = drawing.cast.includes(box.id);
         if (box.tile.checked !== starts) box.tile.show(starts, false, box.name);

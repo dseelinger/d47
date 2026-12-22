@@ -2,8 +2,9 @@
 
 The text encoder and the model do not fit on the GPU together, so it is run twice: `--stage encode` turns the prompt into
 `prompt.pt` beside the plan, and `--stage draw` makes the pictures from that. The plan is a JSON file, `{"home", "prompt",
-"size", "seeds", "portraits": [{"cast", "sha256", "file"}]}`: the folder for the candidates, the width and height, one seed
-for each picture, and the portraits to send to the model, whose PNGs are beside the plan.
+"size", "seeds", "portraits": [{"cast", "sha256", "file"}], "bases": [{"id", "file"}]}`: the folder for the candidates, the width
+and height, one seed for each picture, and the portraits and then the base images to send to the model, whose PNGs are beside
+the plan.
 
 A picture that exists is not made again, so a run that a guarded program stopped carries on. It prints one of book-nar's
 JSON lines, `"candidate"`, for each picture made. Exit codes: 0 done, 1 failed, 3 a guarded program is running.
@@ -60,13 +61,14 @@ def make(booknar, args, load=None):
         if args.stage == ENCODE:
             engine.encode(plan["prompt"], encoded, check)
             return 0
-        engine.prepare([os.path.join(folder, portrait["file"]) for portrait in plan["portraits"]], encoded, plan["size"])
+        references = [os.path.join(folder, shown["file"]) for shown in plan["portraits"] + plan["bases"]]
+        engine.prepare(references, encoded, plan["size"])
         for seed in seeds:
             check()
             png = engine.draw(seed, check)
             candidates.add(booknar.atomic, plan["home"], seed, png, prompt=plan["prompt"], size=plan["size"], steps=STEPS,
                            portraits=[{"cast": portrait["cast"], "sha256": portrait["sha256"]} for portrait in plan["portraits"]],
-                           model=flux.revision())
+                           bases=[base["id"] for base in plan["bases"]], model=flux.revision())
             booknar.worker.emit("candidate", text=f"picture {seed}", n=seed)
     except Stopped:
         return GUARDED
@@ -106,8 +108,8 @@ class Engine:
                         for words, more in encoded], path + ".part")
         os.replace(path + ".part", path)
 
-    def prepare(self, portraits, encoded, size):
-        """Loads the model for pictures of `size`, with the portraits in the files `portraits` as its reference pictures."""
+    def prepare(self, references, encoded, size):
+        """Loads the model for pictures of `size`, with the files `references` as its reference pictures, in order."""
         import comfy.model_management
         import comfy.samplers
         import comfy.sd
@@ -116,15 +118,15 @@ class Engine:
         import torch
         with torch.inference_mode():
             self.vae = comfy.sd.VAE(sd=comfy.utils.load_torch_file(flux.model(self.where, flux.VAE)))
-            references = [self.vae.encode(_pixels(path)) for path in portraits]
+            latents = [self.vae.encode(_pixels(path)) for path in references]
             self.model = comfy.sd.load_diffusion_model(flux.model(self.where, flux.MODEL))
             comfy.model_management.load_models_gpu([self.model], force_full_load=True)
             _need_on_gpu(self.model)
             # The file is written by this worker, so it is read with the types ComfyUI puts in it.
             words = torch.load(encoded, weights_only=False)
             none = [[torch.zeros_like(item[0]), item[1].copy()] for item in words]
-            if references:
-                words, none = (node_helpers.conditioning_set_values(item, {"reference_latents": references}, append=True)
+            if latents:
+                words, none = (node_helpers.conditioning_set_values(item, {"reference_latents": latents}, append=True)
                                for item in (words, none))
             self.words, self.none = words, none
             self.latent = torch.zeros(1, 128, size[1] // 16, size[0] // 16)

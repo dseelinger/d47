@@ -97,6 +97,15 @@ dialog.d47-modal h2 {
   border: 0;
 }
 
+.d47-site-bases .d47-site-cands {
+  margin: 4px 0 8px;
+}
+
+.d47-site-bases.over {
+  outline: 2px dashed var(--d47-blue);
+  outline-offset: 4px;
+}
+
 .d47-site-form label {
   display: block;
 }

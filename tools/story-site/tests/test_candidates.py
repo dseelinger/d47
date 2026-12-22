@@ -15,6 +15,7 @@ from tests.folders import LINE, PICTURE, report, write
 from tests.test_voices import BYTES, PAT, VoiceCase
 
 ART = "/api/stories/sample/art"
+BASES = "/api/stories/sample/bases"
 LINE_PICTURE = f"lines/{PICTURE}"
 
 
@@ -37,12 +38,12 @@ class PictureCase(VoiceCase):
     def place(self, route):
         return self.get("/api/stories/sample")["drawings"]["places"][route]
 
-    def ask_for(self, route, prompt="a sample prompt", cast=()):
-        self.send(f"{ART}/{route}/make", {"prompt": prompt, "cast": list(cast)})
+    def ask_for(self, route, prompt="a sample prompt", cast=(), bases=()):
+        self.send(f"{ART}/{route}/make", {"prompt": prompt, "cast": list(cast), "bases": list(bases)})
 
-    def make(self, route, prompt="a sample prompt", cast=()):
+    def make(self, route, prompt="a sample prompt", cast=(), bases=()):
         """Three pictures for the place."""
-        self.ask_for(route, prompt, cast)
+        self.ask_for(route, prompt, cast, bases)
         self.wait(lambda: self.place(route)["making"] is None)
 
     def add_portrait(self, member, size=1024, color="red"):
@@ -190,6 +191,83 @@ class PicturesMadeHere(PictureCase):
                              {"Content-Type": server.JSON, "Origin": "http://example.com"})
         self.assertEqual(status, 403)
         self.assertEqual(self.ask("POST", f"{ART}/cover/make", b"{}", BYTES)[0], 415)
+
+
+class BaseImages(PictureCase):
+    def add(self, data):
+        status, said = self.ask("POST", BASES, data, BYTES)
+        self.assertEqual(status, 200, said)
+        return json.loads(said)["id"]
+
+    def bases(self):
+        return self.get("/api/stories/sample")["drawings"]["bases"]
+
+    def test_are_kept_as_they_were_added_for_every_picture_of_the_story(self):
+        data = png(300, 100)
+        added = self.add(data)
+        self.assertEqual(added, hashlib.sha256(data).hexdigest())
+        self.assertEqual(self.add(data), added)
+        self.assertEqual(self.bases(), [added])
+        self.assertEqual(self.ask("GET", f"{BASES}/{added}"), (200, data))
+        self.assertEqual(os.listdir(self.art("bases")), [f"{added}.png"])
+
+    def test_are_shown_to_the_model_after_the_portraits_in_their_own_shape(self):
+        self.add_portrait("pat", color="blue")
+        wide, tall = self.add(png(3000, 1000, "lime")), self.add(png(100, 200, "white"))
+        self.make("cover", cast=["pat"], bases=[tall, wide])
+        shown = []
+        for data in self.nar.painter.portraits[0]:
+            with Image.open(io.BytesIO(data)) as image:
+                shown.append((image.getpixel((5, 5)), image.size))
+        self.assertEqual(shown, [((0, 0, 255), (1024, 1024)), ((255, 255, 255), (720, 1456)), ((0, 255, 0), (1776, 592))])
+        with open(self.art("candidates", "cover", "1.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["bases"], [tall, wide])
+
+    def test_start_as_they_were_last_used_there(self):
+        first, second = self.add(png(100, 100)), self.add(png(100, 100, "blue"))
+        self.make("cover", bases=[second, first])
+        self.assertEqual((self.place("cover")["bases"], self.place(LINE_PICTURE)["bases"]), ([second, first], []))
+        self.send(f"{BASES}/{second}/remove", {})
+        self.assertEqual((self.bases(), self.place("cover")["bases"]), ([first], [first]))
+
+    def test_start_empty_after_pictures_whose_record_names_none(self):
+        self.make("cover")
+        path = self.art("candidates", "cover", "3.json")
+        with open(path, encoding="utf-8") as f:
+            record = json.load(f)
+        del record["bases"]
+        write(self.sample, "art/candidates/cover/3.json", json.dumps(record))
+        self.assertEqual(self.place("cover")["bases"], [])
+
+    def test_can_be_a_picture_made_here(self):
+        self.make("cover")
+        self.add(self.ask("GET", f"{ART}/cover/candidates/2")[1])
+        self.assertEqual([(made["n"], made["base"]) for made in self.place("cover")["candidates"]],
+                         [(3, False), (2, True), (1, False)])
+
+    def test_are_at_most_three_with_the_portraits(self):
+        self.add_portrait("pat")
+        four = [self.add(png(100, 100, color)) for color in ("red", "lime", "blue", "white")]
+        for cast, chosen in (([], four), (["pat"], four[:3])):
+            self.assertEqual(self.refusal("cover", {"prompt": "x", "cast": cast, "bases": chosen}),
+                             (400, "At most 3 cast members and base images can be chosen for a picture."))
+        for chosen in ("x", [3], None, ["f" * 64], ["../cover"]):
+            self.assertEqual(self.refusal("cover", {"prompt": "x", "bases": chosen})[0], 400, chosen)
+        self.assertEqual(self.nar.commands, [])
+        self.make("cover", bases=four[:3])
+        self.assertEqual(len(self.nar.painter.portraits[0]), 3)
+
+    def test_that_cannot_be_read_or_are_too_small_are_refused(self):
+        for data in (b"not a picture", png(63, 500)):
+            self.assertEqual(self.ask("POST", BASES, data, BYTES)[0], 400)
+        self.assertFalse(os.path.exists(self.art("bases")))
+
+    def test_are_put_aside_when_they_are_removed(self):
+        added = self.add(png(100, 100))
+        self.send(f"{BASES}/{added}/remove", {})
+        self.assertEqual(os.listdir(self.art("replaced")), [f"base-{added}.png"])
+        self.assertEqual(self.ask("GET", f"{BASES}/{added}")[0], 404)
+        self.assertEqual(self.post(f"{BASES}/{added}/remove", {})[0], 404)
 
 
 class ThePromptAndTheCast(PictureCase):

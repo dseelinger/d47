@@ -26,6 +26,7 @@ import voices
 SAMPLES = 3
 PICTURES = 3
 MOST_PORTRAITS = 2
+MOST_REFERENCES = 3  # Portraits and base images together. `flux.FREE_MB` is measured with this many.
 MOST_TEXT = 2000
 POLL = 5
 
@@ -91,11 +92,12 @@ class _Heard(_Reading):
 
 
 class _Pictures(_Job):
-    """Pictures for one place in the story `title`. `portraits` is what `make_pictures` takes."""
+    """Pictures for one place in the story `title`. `portraits` and `bases` are what `make_pictures` takes."""
 
-    def __init__(self, home, title, prompt, size, portraits, seeds):
+    def __init__(self, home, title, prompt, size, portraits, bases, seeds):
         super().__init__(home)
-        self.title, self.prompt, self.size, self.portraits, self.seeds = title, prompt, size, portraits, seeds
+        self.title, self.prompt, self.size, self.seeds = title, prompt, size, seeds
+        self.portraits, self.bases = portraits, bases
         self.encoded = False
         self.made = 0
 
@@ -265,9 +267,10 @@ class Studio:
             self._failed.pop(home, None)
             self._add(_Samples(home, description.strip(), " ".join(text.split()), list(range(first, first + SAMPLES))))
 
-    def make_pictures(self, home, title, prompt, size, portraits):
+    def make_pictures(self, home, title, prompt, size, portraits, bases):
         """Asks for `PICTURES` pictures of `size`, kept as candidates in `home`. `portraits` is the reference pictures in order,
-        each a dict of its `cast` id, the `sha256` of its file and its `png`."""
+        each a dict of its `cast` id, the `sha256` of its file and its `png`, and `bases` the base images shown after them, each
+        a dict of its `id` and its `png`."""
         problem = self.picture_problem()
         if problem:
             raise voices.Refused(problem)
@@ -280,7 +283,7 @@ class Studio:
                 raise Busy("Pictures for this place are already being made.")
             first = candidates.next_number(home)
             self._failed.pop(home, None)
-            self._add(_Pictures(home, title, prompt, size, portraits, list(range(first, first + PICTURES))))
+            self._add(_Pictures(home, title, prompt, size, portraits, bases, list(range(first, first + PICTURES))))
 
     def cancel_pictures(self, home):
         """Stops making the pictures kept in `home`. Those already made stay."""
@@ -519,8 +522,12 @@ class Studio:
             for n, portrait in enumerate(job.portraits, 1):
                 self.nar.atomic.write_bytes(os.path.join(folder, f"{n}.png"), portrait["png"])
                 portraits.append({"cast": portrait["cast"], "sha256": portrait["sha256"], "file": f"{n}.png"})
+            bases = []
+            for n, base in enumerate(job.bases, len(portraits) + 1):
+                self.nar.atomic.write_bytes(os.path.join(folder, f"{n}.png"), base["png"])
+                bases.append({"id": base["id"], "file": f"{n}.png"})
             self.nar.atomic.write_json(plan, {"home": job.home, "prompt": job.prompt, "size": job.size, "seeds": job.seeds,
-                                              "portraits": portraits})
+                                              "portraits": portraits, "bases": bases})
             for stage in (picture_worker.ENCODE, picture_worker.DRAW):
                 command = [flux.python(self.flux), "-B", PICTURE_WORKER, "--stage", stage, "--plan", plan, "--flux", self.flux]
                 failed = self._supervise(job, self._settings(), command, message, batch=1, min_free_mb=flux.FREE_MB,

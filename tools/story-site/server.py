@@ -7,9 +7,12 @@
 `POST /api/stories/<id>/check` checks it again without a save.
 `POST /api/stories/<id>/art/cover`, `.../art/cast/<cast id>` and `.../art/lines/<picture id>` take a picture as the body.
 `GET` of the same address answers the JPEG made from it. Pictures made on this PC have addresses under the same one:
-`POST .../make` with `{"prompt", "cast"}`, the ids whose portraits the model is shown, makes candidates, and
+`POST .../make` with `{"prompt", "cast", "bases"}`, the ids of the cast members whose portraits the model is shown and of the
+base images it is shown after them, makes candidates, and
 `.../make/cancel` stops making them. `GET .../candidates/<n>` answers a candidate's PNG, and `POST .../use` with `{"candidate"}`
 makes one the story's picture.
+`POST /api/stories/<id>/bases` takes a picture as the body, keeps it as a base image for any picture of the story and answers its
+`id`. `GET .../bases/<base id>` answers it, and `POST .../bases/<base id>/remove` moves it to `art/replaced/`.
 
 A voice's addresses start with `/api/stories/<id>/voices/<speaker>`, the speaker being `narrator`, `core`, `cmdr` or a cast id:
 `POST .../samples` with `{"description", "text"}` makes samples, and `.../samples/cancel` stops making them.
@@ -46,6 +49,7 @@ import sys
 import threading
 import urllib.parse
 
+import bases
 import candidates
 import checks
 import pictures
@@ -90,6 +94,8 @@ _TAKE = re.compile(r"/api/stories/([^/]+)/lines/([0-9a-f]{32})/takes/([0-9]{1,9}
 _ART = re.compile(r"/api/stories/([^/]+)/art/(cover|(?:cast|lines)/[^/\\:.]+)")
 _MAKE = re.compile(_ART.pattern + r"/(make|make/cancel|use)")
 _CANDIDATE = re.compile(_ART.pattern + r"/candidates/([0-9]{1,9})")
+_BASES = re.compile(r"/api/stories/([^/]+)/bases(?:/([0-9a-f]{64})/remove)?")
+_BASE = re.compile(r"/api/stories/([^/]+)/bases/([0-9a-f]{64})")
 _RANGE = re.compile(r"bytes=([0-9]{1,15})-([0-9]{0,15})")
 
 
@@ -177,6 +183,9 @@ class Api:
             return self.change_voice(voice, query, kind, body)
         if _RECORD.fullmatch(path) or _LINE.fullmatch(path):
             return self.change_recordings(path, kind, body)
+        based = _BASES.fullmatch(path)
+        if based:
+            return self.change_bases(based, kind, body)
         return self.change(path, kind, body)
 
     def get(self, path):
@@ -206,6 +215,9 @@ class Api:
         made = _CANDIDATE.fullmatch(path)
         if made:
             return self.candidate(made)
+        base = _BASE.fullmatch(path)
+        if base:
+            return self.base(base)
         folder, action = self.story(path)
         if folder is None or action is not None:
             return refused(404, "There is nothing at this address.")
@@ -337,6 +349,31 @@ class Api:
             return refused(409, f"The picture could not be saved: {e.strerror or e}")
         return answer(self.page(folder))
 
+    def base(self, match):
+        folder = self.stories.folder(match[1])
+        found = folder and bases.read(folder, match[2])
+        return (200, *found) if found else refused(404, "There is no such base image.")
+
+    def change_bases(self, match, kind, body):
+        """Adds a base image to a story, or takes one away."""
+        folder = self.stories.folder(match[1])
+        if folder is None:
+            return refused(404, "There is nothing at this address.")
+        wanted = JSON if match[2] else BYTES
+        if kind != wanted:
+            return refused(415, f"Send {wanted}.")
+        try:
+            with self.uploading:
+                if match[2] is None:
+                    return answer({"id": bases.add(folder, body)})
+                if not bases.remove(folder, match[2]):
+                    return refused(404, "There is no such base image.")
+        except pictures.Refused as e:
+            return refused(400, str(e))
+        except OSError as e:
+            return refused(409, f"The base image could not be changed: {e.strerror or e}")
+        return answer({})
+
     def candidate(self, match):
         folder = self.stories.folder(match[1])
         home = folder and candidates.home(folder, *place(match[2]))
@@ -361,9 +398,10 @@ class Api:
             if match[3] == "use":
                 return self.use_candidate(folder, match[2], home, data)
             if match[3] == "make":
+                shown = self.portraits(folder, report, data.get("cast", []))
                 self.studio.make_pictures(home, report["title"] or os.path.basename(folder), data.get("prompt"),
                                           pictures.COVER_SIZE if match[2] == pictures.COVER else (pictures.SQUARE, pictures.SQUARE),
-                                          self.portraits(folder, report, data.get("cast", [])))
+                                          shown, self.base_images(folder, data.get("bases", []), len(shown)))
             else:
                 self.studio.cancel_pictures(home)
         except studio.Busy as e:
@@ -401,6 +439,16 @@ class Api:
                 found.append({"cast": member, "sha256": sha256, "png": png})
         return found
 
+    @staticmethod
+    def base_images(folder, chosen, portraits):
+        """The base images chosen, in the order they are sent, for a picture that is shown so many portraits too."""
+        if not isinstance(chosen, list) or not all(isinstance(name, str) for name in chosen):
+            raise pictures.Refused("The base images are a list of ids.")
+        chosen = list(dict.fromkeys(chosen))
+        if portraits + len(chosen) > studio.MOST_REFERENCES:
+            raise pictures.Refused(f"At most {studio.MOST_REFERENCES} cast members and base images can be chosen for a picture.")
+        return [{"id": name, "png": bases.reference(folder, name)} for name in chosen]
+
     def use_candidate(self, folder, route, home, data):
         n = data.get("candidate")
         if isinstance(n, bool) or not isinstance(n, int):
@@ -426,8 +474,10 @@ class Api:
 
     def drawings(self, folder, report):
         """Who can be chosen for a picture, and for each place a picture goes, by its address: its candidates, what is being made,
-        and the prompt and cast members to start with, which are those last used there, or else made from `story.md`."""
+        and the prompt, cast members and base images to start with, which are those last used there, or else made from
+        `story.md`. The base images are the whole story's."""
         members = self.shown_to_model(folder, report)
+        based = bases.ids(folder)
         there = [member["id"] for member in members]
         said = {}
         for route, words in places(report).items():
@@ -436,13 +486,17 @@ class Api:
             if made:
                 prompt = made[0]["prompt"]
                 cast = [portrait["cast"] for portrait in made[0]["portraits"] if portrait["cast"] in there]
+                chosen = [name for name in made[0].get("bases", []) if name in based]
             else:
+                chosen = []
                 prompt, cast = prompts.start(place(route)[0], words, report["cast"], members)
             said[route] = dict(
-                self.studio.picture_state(home), prompt=prompt, cast=cast,
-                candidates=[{"n": record["seed"], "prompt": record["prompt"], "used": self.is_used(folder, route, record)}
+                self.studio.picture_state(home), prompt=prompt, cast=cast, bases=chosen,
+                candidates=[{"n": record["seed"], "prompt": record["prompt"], "used": self.is_used(folder, route, record),
+                             "base": record["sha256"] in based}
                             for record in made])
-        return {"problem": self.studio.picture_problem(), "most": studio.MOST_PORTRAITS, "cast": members, "places": said}
+        return {"problem": self.studio.picture_problem(), "most": studio.MOST_PORTRAITS, "mostReferences": studio.MOST_REFERENCES,
+                "cast": members, "bases": based, "places": said}
 
     def voices(self, folder):
         """Each speaker's voice, its samples and what is being made, or None before the first check."""

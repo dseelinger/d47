@@ -157,13 +157,17 @@ def shaped(image, kind):
             raise Refused(f"The picture is {width} by {height} pixels. "
                           f"A {'portrait' if kind == CAST else 'line picture'} is square and at least {SQUARE} by {SQUARE}.")
         size = (SQUARE, SQUARE)
+    image = opaque(image)
+    return image if image.size == size else image.resize(size, Image.Resampling.LANCZOS)
+
+
+def opaque(image):
+    """The picture in RGB, on white where it is transparent."""
     if image.mode in ("RGBA", "LA", "P") or "transparency" in image.info:
         flat = Image.new("RGB", image.size, "white")
         flat.paste(image.convert("RGBA"), mask=image.convert("RGBA").getchannel("A"))
-        image = flat
-    elif image.mode != "RGB":
-        image = image.convert("RGB")
-    return image if image.size == size else image.resize(size, Image.Resampling.LANCZOS)
+        return flat
+    return image if image.mode == "RGB" else image.convert("RGB")
 
 
 def _write(path, data):
