@@ -14,8 +14,9 @@ already in it unless --replace is given, checks the card and hidden entry with `
 requires a picture for every primary cast member (any other member with no picture file is published without one),
 lists the primary members' picture names in the card's `castPictures`, sets the card's `black` from the hidden entry's spans, and builds in the work directory:
 `<id>.sealed`, a 1024 px JPEG `<name>.jpg` and the kept `<name>.original.png` for each picture, and `card.json`,
-whose `sealedSha256` is the SHA-256 of `<id>.sealed` in lower-case hex. An install that already holds the story
-fetches it again when its file's hash differs, so --replace reaches every install; use it only for a change a
+whose `sealedSha256` is the SHA-256 of `<id>.sealed` and whose `pictureSha256` maps each picture name to the SHA-256
+of its `.jpg`, all in lower-case hex. An install that already holds the story or a picture fetches it again when its
+file's hash differs, so --replace reaches every install; use it only for a change a
 story in progress can take. --dry-run stops there, lists each file with its size and prints `card.json`. The release is created with make_latest false when
 missing: UpdateChecker reads the latest release to find updates. A release that holds stories but no `index.json`
 is refused rather than given a new index.
@@ -279,6 +280,7 @@ def main() -> None:
     files = [work / f"{story}.sealed"]
     for name, source in sources.items():
         files += convert(source, work, name)
+    card["pictureSha256"] = {name: hashlib.sha256((work / f"{name}.jpg").read_bytes()).hexdigest() for name in sources}
     (work / "card.json").write_text(json.dumps(card, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     for file in files + [work / "card.json"]:

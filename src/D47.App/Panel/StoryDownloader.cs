@@ -12,8 +12,8 @@ namespace D47.App.Panel;
 
 /// <summary>
 /// Fetches stock stories from the <c>stories-3</c> release into <c>data\stories\</c>: the list once per session with
-/// the cast pictures it names and every story on disk whose card's <c>sealedSha256</c> differs from its file, a story's
-/// hidden layer and cast pictures when it is picked, and a running story's missing files at startup. Every fetch runs
+/// the cast pictures it names, every picture on disk whose hash differs from its card's <c>pictureSha256</c> and every
+/// story on disk whose hash differs from its card's <c>sealedSha256</c>, a story's hidden layer and cast pictures when it is picked, and a running story's missing files at startup. Every fetch runs
 /// on the pool.
 /// </summary>
 public sealed partial class StoryDownloader
@@ -97,6 +97,7 @@ public sealed partial class StoryDownloader
 
         List<string> listed;
         List<(string Id, string Hash)> hashes;
+        List<(string Picture, string Hash)> pictureHashes;
 
         try
         {
@@ -110,6 +111,7 @@ public sealed partial class StoryDownloader
 
                 listed = CastPictureNames(document.RootElement);
                 hashes = SealedHashes(document.RootElement);
+                pictureHashes = PictureHashes(document.RootElement);
             }
 
             File.Move(partial, Path.Combine(_folder, StoryCatalog.IndexFile), overwrite: true);
@@ -137,9 +139,14 @@ public sealed partial class StoryDownloader
             _logger.LogInformation("The list's cast pictures could not be stored ({Error}).", ex.GetType().Name);
         }
 
+        foreach (var (picture, hash) in pictureHashes.Where(pair => SafeName(pair.Picture)))
+        {
+            await ReplacePictureAsync(picture, hash).ConfigureAwait(false);
+        }
+
         foreach (var (id, hash) in hashes.Where(pair => SafeName(pair.Id)))
         {
-            if (IsOnDisk(id) && !Holds(id, hash))
+            if (IsOnDisk(id) && !Holds(id + StoryCatalog.SealedExtension, hash))
             {
                 _logger.LogInformation("Story {StoryId} was published again; fetching it.", id);
                 await FetchStory(id).ConfigureAwait(false);
@@ -159,17 +166,68 @@ public sealed partial class StoryDownloader
             .Select(card => (card.GetProperty("id").GetString()!, card.GetProperty("sealedSha256").GetString()!)),
     ];
 
-    /// <summary>Whether the hidden layer of <paramref name="id"/> on disk has the SHA-256 <paramref name="hash"/>; true when it cannot be read.</summary>
-    private bool Holds(string id, string hash)
+    /// <summary>Each picture name and hash in every card's <c>pictureSha256</c>; a card or entry of another shape contributes none.</summary>
+    private static List<(string Picture, string Hash)> PictureHashes(JsonElement list) =>
+    [
+        .. list.EnumerateArray()
+            .Where(card => card.ValueKind == JsonValueKind.Object
+                && card.TryGetProperty("pictureSha256", out var hashes) && hashes.ValueKind == JsonValueKind.Object)
+            .SelectMany(card => card.GetProperty("pictureSha256").EnumerateObject())
+            .Where(picture => picture.Value.ValueKind == JsonValueKind.String)
+            .Select(picture => (picture.Name, picture.Value.GetString()!)),
+    ];
+
+    /// <summary>
+    /// Fetches <paramref name="picture"/> again when its file on disk does not have the SHA-256 <paramref name="hash"/>.
+    /// The file stays as it is when the fetch fails or the download does not have that hash either.
+    /// </summary>
+    private async Task ReplacePictureAsync(string picture, string hash)
     {
+        var file = picture + ".jpg";
+        var path = Path.Combine(_folder, file);
+
+        if (!File.Exists(path) || Holds(file, hash))
+        {
+            return;
+        }
+
+        if (await GetAsync(file).ConfigureAwait(false) is not { } partial)
+        {
+            return;
+        }
+
         try
         {
-            var held = SHA256.HashData(File.ReadAllBytes(Path.Combine(_folder, id + StoryCatalog.SealedExtension)));
-            return string.Equals(Convert.ToHexStringLower(held), hash, StringComparison.OrdinalIgnoreCase);
+            if (!Matches(partial, hash))
+            {
+                _logger.LogInformation("Cast picture {File}: the download does not match the story list; the copy on disk stays.", file);
+                Discard(partial);
+                return;
+            }
+
+            File.Move(partial, path, overwrite: true);
+            _logger.LogInformation("Cast picture {File} was published again; the copy on disk is replaced.", file);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _logger.LogInformation("Story {StoryId}: the file on disk could not be read to compare ({Error}).", id, ex.GetType().Name);
+            _logger.LogInformation("Cast picture {File} could not be replaced ({Error}).", file, ex.GetType().Name);
+            Discard(partial);
+        }
+    }
+
+    private static bool Matches(string path, string hash) =>
+        string.Equals(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))), hash, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether <paramref name="file"/> on disk has the SHA-256 <paramref name="hash"/>; true when it cannot be read.</summary>
+    private bool Holds(string file, string hash)
+    {
+        try
+        {
+            return Matches(Path.Combine(_folder, file), hash);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogInformation("Stock story file {File} could not be read to compare ({Error}).", file, ex.GetType().Name);
             return true;
         }
     }

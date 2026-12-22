@@ -384,6 +384,65 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         surface.Window.Close();
     }
 
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ARepublishedPictureIsRedrawnWhenTheListLands(bool onStorysPage, bool chosen)
+    {
+        using var look = AppLook.Put(ThemeCatalog.Elite, null);
+        using var release = new StoryRelease();
+        var picture = StoryReleaseFixture.Id + ".ren";
+        // The old picture is square and the new one is not, so the drawn bitmap says which it is.
+        var old = TheCommandersPictureReplacesTheDefaultTests.Jpeg(40, 40, Avalonia.Media.Colors.Red);
+        var republished = TheCommandersPictureReplacesTheDefaultTests.Jpeg(40, 20, Avalonia.Media.Colors.Blue);
+        ARepublishedPictureReplacesTheOneOnDiskTests.ServeIndex(release, [(picture, ARepublishedPictureReplacesTheOneOnDiskTests.Hash(republished))]);
+        release.Serve(picture + ".jpg", republished);
+        var onDisk = Path.Combine(release.Folder, picture + ".jpg");
+        File.WriteAllBytes(onDisk, old);
+        File.SetLastWriteTimeUtc(onDisk, Now.UtcDateTime.AddDays(-1));
+        var gate = new TaskCompletionSource();
+        release.Hold = (StoryCatalog.IndexFile, gate.Task);
+
+        var pictures = new SpeakerPictures(new DiskFileSystem(), Path.Combine(release.Folder, "chosen"), Path.Combine(release.Folder, "shipped"), release.Folder);
+
+        if (chosen)
+        {
+            Directory.CreateDirectory(Path.Combine(release.Folder, "chosen"));
+            File.WriteAllBytes(pictures.Chosen(picture), old);
+        }
+
+        var card = StoryFixture.Story with { CastPictures = [picture] };
+        var catalog = new StoryCatalog([card, StoryFixture.Other], () => [PrimaryRen]);
+        var surface = Open(running: false, catalog, () => CommanderGender.Woman, pictures, downloads: release.Downloader());
+        var panel = surface.Panel;
+
+        if (onStorysPage)
+        {
+            panel.Nav.GoTo(new NavCrumb(StoriesView.ReadPrefix + card.Id, card.Title));
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        bool Square(bool square) => (onStorysPage
+                ? panel.GetVisualDescendants().OfType<PictureChooser>().SelectMany(chooser => chooser.Children.OfType<Image>())
+                : CastStrip(panel))
+            .Select(image => ((Bitmap)image.Source!).PixelSize)
+            .ToList() is [var size, ..] && (size.Width == size.Height) == square;
+
+        Assert.True(Square(true));
+
+        gate.SetResult();
+
+        Assert.True(Until(() => File.ReadAllBytes(onDisk).SequenceEqual(republished) && Square(chosen)));
+
+        if (chosen)
+        {
+            Assert.Equal(old, File.ReadAllBytes(pictures.Chosen(picture)));
+        }
+
+        surface.Window.Close();
+    }
+
     [AvaloniaFact]
     public void WithDownloadsOffOpeningAStorysPageFetchesNothing()
     {

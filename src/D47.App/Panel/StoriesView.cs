@@ -1031,6 +1031,7 @@ public sealed class StoriesView : UserControl, IPageSummary
             _director.Stories.Changed += Changed;
             _director.WritingChanged += Changed;
             _director.WritingAgain += Again;
+            _downloads?.Landed += Changed;
             Draw();
         };
         actions.DetachedFromVisualTree += (_, _) =>
@@ -1038,6 +1039,7 @@ public sealed class StoriesView : UserControl, IPageSummary
             _director.Stories.Changed -= Changed;
             _director.WritingChanged -= Changed;
             _director.WritingAgain -= Again;
+            _downloads?.Landed -= Changed;
         };
 
         Draw();

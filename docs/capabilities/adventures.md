@@ -638,8 +638,14 @@ has no hidden file on disk is fetched, and one that has fetches any cast picture
 A story can be published again with changes. Its card in `index.json` then carries `sealedSha256`, the
 SHA-256 of its hidden file, and each time the list lands, a story on disk whose hidden file has another
 hash is fetched again. The new file replaces the old one only once it and its cast pictures are in place,
-so a failed fetch leaves the old one; pictures already on disk are not fetched again. A card without
+so a failed fetch leaves the old one. A card without
 `sealedSha256` is never fetched again. A running story reads the new file from its next line.
+
+The card also carries `pictureSha256`, the SHA-256 of each picture published with the story, by picture name.
+Each time the list lands, a picture on disk with another hash is fetched again and replaced, and the Catalogue
+and the story's page show the new one. A picture that matches is not fetched again, a failed fetch leaves the
+old one, and a picture you chose yourself is never changed. The pictures of a card without `pictureSha256`
+are not fetched again once they are on disk.
 
 **Download stock stories**, on by default, is in the Stories settings. Off, nothing is fetched and
 the Stories page lists only stories already on disk.

@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: when a stock story is published again with new pictures, the new ones replace the old ones on your PC. D47 checks when it fetches the story list, the first time you open Stories in a session, and the Catalogue and the story's page show the new picture without a restart. Before, a picture already on your PC was never fetched again, so Alt Commander could show four of its old pictures. A picture you chose yourself is not changed.
+
 Fixed: when chapter one of a stock story fails, or is set aside by a detour or a rewrite, the chapter written in its place still opens the story. In a story that began with the beacon scan already done, the new chapter was written as if act one were over, so the story's opening was missing.
 
 Changed: a stock story can work on what you are furthest behind in. Turn on Raise my weakest areas in the Stories settings, above the career ratings, or say "raise my weakest areas", and each chapter between act one and the finale asks for one step in the part of your Goals with the lowest share done: one rank in a career or navy or an activity that earns it, one Powerplay rank, one engineer stage or one ship. The next three chapters pick something else when they can. It is off until you turn it on, each Commander has their own, and it works with any stock story. It leaves out a career you rate 0, anything you refused in the story, Powerplay while you are not pledged, and engineers at Colonia unless you are within 1,000 light years of them. While it is on, no chapter picks the activity you have done least. Stories that waited for your Goals before they gave a clue or began the finale are gone, so no story waits for them now.
