@@ -1,4 +1,6 @@
-"""`python tools/story-site` serves the stock stories being written, at http://127.0.0.1:8471/, and opens the page.
+"""`main()` serves the stock stories being written, at http://127.0.0.1:8471/, and opens the page.
+
+The site is started only from its launcher, which loads this file as a module and calls `main()`. Run directly, it refuses.
 
 The stories folder is `D47_STORIES`, else `C:\\dev\\d47\\stories`. `stories.py` says what is in it.
 Voices are made with the book-nar checkout at `D47_BOOKNAR`, else `C:\\dev\\book-nar`.
@@ -24,7 +26,7 @@ REPOSITORY = os.path.dirname(os.path.dirname(HERE))
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="python tools/story-site", description="Serves the stock stories being written.")
+    parser = argparse.ArgumentParser(prog="story-site", description="Serves the stock stories being written.")
     parser.add_argument("--no-browser", action="store_true", help="do not open the page")
     options = parser.parse_args()
 
@@ -75,4 +77,5 @@ def voice_studio(root):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    print("The story site is started from its launcher, not from here.", file=sys.stderr)
+    sys.exit(1)
