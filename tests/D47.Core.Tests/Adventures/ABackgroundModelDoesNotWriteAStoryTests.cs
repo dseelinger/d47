@@ -65,7 +65,7 @@ public sealed class ABackgroundModelDoesNotWriteAStoryTests
     {
         var requests = await Written("anthropic", "claude-haiku-5-5");
 
-        Assert.All(requests, request => Assert.Equal("claude-sonnet-5-5", request.Model));
+        Assert.All(requests, request => Assert.Equal("claude-sonnet-5-6", request.Model));
     }
 
     [Fact]
