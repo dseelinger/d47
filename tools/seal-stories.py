@@ -56,12 +56,15 @@ its number of clues, one of the keys of PACINGS. A "length" or "level" on the ca
   black    optional: a list of spans {"from", "to"} of the story that take place in the black, where chapters are held
            to neither the Sol band nor the home leg. Each is a beat of the pacing's sheet, or null for the story's start
            or end; from is included and to is not, so from comes before to. Spans do not overlap.
-           A span with "toward" (a system in StoryDestinations.cs) that covers the last stage before the finale holds the
-           finale until the Commander arrives; a finale that needs the Commander home runs its way home with
-           "toward": "Sol" up to breakIntoThree.
+           A span may carry "toward", where it travels: a name in StoryDestinations.cs, any system as an object
+           {"system", "address"?, "position"?}, or an ordered list of either. An object whose system is not in
+           StoryDestinations.cs carries "position", three numbers.
+           A span with "toward" that covers the last stage before the finale holds the finale until the Commander arrives;
+           a finale that needs the Commander home runs its way home with "toward": "Sol" up to breakIntoThree.
 Every opening line, the scan line and every clue and finale line is {"speaker", "text"} ("translation" too, as above), the speaker "ship", "narrator" or a cast id.
 The gate (EveryStoryKeepsTheFormatOfItsLengthGateTests) checks the same rules, and the persona and voice ids.
 """
+import math
 import pathlib
 import re
 
@@ -182,12 +185,46 @@ def aboard_fault(who: str, speaker: dict, sheet: tuple, count: int) -> list:
 
 def destination_names() -> list:
     source = (REPO / "src" / "D47.Core" / "Stories" / "StoryDestinations.cs").read_text(encoding="utf-8")
-    return re.findall(r'\["([^"]+)"\] =', source)
+    return list(dict.fromkeys(re.findall(r'\["([^"]+)"\] =', source)))
+
+
+def number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def stop_fault(name: str, stop, names: list) -> list:
+    """One stop of a toward: a name in names, or {"system", "address"?, "position"?}, whose system is in names when it has no position."""
+    if isinstance(stop, str):
+        stop = {"system": stop}
+    if not isinstance(stop, dict):
+        return [f"{name} has toward {stop!r}, which is neither a system name nor an object"]
+    found = [f"{name} has toward with the unknown field {field!r}" for field in stop if field not in ("system", "address", "position")]
+    system, address, position = stop.get("system"), stop.get("address"), stop.get("position")
+    if address is not None and (not isinstance(address, int) or isinstance(address, bool) or not -2**63 <= address < 2**63):
+        found.append(f"{name} has toward with the address {address!r}, not a whole number")
+    if position is not None and not (isinstance(position, list) and len(position) == 3 and all(number(n) for n in position)):
+        found.append(f"{name} has toward with the position {position!r}, not three numbers")
+    if not isinstance(system, str) or not system.strip():
+        found.append(f"{name} has toward with no system name")
+    elif position is None and system.lower() not in (n.lower() for n in names):
+        found.append(f"{name} has toward {system!r}, which is not one of {', '.join(names)}")
+    return found
+
+
+def toward_fault(name: str, toward) -> list:
+    names = destination_names()
+    if not isinstance(toward, list):
+        return stop_fault(name, toward, names)
+    if not toward:
+        return [f"{name} has toward with an empty list"]
+    return [fault for at, stop in enumerate(toward) for fault in stop_fault(f"{name} stop {at + 1}", stop, names)]
 
 
 def black_fault(entry: dict, sheet: tuple, count: int) -> list:
-    """Spans of the story in the black: {"from", "to"} beats, and optionally "toward", a system named in StoryDestinations.cs.
+    """Spans of the story in the black: {"from", "to"} beats, and optionally "toward", where the span travels.
 
+    A toward is a name in StoryDestinations.cs, an object {"system", "address"?, "position"?} for any system, or an ordered
+    list of either, as StoryTowardConverter reads. A system not in StoryDestinations.cs needs its position.
     A toward is refused on a span that reaches breakIntoThree and on a span that starts before breakIntoTwo in a story that flies to a real beacon."""
     black = entry.get("black")
     if black is None:
@@ -212,10 +249,7 @@ def black_fault(entry: dict, sheet: tuple, count: int) -> list:
             found.append(f"{name} ends at or before the beat it starts at")
             continue
         if span.get("toward") is not None:
-            names = destination_names()
-            toward = span["toward"]
-            if not isinstance(toward, str) or toward.lower() not in (n.lower() for n in names):
-                found.append(f"{name} has toward {span['toward']!r}, which is not one of {', '.join(names)}")
+            found += toward_fault(name, span["toward"])
             if end > BEATS.index("breakIntoThree"):
                 found.append(f"{name} has toward on a span that reaches the finale, which has its own destination")
             if count not in NARRATED and start < BEATS.index("breakIntoTwo"):

@@ -6,7 +6,7 @@ namespace D47.App.Tests;
 
 /// <summary>
 /// <c>tools/seal-stories.py</c> refuses a span in the black that names a beat off the pacing's sheet, ends at or before it
-/// starts, or overlaps another, as <c>StoryCatalog.Faults</c> does (#1737).
+/// starts, overlaps another, or has a <c>toward</c> the app cannot place, as <c>StoryCatalog.Faults</c> does (#1737).
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class TheSealCheckRefusesBadSpansInTheBlackTests
@@ -58,4 +58,40 @@ public sealed class TheSealCheckRefusesBadSpansInTheBlackTests
     [InlineData("""[{"from": null, "to": null}, {"from": "midpoint", "to": "allIsLost"}]""", "black span 2 overlaps black span 1")]
     public void ABadSpanIsRefused(string black, string fault) =>
         Assert.Contains(fault, Faults(black));
+
+    [Theory]
+    [InlineData("\"Colonia\"")]
+    [InlineData("\"sagittarius a*\"")]
+    [InlineData("""{"system": "Beagle Point"}""")]
+    [InlineData("""{"system": "Maia", "position": [-81.78125, -149.4375, -343.375]}""")]
+    [InlineData("""["Colonia", {"system": "Maia", "address": 1234, "position": [-81.78125, -149.4375, -343.375]}, {"system": "Sol", "address": null, "position": null}]""")]
+    public void ATowardMayBeANameAnObjectOrAListOfBoth(string toward) =>
+        Assert.Empty(Faults(Toward("breakIntoTwo", "allIsLost", toward)));
+
+    [Theory]
+    [InlineData("\"Maia\"", "black span 1 has toward 'Maia', which is not one of Sol, Colonia, Sagittarius A*, Beagle Point")]
+    [InlineData("""[]""", "black span 1 has toward with an empty list")]
+    [InlineData("""["Sol", ""]""", "black span 1 stop 2 has toward with no system name")]
+    [InlineData("""["Sol", {"position": [1, 2, 3]}]""", "black span 1 stop 2 has toward with no system name")]
+    [InlineData("""{"system": " ", "position": [1, 2, 3]}""", "black span 1 has toward with no system name")]
+    [InlineData("""["Sol", {"system": "Maia", "position": [1, 2]}]""", "black span 1 stop 2 has toward with the position [1, 2], not three numbers")]
+    [InlineData("""{"system": "Maia", "position": [1, 2, "3"]}""", "black span 1 has toward with the position [1, 2, '3'], not three numbers")]
+    [InlineData("""["Sol", "Maia"]""", "black span 1 stop 2 has toward 'Maia', which is not one of Sol, Colonia, Sagittarius A*, Beagle Point")]
+    [InlineData("""[{"system": "Maia", "address": 1234}]""", "black span 1 stop 1 has toward 'Maia', which is not one of Sol, Colonia, Sagittarius A*, Beagle Point")]
+    [InlineData("""["Sol", 7]""", "black span 1 stop 2 has toward 7, which is neither a system name nor an object")]
+    [InlineData("""["Sol", ["Colonia"]]""", "black span 1 stop 2 has toward ['Colonia'], which is neither a system name nor an object")]
+    [InlineData("""["Sol", {"system": "Colonia", "name": "x"}]""", "black span 1 stop 2 has toward with the unknown field 'name'")]
+    [InlineData("""["Sol", {"system": "Colonia", "address": 1.5}]""", "black span 1 stop 2 has toward with the address 1.5, not a whole number")]
+    [InlineData("""{"system": "Colonia", "address": "1234"}""", "black span 1 has toward with the address '1234', not a whole number")]
+    public void ABadTowardIsRefusedByItsSpanAndStop(string toward, string fault) =>
+        Assert.Equal([fault], Faults(Toward("breakIntoTwo", "allIsLost", toward)));
+
+    [Theory]
+    [InlineData("allIsLost", null, "black span 1 has toward on a span that reaches the finale, which has its own destination")]
+    [InlineData("catalyst", "allIsLost", "black span 1 has toward on a span that starts before breakIntoTwo, in a 19-chapter story that flies to a real beacon")]
+    public void AListOfStopsIsHeldToTheSpanRulesOnce(string from, string? to, string fault) =>
+        Assert.Equal([fault], Faults(Toward(from, to, """["Colonia", "Sol"]""")));
+
+    private static string Toward(string from, string? to, string toward) =>
+        $$"""[{"from": "{{from}}", "to": {{JsonSerializer.Serialize(to)}}, "toward": {{toward}}}]""";
 }
