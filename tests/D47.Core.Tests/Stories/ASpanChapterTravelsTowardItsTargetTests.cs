@@ -112,7 +112,7 @@ public sealed class ASpanChapterTravelsTowardItsTargetTests
     }
 
     [Fact]
-    public async Task NotablePlacesForATravellingChapterAreSearchedAroundTheWaypointNearestFirst()
+    public async Task NotablePlacesForATravellingChapterAreSearchedAroundItsStopsAndItsEndNearestFirst()
     {
         var places = new Recording();
         var state = PlannedChapterWorld.State();
@@ -120,15 +120,18 @@ public sealed class ASpanChapterTravelsTowardItsTargetTests
             () => null, () => null, () => "You are the ship.", () => "core", () => null, () => state, () => new PlannedChapterWorld.Galaxy(), () => places,
             null, null, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
         var here = new StarPosition(100, 0, 0);
-        var waypoint = ChapterPull.Waypoint(here, Target, R.LightYears);
+        var stop = Assert.Single(ChapterPull.Stops(here, Target, R.LightYears));
+        var end = ChapterPull.End(here, Target, 762.5).Centre;
 
         var found = await generator.ChapterPlacesAsync(Ask(Span(DrawnSpanPhase.Out)), TestContext.Current.CancellationToken);
 
-        Assert.Equal(waypoint, places.From);
+        Assert.Equal([stop, end], places.From);
         Assert.Equal(ChapterPull.PlacesWithin * R.LightYears, places.Radius);
         Assert.Equal(AdventureGenerator.MostNotable, found.Notable.Count);
-        Assert.Equal([.. found.Notable.OrderBy(place => place.DistanceFrom(waypoint))], found.Notable);
-        Assert.Equal("Nearest", found.Notable[0].Name);
+
+        var around = found.Notable.Take(AdventureGenerator.MostNotable / 2).ToList();
+        Assert.Equal([.. around.OrderBy(place => place.DistanceFrom(stop))], around);
+        Assert.Equal(stop.X + 1, around[0].Position.X, 6);
     }
 
     [Fact]
@@ -168,20 +171,20 @@ public sealed class ASpanChapterTravelsTowardItsTargetTests
 
     private sealed class Recording : INotablePlacesService
     {
-        public StarPosition? From { get; private set; }
+        public List<StarPosition> From { get; } = [];
 
         public double Radius { get; private set; }
 
         public Task<IReadOnlyList<NotablePlace>> NearAsync(StarPosition from, double radiusLightYears, int limit, CancellationToken cancellationToken)
         {
-            From = from;
+            From.Add(from);
             Radius = radiusLightYears;
 
             // Listed best-rated first, as the catalogue does: the nearest is last.
             IReadOnlyList<NotablePlace> listed =
             [
-                .. Enumerable.Range(1, 15).Select(index => new NotablePlace($"Place {index}", "Landmark", $"Notable {index}", 8000 + index, new StarPosition(from.X + 20 + (index * 10), from.Y, from.Z)) { Rating = 100 - index }),
-                new NotablePlace("Nearest", "Landmark", "Notable Nearest", 8100, new StarPosition(from.X + 1, from.Y, from.Z)) { Rating = 1 },
+                .. Enumerable.Range(1, 15).Select(index => new NotablePlace($"Place {index}", "Landmark", $"Notable {From.Count} {index}", (From.Count * 8000) + index, new StarPosition(from.X + 20 + (index * 10), from.Y, from.Z)) { Rating = 100 - index }),
+                new NotablePlace("Nearest", "Landmark", $"Notable {From.Count} Nearest", (From.Count * 8000) + 100, new StarPosition(from.X + 1, from.Y, from.Z)) { Rating = 1 },
             ];
 
             return Task.FromResult<IReadOnlyList<NotablePlace>>([.. listed.Take(limit)]);

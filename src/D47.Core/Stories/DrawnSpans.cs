@@ -66,7 +66,7 @@ public static class DrawnSpans
 
     public const double MostChance = 0.5;
 
-    /// <summary>The share of the reach each chapter out covers.</summary>
+    /// <summary>The share of the reach the chapter out covers.</summary>
     public const double OutShare = 0.75;
 
     /// <summary>The share of the reach within which the Commander has arrived.</summary>
@@ -95,25 +95,12 @@ public static class DrawnSpans
         return row.Career is Career.Exploration or Career.Exobiology;
     }
 
-    /// <summary>Chapters out, from a roll in [0, 1).</summary>
-    public static int Out(StoryPacing pacing, double roll)
-    {
-        ArgumentNullException.ThrowIfNull(pacing);
-
-        return Band(pacing) switch
-        {
-            0 => 1,
-            1 => roll < 0.7 ? 1 : 2,
-            _ => roll < 0.5 ? 1 : roll < 0.85 ? 2 : 3,
-        };
-    }
-
     /// <summary>Chapters at the target, from a roll in [0, 1).</summary>
     public static int There(StoryPacing pacing, double roll)
     {
         ArgumentNullException.ThrowIfNull(pacing);
 
-        return Band(pacing) == 0 ? 0 : roll < 0.5 ? 0 : roll < 0.85 ? 1 : 2;
+        return IsBrief(pacing) ? 0 : roll < 0.5 ? 0 : roll < 0.85 ? 1 : 2;
     }
 
     /// <summary>Light years from a sight's position within which a sight span's Commander is in its system, allowing for rounded coordinates.</summary>
@@ -141,19 +128,8 @@ public static class DrawnSpans
         return new DrawnSpan(DrawnSpanKind.Engineers, engineer.System, null, target, EngineerArrival, at, DrawnSpanPhase.Out, 0, chapter);
     }
 
-    /// <summary>The most chapters out a span of this length takes.</summary>
-    public static int MostOut(StoryPacing pacing)
-    {
-        ArgumentNullException.ThrowIfNull(pacing);
-
-        return Band(pacing) + 1;
-    }
-
-    /// <summary>How far a sight may lie for a span of this length to reach it: the most chapters out times the share of the reach each covers.</summary>
-    public static double SightRadius(StoryPacing pacing, double reach) => MostOut(pacing) * OutShare * reach;
-
-    /// <summary>Chapters out to cover <paramref name="distance"/> at <see cref="OutShare"/> of <paramref name="reach"/> each, rounded up.</summary>
-    public static int ChaptersOut(double distance, double reach) => Math.Max(1, (int)Math.Ceiling(distance / (OutShare * reach)));
+    /// <summary>How far a sight may lie for one chapter out to reach it.</summary>
+    public static double SightRadius(double reach) => OutShare * reach;
 
     /// <summary>
     /// The sight span chapter <paramref name="chapter"/> opens toward <paramref name="sight"/> from <paramref name="at"/>, arriving in the sight's system,
@@ -214,12 +190,11 @@ public static class DrawnSpans
             return null;
         }
 
-        var outward = Out(pacing, random.NextDouble());
         var there = There(pacing, random.NextDouble());
         var turn = (random.NextDouble() * 2 * MostTurn) - MostTurn;
 
         return new DrawnSpan(
-            DrawnSpanKind.Exploration, null, null, Target(at, outward * OutShare * reach.LightYears, turn), ArrivalShare * reach.LightYears,
+            DrawnSpanKind.Exploration, null, null, Target(at, OutShare * reach.LightYears, turn), ArrivalShare * reach.LightYears,
             at, DrawnSpanPhase.Out, there, chapter);
     }
 
@@ -260,7 +235,7 @@ public static class DrawnSpans
         return span.Phase == DrawnSpanPhase.Back && at is { } now && now.DistanceTo(span.StartAt) <= HomeLeg.Home ? null : span;
     }
 
-    /// <summary>The span turned back because no place lies on the way out; null when <paramref name="at"/> is already within <see cref="HomeLeg.Home"/> of where it opened.</summary>
+    /// <summary>The span turned back because no place lies around its target; null when <paramref name="at"/> is already within <see cref="HomeLeg.Home"/> of where it opened.</summary>
     public static DrawnSpan? NothingOut(DrawnSpan span, StarPosition? at)
     {
         ArgumentNullException.ThrowIfNull(span);
@@ -268,8 +243,6 @@ public static class DrawnSpans
         return at is { } now && now.DistanceTo(span.StartAt) <= HomeLeg.Home ? null : span with { Phase = DrawnSpanPhase.Back };
     }
 
-    private static int Band(StoryPacing pacing) =>
-        new[] { StoryPacing.ThreeDays, StoryPacing.OneWeek, StoryPacing.TwoWeeks }.Any(brief => brief.Key == pacing.Key) ? 0
-        : new[] { StoryPacing.OneMonth, StoryPacing.ThreeMonths }.Any(middle => middle.Key == pacing.Key) ? 1
-        : 2;
+    private static bool IsBrief(StoryPacing pacing) =>
+        new[] { StoryPacing.ThreeDays, StoryPacing.OneWeek, StoryPacing.TwoWeeks }.Any(brief => brief.Key == pacing.Key);
 }

@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: when a stock story sends you on a long trip, each leg of it is one chapter, however far it is. A chapter that travels to Colonia, Sagittarius A* or a system you named goes the whole way and ends when you arrive there, with up to three stops on the way. A chapter that heads home ends within 1,000 light years of Sol or Colonia. A trip into the black that D47 adds to a story takes one chapter out and one back, and a sight is offered only when one chapter can reach it. Before, a trip to Colonia could take ten chapters or more.
+
 Changed: the Catalogue is empty for now. The older stock stories are being converted to a new way of pacing a story, and each one is listed when it is ready. A stock story you had running, paused or shelved ends the first time D47 starts after this update. Its chapters and messages stay in your log, and if its words were your Backstory, the Backstory you had before it comes back. Short Story works as before.
 
 Changed: a stock story moves on by its chapters, not by the date. Once act one is over, each chapter you finish gives you one clue, and the next chapter starts when the clue has been said. The finale begins with the first chapter after the last clue. A clue follows the chapter's last line and no longer waits for quiet or for supercruise to end; it still waits out a fight or an Operation. With personality off, or when the language model does not answer, the clue is said in the words the story was written with, where before it was not said. The Catalogue, its length filter and a story's page give the length in chapters, from 3 to 19, in place of "3 days" to "1 year", and the writer is told never to say how long it has been since an earlier chapter.

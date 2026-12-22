@@ -23,7 +23,7 @@ public enum PlannedPurpose
     /// <summary>The last stop inside the Sol band.</summary>
     Band,
 
-    /// <summary>The last stop on the home leg or toward the chapter's target.</summary>
+    /// <summary>The chapter's trip to its target or home: the stops on the way, then where it ends.</summary>
     Leg,
 
     /// <summary>The last stop of a finale chapter that starts beyond reach of the finale's destination: closer to it than the start.</summary>
@@ -187,7 +187,11 @@ public static class ChapterPlanner
 
         var sight = places.Sights.Count > 0;
         var landing = inputs.Closing ? inputs.Destination!.Landing() : null;
-        var end = landing is null ? Ending(inputs, places) : null;
+
+        // A drawn span's trip to a sight ends at the sight, which is the chapter's last stop.
+        var seeing = sight && landing is null && inputs.Leg is { Arrived: false, Drawn: true, Back: false } outward
+            && places.Sights.Any(place => place.Position.DistanceTo(outward.There) <= outward.Within) ? outward : null;
+        var end = landing is null && seeing is null ? Ending(inputs, places) : null;
         var swap = inputs.Beacon?.Swap();
         var (last, lastPurpose) = inputs.Beacon is { } beacon
             ? (beacon.Trigger(), PlannedPurpose.Beacon)
@@ -222,7 +226,7 @@ public static class ChapterPlanner
 
         var middle = inputs.Slots.Select(slot => new Item(PlannedPurpose.Activity, slot)).ToList();
 
-        if (sight)
+        if (sight && seeing is null)
         {
             middle.Insert(random.Next(middle.Count + 1), new Item(PlannedPurpose.Sight, null));
         }
@@ -280,6 +284,18 @@ public static class ChapterPlanner
             }
 
             built.Add((end.Purpose, steps!));
+        }
+
+        if (seeing is not null)
+        {
+            var (steps, refusal) = planning.Sight(seeing);
+
+            if (refusal is not null)
+            {
+                return new ChapterPlanResult(null, refusal);
+            }
+
+            built.Add((PlannedPurpose.Sight, steps!));
         }
 
         if (landing is not null)
@@ -343,17 +359,13 @@ public static class ChapterPlanner
 
     /// <summary>
     /// The last-stop rule the chapter is held to: the system a changed objective asks for, closer to the finale's destination, the Sol
-    /// band, or the home leg or pull; null for none.
+    /// band, or where the chapter's trip ends; null for none, or where no place was found for the trip to end at.
     /// </summary>
     private static EndRule? Ending(ChapterInputs inputs, ChapterPlaces places)
     {
         if (inputs.Heading is { Home: false } heading && !string.Equals(heading.System, inputs.System, StringComparison.OrdinalIgnoreCase))
         {
-            return new EndRule(PlannedPurpose.Leg, ChapterRules.Pull, ChapterArea.NotSearched, _ => true)
-            {
-                Asked = new AdventureTrigger { Kind = TriggerKind.Arrive, System = heading.System, SystemAddress = heading.SystemAddress },
-                AskedAt = heading.Position,
-            };
+            return Trip(ChapterPull.Toward(heading, inputs.Position!.Value), heading.SystemAddress);
         }
 
         if (inputs is { FinaleChapter: > 1, Destination: not null, Position: { } here } && places.DestinationAt is { } there
@@ -368,18 +380,21 @@ public static class ChapterPlanner
                 position.DistanceTo(StarPosition.Origin) is var fromSol && fromSol >= band.Min && fromSol <= band.Max);
         }
 
-        if (inputs.Leg is { Arrived: false } leg && inputs.Position is { } start
-            && (places.Pull.State == ChapterAreaState.Listed || leg is { Asked: true, Home: false }))
+        if (inputs.Leg is { Arrived: false } leg && !(leg.Arrives && string.Equals(leg.Target, inputs.System, StringComparison.OrdinalIgnoreCase)))
         {
-            var from = start.DistanceTo(leg.There);
+            var address = leg.Arrives ? leg.Address ?? places.LegAddress : null;
 
-            return new EndRule(PlannedPurpose.Leg, leg.Home ? ChapterRules.HomeLeg : ChapterRules.Pull, places.Pull, position =>
-                leg is { Asked: true, Home: false }
-                    ? position.DistanceTo(leg.There) <= leg.Within
-                    : ChapterPull.Meets(from, position.DistanceTo(leg.There), inputs.Reach, leg.Within));
+            return address is not null || places.Pull.State == ChapterAreaState.Listed ? Trip(leg, address) : null;
         }
 
         return null;
+
+        EndRule Trip(ChapterLeg leg, long? address) =>
+            new(PlannedPurpose.Leg, leg.Home ? ChapterRules.HomeLeg : ChapterRules.Pull, places.Pull, position => position.DistanceTo(leg.There) <= leg.Within)
+            {
+                Leg = leg,
+                Arrival = address is null ? null : new AdventureTrigger { Kind = TriggerKind.Arrive, System = leg.Target, SystemAddress = address },
+            };
     }
 
     private sealed record Item(PlannedPurpose Purpose, DrawnActivity? Slot)
@@ -390,10 +405,11 @@ public static class ChapterPlanner
 
     private sealed record EndRule(PlannedPurpose Purpose, string Rule, ChapterArea Area, Func<StarPosition, bool> Meets)
     {
-        /// <summary>The arrival in the system a changed objective asks for, which is not held to the reach; null for any other rule.</summary>
-        public AdventureTrigger? Asked { get; init; }
+        /// <summary>The trip the rule ends, whose steps are not held to the reach or the chapter's travel; null for any other rule.</summary>
+        public ChapterLeg? Leg { get; init; }
 
-        public StarPosition AskedAt { get; init; }
+        /// <summary>The arrival the trip ends on; null where it ends at a place within <see cref="ChapterLeg.Within"/> of the target.</summary>
+        public AdventureTrigger? Arrival { get; init; }
     }
 
     /// <summary>A place a step may go to, with what the draw weighs it by.</summary>
@@ -416,6 +432,16 @@ public static class ChapterPlanner
         private double travelled;
 
         private bool missionUsed;
+
+        /// <summary>The points the chapter's trip stops near; empty where it makes none.</summary>
+        private readonly IReadOnlyList<StarPosition> ways = inputs.Leg is { Arrived: false } leg ? ChapterPull.Stops(inputs.Position!.Value, leg.There, inputs.Reach) : [];
+
+        private double WayRadius => ChapterPull.PlacesWithin * inputs.Reach;
+
+        /// <summary>Whether a place lies where the chapter's trip stops or ends.</summary>
+        private bool OnTrip(Stop stop) =>
+            inputs.Leg is { Arrived: false } leg
+            && (stop.Position.DistanceTo(leg.There) <= Math.Max(leg.Within, WayRadius) || ways.Any(point => point.DistanceTo(stop.Position) <= WayRadius));
 
         public (List<AdventureTrigger>? Steps, ChapterPlanRefusal? Refusal) Activity(DrawnActivity slot)
         {
@@ -470,12 +496,15 @@ public static class ChapterPlanner
             return ([host.Trigger, activity], null);
         }
 
-        /// <summary>A stop at one of the sights; when none is within reach, first the stops on the way to the nearest, each the listed place within reach nearest it.</summary>
-        public (List<AdventureTrigger>? Steps, ChapterPlanRefusal? Refusal) Sight()
+        /// <summary>
+        /// A stop at one of the sights; when none is within reach, first the stops on the way to the nearest, each the listed place within
+        /// reach nearest it. With <paramref name="leg"/> the sight ends that trip, which makes its own stops and is not held to the reach.
+        /// </summary>
+        public (List<AdventureTrigger>? Steps, ChapterPlanRefusal? Refusal) Sight(ChapterLeg? leg = null)
         {
-            var steps = new List<AdventureTrigger>();
+            var steps = leg is null ? [] : OnTheWay(leg);
 
-            if (places.Sights.All(sight => position.DistanceTo(sight.Position) > inputs.Reach))
+            if (leg is null && places.Sights.All(sight => position.DistanceTo(sight.Position) > inputs.Reach))
             {
                 var target = places.Sights.MinBy(sight => position.DistanceTo(sight.Position))!.Position;
 
@@ -497,7 +526,7 @@ public static class ChapterPlanner
             }
 
             var sights = Arrivals().Concat(Lands()).Concat(Scans()).Where(stop => places.Sights.Any(sight => AtSight(sight, stop.Trigger)));
-            var (stop, refusal) = Draw(sights, ChapterRules.Sight, "the system of one of the chapter's sights");
+            var (stop, refusal) = Draw(sights, ChapterRules.Sight, "the system of one of the chapter's sights", trip: leg is not null);
 
             if (stop is null)
             {
@@ -505,7 +534,7 @@ public static class ChapterPlanner
             }
 
             Move(stop);
-            steps.Add(stop.Trigger);
+            steps.Add(leg is null ? stop.Trigger : stop.Trigger with { SystemAddress = stop.Trigger.SystemAddress ?? leg.Address ?? places.LegAddress });
 
             return (steps, null);
         }
@@ -551,11 +580,14 @@ public static class ChapterPlanner
 
         public (List<AdventureTrigger>? Steps, ChapterPlanRefusal? Refusal) End(EndRule end)
         {
-            if (end.Asked is { } asked)
-            {
-                Move(new Stop(asked, end.AskedAt, TagsOf(asked.System!)));
+            var steps = end.Leg is { } leg ? OnTheWay(leg) : [];
 
-                return ([asked], null);
+            if (end is { Leg: { } trip, Arrival: { } arrival })
+            {
+                Move(new Stop(arrival, trip.There, TagsOf(arrival.System!)));
+                steps.Add(arrival);
+
+                return (steps, null);
             }
 
             var listed = end.Area.Stations.Select(DockAt).Concat(end.Area.Bodies.Select(body => BodyStop(TriggerKind.Land, body)));
@@ -566,9 +598,9 @@ public static class ChapterPlanner
             {
                 PlannedPurpose.Band => "a place inside the Sol band",
                 PlannedPurpose.Closer => "a place closer to the finale's destination than the chapter's start",
-                _ => "a place far enough toward the chapter's target",
+                _ => "a place where the chapter's trip may end",
             };
-            var (stop, refusal) = Draw(candidates, end.Rule, what);
+            var (stop, refusal) = Draw(candidates, end.Rule, what, trip: end.Leg is not null);
 
             if (stop is null)
             {
@@ -576,8 +608,30 @@ public static class ChapterPlanner
             }
 
             Move(stop);
+            steps.Add(stop.Trigger);
 
-            return ([stop.Trigger], null);
+            return (steps, null);
+        }
+
+        /// <summary>One place near each point of <see cref="ChapterPull.Stops"/> on the way to <paramref name="leg"/>'s target that lies nearer it than the stop before; a point with none is passed by.</summary>
+        private List<AdventureTrigger> OnTheWay(ChapterLeg leg)
+        {
+            var steps = new List<AdventureTrigger>();
+
+            foreach (var point in ways)
+            {
+                var left = position.DistanceTo(leg.There);
+                var near = Arrivals().Concat(Docks()).Concat(Lands())
+                    .Where(stop => stop.Trigger.IsResolved && stop.Position.DistanceTo(point) <= WayRadius && stop.Position.DistanceTo(leg.There) < left);
+
+                if (Draw(near, ChapterRules.Pull, "a place on the way to the chapter's target", trip: true).Stop is { } way)
+                {
+                    Move(way);
+                    steps.Add(way.Trigger);
+                }
+            }
+
+            return steps;
         }
 
         /// <summary>The step back to the base, when the chapter is held to one and its last stop is beyond the near-here reach of it; otherwise null.</summary>
@@ -619,9 +673,10 @@ public static class ChapterPlanner
 
         /// <summary>
         /// One of <paramref name="candidates"/> that passes every place rule, drawn by weight; or the refusal naming
-        /// <paramref name="rule"/> when none matched it, or the place rule that removed the last of them.
+        /// <paramref name="rule"/> when none matched it, or the place rule that removed the last of them. A step of the chapter's
+        /// <paramref name="trip"/> is not held to the reach or the travel; any other avoids the places the trip stops at, where it can.
         /// </summary>
-        private (Stop? Stop, ChapterPlanRefusal? Refusal) Draw(IEnumerable<Stop> candidates, string rule, string what)
+        private (Stop? Stop, ChapterPlanRefusal? Refusal) Draw(IEnumerable<Stop> candidates, string rule, string what, bool trip = false)
         {
             var left = candidates.ToList();
 
@@ -637,8 +692,8 @@ public static class ChapterPlanner
                 (ChapterRules.Refused, "is the place of the objective refused", stop => !Avoided(stop.Trigger)),
                 (ChapterRules.Pad, "docks at a station with no pad for the ship", stop => stop.Station is null || inputs.NeedsPad(flown) is not { } pad || stop.Station.Admits(pad)),
                 (rule, "arrives in the system the Commander is already in, or uses a body already used", stop => Fresh(stop)),
-                (ChapterRules.Hop, $"is beyond the reach of {inputs.Reach.ToString("0", CultureInfo.InvariantCulture)} light years from the stop before", Within),
-                (ChapterRules.Hop, $"takes the chapter's travel past {inputs.Travel?.ToString("0", CultureInfo.InvariantCulture)} light years", InTravel),
+                (ChapterRules.Hop, $"is beyond the reach of {inputs.Reach.ToString("0", CultureInfo.InvariantCulture)} light years from the stop before", stop => trip || Within(stop)),
+                (ChapterRules.Hop, $"takes the chapter's travel past {inputs.Travel?.ToString("0", CultureInfo.InvariantCulture)} light years", stop => trip || InTravel(stop)),
             };
 
             foreach (var (filter, why, keeps) in filters)
@@ -649,6 +704,11 @@ public static class ChapterPlanner
                 {
                     return (null, new ChapterPlanRefusal(filter, $"Every place that is {what} {why}."));
                 }
+            }
+
+            if (!trip && left.Where(stop => !OnTrip(stop)).ToList() is { Count: > 0 } aside)
+            {
+                left = aside;
             }
 
             if (inputs.Tags.Count > 0 && left.Where(stop => inputs.Tags.All(stop.Tags.Contains)).ToList() is { Count: > 0 } tagged)

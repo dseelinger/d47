@@ -42,21 +42,14 @@ public sealed class AChapterInASpanTravelsTowardItsDestinationTests
         Assert.Equal(StarPosition.Origin, ChapterPull.Waypoint(new StarPosition(1000, 0, 0), StarPosition.Origin, 1500));
 
     [Fact]
-    public void ALastStopMeetsTheRuleAtThreeQuartersOfTheReachNearerOrWithinTheArrivalRange()
-    {
-        Assert.True(ChapterPull.Meets(3000, 1875, 1500, 1000));
-        Assert.False(ChapterPull.Meets(3000, 1876, 1500, 1000));
-        Assert.True(ChapterPull.Meets(3000, 1000, 1500, 1000));
-        Assert.True(ChapterPull.Meets(1200, 1000, 1500, 1000));
-    }
-
-    [Fact]
-    public void ASpanWithADestinationPullsAChapterFarFromItAndNotOneAtIt()
+    public void AChapterTravelsToTheSpansDestinationUntilItIsReached()
     {
         var ask = new AdventureAsk(Story: InASpan);
 
-        Assert.False(ChapterPull.Of(ask, Out(2000))!.Arrived);
-        Assert.True(ChapterPull.Of(ask, Out(800))!.Arrived);
+        Assert.True(ChapterPull.Of(ask, Out(2000)) is { Arrived: false, Arrives: true, Address: 3238296097059 });
+        Assert.False(ChapterPull.Of(ask, Out(800))!.Arrived);
+        Assert.True(ChapterPull.Of(ask, Colonia)!.Arrived);
+        Assert.True(ChapterPull.Of(new AdventureAsk(Story: InASpan with { TowardReached = true }), Out(800))!.Arrived);
     }
 
     [Fact]
@@ -94,7 +87,7 @@ public sealed class AChapterInASpanTravelsTowardItsDestinationTests
     {
         var provider = Provider();
 
-        var outcome = await Generator(provider, new Galaxy { FromColonia = 900 }, Out(800)).GenerateAsync(new AdventureAsk(Reach: AdventureReach.Anywhere, Story: InASpan), Now, CancellationToken.None);
+        var outcome = await Generator(provider, new Galaxy { FromColonia = 900 }, Out(800)).GenerateAsync(new AdventureAsk(Reach: AdventureReach.Anywhere, Story: InASpan with { TowardReached = true }), Now, CancellationToken.None);
 
         Assert.True(outcome.Succeeded, outcome.Refusal);
         Assert.Contains("has arrived at Colonia", Prompt(provider));

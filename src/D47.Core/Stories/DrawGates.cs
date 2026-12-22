@@ -10,19 +10,18 @@ namespace D47.Core.Stories;
 public static class DrawGates
 {
     /// <summary>
-    /// Whether the galaxy search lists a fixed station or a landable body, in a system with no permit, around the waypoint from
-    /// <paramref name="start"/> toward <paramref name="target"/> at <paramref name="reach"/>, as a travelling chapter's places are searched.
+    /// Whether the galaxy search lists a fixed station or a landable body, in a system with no permit, where a chapter from
+    /// <paramref name="start"/> that ends within <paramref name="within"/> light years of <paramref name="target"/> searches for its last stop.
     /// True when it cannot be told.
     /// </summary>
-    public static async Task<bool> PlacesOnTheWayAsync(IGalaxyService? galaxy, StarPosition start, StarPosition target, double reach, ILogger logger, CancellationToken cancellationToken)
+    public static async Task<bool> PlacesAtTheEndAsync(IGalaxyService? galaxy, StarPosition start, StarPosition target, double within, ILogger logger, CancellationToken cancellationToken)
     {
         if (galaxy is not { } search)
         {
             return true;
         }
 
-        var centre = ChapterPull.Waypoint(start, target, reach);
-        var radius = ChapterPull.PlacesWithin * reach;
+        var (centre, radius) = ChapterPull.End(start, target, within);
 
         try
         {
@@ -39,7 +38,7 @@ public static class DrawGates
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogWarning(ex, "The galaxy search could not list places on the way to a span's target, so the span is not turned back");
+            logger.LogWarning(ex, "The galaxy search could not list places around a span's target, so the span is not turned back");
             return true;
         }
     }

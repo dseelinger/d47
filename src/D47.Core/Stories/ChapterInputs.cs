@@ -15,7 +15,7 @@ public sealed record ChapterInputs
     /// <summary>The longest one hop may be, in light years.</summary>
     public double Reach { get; init; }
 
-    /// <summary>The most the hops from the start through each place objective may add up to, in any chapter of a drawn span; null for no limit.</summary>
+    /// <summary>The most the hops from the start through each place objective may add up to, the trip itself aside, in any chapter of a drawn span; null for no limit.</summary>
     public double? Travel { get; init; }
 
     public ShipLoadout Ship { get; init; } = ShipLoadout.Unknown;

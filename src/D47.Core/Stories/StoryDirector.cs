@@ -3560,8 +3560,8 @@ public sealed class StoryDirector(
                 open, Game()?.Location.StarPos, story.Chapters, story.ChangedChapters, Weights(Game()?.Statistics ?? CareerStatistics.Empty).Weight(Career.Exploration),
                 engineerReport is not null && GoalBook.NextEngineer(engineerReport)?.Engineer.IsFarFromTheBubble == true);
 
-        if (!replacing && span is { Phase: DrawnSpanPhase.Out } outward && Game() is { Location.StarPos: { } from } current && SpanReach.Of(current) is { } outReach
-            && !await PlacesOnTheWayAsync(from, outward.TargetAt, outReach.LightYears, cancellationToken).ConfigureAwait(false))
+        if (!replacing && span is { Phase: DrawnSpanPhase.Out, Kind: DrawnSpanKind.Exploration } outward && Game()?.Location.StarPos is { } from
+            && !await PlacesAtTheEndAsync(from, outward, cancellationToken).ConfigureAwait(false))
         {
             span = DrawnSpans.NothingOut(outward, from);
         }
@@ -3582,9 +3582,9 @@ public sealed class StoryDirector(
         var handed = StoryClues.ChapterBeatKeys(story, stage, reach?.InReach != false, finaleChapter, finaleFrom, laterActOne);
         var authored = StoryBlack.Covers(secret, handed);
         var inTheBlack = authored || span is not null;
-        var leg = authored && story.BeaconScanAt is not null ? StoryBlack.Leg(secret, StoryClues.BeatKeys(story.Pacing, stage, reach?.InReach != false, finaleChapter, laterActOne), story.TowardLegs, game?.Location.StarPos) : null;
+        var leg = authored && story.BeaconScanAt is not null ? StoryBlack.Leg(secret, StoryClues.BeatKeys(story.Pacing, stage, reach?.InReach != false, finaleChapter, laterActOne), story.TowardLegs, game?.Location.StarPos, replacing) : null;
         var toward = leg?.To.System;
-        var pulled = finaleChapter is null && !beaconChapter && ChapterPull.Pulls(leg?.To.Position, game?.Location.StarPos);
+        var pulled = finaleChapter is null && !beaconChapter && leg is { Reached: false } && game?.Location.StarPos is not null;
         var home = inTheBlack ? null : HomeLeg.Next(story.HomeTarget, game?.Location.StarPos, replacing ? story.Chapters.SkipLast(1).ToList() : story.Chapters, story.ChangedChapters, finaleChapter is not null || beaconChapter);
         var chosen = story.ChosenDestination;
         var ordinary = finaleChapter is null && !beaconChapter && toward is null;
@@ -3604,9 +3604,9 @@ public sealed class StoryDirector(
         var position = game?.Location.StarPos;
         var sightReach = game is null ? null : SpanReach.Of(game);
 
-        if (span is { Kind: DrawnSpanKind.Sight, Phase: DrawnSpanPhase.Out } sightOut && number > sightOut.Opened && position is { } here && sightReach is { } sightOutReach)
+        if (span is { Kind: DrawnSpanKind.Sight, Phase: DrawnSpanPhase.Out } sightOut && number > sightOut.Opened && position is not null)
         {
-            if (await SpanSightAsync(sightOut, cancellationToken).ConfigureAwait(false) is { } target && DrawnSpans.ChaptersOut(target.DistanceFrom(here), sightOutReach.LightYears) == 1)
+            if (await SpanSightAsync(sightOut, cancellationToken).ConfigureAwait(false) is { } target)
             {
                 sights = [target];
             }
@@ -3622,7 +3622,7 @@ public sealed class StoryDirector(
             && ChapterDraw.Sightsee(Weights(statistics), previous?.Previous.Sight is not null, ChapterDraw.SightSeed(story.Id, number, rewrites)))
         {
             var earlier = (replacing ? story.Chapters.SkipLast(1) : story.Chapters).Select(chapterKey => ChapterOf(frontierId, story, chapterKey)?.Sight).OfType<string>().ToList();
-            var offered = await SightsAsync(at, inTheBlack ? null : ChapterBand.Of(at), earlier, DrawnSpans.SightRadius(story.Pacing, reachOfSpans.LightYears), cancellationToken).ConfigureAwait(false);
+            var offered = await SightsAsync(at, inTheBlack ? null : ChapterBand.Of(at), earlier, DrawnSpans.SightRadius(reachOfSpans.LightYears), cancellationToken).ConfigureAwait(false);
 
             if (NotableSights.Choose(offered, ChapterDraw.SightPickSeed(story.Id, number, rewrites)) is { } chosenSight)
             {
@@ -3633,12 +3633,7 @@ public sealed class StoryDirector(
                 else if (!replacing)
                 {
                     sightSpan = DrawnSpans.OpenSight(story.Id, number, story.Pacing, chosenSight, at);
-
-                    // A span one chapter out reaches its sight in the chapter that opens it.
-                    if (DrawnSpans.ChaptersOut(chosenSight.DistanceFrom(at), reachOfSpans.LightYears) == 1)
-                    {
-                        sights = [chosenSight];
-                    }
+                    sights = [chosenSight];
                 }
             }
         }
@@ -3715,21 +3710,11 @@ public sealed class StoryDirector(
             At = game?.Location.StarPos,
         };
 
-        // A span that reaches its sight in this chapter has the sight for its stop; one farther out keeps a place for the stop it travels to.
+        // The chapter that opens a sight's span has the sight for its last stop.
         if (sightSpan is not null && slots is not null)
         {
-            if (sights.Count > 0)
-            {
-                span = sightSpan;
-                inTheBlack = true;
-            }
-            else if (Drawn(fixedPlaces + 1) is { } sightTravelling
-                && await PlacesOnTheWayAsync(sightSpan.StartAt, sightSpan.TargetAt, spanReach!.LightYears, cancellationToken).ConfigureAwait(false))
-            {
-                span = sightSpan;
-                slots = sightTravelling;
-                inTheBlack = true;
-            }
+            span = sightSpan;
+            inTheBlack = true;
         }
 
         // The engineer span opens in place of the objective, whatever the Exploration weight; a second draw keeps a place for its travel stop.
@@ -3743,8 +3728,7 @@ public sealed class StoryDirector(
             && gates.HoldsWithoutWeight
             && gates is { At: { } engineerFrom }
             && DrawnSpans.OpenEngineer(number, story.Pacing, farEngineer, engineerFrom) is { } engineerSpan
-            && Drawn(fixedPlaces + 1) is { } engineerTravelling
-            && await PlacesOnTheWayAsync(engineerSpan.StartAt, engineerSpan.TargetAt, spanReach!.LightYears, cancellationToken).ConfigureAwait(false))
+            && Drawn(fixedPlaces + 1) is { } engineerTravelling)
         {
             span = engineerSpan;
             slots = engineerTravelling;
@@ -3759,7 +3743,7 @@ public sealed class StoryDirector(
             && Drawn(fixedPlaces + 1) is { } travelling
             && DrawnSpans.Explores(travelling)
             && DrawnSpans.Open(story.Id, number, story.Pacing, gates, spanClosedAt == number - 1) is { } opened
-            && await PlacesOnTheWayAsync(opened.StartAt, opened.TargetAt, spanReach!.LightYears, cancellationToken).ConfigureAwait(false))
+            && await PlacesAtTheEndAsync(opened.StartAt, opened, cancellationToken).ConfigureAwait(false))
         {
             span = opened;
             slots = travelling;
@@ -3794,7 +3778,7 @@ public sealed class StoryDirector(
                 sightseeing ? sights : null,
                 toward,
                 heading,
-                towardAt: leg?.To.Position,
+                leg: leg,
                 span: span,
                 spanReach: spanReach),
             LastDraftRefused: lastDraftRefused,
@@ -3911,7 +3895,7 @@ public sealed class StoryDirector(
         IReadOnlyList<NotablePlace>? sights = null,
         string? toward = null,
         AdventureHeading? chosen = null,
-        StarPosition? towardAt = null,
+        StoryLeg? leg = null,
         DrawnSpan? span = null,
         SpanReach? spanReach = null)
     {
@@ -3952,7 +3936,9 @@ public sealed class StoryDirector(
             OnCarrier = StoryAboard.OnCarrierBySpan(secret, story),
             InTheBlack = inTheBlack,
             Toward = toward,
-            TowardAt = towardAt,
+            TowardAt = leg?.To.Position,
+            TowardAddress = leg?.To.Address,
+            TowardReached = leg?.Reached == true,
             Chosen = chosen,
             Span = span,
             SpanReach = spanReach,
@@ -3964,12 +3950,12 @@ public sealed class StoryDirector(
         game?.Location is { } location
         && (location.SystemAddress == chosen.SystemAddress || (chosen.Home && location.StarPos is { } at && at.DistanceTo(chosen.Position) <= HomeLeg.Home));
 
-    private Task<bool> PlacesOnTheWayAsync(StarPosition start, StarPosition target, double reach, CancellationToken cancellationToken) =>
-        DrawGates.PlacesOnTheWayAsync(Galaxy?.Invoke(), start, target, reach, logger, cancellationToken);
+    private Task<bool> PlacesAtTheEndAsync(StarPosition start, DrawnSpan span, CancellationToken cancellationToken) =>
+        DrawGates.PlacesAtTheEndAsync(Galaxy?.Invoke(), start, span.TargetAt, span.Within, logger, cancellationToken);
 
     /// <summary>Whether the story's current stage lies in a span whose destination the Commander has not reached.</summary>
     private static bool StillTravelling(StorySecret secret, Story story, StarPosition? at) =>
-        ChapterPull.Pulls(StoryBlack.Leg(secret, StoryClues.BeatKeys(story.Pacing, StoryClues.Stage(story), true, null), story.TowardLegs, at)?.To.Position, at);
+        at is not null && StoryBlack.Leg(secret, StoryClues.BeatKeys(story.Pacing, StoryClues.Stage(story), true, null), story.TowardLegs, at) is { Reached: false };
 
     private bool FinaleDue(Story story) =>
         StoryClues.FinaleDue(story, story.GoalsAtPick is not null && GoalClimb.AllDone(GoalsOf(story.Id)));

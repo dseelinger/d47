@@ -23,7 +23,7 @@ public sealed record StoryStop(
             return new(System, Address, new StarPosition(xyz[0], xyz[1], xyz[2]));
         }
 
-        return Position is null && StoryDestinations.PositionOf(System) is { } at ? new(System, Address, at) : null;
+        return Position is null && StoryDestinations.PositionOf(System) is { } at ? new(System, Address ?? StoryDestinations.AddressOf(System), at) : null;
     }
 }
 

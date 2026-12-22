@@ -196,6 +196,12 @@ public sealed record AdventureStory(
     /// <summary>Where <see cref="Toward"/> is, when the span named the position; null for a <see cref="StoryDestinations"/> name.</summary>
     public StarPosition? TowardAt { get; init; }
 
+    /// <summary>The system address of <see cref="Toward"/>, when the span gave it.</summary>
+    public long? TowardAddress { get; init; }
+
+    /// <summary>Whether the Commander has reached the last stop the span travels to, so the chapter makes no trip.</summary>
+    public bool TowardReached { get; init; }
+
     /// <summary>The system the Commander named when changing an objective and has not reached; null when none or when the chapter has a purpose of its own.</summary>
     public AdventureHeading? Chosen { get; init; }
 
@@ -1664,8 +1670,8 @@ public sealed partial class AdventureGenerator(
     }
 
     /// <summary>
-    /// The best-rated notable places within reach of the start; for a chapter that travels toward a target, those around the
-    /// waypoint, nearest it first.
+    /// The best-rated notable places within reach of the start; for a chapter that travels to a target, those nearest each point of
+    /// <see cref="ChapterPull.Around"/>, in the order of the trip.
     /// </summary>
     private async Task<IReadOnlyList<NotablePlace>> NotableAsync(AdventureAsk ask, Facts facts, CancellationToken cancellationToken, List<string> notes)
     {
@@ -1678,10 +1684,17 @@ public sealed partial class AdventureGenerator(
         {
             if (ChapterPull.Of(ask, here) is { Arrived: false } leg)
             {
-                var waypoint = ChapterPull.Waypoint(here, leg.There, facts.RadiusLightYears);
-                var around = await catalogue.NearAsync(waypoint, ChapterPull.PlacesWithin * facts.RadiusLightYears, int.MaxValue, cancellationToken).ConfigureAwait(false);
+                var points = ChapterPull.Around(here, leg, facts.RadiusLightYears);
+                var around = new List<NotablePlace>();
 
-                return [.. around.OrderBy(place => place.DistanceFrom(waypoint)).Take(MostNotable)];
+                foreach (var point in points)
+                {
+                    var near = await catalogue.NearAsync(point, ChapterPull.PlacesWithin * facts.RadiusLightYears, int.MaxValue, cancellationToken).ConfigureAwait(false);
+
+                    around.AddRange(near.OrderBy(place => place.DistanceFrom(point)).Take(MostNotable / points.Count));
+                }
+
+                return [.. around.DistinctBy(place => (place.System, place.Name))];
             }
 
             return await catalogue.NearAsync(here, facts.RadiusLightYears, MostNotable, cancellationToken).ConfigureAwait(false);
@@ -1733,13 +1746,19 @@ public sealed partial class AdventureGenerator(
         public bool Holds => State != InBandState.NoneFound;
     }
 
-    /// <summary>The stations and landable bodies around the waypoint of a travelling chapter.</summary>
+    /// <summary>The stations and landable bodies around one point a chapter travels by or ends near.</summary>
     private sealed record PullPlaces(InBandState State, IReadOnlyList<StationSummary> Stations, IReadOnlyList<BodySummary> Bodies)
     {
         public static readonly PullPlaces NotSearched = new(InBandState.NotSearched, [], []);
+    }
 
-        /// <summary>Whether the chapter is held to the rule: false when no place was searched for or found.</summary>
-        public bool Holds => State == InBandState.Listed;
+    /// <summary>
+    /// What a chapter that travels to a target uses: the places its last stop is drawn from, not searched where it arrives in one system;
+    /// that system's address; and the places around each stop on the way.
+    /// </summary>
+    private sealed record LegPlaces(PullPlaces End, long? Address, IReadOnlyList<StationSummary> Stations, IReadOnlyList<BodySummary> Bodies)
+    {
+        public static readonly LegPlaces None = new(PullPlaces.NotSearched, null, [], []);
     }
 
     private const int InBandPerKind = 5;
@@ -1767,7 +1786,7 @@ public sealed partial class AdventureGenerator(
         var facts = Facts.Of(state(), ask);
         var sights = ask.Story?.Sights ?? [];
         var used = UsedSystems(ask.Chapter, ask.Story?.Id);
-        var notes = Enumerable.Range(0, 14).Select(_ => new List<string>()).ToArray();
+        var notes = Enumerable.Range(0, 15).Select(_ => new List<string>()).ToArray();
         var notableTask = NotableAsync(ask, facts, cancellationToken, notes[0]);
 
         if (galaxy() is not { } search || facts.System is not { } here)
@@ -1792,36 +1811,33 @@ public sealed partial class AdventureGenerator(
             ? await DestinationPositionAsync(search, destination, cancellationToken).ConfigureAwait(false)
             : null;
         var destinationsTask = DestinationBodiesAsync(search, ask, facts, cancellationToken, notes[12]);
-        var pullTask = PullAsync(
-            search,
-            Resolver(),
-            ask,
-            facts,
-            cancellationToken,
-            notes[7],
-            destinationAt is { } there && facts.Position is { } start && start.DistanceTo(there) > facts.RadiusLightYears
-                ? new ChapterLeg(ask.Story!.Destination!.System, there, Home: false, Arrived: false)
-                : null);
+        var closerTask = destinationAt is { } there && facts.Position is { } start && start.DistanceTo(there) > facts.RadiusLightYears
+            ? AroundAsync(
+                search, Resolver(), facts, ChapterPull.Waypoint(start, there, facts.RadiusLightYears), ChapterPull.PlacesWithin * facts.RadiusLightYears,
+                $"near the point on the way to {ask.Story!.Destination!.System}", cancellationToken, notes[7])
+            : Task.FromResult(PullPlaces.NotSearched);
+        var legTask = LegAsync(search, Resolver(), ask, facts, cancellationToken, notes[14]);
         var baseTask = ShipBases.Applies(ask) ? BaseAsync(search, ask, facts, cancellationToken) : Task.FromResult<BaseStep?>(null);
         var sightTask = AroundSightsAsync(search, sights, facts, Resolver(), docks, cancellationToken, notes[8]);
         var missionsTask = MissionStopsAsync(search, facts, cancellationToken, notes[9]);
         var swapTask = ask.Story is { FinaleChapter: null, Beacon.SwapSystem: { } parked } ? SwapPositionAsync(search, parked, cancellationToken, notes[13]) : Task.FromResult<StarPosition?>(null);
         var warTask = war ? AtWarNearAsync(search, facts, here, cancellationToken, notes[10]) : Task.FromResult<IReadOnlyList<SystemSummary>>([]);
 
-        await Task.WhenAll(notableTask, warTask, sitesTask, frontlineTask, stationsTask, bodiesTask, inBandTask, pullTask, baseTask, sightTask, missionsTask, destinationsTask, swapTask).ConfigureAwait(false);
+        await Task.WhenAll(notableTask, warTask, sitesTask, frontlineTask, stationsTask, bodiesTask, inBandTask, closerTask, legTask, baseTask, sightTask, missionsTask, destinationsTask, swapTask).ConfigureAwait(false);
 
         var notable = notableTask.Result;
         var sites = sitesTask.Result;
         var frontline = frontlineTask.Result;
         var inBand = inBandTask.Result;
-        var pull = pullTask.Result;
+        var leg = legTask.Result;
+        var pull = leg.End.State == InBandState.NotSearched ? closerTask.Result : leg.End;
         var home = baseTask.Result;
         var (missions, missionStations, closedMarkets) = missionsTask.Result;
 
-        var stations = stationsTask.Result.Concat(frontline).Concat(inBand.Stations).Concat(pull.Stations).Concat(sightTask.Result.Stations).Concat(missionStations)
+        var stations = stationsTask.Result.Concat(frontline).Concat(inBand.Stations).Concat(pull.Stations).Concat(leg.Stations).Concat(sightTask.Result.Stations).Concat(missionStations)
             .DistinctBy(station => (station.MarketId, station.Name))
             .ToList();
-        var bodies = bodiesTask.Result.Concat(sites.Guardian).Concat(inBand.Bodies).Concat(pull.Bodies).Concat(sightTask.Result.Bodies)
+        var bodies = bodiesTask.Result.Concat(sites.Guardian).Concat(inBand.Bodies).Concat(pull.Bodies).Concat(leg.Bodies).Concat(sightTask.Result.Bodies)
             .DistinctBy(body => (body.SystemAddress, body.BodyId, body.Name))
             .ToList();
 
@@ -1913,6 +1929,7 @@ public sealed partial class AdventureGenerator(
             Sights = sights,
             InBand = Area(inBand.State, inBand.Stations, inBand.Bodies),
             Pull = Area(pull.State, pull.Stations, pull.Bodies),
+            LegAddress = leg.Address,
             Base = home is { } step ? new ChapterBase(step.System, step.SystemAddress, step.Station, step.MarketId, step.Position) : null,
             Missions = missions,
             Visited = seen,
@@ -2266,7 +2283,6 @@ public sealed partial class AdventureGenerator(
         return step;
     }
 
-    /// <summary>For a chapter that travels, the open stations and landable bodies nearest the waypoint on the way to its target.</summary>
     /// <summary>Where the finale's destination is, from the galaxy search; null where it cannot say.</summary>
     private static async Task<StarPosition?> DestinationPositionAsync(IGalaxyService search, AdventureDestination destination, CancellationToken cancellationToken)
     {
@@ -2280,41 +2296,71 @@ public sealed partial class AdventureGenerator(
         }
     }
 
-    /// <summary>The places around the waypoint toward <paramref name="toward"/>, or toward the chapter's own leg when it is null.</summary>
-    private async Task<PullPlaces> PullAsync(
-        IGalaxyService search, AdventureResolver resolver, AdventureAsk ask, Facts facts, CancellationToken cancellationToken, List<string> notes, ChapterLeg? toward = null)
+    /// <summary>The places a chapter that travels to a target uses; <see cref="LegPlaces.None"/> where it travels to none.</summary>
+    private async Task<LegPlaces> LegAsync(
+        IGalaxyService search, AdventureResolver resolver, AdventureAsk ask, Facts facts, CancellationToken cancellationToken, List<string> notes)
     {
-        if ((toward ?? ChapterPull.Of(ask, facts.Position)) is not { Arrived: false } leg || facts.Position is not { } start)
+        if (ChapterPull.Of(ask, facts.Position) is not { Arrived: false } leg || facts.Position is not { } start)
         {
-            return PullPlaces.NotSearched;
+            return LegPlaces.None;
         }
 
-        var centre = ChapterPull.Waypoint(start, leg.There, facts.RadiusLightYears);
-        var radius = ChapterPull.PlacesWithin * facts.RadiusLightYears;
+        var stations = new List<StationSummary>();
+        var bodies = new List<BodySummary>();
 
+        foreach (var stop in ChapterPull.Stops(start, leg.There, facts.RadiusLightYears))
+        {
+            var near = await AroundAsync(
+                search, resolver, facts, stop, ChapterPull.PlacesWithin * facts.RadiusLightYears, $"near the point on the way to {leg.Target}", cancellationToken, notes).ConfigureAwait(false);
+
+            stations.AddRange(near.Stations);
+            bodies.AddRange(near.Bodies);
+        }
+
+        var address = leg.Arrives ? leg.Address ?? await AddressAsync(search, leg.Target, facts, cancellationToken, notes).ConfigureAwait(false) : null;
+
+        if (address is not null)
+        {
+            return new LegPlaces(PullPlaces.NotSearched, address, stations, bodies);
+        }
+
+        var (centre, radius) = ChapterPull.End(start, leg.There, leg.Within);
+        var end = await AroundAsync(search, resolver, facts, centre, radius, $"near where the trip to {leg.Target} ends", cancellationToken, notes).ConfigureAwait(false);
+
+        return new LegPlaces(end, null, stations, bodies);
+    }
+
+    /// <summary>The address of <paramref name="system"/>, or null with a note when the galaxy search cannot give it.</summary>
+    private async Task<long?> AddressAsync(IGalaxyService search, string system, Facts facts, CancellationToken cancellationToken, List<string> notes)
+    {
+        try
+        {
+            if (await LookUpAsync(search, system, facts, cancellationToken).ConfigureAwait(false) is { } found)
+            {
+                return found.Address;
+            }
+
+            notes.Add($"The galaxy search does not know {system}, so the chapter ends near it rather than on arriving there.");
+        }
+        catch (GalaxyUnavailableException ex)
+        {
+            notes.Add($"The galaxy search could not look up {system} ({ex.Message}), so the chapter ends near it rather than on arriving there.");
+        }
+
+        return null;
+    }
+
+    /// <summary>The open stations and landable bodies within <paramref name="radius"/> of <paramref name="centre"/>; <paramref name="where"/> says which point that is in a note.</summary>
+    private async Task<PullPlaces> AroundAsync(
+        IGalaxyService search, AdventureResolver resolver, Facts facts, StarPosition centre, double radius, string where, CancellationToken cancellationToken, List<string> notes)
+    {
         try
         {
             var stations = await search.FindStationsAsync(StationQuery.Near(centre, radius, ChapterPull.PlacesPerKind), cancellationToken).ConfigureAwait(false);
             var bodies = await search.FindBodiesAsync(BodyQuery.LandableNear(centre, radius, ChapterPull.PlacesPerKind), cancellationToken).ConfigureAwait(false);
 
-            var foundStations = stations.Stations.Where(station => station.Position is not null).ToList();
-            var foundBodies = bodies.Bodies.Where(body => body.Position is not null).ToList();
-
-            if (leg is { Asked: true, Home: false })
-            {
-                var there = await search.FindStationsAsync(StationQuery.Near(leg.Target, 1, ChapterPull.PlacesPerKind), cancellationToken).ConfigureAwait(false);
-                var landHere = await search.FindBodiesAsync(BodyQuery.LandableNear(leg.Target, 1, ChapterPull.PlacesPerKind), cancellationToken).ConfigureAwait(false);
-
-                foundStations.AddRange(there.Stations
-                    .Where(station => string.Equals(station.SystemName, leg.Target, StringComparison.OrdinalIgnoreCase) && !foundStations.Any(found => found.MarketId == station.MarketId && found.Name == station.Name))
-                    .Select(station => station with { Position = station.Position ?? leg.There }));
-                foundBodies.AddRange(landHere.Bodies
-                    .Where(body => string.Equals(body.SystemName, leg.Target, StringComparison.OrdinalIgnoreCase) && !foundBodies.Any(found => found.Name == body.Name))
-                    .Select(body => body with { Position = body.Position ?? leg.There }));
-            }
-
-            var open = await OpenStationsAsync(foundStations, facts, resolver, int.MaxValue, cancellationToken).ConfigureAwait(false);
-            var landable = OpenBodies(foundBodies, facts, int.MaxValue);
+            var open = await OpenStationsAsync(stations.Stations.Where(station => station.Position is not null), facts, resolver, int.MaxValue, cancellationToken).ConfigureAwait(false);
+            var landable = OpenBodies(bodies.Bodies.Where(body => body.Position is not null), facts, int.MaxValue);
 
             if (open.Count > 0 || landable.Count > 0)
             {
@@ -2323,11 +2369,11 @@ public sealed partial class AdventureGenerator(
         }
         catch (GalaxyUnavailableException ex)
         {
-            notes.Add($"The galaxy search could not list places on the way to {leg.Target} ({ex.Message}), so none was offered and the chapter was not held to a distance from {leg.Target}.");
+            notes.Add($"The galaxy search could not list the places {where} ({ex.Message}), so the chapter has no stop there.");
             return new PullPlaces(InBandState.Unavailable, [], []);
         }
 
-        notes.Add($"No station or landable body was found near the point on the way to {leg.Target}, so the chapter was not held to a distance from {leg.Target}.");
+        notes.Add($"No station or landable body was found {where}, so the chapter has no stop there.");
         return new PullPlaces(InBandState.NoneFound, [], []);
     }
 
@@ -3525,8 +3571,8 @@ public sealed partial class AdventureGenerator(
                 var source = span.Ship is null ? "the reach the Commander's fleet carrier gives" : "a hundred jumps of the best jump range in the Commander's fleet";
 
                 text.AppendLine(SpanTotal
-                    ? $"- Reach: about {RadiusLightYears:0} light years, {source}. It is both the longest one hop may be and the most the chapter's hops may add up to."
-                    : $"- Reach: about {RadiusLightYears:0} light years, {source}, the longest one hop may be. A place farther away is reached over several hops.");
+                    ? $"- Reach: about {RadiusLightYears:0} light years, {source}. It is both the longest one hop may be and the most the chapter's hops may add up to, the chapter's own trip aside."
+                    : $"- Reach: about {RadiusLightYears:0} light years, {source}, the longest one hop may be, the chapter's own trip aside. A place farther away is reached over several hops.");
 
                 if (span.Ship is { Aboard: false } giver)
                 {

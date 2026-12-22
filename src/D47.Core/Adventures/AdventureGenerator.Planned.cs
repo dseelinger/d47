@@ -757,7 +757,9 @@ public sealed partial class AdventureGenerator
             ? $" It is the chapter's Goals objective, working the Commander's goal \"{goal.Name}\"."
             : " It is the chapter's Goals objective.",
         PlannedPurpose.Band => " It is the chapter's last stop, nearer Sol.",
-        PlannedPurpose.Leg => " It is the chapter's last stop, on the way to where the chapter is heading.",
+        PlannedPurpose.Leg => objective.Steps.Count > 1
+            ? " It is the chapter's trip: its last step is where the trip ends, and the steps before it are stops on the way."
+            : " It is the chapter's last stop, where its trip ends.",
         PlannedPurpose.Closer => " It is the chapter's last stop, closer to the finale's destination.",
         PlannedPurpose.Destination => " It is the landing on the finale's destination, where the hidden layer's end takes place.",
         PlannedPurpose.Swap => $" It is the swap into a ship the Commander owns that can make the trip to the Guardian beacon{(story?.Beacon?.SwapTo is { } swap ? $": {swap}" : string.Empty)}.",
@@ -995,18 +997,21 @@ public sealed partial class AdventureGenerator
         if (leg is { Arrived: false } && facts.Position is { } position)
         {
             var far = position.DistanceTo(leg.There).ToString("0", CultureInfo.InvariantCulture);
+            var why = plan.Objectives.Any(objective => objective.Purpose == PlannedPurpose.Leg || (leg.Drawn && objective.Purpose == PlannedPurpose.Sight))
+                ? "This chapter makes the whole trip, and its words say why."
+                : "Its words say why the chapter travels.";
 
             text.AppendLine();
             text.AppendLine(
                 leg.Chosen
-                    ? $"The Commander asked to head for {leg.Target}, {far} light years away, and has not got there. This chapter travels toward it, and its words say why."
+                    ? $"The Commander asked to head for {leg.Target}, {far} light years away, and has not got there. {why}"
                 : leg.Back
-                    ? $"This part of the story, in the black, heads back toward where it set out, {far} light years away. Its words say why the chapter travels."
+                    ? $"This part of the story, in the black, heads back toward where it set out, {far} light years away. {why}"
                 : leg.Drawn
-                    ? $"This part of the story travels out into the black, toward an uncharted point {far} light years away. Its words say why the chapter travels."
+                    ? $"This part of the story travels out into the black, {(leg.Target == ChapterPull.SpanTarget ? "toward an uncharted point" : $"to {leg.Target},")} {far} light years away. {why}"
                 : leg.Home
-                    ? $"The Commander is {far} light years from {leg.Target} and has turned down the last chapters out here, so the story heads home to {leg.Target}. Its words say why the chapter travels."
-                    : $"The Commander is {far} light years from {leg.Target}, and this part of the story travels toward {leg.Target}, in the black. Its words say why the chapter travels.");
+                    ? $"The Commander is {far} light years from {leg.Target} and has turned down the last chapters out here, so the story heads home to {leg.Target}. {why}"
+                    : $"The Commander is {far} light years from {leg.Target}, and this part of the story travels toward {leg.Target}, in the black. {why}");
 
             return;
         }

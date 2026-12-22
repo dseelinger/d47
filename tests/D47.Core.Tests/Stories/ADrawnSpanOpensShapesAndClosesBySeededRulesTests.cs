@@ -102,31 +102,22 @@ public sealed class ADrawnSpanOpensShapesAndClosesBySeededRulesTests
     }
 
     [Theory]
-    [InlineData("3-days", 0.99, 1, 0)]
-    [InlineData("1-week", 0.99, 1, 0)]
-    [InlineData("2-weeks", 0.99, 1, 0)]
-    [InlineData("1-month", 0.69, 1, 1)]
-    [InlineData("1-month", 0.7, 2, 1)]
-    [InlineData("3-months", 0.99, 2, 2)]
-    [InlineData("1-month", 0.49, 1, 0)]
-    [InlineData("1-month", 0.5, 1, 1)]
-    [InlineData("3-months", 0.84, 2, 1)]
-    [InlineData("3-months", 0.85, 2, 2)]
-    [InlineData("6-months", 0.49, 1, 0)]
-    [InlineData("6-months", 0.5, 2, 1)]
-    [InlineData("6-months", 0.84, 2, 1)]
-    [InlineData("1-year", 0.85, 3, 2)]
-    [InlineData("1-year", 0.99, 3, 2)]
-    public void TheChaptersOutAndAtTheTargetFollowTheStoryLength(string length, double roll, int outward, int there)
-    {
-        var pacing = StoryPacing.Find(length)!;
-
-        Assert.Equal(outward, DrawnSpans.Out(pacing, roll));
-        Assert.Equal(there, DrawnSpans.There(pacing, roll));
-    }
+    [InlineData("3-days", 0.99, 0)]
+    [InlineData("1-week", 0.99, 0)]
+    [InlineData("2-weeks", 0.99, 0)]
+    [InlineData("1-month", 0.49, 0)]
+    [InlineData("1-month", 0.5, 1)]
+    [InlineData("3-months", 0.84, 1)]
+    [InlineData("3-months", 0.85, 2)]
+    [InlineData("6-months", 0.49, 0)]
+    [InlineData("6-months", 0.84, 1)]
+    [InlineData("1-year", 0.85, 2)]
+    [InlineData("1-year", 0.99, 2)]
+    public void TheChaptersAtTheTargetFollowTheStoryLength(string length, double roll, int there) =>
+        Assert.Equal(there, DrawnSpans.There(StoryPacing.Find(length)!, roll));
 
     [Fact]
-    public void AnOpenedSpanTravelsChaptersOutTimesThreeQuartersOfTheReachWithinSixtyDegreesOfAway()
+    public void AnOpenedSpanTravelsThreeQuartersOfTheReachWithinSixtyDegreesOfAway()
     {
         var spans = Enumerable.Range(1, 200)
             .Select(chapter => DrawnSpans.Open("story", chapter, StoryPacing.OneYear, Open, previousClosed: false))
@@ -139,7 +130,7 @@ public sealed class ADrawnSpanOpensShapesAndClosesBySeededRulesTests
             var far = Bubble.DistanceTo(span.TargetAt);
             var heading = Math.Atan2(span.TargetAt.X - Bubble.X, span.TargetAt.Z - Bubble.Z) * 180 / Math.PI;
 
-            Assert.Contains(Math.Round(far / (DrawnSpans.OutShare * Reach.LightYears), 6), new[] { 1.0, 2.0, 3.0 });
+            Assert.Equal(DrawnSpans.OutShare * Reach.LightYears, far, 6);
             Assert.InRange(heading, -DrawnSpans.MostTurn, DrawnSpans.MostTurn);
             Assert.Equal(Bubble.Y, span.TargetAt.Y);
             Assert.Equal(750, span.Within);
@@ -153,14 +144,10 @@ public sealed class ADrawnSpanOpensShapesAndClosesBySeededRulesTests
     }
 
     [Fact]
-    public void AShortStorysSpanGoesOneChapterOutAndNoneThere() =>
+    public void AShortStorysSpanStaysNoChaptersAtTheTarget() =>
         Assert.All(
             Enumerable.Range(1, 200).Select(chapter => DrawnSpans.Open("story", chapter, StoryPacing.OneWeek, Open, previousClosed: false)).OfType<DrawnSpan>(),
-            span =>
-            {
-                Assert.Equal(DrawnSpans.OutShare * Reach.LightYears, Bubble.DistanceTo(span.TargetAt), 6);
-                Assert.Equal(0, span.ThereLeft);
-            });
+            span => Assert.Equal(0, span.ThereLeft));
 
     [Fact]
     public void TheTargetHeadsAwayFromSolTurnedByTheAngle()

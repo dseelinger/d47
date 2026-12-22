@@ -119,12 +119,12 @@ public sealed class AFarEngineerGoalOpensABlackSpanTests
     }
 
     [Fact]
-    public void TheChaptersOutAreNotCapped()
+    public void TheChapterOutArrivesInTheEngineersSystem()
     {
-        var distance = Far.Position!.Value.DistanceTo(Bubble);
+        var leg = ChapterPull.Drawn(Out, Bubble)!;
 
-        Assert.True(DrawnSpans.ChaptersOut(distance, 1000) > DrawnSpans.MostOut(StoryPacing.OneYear));
-        Assert.Equal((int)Math.Ceiling(distance / (0.75 * 3000)), DrawnSpans.ChaptersOut(distance, 3000));
+        Assert.True(leg is { Target: "Distant", Arrives: true, Arrived: false });
+        Assert.Equal(Far.Position, leg.There);
     }
 
     [Fact]

@@ -67,8 +67,12 @@ public static class StoryBlack
         }
     }
 
-    /// <summary>The stop the span covering the latest of <paramref name="stageBeats"/> that any span covers travels to, or null.</summary>
-    public static StoryLeg? Leg(StorySecret secret, IReadOnlyList<string> stageBeats, IReadOnlyDictionary<int, int> legs, StarPosition? at)
+    /// <summary>
+    /// The stop the span covering the latest of <paramref name="stageBeats"/> that any span covers travels to, or null. <paramref name="legs"/>
+    /// holds, by span, the stop the last chapter went to, which is reached within <see cref="StoryDestinations.Arrived"/> light years unless
+    /// <paramref name="replacing"/> that chapter. The stop after it is a chapter of its own unless the Commander is already there.
+    /// </summary>
+    public static StoryLeg? Leg(StorySecret secret, IReadOnlyList<string> stageBeats, IReadOnlyDictionary<int, int> legs, StarPosition? at, bool replacing = false)
     {
         ArgumentNullException.ThrowIfNull(secret);
         ArgumentNullException.ThrowIfNull(stageBeats);
@@ -106,16 +110,31 @@ public static class StoryBlack
             return null;
         }
 
-        var leg = Math.Clamp(legs.GetValueOrDefault(found), 0, places.Count - 1);
+        var leg = Math.Clamp(legs.GetValueOrDefault(found), 0, places.Count);
 
-        while (leg < places.Count - 1 && at is { } here && here.DistanceTo(places[leg].Position) <= StoryDestinations.Arrived)
+        if (at is { } here)
         {
-            leg++;
+            if (!replacing && legs.ContainsKey(found) && leg < places.Count && here.DistanceTo(places[leg].Position) <= StoryDestinations.Arrived)
+            {
+                leg++;
+            }
+
+            while (leg < places.Count && StoryDestinations.IsAt(places[leg].System, places[leg].Position, here))
+            {
+                leg++;
+            }
         }
 
-        return new StoryLeg(found, leg, places[leg]);
+        return new StoryLeg(found, leg, places[Math.Min(leg, places.Count - 1)]) { Reached = leg == places.Count };
     }
 }
 
-/// <summary>The stop a span is travelling to: the span's index in the hidden entry's <c>black</c>, the stop's index in its <c>toward</c> list, and the stop.</summary>
-public sealed record StoryLeg(int Span, int Leg, StoryTowardPlace To);
+/// <summary>
+/// The stop a span is travelling to: the span's index in the hidden entry's <c>black</c>, the stop's index in its <c>toward</c> list, and
+/// the stop. Once the last stop is reached the index is the length of the list, and the stop is the last.
+/// </summary>
+public sealed record StoryLeg(int Span, int Leg, StoryTowardPlace To)
+{
+    /// <summary>Whether the Commander has reached every stop.</summary>
+    public bool Reached { get; init; }
+}

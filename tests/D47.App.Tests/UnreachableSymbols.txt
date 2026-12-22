@@ -87,7 +87,6 @@ D47.Core.Activities.ActivityDate
 D47.Core.Adventures.AdventureGenerator.BaseStep.Is(D47.Core.Adventures.AdventureTrigger)
 D47.Core.Adventures.AdventureGenerator.BaseStep.What
 D47.Core.Adventures.AdventureGenerator.InBand.Holds
-D47.Core.Adventures.AdventureGenerator.PullPlaces.Holds
 D47.Core.Adventures.AdventureGenerator.ReadBeat.Named
 D47.Core.Adventures.AdventureGenerator.Shuffled<T>(System.Collections.Generic.IEnumerable<T>, string)
 D47.Core.Adventures.AdventureGenerator.Sites.IsEmpty

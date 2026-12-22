@@ -183,7 +183,7 @@ public sealed class ADrawnSpanPutsChaptersInTheBlackUntilItClosesTests
 
     /// <summary>
     /// Stations 0.85 of the fixture's reach of 3,050 light years out from the bubble, every 5 degrees across the headings a drawn span
-    /// may take, so a chapter out has a last stop toward any target.
+    /// may take, so a chapter out has a last stop near any target it opens toward, and one at <see cref="Away"/>'s target.
     /// </summary>
     private static IReadOnlyList<StationSummary> OnTheWayOut() =>
     [
@@ -204,6 +204,10 @@ public sealed class ADrawnSpanPutsChaptersInTheBlackUntilItClosesTests
                 Position = new StarPosition(Bubble.X + (away * Math.Sin(heading)), Bubble.Y, Bubble.Z + (away * Math.Cos(heading))),
             };
         }),
+        new StationSummary
+        {
+            Name = "Far Outpost", SystemName = "Farther Reach", SystemAddress = 9_200_000, MarketId = 9_300_000, Distance = 4575, HasLargePad = true, Type = "Coriolis Starport", Position = Away.TargetAt,
+        },
     ];
 
     /// <summary>A galaxy with an open station beside the Commander for every named-system search, and one at the point searched around only when <c>placesOnTheWay</c>.</summary>

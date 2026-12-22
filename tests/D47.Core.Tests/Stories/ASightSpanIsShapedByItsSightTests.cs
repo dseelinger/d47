@@ -19,21 +19,7 @@ public sealed class ASightSpanIsShapedByItsSightTests
         Assert.Equal(33 * 30.5, new SpanReach(3050, null).SessionLightYears, 6);
 
     [Fact]
-    public void TheSightsOfASpanLieWithinTheMostChaptersOutOfTheReach()
-    {
-        Assert.Equal(0.75 * R, DrawnSpans.SightRadius(StoryPacing.OneWeek, R));
-        Assert.Equal(2 * 0.75 * R, DrawnSpans.SightRadius(StoryPacing.OneMonth, R));
-        Assert.Equal(3 * 0.75 * R, DrawnSpans.SightRadius(StoryPacing.OneYear, R));
-    }
-
-    [Theory]
-    [InlineData(1000, 1)]
-    [InlineData(2250, 1)]
-    [InlineData(2251, 2)]
-    [InlineData(4500, 2)]
-    [InlineData(4501, 3)]
-    public void KIsTheDistanceOverThreeQuartersOfTheReachRoundedUp(double distance, int chapters) =>
-        Assert.Equal(chapters, DrawnSpans.ChaptersOut(distance, R));
+    public void TheSightsOfASpanLieWithinOneChapterOut() => Assert.Equal(0.75 * R, DrawnSpans.SightRadius(R));
 
     [Fact]
     public void ASightSpanHeadsForTheSightsSystemFromWhereItOpened()

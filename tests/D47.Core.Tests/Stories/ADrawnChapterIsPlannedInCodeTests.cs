@@ -330,15 +330,15 @@ public sealed class ADrawnChapterIsPlannedInCodeTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ATravellingChapterEndsFarEnoughTowardItsTarget(bool home)
+    public void ATravellingChapterThatDoesNotArriveInOneSystemEndsWithinAThousandLightYearsOfItsTarget(bool home)
     {
         var start = new StarPosition(3000, 0, 0);
-        var leg = home ? new ChapterLeg(HomeLeg.Sol, StarPosition.Origin, true, false) : new ChapterLeg("Fixture Target", new StarPosition(0, 0, 0), false, false);
+        var leg = new ChapterLeg(home ? HomeLeg.Sol : "Fixture Target", StarPosition.Origin, home, false);
         var inputs = Inputs(Bounty) with { Position = start, Leg = leg, Reach = 500 };
         var places = new ChapterPlaces
         {
-            Systems = [Place(Start, 1, 3000), Place("Fixture Near", 2, 2900), Place("Fixture Way", 3, 2550)],
-            Pull = new ChapterArea(ChapterAreaState.Listed, [Station("Way Port", "Fixture Way", 3, 300, 2550)], []),
+            Systems = [Place(Start, 1, 3000), Place("Fixture Near", 2, 2900), Place("Fixture End", 3, 900), Place("Fixture Short", 4, 1100)],
+            Pull = new ChapterArea(ChapterAreaState.Listed, [Station("End Port", "Fixture End", 3, 300, 900)], []),
         };
 
         foreach (var seed in Seeds)
@@ -346,7 +346,7 @@ public sealed class ADrawnChapterIsPlannedInCodeTests
             var plan = Planned(inputs, places, seed);
 
             Assert.Equal(PlannedPurpose.Leg, plan.Objectives[^1].Purpose);
-            Assert.Equal("Fixture Way", Placed(plan).Last().System);
+            Assert.Equal("Fixture End", Placed(plan).Last().System);
         }
 
         AssertRefused(home ? ChapterRules.HomeLeg : ChapterRules.Pull, inputs, places with { Systems = [Place(Start, 1, 3000), Place("Fixture Near", 2, 2900)], Pull = new ChapterArea(ChapterAreaState.Listed, [], []) });

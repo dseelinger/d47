@@ -228,12 +228,12 @@ public sealed class AStoryDrawsSightseeingChaptersTests
 
     [Trait("Category", "Integration")]
     [Fact]
-    public async Task ASightBeyondTheSessionReachOpensASightSpanWithoutNamingTheSightYet()
+    public async Task ASightBeyondTheSessionReachOpensASightSpanAndIsTheObjectiveOfTheChapterThatOpensIt()
     {
         var id = StoryThat(sightsees: true);
         using var fixtures = AfterTheScan(id, 100, stations: [Outpost]);
 
-        fixtures.Director.Places = () => new Places(() => [Sight("Veil", "Alpha", 3000)]);
+        fixtures.Director.Places = () => new Places(() => [Sight("Veil", "Alpha", 2000) with { SystemAddress = 77 }]);
         fixtures.Director.Galaxy = () => new Waypoints();
 
         var ask = await Asked(fixtures, id);
@@ -242,37 +242,21 @@ public sealed class AStoryDrawsSightseeingChaptersTests
         Assert.Equal(DrawnSpanKind.Sight, span.Kind);
         Assert.Equal(DrawnSpanPhase.Out, span.Phase);
         Assert.Equal("Alpha", span.Target);
-        Assert.Equal(new StarPosition(3000, 0, 0), span.TargetAt);
+        Assert.Equal(new StarPosition(2000, 0, 0), span.TargetAt);
         Assert.Equal(new StarPosition(100, 0, 0), span.StartAt);
         Assert.Equal(1, span.Opened);
-        Assert.Null(ask.Story!.Sights);
-    }
-
-    [Trait("Category", "Integration")]
-    [Fact]
-    public async Task ASightOneSpanChapterAwayIsTheObjectiveOfTheChapterThatOpensTheSpan()
-    {
-        var id = StoryThat(sightsees: true);
-        using var fixtures = AfterTheScan(id, 100);
-
-        fixtures.Director.Places = () => new Places(() => [Sight("Veil", "Alpha", 2000)]);
-        fixtures.Director.Galaxy = () => new Waypoints();
-
-        var ask = await Asked(fixtures, id);
-
         Assert.Equal(["Veil"], ask.Story!.Sights!.Select(sight => sight.Name));
-        Assert.Equal(DrawnSpanKind.Sight, ask.Story.Span!.Kind);
-        Assert.Equal(1, ask.Story.Span.Opened);
+        Assert.Equal(span, ask.Story.Span);
     }
 
     [Trait("Category", "Integration")]
     [Fact]
-    public async Task ASightBeyondTheSpanLengthIsNotOffered()
+    public async Task ASightOneChapterCannotReachIsNotOffered()
     {
         var id = StoryThat(sightsees: true);
         using var fixtures = AfterTheScan(id, 100);
 
-        fixtures.Director.Places = () => new Places(() => [Sight("Veil", "Alpha", 5000)]);
+        fixtures.Director.Places = () => new Places(() => [Sight("Veil", "Alpha", 3000)]);
 
         var ask = await Asked(fixtures, id);
 
@@ -325,10 +309,10 @@ public sealed class AStoryDrawsSightseeingChaptersTests
 
     [Trait("Category", "Integration")]
     [Fact]
-    public async Task AChapterOutThatCannotReachTheSightTravelsWithoutIt()
+    public async Task AChapterOutGoesToTheSightHoweverFarItIs()
     {
         var toward = new DrawnSpan(DrawnSpanKind.Sight, "Alpha", null, new StarPosition(3000, 0, 0), DrawnSpans.SightArrival, new StarPosition(100, 0, 0), DrawnSpanPhase.Out, 0, 0);
 
-        Assert.Null((await FirstChapterAsk(StoryThat(sightsees: false), toward, 600)).Story!.Sights);
+        Assert.Equal(["Veil"], (await FirstChapterAsk(StoryThat(sightsees: false), toward, 600)).Story!.Sights!.Select(sight => sight.Name));
     }
 }

@@ -92,24 +92,61 @@ public sealed class AStoryBlackSpanCanNameAnySystemTests
             StoryCatalog.Faults(Card, Secret with { Black = [new StoryBlackSpan("breakIntoTwo", null, Stops(At("A", 1)))] }));
 
     [Fact]
-    public void AListAdvancesWhenTheCommanderIsWithinAThousandLightYearsOfTheCurrentStop()
+    public void AListAdvancesWhenTheCommanderIsWithinAThousandLightYearsOfTheStopTheLastChapterWentTo()
     {
         var secret = Spanning(Stops(At("A", 5000), At("B", 20000), At("C", 40000)));
         var legs = new Dictionary<int, int>();
 
         Assert.Equal("A", StoryBlack.Leg(secret, ["breakIntoTwo"], legs, new StarPosition(0, 0, 3000))!.To.System);
         Assert.Equal("A", StoryBlack.Leg(secret, ["breakIntoTwo"], legs, null)!.To.System);
-        Assert.Equal("B", StoryBlack.Leg(secret, ["breakIntoTwo"], legs, new StarPosition(0, 0, 4100))!.To.System);
+        Assert.Equal("A", StoryBlack.Leg(secret, ["breakIntoTwo"], legs, new StarPosition(0, 0, 4100))!.To.System);
+        Assert.Equal("B", StoryBlack.Leg(secret, ["breakIntoTwo"], new Dictionary<int, int> { [0] = 0 }, new StarPosition(0, 0, 4100))!.To.System);
         Assert.Equal("C", StoryBlack.Leg(secret, ["breakIntoTwo"], new Dictionary<int, int> { [0] = 1 }, new StarPosition(0, 0, 19100))!.To.System);
     }
 
     [Fact]
     public void TheLastStopStaysTheDestinationOnceReached()
     {
-        var leg = StoryBlack.Leg(Spanning(Stops(At("A", 5000), At("B", 20000))), ["breakIntoTwo"], new Dictionary<int, int>(), new StarPosition(0, 0, 4500))!;
+        var secret = Spanning(Stops(At("A", 5000), At("B", 20000)));
+        var reached = StoryBlack.Leg(secret, ["breakIntoTwo"], new Dictionary<int, int> { [0] = 1 }, new StarPosition(0, 0, 19500))!;
+        var after = StoryBlack.Leg(secret, ["breakIntoTwo"], new Dictionary<int, int> { [0] = reached.Leg }, new StarPosition(0, 0, 0))!;
 
-        Assert.Equal(1, leg.Leg);
-        Assert.Equal("B", leg.To.System);
+        Assert.True(reached.Reached);
+        Assert.Equal("B", reached.To.System);
+        Assert.True(after.Reached);
+        Assert.Equal("B", after.To.System);
+    }
+
+    [Fact]
+    public void AStopNearTheOneBeforeItIsStillAChapterOfItsOwn()
+    {
+        var secret = Spanning(Stops(At("A", 5000), At("B", 5400)));
+        var first = StoryBlack.Leg(secret, ["breakIntoTwo"], new Dictionary<int, int>(), new StarPosition(0, 0, 4500))!;
+        var second = StoryBlack.Leg(secret, ["breakIntoTwo"], new Dictionary<int, int> { [0] = first.Leg }, new StarPosition(0, 0, 5000))!;
+        var third = StoryBlack.Leg(secret, ["breakIntoTwo"], new Dictionary<int, int> { [0] = second.Leg }, new StarPosition(0, 0, 5400))!;
+
+        Assert.True(first is { To.System: "A", Reached: false });
+        Assert.True(second is { To.System: "B", Reached: false });
+        Assert.True(third.Reached);
+    }
+
+    [Fact]
+    public void AReplacementChapterGoesToTheSameStop()
+    {
+        var secret = Spanning(Stops(At("A", 5000), At("B", 20000)));
+        var legs = new Dictionary<int, int> { [0] = 0 };
+
+        Assert.Equal("A", StoryBlack.Leg(secret, ["breakIntoTwo"], legs, new StarPosition(0, 0, 4500), replacing: true)!.To.System);
+        Assert.Equal("B", StoryBlack.Leg(secret, ["breakIntoTwo"], legs, new StarPosition(0, 0, 5000), replacing: true)!.To.System);
+    }
+
+    [Fact]
+    public void ANamedDestinationComesWithItsSystemAddress()
+    {
+        Assert.Equal(3238296097059, new StoryStop("Colonia").Place()!.Address);
+        Assert.Equal(20578934, new StoryStop("Sagittarius A*").Place()!.Address);
+        Assert.Equal(81973396946, new StoryStop("Beagle Point").Place()!.Address);
+        Assert.Null(new StoryStop("Sol").Place()!.Address);
     }
 
     [Fact]
