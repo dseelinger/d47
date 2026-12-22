@@ -3565,8 +3565,11 @@ public sealed class StoryDirector(
         var finaleFrom = replacing ? story.FinaleFrom : story.FinaleFrom ?? (StoryClues.FinaleDue(story) && span is null && !StillTravelling(secret, story, Game()?.Location.StarPos) ? number : null);
         var finaleChapter = number - finaleFrom + 1;
         var keptDestination = rewriting && finaleChapter == 1 ? story.FinaleDestination : null;
-        var stage = finaleChapter is null ? StoryClues.Stage(story) : StoryStage.Finale;
-        var laterActOne = stage == StoryStage.ActOne && story.Chapters.Count - (replacing ? 1 : 0) > 0;
+
+        // The Story without the chapter being replaced, so a replacement gets the stage that chapter had.
+        var before = replacing ? story with { Chapters = [.. story.Chapters.SkipLast(1)] } : story;
+        var stage = finaleChapter is null ? StoryClues.Stage(before) : StoryStage.Finale;
+        var laterActOne = stage == StoryStage.ActOne && before.Chapters.Count > 0;
         var reach = story.BeaconScanAt is null
             ? Reach()
             : null;
@@ -3580,7 +3583,7 @@ public sealed class StoryDirector(
         var leg = authored && story.BeaconScanAt is not null ? StoryBlack.Leg(secret, StoryClues.BeatKeys(story.Pacing, stage, reach?.InReach != false, finaleChapter, laterActOne), story.TowardLegs, game?.Location.StarPos, replacing) : null;
         var toward = leg?.To.System;
         var pulled = finaleChapter is null && !beaconChapter && leg is { Reached: false } && game?.Location.StarPos is not null;
-        var home = inTheBlack ? null : HomeLeg.Next(story.HomeTarget, game?.Location.StarPos, replacing ? story.Chapters.SkipLast(1).ToList() : story.Chapters, story.ChangedChapters, finaleChapter is not null || beaconChapter);
+        var home = inTheBlack ? null : HomeLeg.Next(story.HomeTarget, game?.Location.StarPos, before.Chapters, story.ChangedChapters, finaleChapter is not null || beaconChapter);
         var chosen = story.ChosenDestination;
         var ordinary = finaleChapter is null && !beaconChapter && toward is null;
 
@@ -3616,7 +3619,7 @@ public sealed class StoryDirector(
             && sightReach is { } reachOfSpans
             && ChapterDraw.Sightsee(Weights(statistics), previous?.Previous.Sight is not null, ChapterDraw.SightSeed(story.Id, number, rewrites)))
         {
-            var earlier = (replacing ? story.Chapters.SkipLast(1) : story.Chapters).Select(chapterKey => ChapterOf(frontierId, story, chapterKey)?.Sight).OfType<string>().ToList();
+            var earlier = before.Chapters.Select(chapterKey => ChapterOf(frontierId, story, chapterKey)?.Sight).OfType<string>().ToList();
             var offered = await SightsAsync(at, inTheBlack ? null : ChapterBand.Of(at), earlier, DrawnSpans.SightRadius(reachOfSpans.LightYears), cancellationToken).ConfigureAwait(false);
 
             if (NotableSights.Choose(offered, ChapterDraw.SightPickSeed(story.Id, number, rewrites)) is { } chosenSight)

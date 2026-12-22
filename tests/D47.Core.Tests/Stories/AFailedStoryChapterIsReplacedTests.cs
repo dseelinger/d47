@@ -103,4 +103,150 @@ public sealed class AFailedStoryChapterIsReplacedTests
         Assert.Contains(prompts, prompt => prompt.Contains("An earlier attempt at this chapter failed", StringComparison.Ordinal));
         Assert.DoesNotContain(prompts, prompt => prompt.Contains("Write the next chapter, not a retelling", StringComparison.Ordinal));
     }
+
+    public enum Opened
+    {
+        Narrated,
+        Remembered,
+    }
+
+    public enum Ended
+    {
+        Failed,
+        Rewritten,
+        Detoured,
+    }
+
+    /// <summary>A story on chapter one, picked with its beacon scan narrated or remembered.</summary>
+    private static async Task<StoryFixtures> OnChapterOne(Opened opened)
+    {
+        var fixtures = new StoryFixtures(
+            new RoundScriptedLlmProvider([.. Enumerable.Range(0, 3).SelectMany(_ => new[] { Lines(), NothingObjected }).Select(round => RoundScriptedLlmProvider.Saying(round))]),
+            card: Card with { Length = opened == Opened.Narrated ? StoryPacing.OneWeek.Key : StoryPacing.OneYear.Key });
+
+        if (opened == Opened.Remembered)
+        {
+            fixtures.Stories.Save("F1", new Story
+            {
+                Id = Other.Id,
+                Title = Other.Title,
+                PublicLayer = Other.Describe(),
+                Length = StoryPacing.OneYear.Key,
+                State = StoryState.Finished,
+                PickedAt = Now.AddDays(-200),
+                BeaconScanAt = Now.AddDays(-199),
+                BeaconSystems = [BeaconAddress],
+                StoppedAt = Now.AddDays(-1),
+            });
+        }
+
+        Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
+
+        var story = fixtures.Stories.Current("F1")!;
+        Assert.Equal((opened == Opened.Narrated, opened == Opened.Remembered), (story.BeaconNarrated, story.BeaconsRemembered > 0));
+
+        return fixtures;
+    }
+
+    private static async Task ReplaceChapterOne(StoryFixtures fixtures, Ended ended, DateTimeOffset at)
+    {
+        var first = Assert.Single(fixtures.Stories.Current("F1")!.Chapters);
+
+        switch (ended)
+        {
+            case Ended.Failed:
+                FailOnBounty(fixtures, first);
+                fixtures.Book.Observe(BountyAt(at), "F1");
+                await Replace(fixtures, at.AddMinutes(1));
+                break;
+
+            case Ended.Rewritten:
+                Assert.Null(fixtures.Director.RewriteChapter("F1", at));
+                Assert.Null(await fixtures.Director.Tick("F1", at.AddMinutes(1))!);
+                break;
+
+            default:
+                var arrive = new AdventureTrigger { Kind = TriggerKind.Arrive, System = "Detour Star", SystemAddress = 9_900_000_001 };
+                Assert.Null(fixtures.Director.SetDetour("F1", arrive, "Fit a scoop", "I need a fuel scoop.", at));
+                fixtures.Book.Observe(D47.Core.Tests.Adventures.AdventureFixtures.Jump(9_900_000_001, at.AddMinutes(1), "Detour Star"), "F1");
+                Assert.Null(await fixtures.Director.Tick("F1", at.AddMinutes(2))!);
+                break;
+        }
+
+        Assert.NotEqual(first, Assert.Single(fixtures.Stories.Current("F1")!.Chapters));
+    }
+
+    [Theory]
+    [InlineData(Opened.Narrated, Ended.Failed)]
+    [InlineData(Opened.Narrated, Ended.Rewritten)]
+    [InlineData(Opened.Narrated, Ended.Detoured)]
+    [InlineData(Opened.Remembered, Ended.Failed)]
+    [InlineData(Opened.Remembered, Ended.Rewritten)]
+    [InlineData(Opened.Remembered, Ended.Detoured)]
+    public async Task AReplacementForChapterOneIsWrittenAtActOneAndGivesNoClue(Opened opened, Ended ended)
+    {
+        using var fixtures = await OnChapterOne(opened);
+        var original = Assert.Single(fixtures.Asks).Story!;
+
+        await ReplaceChapterOne(fixtures, ended, Now.AddMinutes(1));
+
+        var replacement = fixtures.Asks[^1].Story!;
+        Assert.Equal(2, fixtures.Asks.Count);
+        Assert.Equal(1, replacement.Chapter);
+        Assert.Equal("Act one", replacement.Stage);
+        Assert.Equal(original.StageBeats, replacement.StageBeats);
+        Assert.Equal(
+            opened == Opened.Narrated
+                ? ["openingImage", "catalyst", "breakIntoTwo"]
+                : ["openingImage", "themeStated", "setUp", "catalyst", "debate", "breakIntoTwo"],
+            replacement.StageBeats!.Select(beat => beat.Key));
+
+        var key = fixtures.Stories.Current("F1")!.CurrentChapter!;
+        fixtures.Finish("F1", key, Now.AddHours(1));
+
+        Assert.True(fixtures.Book.Standing("F1", key)!.IsDone);
+        Assert.Null(fixtures.Director.ClueDue("F1"));
+    }
+
+    [Theory]
+    [InlineData(Opened.Narrated)]
+    [InlineData(Opened.Remembered)]
+    public async Task AReplacementForChapterOneAfterAJumpStaysPastActOne(Opened opened)
+    {
+        using var fixtures = await OnChapterOne(opened);
+
+        Assert.Null(await fixtures.Director.JumpAsync("F1", StoryJumpTarget.AtClue(1), Now.AddMinutes(1), CancellationToken.None));
+
+        var jumped = fixtures.Asks[^1].Story!;
+        Assert.Equal(StoryClues.StageName(fixtures.Stories.Current("F1")!.Pacing.Stages[1]), jumped.Stage);
+
+        await ReplaceChapterOne(fixtures, Ended.Failed, Now.AddMinutes(5));
+
+        var replacement = fixtures.Asks[^1].Story!;
+        Assert.Equal(3, fixtures.Asks.Count);
+        Assert.Equal(1, replacement.Chapter);
+        Assert.Equal(jumped.Stage, replacement.Stage);
+        Assert.Equal(jumped.StageBeats, replacement.StageBeats);
+    }
+
+    [Fact]
+    public async Task AReplacementForChapterTwoKeepsItsStage()
+    {
+        using var fixtures = await OnChapterOne(Opened.Narrated);
+        fixtures.Finish("F1", fixtures.Stories.Current("F1")!.CurrentChapter!, Now);
+        Assert.Null(await fixtures.Director.Tick("F1", Now.AddHours(1))!);
+
+        var original = fixtures.Asks[^1].Story!;
+        Assert.Equal("Break into Two", original.Stage);
+
+        FailOnBounty(fixtures, fixtures.Stories.Current("F1")!.Chapters[1]);
+        fixtures.Book.Observe(BountyAt(Now.AddHours(2)), "F1");
+        await Replace(fixtures, Now.AddHours(3));
+
+        var replacement = fixtures.Asks[^1].Story!;
+        Assert.Equal(3, fixtures.Asks.Count);
+        Assert.Equal(2, replacement.Chapter);
+        Assert.Equal(original.Stage, replacement.Stage);
+        Assert.Equal(original.StageBeats, replacement.StageBeats);
+    }
 }
