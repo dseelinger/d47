@@ -238,7 +238,12 @@ public sealed class AnthropicLlmProvider : ILlmProvider
                 switch (block.Type)
                 {
                     case "text":
-                        yield return new LlmStreamEvent.TextBlock(json);
+                        // Anthropic refuses an empty text block sent back, and accepts one of only whitespace.
+                        if (block.Field("text") is { Length: > 0 } || block.Text.Length > 0)
+                        {
+                            yield return new LlmStreamEvent.TextBlock(json);
+                        }
+
                         break;
 
                     case "thinking" or "redacted_thinking":

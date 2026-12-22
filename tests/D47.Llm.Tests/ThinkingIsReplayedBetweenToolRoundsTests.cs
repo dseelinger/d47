@@ -601,6 +601,32 @@ public class ThinkingIsReplayedBetweenToolRoundsTests
             part => part is ConversationContent.ServerToolBlock or ConversationContent.ThinkingBlock);
     }
 
+    /// <summary>Anthropic answers a replayed empty text block with a 400, and accepts one of only whitespace.</summary>
+    [Trait("Category", "Integration")]
+    [Fact]
+    public async Task AnEmptyTextBlockIsNotSentBackAndABlankOneIs()
+    {
+        string[] calling =
+        [
+            Recordings.MessageStart(Operator),
+            .. StreamedThought(FirstThought, FirstSignature, 0),
+            Recordings.TextBlockStart(1),
+            Recordings.BlockStop(1),
+            .. StreamedText("\n\n", 2),
+            .. StreamedCall(Call, 3),
+            Recordings.MessageDelta("tool_use"),
+            Recordings.MessageStop(),
+        ];
+
+        var (requests, _, _, _) = await RunAsync(Operator, stateChanges: false, [calling, AnsweringRound(Operator)]);
+
+        AssertBlocks(
+            Assert.Single(AssistantContents(requests[1])),
+            Thought(FirstThought, FirstSignature),
+            """{"type":"text","text":"\n\n"}""",
+            Call);
+    }
+
     /// <summary>A search cut off by the output limit ends the turn as any other cut-off answer does.</summary>
     [Trait("Category", "Integration")]
     [Fact]
