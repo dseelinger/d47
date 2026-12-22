@@ -3,14 +3,15 @@ using System.Text.Json.Nodes;
 using D47.Core.Capabilities;
 using D47.Core.Conversation;
 using D47.Llm.OpenAi;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace D47.Llm.Tests;
 
 /// <summary>
 /// A turn of several tool rounds sends each round's thinking back on the rounds after it, and each round's
-/// request begins with the whole of the one before, so the block is not refused or dropped.
+/// request begins with the whole of the one before, so the block is not refused or dropped. Every other block of
+/// the round goes back too, as it was streamed.
 /// </summary>
 [Collection(nameof(EndpointDemotionCollection))]
 public class ThinkingIsReplayedBetweenToolRoundsTests
@@ -84,10 +85,27 @@ public class ThinkingIsReplayedBetweenToolRoundsTests
         bool redacted,
         string? followUp)
     {
-        using var endpoint = followUp is null
-            ? RecordedEndpoint.StreamingEach(CallingRound(model, redacted), AnsweringRound(model))
-            : RecordedEndpoint.StreamingEach(CallingRound(model, redacted), AnsweringRound(model), AnsweringRound(model));
+        string[][] rounds = followUp is null
+            ? [CallingRound(model, redacted), AnsweringRound(model)]
+            : [CallingRound(model, redacted), AnsweringRound(model), AnsweringRound(model)];
 
+        var (requests, transcript, _, _) = await RunAsync(model, stateChanges, rounds, maxToolRounds, followUp);
+
+        return (requests, transcript);
+    }
+
+    /// <summary>A turn answered by <paramref name="rounds"/>, then a turn asking <paramref name="followUp"/> when it is given.</summary>
+    private static async Task<(IReadOnlyList<JsonElement> Requests, IReadOnlyList<ConversationMessage> Transcript, string Spoken, IReadOnlyList<string> Logged)> RunAsync(
+        string model,
+        bool stateChanges,
+        string[][] rounds,
+        int maxToolRounds = 8,
+        string? followUp = null)
+    {
+        using var endpoint = RecordedEndpoint.StreamingEach(rounds);
+
+        var logger = new ListLogger();
+        var spoken = new System.Text.StringBuilder();
         var state = "Docked at Jameson Memorial.";
         TurnLoop? loop = null;
 
@@ -137,7 +155,7 @@ public class ThinkingIsReplayedBetweenToolRoundsTests
             new LlmAvailabilityState(true),
             new SpendTracker(),
             PriceTable.Default,
-            NullLogger<TurnLoop>.Instance,
+            logger,
             new AnthropicLlmProvider("test-key", endpoint.BaseUrl),
             model)
         {
@@ -150,8 +168,12 @@ public class ThinkingIsReplayedBetweenToolRoundsTests
         var transcript = new List<ConversationMessage>();
         loop.UseTranscript(transcript);
 
-        await foreach (var _ in loop.RunAsync("how far is Sol", cancellationToken: Token))
+        await foreach (var turnEvent in loop.RunAsync("how far is Sol", cancellationToken: Token))
         {
+            if (turnEvent is TurnEvent.TextDelta text)
+            {
+                spoken.Append(text.Text);
+            }
         }
 
         if (followUp is not null)
@@ -161,7 +183,24 @@ public class ThinkingIsReplayedBetweenToolRoundsTests
             }
         }
 
-        return ([.. endpoint.Requests.Select(Parse)], transcript);
+        return ([.. endpoint.Requests.Select(Parse)], transcript, spoken.ToString(), logger.Lines);
+    }
+
+    private sealed class ListLogger : ILogger<TurnLoop>
+    {
+        public List<string> Lines { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter) => Lines.Add(formatter(state, exception));
     }
 
     private static JsonElement Parse(string body) => JsonDocument.Parse(body).RootElement.Clone();
@@ -342,6 +381,301 @@ public class ThinkingIsReplayedBetweenToolRoundsTests
         Assert.DoesNotContain(parts, part => part is ConversationContent.ThinkingBlock or ConversationContent.TrailingState);
     }
 
+    private const string Search =
+        """{"type":"server_tool_use","id":"srvtoolu_1","name":"web_search","input":{"query":"distance to Sol"},"caller":{"type":"direct"}}""";
+
+    private const string SearchResult =
+        """{"type":"web_search_tool_result","tool_use_id":"srvtoolu_1","content":[{"type":"web_search_result","url":"https://example.com/sol","title":"Sol","encrypted_content":"RW5jcnlwdGVk+/==","page_age":null}],"caller":{"type":"direct"}}""";
+
+    private const string Citation =
+        """{"type":"web_search_result_location","url":"https://example.com/sol","title":"Sol","encrypted_index":"SW5kZXg+/==","cited_text":"Sol is the home system."}""";
+
+    private const string Call =
+        """{"type":"tool_use","id":"toolu_1","name":"look_up_distance","input":{"system":"Sol"},"caller":{"type":"direct"}}""";
+
+    private static string Thought(string thinking, string signature) =>
+        $$"""{"type":"thinking","thinking":"{{thinking}}","signature":"{{signature}}"}""";
+
+    /// <summary>A call as it streams: the block with an empty input, then the input in two pieces.</summary>
+    private static string[] StreamedCall(string block, int index)
+    {
+        var start = JsonNode.Parse(block)!.AsObject();
+        var input = start["input"]!.ToJsonString();
+        start["input"] = new JsonObject();
+
+        return
+        [
+            Recordings.BlockStart(start.ToJsonString(), index),
+            Recordings.InputJsonDelta(input[..5], index),
+            Recordings.InputJsonDelta(input[5..], index),
+            Recordings.BlockStop(index),
+        ];
+    }
+
+    private static string[] StreamedThought(string thinking, string signature, int index) =>
+    [
+        Recordings.ThinkingBlockStart(index),
+        Recordings.ThinkingDelta(thinking, index),
+        Recordings.SignatureDelta(signature, index),
+        Recordings.BlockStop(index),
+    ];
+
+    private static string[] StreamedText(string text, int index) =>
+    [
+        Recordings.TextBlockStart(index),
+        Recordings.TextDelta(text, index),
+        Recordings.BlockStop(index),
+    ];
+
+    private static string[] Whole(string block, int index) => [Recordings.BlockStart(block, index), Recordings.BlockStop(index)];
+
+    /// <summary>A web search and its result, thinking on both sides, cited text, and a call to a d47 tool.</summary>
+    private static string[] SearchingRound(string model) =>
+    [
+        Recordings.MessageStart(model),
+        .. StreamedThought(FirstThought, FirstSignature, 0),
+        .. StreamedText("Let me look. ", 1),
+        .. StreamedCall(Search, 2),
+        .. Whole(SearchResult, 3),
+        .. StreamedThought("Now the instruments.", "c2lnbmF0dXJlLXR3bw==", 4),
+        .. StreamedText("According to the web, ", 5),
+        Recordings.BlockStart("""{"type":"text","text":"","citations":[]}""", 6),
+        Recordings.CitationsDelta(Citation, 6),
+        Recordings.TextDelta("Sol is ", 6),
+        Recordings.TextDelta("home.\n", 6),
+        Recordings.BlockStop(6),
+        .. StreamedCall(Call, 7),
+        Recordings.MessageDelta("tool_use", webSearches: 1),
+        Recordings.MessageStop(),
+    ];
+
+    /// <summary>The assistant messages of a request, each as its content.</summary>
+    private static JsonElement[] AssistantContents(JsonElement request) =>
+    [
+        .. request.GetProperty("messages").EnumerateArray()
+            .Where(message => message.GetProperty("role").GetString() == "assistant")
+            .Select(message => message.GetProperty("content")),
+    ];
+
+    private static void AssertBlocks(JsonElement content, params string[] expected)
+    {
+        var blocks = content.EnumerateArray().ToList();
+
+        Assert.Equal(expected.Select(block => Parse(block).GetProperty("type").GetString()), blocks.Select(block => block.GetProperty("type").GetString()));
+        Assert.All(expected.Zip(blocks), pair => Assert.True(
+            JsonElement.DeepEquals(Parse(pair.First), pair.Second),
+            $"expected {pair.First} but sent {pair.Second.GetRawText()}"));
+    }
+
+    [Trait("Category", "Integration")]
+    [Theory]
+    [InlineData(Operator)]
+    [InlineData(Folding)]
+    public async Task AWebSearchAndItsCitedTextGoBackAsTheyWereStreamed(string model)
+    {
+        var (requests, _, _, _) = await RunAsync(model, stateChanges: false, [SearchingRound(model), AnsweringRound(model)]);
+
+        Assert.Equal(2, requests.Count);
+        AssertBlocks(
+            Assert.Single(AssistantContents(requests[1])),
+            Thought(FirstThought, FirstSignature),
+            """{"type":"text","text":"Let me look. "}""",
+            Search,
+            SearchResult,
+            Thought("Now the instruments.", "c2lnbmF0dXJlLXR3bw=="),
+            """{"type":"text","text":"According to the web, "}""",
+            $$"""{"type":"text","text":"Sol is home.\n","citations":[{{Citation}}]}""",
+            Call);
+    }
+
+    [Trait("Category", "Integration")]
+    [Fact]
+    public async Task TheCodeAroundASearchGoesBackAsItWasStreamedAndInItsContainer()
+    {
+        const string Code =
+            """{"type":"server_tool_use","id":"srvtoolu_0","name":"code_execution","input":{"code":"print(await web_search('Sol'))"},"caller":{"type":"direct"}}""";
+        const string Nested =
+            """{"type":"server_tool_use","id":"srvtoolu_1","name":"web_search","input":{"query":"Sol"},"caller":{"type":"code_execution_20260120","tool_id":"srvtoolu_0"}}""";
+        const string NestedResult =
+            """{"type":"web_search_tool_result","tool_use_id":"srvtoolu_1","content":[{"type":"web_search_result","url":"https://example.com/sol","title":"Sol","encrypted_content":"RW5jcnlwdGVk+/==","page_age":null}],"caller":{"type":"code_execution_20260120","tool_id":"srvtoolu_0"}}""";
+        const string CodeResult =
+            """{"type":"code_execution_tool_result","tool_use_id":"srvtoolu_0","content":{"type":"encrypted_code_execution_result","encrypted_stdout":"U3Rkb3V0+/==","stderr":"","return_code":0,"content":[]}}""";
+
+        string[] round =
+        [
+            Recordings.MessageStart(Operator),
+            .. StreamedThought(FirstThought, FirstSignature, 0),
+            .. StreamedCall(Code, 1),
+            .. Whole(Nested, 2),
+            .. Whole(NestedResult, 3),
+            .. Whole(CodeResult, 4),
+            .. StreamedCall(Call, 5),
+            Recordings.MessageDeltaInContainer("tool_use", "container_1"),
+            Recordings.MessageStop(),
+        ];
+
+        var (requests, _, _, logged) = await RunAsync(Operator, stateChanges: false, [round, AnsweringRound(Operator)]);
+
+        Assert.Equal(2, requests.Count);
+        AssertBlocks(
+            Assert.Single(AssistantContents(requests[1])),
+            Thought(FirstThought, FirstSignature),
+            Code,
+            Nested,
+            NestedResult,
+            CodeResult,
+            Call);
+
+        Assert.False(requests[0].TryGetProperty("container", out var none) && none.ValueKind != JsonValueKind.Null);
+        Assert.Equal("container_1", requests[1].GetProperty("container").GetString());
+        Assert.Contains("Model searched the web in round 1 for \"Sol\"", logged);
+    }
+
+    /// <summary>
+    /// The search waits on the tool's result, and any other content in the message after it is refused. The state
+    /// that changed meanwhile goes out on the round after.
+    /// </summary>
+    [Trait("Category", "Integration")]
+    [Theory]
+    [InlineData(Operator)]
+    [InlineData(Folding)]
+    public async Task ASearchWithNoResultYetIsFollowedByToolResultsAlone(string model)
+    {
+        string[] waiting =
+        [
+            Recordings.MessageStart(model),
+            .. StreamedCall(Search, 0),
+            .. StreamedCall(Call, 1),
+            Recordings.MessageDelta("tool_use"),
+            Recordings.MessageStop(),
+        ];
+
+        var again = Call.Replace("toolu_1", "toolu_2", StringComparison.Ordinal).Replace("Sol", "Achenar", StringComparison.Ordinal);
+
+        string[] resumed =
+        [
+            Recordings.MessageStart(model),
+            .. Whole(SearchResult, 0),
+            .. StreamedCall(again, 1),
+            Recordings.MessageDelta("tool_use"),
+            Recordings.MessageStop(),
+        ];
+
+        var (requests, _, _, _) = await RunAsync(model, stateChanges: true, [waiting, resumed, AnsweringRound(model)]);
+
+        Assert.Equal(3, requests.Count);
+
+        var second = requests[1].GetProperty("messages");
+        var last = second[second.GetArrayLength() - 1];
+
+        AssertBlocks(Assert.Single(AssistantContents(requests[1])), Search, Call);
+        Assert.Equal("user", last.GetProperty("role").GetString());
+        Assert.Equal("tool_result", Assert.Single(last.GetProperty("content").EnumerateArray()).GetProperty("type").GetString());
+        Assert.DoesNotContain("Undocked", second.GetRawText(), StringComparison.Ordinal);
+
+        AssertBlocks(AssistantContents(requests[2])[1], SearchResult, again);
+        Assert.Equal(Unmarked(second), Unmarked(requests[2].GetProperty("messages"))[..second.GetArrayLength()]);
+
+        var third = requests[2].GetProperty("messages");
+        Assert.Contains("Undocked", third[third.GetArrayLength() - 1].GetRawText(), StringComparison.Ordinal);
+    }
+
+    [Trait("Category", "Integration")]
+    [Fact]
+    public async Task TheSpokenAndStoredTextOfATurnThatSearchedIsProse()
+    {
+        var (_, transcript, spoken, logged) = await RunAsync(
+            Operator, stateChanges: false, [SearchingRound(Operator), AnsweringRound(Operator)]);
+
+        Assert.Equal("Let me look. According to the web, Sol is home.\n Sol is right here.", spoken);
+        Assert.Contains("Model searched the web in round 1 for \"distance to Sol\"", logged);
+
+        Assert.Collection(
+            transcript[1].Content,
+            part => Assert.Equal(new ConversationContent.Text("Let me look."), part),
+            part => Assert.Equal(new ConversationContent.Text("According to the web, Sol is home."), part),
+            part => Assert.Equal(new ConversationContent.ToolUse("toolu_1", "look_up_distance", """{"system":"Sol"}"""), part));
+        Assert.Equal(new ConversationContent.Text("Sol is right here."), Assert.Single(transcript[^1].Content));
+        Assert.DoesNotContain(
+            transcript.SelectMany(message => message.Content),
+            part => part is ConversationContent.ServerToolBlock or ConversationContent.ThinkingBlock);
+    }
+
+    /// <summary>A search cut off by the output limit ends the turn as any other cut-off answer does.</summary>
+    [Trait("Category", "Integration")]
+    [Fact]
+    public async Task ACallCutOffPartWayIsNotAnError()
+    {
+        using var endpoint = RecordedEndpoint.Streaming(
+            Recordings.MessageStart(Operator),
+            Recordings.BlockStart("""{"type":"server_tool_use","id":"srvtoolu_1","name":"web_search"}""", 0),
+            Recordings.InputJsonDelta("""{"query":"dist""", 0),
+            Recordings.BlockStop(0),
+            Recordings.MessageDelta("max_tokens"),
+            Recordings.MessageStop());
+
+        var events = await Recordings.DrainAsync(endpoint, Recordings.Request(Operator), Token);
+
+        var completed = Assert.IsType<LlmStreamEvent.Completed>(events[^1]);
+        Assert.Equal(LlmStopReason.MaxTokens, completed.StopReason);
+        Assert.True(completed.ServerCallPending);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ASearchIsReplayedWhetherOrNotAToolIsDeferred(bool deferred)
+    {
+        var messages = Parse(JsonSerializer.Serialize(new AnthropicLlmProvider("test-key").BuildParameters(new LlmRequest
+        {
+            Model = Operator,
+            Effort = ThinkingEffort.Medium,
+            Sampling = LlmSampling.Conversation,
+            Prompt = new PromptAssembly
+            {
+                Tools = [new ToolAdvertisement("look_up_distance", "Measures.", """{"type":"object"}""", deferred)],
+                History =
+                [
+                    new ConversationMessage(ConversationRole.User, "how far is Sol"),
+                    new ConversationMessage(
+                        ConversationRole.Assistant,
+                        [
+                            new ConversationContent.ServerToolBlock("anthropic", Search),
+                            new ConversationContent.ServerToolBlock("anthropic", SearchResult),
+                            new ConversationContent.ServerToolBlock("openai", Search),
+                            new ConversationContent.ToolUse("toolu_1", "look_up_distance", """{"system":"Sol"}""")
+                            {
+                                Block = new ProviderBlock("anthropic", Call),
+                            },
+                        ]),
+                    new ConversationMessage(ConversationRole.User, [new ConversationContent.ToolResult("toolu_1", "0", IsError: false)]),
+                ],
+            },
+        }).Messages));
+
+        AssertBlocks(messages[1].GetProperty("content"), Search, SearchResult, Call);
+    }
+
+    [Trait("Category", "Integration")]
+    [Theory]
+    [InlineData("messages.1.content.0: `thinking` or `redacted_thinking` blocks in the latest assistant message cannot be modified. These blocks must remain as they were in the original response.")]
+    [InlineData("messages.1.content.0: Invalid `signature` in `thinking` block")]
+    [InlineData("messages.1.content.4: Invalid `signature` in `thinking` block. The block is bound to a different conversation. Remove the block, or set `thinking.block_binding.prefix_mismatch_behavior` to \"drop_block\". The first difference is a tool_search_tool_result block.")]
+    public async Task ARefusedThinkingBlockDemotesNothingAndIsNotSentAgain(string message)
+    {
+        using var endpoint = RecordedEndpoint.Failing(400, JsonSerializer.Serialize(new
+        {
+            type = "error",
+            error = new { type = "invalid_request_error", message },
+        }));
+
+        var events = await Recordings.DrainAsync(endpoint, Recordings.Request(Operator), Token);
+
+        Assert.IsType<LlmStreamEvent.Failed>(Assert.Single(events));
+        Assert.Single(endpoint.Requests);
+        Assert.Empty(EndpointDemotions.RefusedBy(endpoint.BaseUrl, Operator));
+    }
+
     [Theory]
     [InlineData(Operator)]
     [InlineData(Folding)]
@@ -374,7 +708,11 @@ public class ThinkingIsReplayedBetweenToolRoundsTests
     private static List<ConversationMessage> History(bool sent, bool thinking)
     {
         ConversationContent[] reasoning = thinking
-            ? [new ConversationContent.ThinkingBlock("anthropic", """{"type":"thinking","thinking":"x","signature":"y"}""")]
+            ?
+            [
+                new ConversationContent.ThinkingBlock("anthropic", """{"type":"thinking","thinking":"x","signature":"y"}"""),
+                new ConversationContent.ServerToolBlock("anthropic", Search),
+            ]
             : [];
         ConversationContent[] state = sent ? [new ConversationContent.TrailingState("Docked.")] : [];
 

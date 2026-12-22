@@ -31,7 +31,9 @@ internal static class OpenAiPrompt
         {
             // Provider blocks are never sent over the OpenAI protocols; a message holding only those is skipped.
             if (message.Content.Count > 0
-                && message.Content.All(part => part is ConversationContent.Opaque or ConversationContent.ThinkingBlock))
+                && message.Content.All(part => part is ConversationContent.Opaque
+                    or ConversationContent.ThinkingBlock
+                    or ConversationContent.ServerToolBlock))
             {
                 continue;
             }
@@ -63,6 +65,7 @@ internal static class OpenAiPrompt
 
                     case ConversationContent.Opaque:
                     case ConversationContent.ThinkingBlock:
+                    case ConversationContent.ServerToolBlock:
                     case ConversationContent.TrailingState:
                         break;
                 }

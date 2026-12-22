@@ -170,6 +170,7 @@ public class SupportedModelsSearchTheirToolsTests
             events,
             e => Assert.IsType<LlmStreamEvent.Started>(e),
             e => Assert.IsType<LlmStreamEvent.TextDelta>(e),
+            e => Assert.IsType<LlmStreamEvent.TextBlock>(e),
             e => Assert.IsType<LlmStreamEvent.Opaque>(e),
             e => Assert.IsType<LlmStreamEvent.Opaque>(e),
             e =>
@@ -240,6 +241,7 @@ public class SupportedModelsSearchTheirToolsTests
     [InlineData("tools.1.defer_loading: Extra inputs are not permitted", true)]
     [InlineData("tool_search_tool_bm25_20251119 is not supported on this model", true)]
     [InlineData("output_config.effort: Extra inputs are not permitted", false)]
+    [InlineData("thinking.adaptive.display: Extra inputs are not permitted", false)]
     public void ARefusalNamingToolSearchIsToldApartFromOneNamingTheEffort(string message, bool toolSearch)
     {
         Assert.Equal(

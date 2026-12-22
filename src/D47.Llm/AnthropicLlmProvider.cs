@@ -1,4 +1,6 @@
-﻿using Anthropic;
+﻿using System.Text.Json;
+using System.Text.Json.Nodes;
+using Anthropic;
 using Anthropic.Exceptions;
 using Anthropic.Models.Messages;
 using Anthropic.Models.Models;
@@ -94,20 +96,16 @@ public sealed class AnthropicLlmProvider : ILlmProvider
         var usage = LlmUsage.None;
         var stopReason = LlmStopReason.Completed;
 
-        // A tool call arrives in pieces: content_block_start names it, a run of input_json_delta carries its
-        // arguments as JSON fragments, and content_block_stop ends it.
-        var building = new Dictionary<long, PendingToolCall>();
+        // A block arrives as a content_block_start, a run of deltas and a content_block_stop. Every one goes back
+        // on the turn's later rounds exactly as it came.
+        var building = new Dictionary<long, PendingBlock>();
 
-        // Tool search arrives the same way: a server_tool_use assembled from its input deltas, then a
-        // tool_search_tool_result whole in its start event. Both go back as they came.
-        var searching = new Dictionary<long, PendingSearch>();
-        var searchResults = new Dictionary<long, IReadOnlyDictionary<string, System.Text.Json.JsonElement>>();
+        // What each call Anthropic runs itself searched for, by the call's id.
         var queries = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        // A thinking block arrives as a start, a run of thinking deltas and a signature delta; a redacted one
-        // whole in its start event. Both go back as they came.
-        var thinkingBlocks = new Dictionary<long, PendingThinking>();
-        var redactedBlocks = new Dictionary<long, IReadOnlyDictionary<string, System.Text.Json.JsonElement>>();
+        // The calls Anthropic runs itself that have no result yet.
+        var unanswered = new HashSet<string>(StringComparer.Ordinal);
+        string? container = null;
 
         var before = EndpointDemotions.RefusedBy(_endpoint, request.Model);
         var stream = _client.Messages.CreateStreaming(BuildParameters(request), cancellationToken)
@@ -196,104 +194,112 @@ public sealed class AnthropicLlmProvider : ILlmProvider
 
             if (streamEvent.TryPickContentBlockDelta(out var blockDelta))
             {
-                if (blockDelta!.Delta.TryPickText(out var text))
+                var pending = building.GetValueOrDefault(blockDelta!.Index);
+
+                if (blockDelta.Delta.TryPickText(out var text))
                 {
+                    pending?.Text.Append(text!.Text);
+
                     yield return new LlmStreamEvent.TextDelta(text!.Text);
                 }
                 else if (blockDelta.Delta.TryPickThinking(out var thinking))
                 {
-                    if (thinkingBlocks.TryGetValue(blockDelta.Index, out var reasoning))
-                    {
-                        reasoning.Thinking.Append(thinking!.Thinking);
-                    }
+                    pending?.Text.Append(thinking!.Thinking);
 
                     yield return new LlmStreamEvent.ThinkingDelta(thinking!.Thinking);
                 }
                 else if (blockDelta.Delta.TryPickSignature(out var signature))
                 {
-                    if (thinkingBlocks.TryGetValue(blockDelta.Index, out var reasoning))
-                    {
-                        reasoning.Signature.Append(signature!.Signature);
-                    }
+                    pending?.Signature.Append(signature!.Signature);
                 }
                 else if (blockDelta.Delta.TryPickInputJson(out var inputJson))
                 {
-                    if (building.TryGetValue(blockDelta.Index, out var pending))
-                    {
-                        pending.Input.Append(inputJson!.PartialJson);
-                    }
-                    else if (searching.TryGetValue(blockDelta.Index, out var search))
-                    {
-                        search.Input.Append(inputJson!.PartialJson);
-                    }
+                    pending?.Input.Append(inputJson!.PartialJson);
+                }
+                else if (blockDelta.Delta.TryPickCitations(out var cited)
+                         && cited!.RawData.TryGetValue("citation", out var citation))
+                {
+                    pending?.Citations.Add(citation);
                 }
             }
             else if (streamEvent.TryPickContentBlockStart(out var blockStart))
             {
-                if (blockStart!.ContentBlock.TryPickToolUse(out var toolUse))
-                {
-                    building[blockStart.Index] = new PendingToolCall(toolUse!.ID, toolUse.Name);
-                }
-                else if (blockStart.ContentBlock.TryPickServerToolUse(out var serverCall)
-                         && IsToolSearch(serverCall!.RawData))
-                {
-                    searching[blockStart.Index] = new PendingSearch(serverCall.RawData);
-                }
-                else if (blockStart.ContentBlock.TryPickToolSearchToolResult(out var searchResult))
-                {
-                    searchResults[blockStart.Index] = searchResult!.RawData;
-                }
-                else if (blockStart.ContentBlock.TryPickThinking(out var thinkingStart))
-                {
-                    thinkingBlocks[blockStart.Index] = new PendingThinking(thinkingStart!.Thinking, thinkingStart.Signature);
-                }
-                else if (blockStart.ContentBlock.TryPickRedactedThinking(out var redactedStart))
-                {
-                    redactedBlocks[blockStart.Index] = redactedStart!.RawData;
-                }
+                building[blockStart!.Index] = new PendingBlock(blockStart.ContentBlock.Json);
             }
             else if (streamEvent.TryPickContentBlockStop(out var blockStop))
             {
-                if (building.Remove(blockStop!.Index, out var call))
+                if (!building.Remove(blockStop!.Index, out var block))
                 {
-                    // Empty input is "{}", not "".
-                    var input = call.Input.Length == 0 ? "{}" : call.Input.ToString();
-
-                    yield return new LlmStreamEvent.ToolUse(call.Id, call.Name, input);
+                    continue;
                 }
-                else if (searching.Remove(blockStop.Index, out var search))
-                {
-                    var input = search.Input.Length == 0 ? "{}" : search.Input.ToString();
 
-                    if (Text(search.Raw, "id") is { } id)
-                    {
-                        queries[id] = QueryIn(input);
-                    }
+                var json = block.Serialize();
 
-                    yield return new LlmStreamEvent.Opaque(Serialize(search.Raw, input));
-                }
-                else if (searchResults.Remove(blockStop.Index, out var found))
+                switch (block.Type)
                 {
-                    yield return new LlmStreamEvent.Opaque(Serialize(found));
+                    case "text":
+                        yield return new LlmStreamEvent.TextBlock(json);
+                        break;
 
-                    var query = Text(found, "tool_use_id") is { } callId
-                        ? queries.GetValueOrDefault(callId, string.Empty)
-                        : string.Empty;
+                    case "thinking" or "redacted_thinking":
+                        yield return new LlmStreamEvent.ThinkingBlock(json);
+                        break;
 
-                    yield return new LlmStreamEvent.ToolSearched(query, ToolsFound(found));
-                }
-                else if (thinkingBlocks.Remove(blockStop.Index, out var reasoning))
-                {
-                    yield return new LlmStreamEvent.ThinkingBlock(reasoning.Serialize());
-                }
-                else if (redactedBlocks.Remove(blockStop.Index, out var redacted))
-                {
-                    yield return new LlmStreamEvent.ThinkingBlock(Serialize(redacted));
+                    case "tool_use":
+                        yield return new LlmStreamEvent.ToolUse(
+                            block.Field("id") ?? string.Empty,
+                            block.Field("name") ?? string.Empty,
+                            block.InputJson)
+                        {
+                            BlockJson = json,
+                        };
+                        break;
+
+                    case "server_tool_use":
+                        var query = QueryIn(json);
+
+                        if (block.Field("id") is { } id)
+                        {
+                            queries[id] = query;
+                            unanswered.Add(id);
+                        }
+
+                        if (IsToolSearch(block))
+                        {
+                            yield return new LlmStreamEvent.Opaque(json);
+                            break;
+                        }
+
+                        yield return new LlmStreamEvent.ServerToolBlock(json);
+
+                        if (block.Field("name") == "web_search")
+                        {
+                            yield return new LlmStreamEvent.WebSearched(query);
+                        }
+
+                        break;
+
+                    default:
+                        var answered = block.Field("tool_use_id") ?? string.Empty;
+                        unanswered.Remove(answered);
+
+                        if (block.Type == "tool_search_tool_result")
+                        {
+                            yield return new LlmStreamEvent.Opaque(json);
+                            yield return new LlmStreamEvent.ToolSearched(
+                                queries.GetValueOrDefault(answered, string.Empty),
+                                ToolsFound(block.Start));
+                            break;
+                        }
+
+                        yield return new LlmStreamEvent.ServerToolBlock(json);
+                        break;
                 }
             }
             else if (streamEvent.TryPickStart(out var start))
             {
                 usage = Merge(usage, start!.Message.Usage);
+                container = start.Message.Container?.ID;
 
                 yield return new LlmStreamEvent.Started(
                     new LlmUsage(usage.InputTokens, 0, usage.CacheCreationInputTokens, usage.CacheReadInputTokens));
@@ -301,13 +307,18 @@ public sealed class AnthropicLlmProvider : ILlmProvider
             else if (streamEvent.TryPickDelta(out var messageDelta))
             {
                 usage = Merge(usage, messageDelta!.Usage);
+                container = messageDelta.Delta.Container?.ID ?? container;
                 stopReason = messageDelta.Delta.StopReason is { } reason ? Translate(reason) : LlmStopReason.Completed;
             }
         }
 
         await stream.DisposeAsync().ConfigureAwait(false);
 
-        yield return new LlmStreamEvent.Completed(usage, stopReason);
+        yield return new LlmStreamEvent.Completed(usage, stopReason)
+        {
+            ServerCallPending = unanswered.Count > 0,
+            ContainerId = container,
+        };
     }
 
     internal MessageCreateParams BuildParameters(LlmRequest request)
@@ -333,6 +344,7 @@ public sealed class AnthropicLlmProvider : ILlmProvider
             {
                 ConversationContent.Opaque opaque => opaque.ProviderId == Id && deferring,
                 ConversationContent.ThinkingBlock thinking => thinking.ProviderId == Id,
+                ConversationContent.ServerToolBlock call => call.ProviderId == Id,
                 ConversationContent.TrailingState => false,
                 _ => true,
             })
@@ -371,6 +383,16 @@ public sealed class AnthropicLlmProvider : ILlmProvider
 
                 switch (part)
                 {
+                    // As it came. The end of the history is the user's on the turn that produced it, so it is
+                    // never one of these.
+                    case ConversationContent.Text { Block: { } sent } when sent.ProviderId == Id && marked is null:
+                        blocks.Add(Block(sent.Json));
+                        break;
+
+                    case ConversationContent.ToolUse { Block: { } sent } when sent.ProviderId == Id && marked is null:
+                        blocks.Add(Block(sent.Json));
+                        break;
+
                     case ConversationContent.Text text:
                         blocks.Add(new TextBlockParam { Text = text.Value, CacheControl = marked });
                         break;
@@ -415,6 +437,10 @@ public sealed class AnthropicLlmProvider : ILlmProvider
 
                     case ConversationContent.ThinkingBlock thinking:
                         blocks.Add(Block(thinking.Json));
+                        break;
+
+                    case ConversationContent.ServerToolBlock call:
+                        blocks.Add(Block(call.Json));
                         break;
                 }
             }
@@ -497,6 +523,7 @@ public sealed class AnthropicLlmProvider : ILlmProvider
                 ? new OutputConfig { Effort = Translate(request.Effort) }
                 : null,
             Messages = messages,
+            Container = request.ContainerId,
         };
     }
 
@@ -557,37 +584,76 @@ public sealed class AnthropicLlmProvider : ILlmProvider
             : new ToolUnion(new WebSearchTool20260318 { MaxUses = MaxWebSearchesPerTurn });
     }
 
-    /// <summary>A tool call being assembled from the stream.</summary>
-    private sealed class PendingToolCall(string id, string name)
+    /// <summary>A content block being assembled from the stream.</summary>
+    private sealed class PendingBlock(JsonElement start)
     {
-        public string Id { get; } = id;
+        public JsonElement Start { get; } = start;
 
-        public string Name { get; } = name;
+        public string? Type => Field("type");
+
+        /// <summary>The text of a text block, or the thinking of a thinking block.</summary>
+        public System.Text.StringBuilder Text { get; } = new();
+
+        public System.Text.StringBuilder Signature { get; } = new();
 
         public System.Text.StringBuilder Input { get; } = new();
-    }
 
-    /// <summary>A thinking block being assembled from the stream.</summary>
-    private sealed class PendingThinking(string thinking, string signature)
-    {
-        public System.Text.StringBuilder Thinking { get; } = new(thinking);
+        public List<JsonElement> Citations { get; } = [];
 
-        public System.Text.StringBuilder Signature { get; } = new(signature);
+        /// <summary>A call's arguments: the deltas, or the start's own input when there were none.</summary>
+        public string InputJson =>
+            Input.Length > 0 ? Input.ToString()
+            : Start.TryGetProperty("input", out var input) ? input.GetRawText()
+            : "{}";
 
+        public string? Field(string name) =>
+            Start.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+        /// <summary>The whole block: the start with the deltas applied.</summary>
         public string Serialize()
         {
-            using var buffer = new MemoryStream();
+            var block = JsonNode.Parse(Start.GetRawText())!.AsObject();
 
-            using (var writer = new System.Text.Json.Utf8JsonWriter(buffer))
+            switch (Type)
             {
-                writer.WriteStartObject();
-                writer.WriteString("type", "thinking");
-                writer.WriteString("thinking", Thinking.ToString());
-                writer.WriteString("signature", Signature.ToString());
-                writer.WriteEndObject();
+                case "text":
+                    block["text"] = Field("text") + Text;
+
+                    if (Citations.Count > 0)
+                    {
+                        block["citations"] = new JsonArray(
+                        [
+                            .. (block["citations"] as JsonArray ?? []).Select(citation => citation?.DeepClone()),
+                            .. Citations.Select(citation => JsonNode.Parse(citation.GetRawText())),
+                        ]);
+                    }
+
+                    break;
+
+                case "thinking":
+                    block["thinking"] = Field("thinking") + Text;
+                    block["signature"] = Field("signature") + Signature;
+                    break;
+
+                case "tool_use" or "server_tool_use":
+                    block["input"] = CompleteInput();
+                    break;
             }
 
-            return System.Text.Encoding.UTF8.GetString(buffer.ToArray());
+            return block.ToJsonString();
+        }
+
+        /// <summary><see cref="InputJson"/>, or an empty object for a call that was cut off part-way.</summary>
+        private JsonNode CompleteInput()
+        {
+            try
+            {
+                return JsonNode.Parse(InputJson) ?? new JsonObject();
+            }
+            catch (JsonException)
+            {
+                return new JsonObject();
+            }
         }
     }
 
@@ -595,14 +661,6 @@ public sealed class AnthropicLlmProvider : ILlmProvider
     private static ToolSearchToolBm25_20251119 ToolSearchTool() =>
         ToolSearchToolBm25_20251119.FromRawUnchecked(Parse(
             """{"type":"tool_search_tool_bm25_20251119","name":"tool_search_tool_bm25"}"""));
-
-    /// <summary>A tool search call being assembled from the stream.</summary>
-    private sealed class PendingSearch(IReadOnlyDictionary<string, System.Text.Json.JsonElement> raw)
-    {
-        public IReadOnlyDictionary<string, System.Text.Json.JsonElement> Raw { get; } = raw;
-
-        public System.Text.StringBuilder Input { get; } = new();
-    }
 
     /// <summary>The advertisement as the API wants it. A deferred tool carries no <c>cache_control</c>.</summary>
     private static ToolUnion Translate(ToolAdvertisement tool) => new Tool
@@ -614,68 +672,26 @@ public sealed class AnthropicLlmProvider : ILlmProvider
     };
 
     /// <summary>Whether a server_tool_use is a tool search rather than another server tool.</summary>
-    private static bool IsToolSearch(IReadOnlyDictionary<string, System.Text.Json.JsonElement> raw) =>
-        Text(raw, "name")?.StartsWith("tool_search_tool", StringComparison.Ordinal) == true;
+    private static bool IsToolSearch(PendingBlock call) =>
+        call.Field("name")?.StartsWith("tool_search_tool", StringComparison.Ordinal) == true;
 
-    private static string? Text(IReadOnlyDictionary<string, System.Text.Json.JsonElement> raw, string name) =>
-        raw.TryGetValue(name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String
-            ? value.GetString()
-            : null;
-
-    /// <summary>A block as JSON in its original key order, with <paramref name="input"/> in place of its input.</summary>
-    private static string Serialize(
-        IReadOnlyDictionary<string, System.Text.Json.JsonElement> raw,
-        string? input = null)
+    /// <summary>The query a server tool call was made with, or an empty string.</summary>
+    private static string QueryIn(string blockJson)
     {
-        using var buffer = new MemoryStream();
+        using var document = JsonDocument.Parse(blockJson);
 
-        using (var writer = new System.Text.Json.Utf8JsonWriter(buffer))
-        {
-            writer.WriteStartObject();
-
-            foreach (var (name, value) in raw)
-            {
-                writer.WritePropertyName(name);
-
-                if (input is not null && name == "input")
-                {
-                    using var parsed = System.Text.Json.JsonDocument.Parse(input);
-                    parsed.RootElement.WriteTo(writer);
-                }
-                else
-                {
-                    value.WriteTo(writer);
-                }
-            }
-
-            writer.WriteEndObject();
-        }
-
-        return System.Text.Encoding.UTF8.GetString(buffer.ToArray());
-    }
-
-    private static string QueryIn(string inputJson)
-    {
-        try
-        {
-            using var document = System.Text.Json.JsonDocument.Parse(inputJson);
-
-            return document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
-                   && document.RootElement.TryGetProperty("query", out var query)
-                   && query.ValueKind == System.Text.Json.JsonValueKind.String
-                ? query.GetString() ?? string.Empty
-                : string.Empty;
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            return string.Empty;
-        }
+        return document.RootElement.TryGetProperty("input", out var input)
+               && input.ValueKind == JsonValueKind.Object
+               && input.TryGetProperty("query", out var query)
+               && query.ValueKind == JsonValueKind.String
+            ? query.GetString() ?? string.Empty
+            : string.Empty;
     }
 
     /// <summary>The tool names a search result references.</summary>
-    private static List<string> ToolsFound(IReadOnlyDictionary<string, System.Text.Json.JsonElement> raw)
+    private static List<string> ToolsFound(JsonElement block)
     {
-        if (!raw.TryGetValue("content", out var content)
+        if (!block.TryGetProperty("content", out var content)
             || content.ValueKind != System.Text.Json.JsonValueKind.Object
             || !content.TryGetProperty("tool_references", out var references)
             || references.ValueKind != System.Text.Json.JsonValueKind.Array)
@@ -721,6 +737,15 @@ public sealed class AnthropicLlmProvider : ILlmProvider
         }
 
         var said = detail.ToLowerInvariant();
+
+        // The refusal is of a thinking block sent back, not of the thinking setting. Read first, because the
+        // message can go on to name the block or the tool that changed.
+        if (said.Contains("bound to a different conversation", StringComparison.Ordinal)
+            || said.Contains("cannot be modified", StringComparison.Ordinal)
+            || said.Contains("signature", StringComparison.Ordinal))
+        {
+            return null;
+        }
 
         if (said.Contains("tool_search", StringComparison.Ordinal)
             || said.Contains("tool search", StringComparison.Ordinal)

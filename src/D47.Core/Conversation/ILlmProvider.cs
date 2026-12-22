@@ -136,7 +136,17 @@ public abstract record LlmStreamEvent
     public sealed record ThinkingDelta(string Text) : LlmStreamEvent;
 
     /// <summary>The model has asked for a tool, with its arguments fully assembled.</summary>
-    public sealed record ToolUse(string Id, string Name, string InputJson) : LlmStreamEvent;
+    public sealed record ToolUse(string Id, string Name, string InputJson) : LlmStreamEvent
+    {
+        /// <summary>The whole block, when it must go back to this provider unchanged on the turn's later rounds.</summary>
+        public string? BlockJson { get; init; }
+    }
+
+    /// <summary>
+    /// The text since the last block is finished, and goes back to this provider as this block on the turn's
+    /// later rounds. Optional: without it the text goes back as prose.
+    /// </summary>
+    public sealed record TextBlock(string Json) : LlmStreamEvent;
 
     /// <summary>A content block that must go back to this provider unchanged, in its place in the reply.</summary>
     public sealed record Opaque(string Json) : LlmStreamEvent;
@@ -144,10 +154,28 @@ public abstract record LlmStreamEvent
     /// <summary>A finished reasoning block, which must go back to this provider unchanged on the turn's later rounds.</summary>
     public sealed record ThinkingBlock(string Json) : LlmStreamEvent;
 
+    /// <summary>
+    /// A call the provider ran itself, or its result, which must go back to this provider unchanged on the
+    /// turn's later rounds.
+    /// </summary>
+    public sealed record ServerToolBlock(string Json) : LlmStreamEvent;
+
     /// <summary>The provider searched the deferred tools, for the log. Its blocks arrive as <see cref="Opaque"/>.</summary>
     public sealed record ToolSearched(string Query, IReadOnlyList<string> Found) : LlmStreamEvent;
 
-    public sealed record Completed(LlmUsage Usage, LlmStopReason StopReason) : LlmStreamEvent;
+    /// <summary>The model searched the web, for the log. Its blocks arrive as <see cref="ServerToolBlock"/>.</summary>
+    public sealed record WebSearched(string Query) : LlmStreamEvent;
+
+    public sealed record Completed(LlmUsage Usage, LlmStopReason StopReason) : LlmStreamEvent
+    {
+        /// <summary>
+        /// A call the provider runs itself has no result yet, so the next user message may hold only tool results.
+        /// </summary>
+        public bool ServerCallPending { get; init; }
+
+        /// <summary>The provider's container the response ran code in, for <see cref="LlmRequest.ContainerId"/>.</summary>
+        public string? ContainerId { get; init; }
+    }
 
     /// <summary>
     /// <paramref name="Transient"/> separates "retry later" (rate limited, overloaded, network) from
@@ -194,6 +222,9 @@ public sealed record LlmRequest
     /// thinking thinks as usual.
     /// </summary>
     public bool ThinkingAllowed { get; init; } = true;
+
+    /// <summary>The provider's container an earlier round of this turn ran code in, or null.</summary>
+    public string? ContainerId { get; init; }
 
     /// <summary>The JSON shape the reply must match. Only Chat Completions endpoints honour it.</summary>
     public LlmResponseSchema? ResponseSchema { get; init; }

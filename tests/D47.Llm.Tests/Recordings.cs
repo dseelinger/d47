@@ -39,6 +39,29 @@ internal static class Recordings
                 ("CR", cacheRead),
                 ("WEB", webSearches)));
 
+    /// <summary>A block's start event, holding <paramref name="block"/> as given.</summary>
+    public static string BlockStart(string block, int index) =>
+        RecordedEndpoint.Event(
+            "content_block_start",
+            Fill("""{"type":"content_block_start","index":$I$,"content_block":$B$}""", ("I", index), ("B", block)));
+
+    public static string CitationsDelta(string citation, int index) =>
+        RecordedEndpoint.Event(
+            "content_block_delta",
+            Fill(
+                """{"type":"content_block_delta","index":$I$,"delta":{"type":"citations_delta","citation":$C$}}""",
+                ("I", index),
+                ("C", citation)));
+
+    /// <summary>A message_delta naming the container the response ran code in.</summary>
+    public static string MessageDeltaInContainer(string stopReason, string container) =>
+        RecordedEndpoint.Event(
+            "message_delta",
+            Fill(
+                """{"type":"message_delta","delta":{"stop_reason":"$STOP$","stop_sequence":null,"container":{"id":"$ID$","expires_at":"2026-12-22T12:00:00Z"}},"usage":{"output_tokens":15}}""",
+                ("STOP", stopReason),
+                ("ID", container)));
+
     public static string TextBlockStart(int index = 0) =>
         RecordedEndpoint.Event(
             "content_block_start",

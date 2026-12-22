@@ -2114,6 +2114,13 @@ public sealed class TurnLoop(
         // The live game state an earlier round sent, which stays where it was sent.
         string? stateSent = null;
 
+        // Whether the last round left a call the provider runs itself without its result: the message after it
+        // may then hold only tool results, so the state waits for the next round.
+        var resultsOnly = false;
+
+        // The provider's container the last round that ran code used.
+        string? container = null;
+
         try
         {
             for (var round = 1; ; round++)
@@ -2136,7 +2143,9 @@ public sealed class TurnLoop(
 
                 // After the first round, only a state that has changed is sent, after everything already sent.
                 var live = speaker?.LiveState is { } own ? own() : LiveGameState?.Invoke();
-                var liveToSend = round == 1 || !string.Equals(live, stateSent, StringComparison.Ordinal) ? live : null;
+                var liveToSend = !resultsOnly && (round == 1 || !string.Equals(live, stateSent, StringComparison.Ordinal))
+                    ? live
+                    : null;
 
                 var request = new LlmRequest
                 {
@@ -2150,6 +2159,7 @@ public sealed class TurnLoop(
 
                     // The last round exists to force an answer out of what is already known.
                     ToolCallsAllowed = !lastRound,
+                    ContainerId = container,
                     Prompt = new PromptAssembly
                     {
                         Tools = advertised,
@@ -2252,6 +2262,13 @@ public sealed class TurnLoop(
                 answer = outcome.Reply.ToString().Trim();
                 stopReason = outcome.StopReason;
                 previousRoundSpoke = answer.Length > 0;
+                resultsOnly = outcome.ServerCallPending;
+                container = outcome.ContainerId ?? container;
+
+                foreach (var query in outcome.WebSearches)
+                {
+                    logger.LogInformation("Model searched the web in round {Round} for \"{Query}\"", round, query);
+                }
 
                 foreach (var search in outcome.Searches)
                 {
@@ -2512,7 +2529,8 @@ public sealed class TurnLoop(
             return new ConversationMessage(ConversationRole.Assistant, answer);
         }
 
-        List<ConversationContent> content = [.. closingContent.Where(part => part is not ConversationContent.ThinkingBlock)];
+        List<ConversationContent> content =
+            [.. Settled(new ConversationMessage(ConversationRole.Assistant, closingContent)).Content];
 
         if (standingAdded is not null)
         {
@@ -2525,23 +2543,61 @@ public sealed class TurnLoop(
     private bool ReturnsImage(string toolName) =>
         capabilities.All.Any(capability => capability.Descriptor.Tools.Any(tool => tool.ReturnsImage && tool.Name == toolName));
 
-    /// <summary>The message without the parts that belong only to the turn that produced it.</summary>
-    private static ConversationMessage Settled(ConversationMessage message) =>
-        message.Content.Any(part => part is ConversationContent.ThinkingBlock
-            or ConversationContent.TrailingState
-            or ConversationContent.ToolResult { Image: not null })
-            ? message with
+    /// <summary>
+    /// The message without the parts that belong only to the turn that produced it. The assistant's text is
+    /// joined across the provider's own tool calls and trimmed.
+    /// </summary>
+    private static ConversationMessage Settled(ConversationMessage message)
+    {
+        var kept = new List<ConversationContent>();
+        var run = new System.Text.StringBuilder();
+
+        foreach (var part in message.Content)
+        {
+            switch (part)
             {
-                Content =
-                [
-                    .. message.Content
-                        .Where(part => part is not (ConversationContent.ThinkingBlock or ConversationContent.TrailingState))
-                        .Select(part => part is ConversationContent.ToolResult { Image: not null } result
-                            ? result with { Image = null }
-                            : part),
-                ],
+                case ConversationContent.Text text when message.Role == ConversationRole.Assistant:
+                    run.Append(text.Value);
+                    break;
+
+                case ConversationContent.ServerToolBlock or ConversationContent.TrailingState:
+                    break;
+
+                case ConversationContent.ThinkingBlock:
+                    EndRun();
+                    break;
+
+                case ConversationContent.ToolUse call:
+                    EndRun();
+                    kept.Add(call with { Block = null });
+                    break;
+
+                case ConversationContent.ToolResult result:
+                    kept.Add(result with { Image = null });
+                    break;
+
+                default:
+                    EndRun();
+                    kept.Add(part);
+                    break;
             }
-            : message;
+        }
+
+        EndRun();
+
+        return message with { Content = kept };
+
+        void EndRun()
+        {
+            var text = run.ToString().Trim();
+            run.Clear();
+
+            if (text.Length > 0)
+            {
+                kept.Add(new ConversationContent.Text(text));
+            }
+        }
+    }
 
     /// <summary>What one round of the model turn produced.</summary>
     private sealed class RoundOutcome
@@ -2558,6 +2614,15 @@ public sealed class TurnLoop(
 
         /// <summary>The tool searches the provider ran, for the log.</summary>
         public List<LlmStreamEvent.ToolSearched> Searches { get; } = [];
+
+        /// <summary>What the model searched the web for, for the log.</summary>
+        public List<string> WebSearches { get; } = [];
+
+        /// <summary><see cref="LlmStreamEvent.Completed.ServerCallPending"/>.</summary>
+        public bool ServerCallPending { get; set; }
+
+        /// <summary><see cref="LlmStreamEvent.Completed.ContainerId"/>.</summary>
+        public string? ContainerId { get; set; }
 
         public LlmUsage Usage { get; set; } = LlmUsage.None;
 
@@ -2591,11 +2656,22 @@ public sealed class TurnLoop(
             }
         }
 
-        /// <summary>Closes the text run in progress. Call once the stream has ended.</summary>
-        public void EndRun()
+        /// <summary>
+        /// Closes the text run in progress: untrimmed with <paramref name="block"/> when the provider sent one,
+        /// else as trimmed prose. Call once the stream has ended.
+        /// </summary>
+        public void EndRun(ProviderBlock? block = null)
         {
-            var text = _run.ToString().Trim();
+            var text = _run.ToString();
             _run.Clear();
+
+            if (block is not null)
+            {
+                Content.Add(new ConversationContent.Text(text) { Block = block });
+                return;
+            }
+
+            text = text.Trim();
 
             if (text.Length > 0)
             {
@@ -2610,6 +2686,9 @@ public sealed class TurnLoop(
             Content.Clear();
             ToolUses.Clear();
             Searches.Clear();
+            WebSearches.Clear();
+            ServerCallPending = false;
+            ContainerId = null;
             Usage = LlmUsage.None;
             StopReason = LlmStopReason.Completed;
             Failure = null;
@@ -2723,7 +2802,10 @@ public sealed class TurnLoop(
                             break;
 
                         case LlmStreamEvent.ToolUse toolUse:
-                            outcome.Add(new ConversationContent.ToolUse(toolUse.Id, toolUse.Name, toolUse.InputJson));
+                            outcome.Add(new ConversationContent.ToolUse(toolUse.Id, toolUse.Name, toolUse.InputJson)
+                            {
+                                Block = toolUse.BlockJson is { } json ? new ProviderBlock(activeProvider.Id, json) : null,
+                            });
                             receivedContent = true;
                             break;
 
@@ -2737,6 +2819,19 @@ public sealed class TurnLoop(
                             receivedContent = true;
                             break;
 
+                        case LlmStreamEvent.TextBlock block:
+                            outcome.EndRun(new ProviderBlock(activeProvider.Id, block.Json));
+                            break;
+
+                        case LlmStreamEvent.ServerToolBlock block:
+                            outcome.Add(new ConversationContent.ServerToolBlock(activeProvider.Id, block.Json));
+                            receivedContent = true;
+                            break;
+
+                        case LlmStreamEvent.WebSearched searched:
+                            outcome.WebSearches.Add(searched.Query);
+                            break;
+
                         case LlmStreamEvent.ToolSearched searched:
                             outcome.Searches.Add(searched);
                             receivedContent = true;
@@ -2746,6 +2841,8 @@ public sealed class TurnLoop(
                             completed = true;
                             outcome.Usage = done.Usage;
                             outcome.StopReason = done.StopReason;
+                            outcome.ServerCallPending = done.ServerCallPending;
+                            outcome.ContainerId = done.ContainerId;
                             break;
 
                         case LlmStreamEvent.Failed failed:
