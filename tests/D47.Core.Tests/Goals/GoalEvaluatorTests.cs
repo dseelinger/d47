@@ -251,4 +251,19 @@ public class GoalEvaluatorTests
 
         return new JournalEvent(Now, kind, JsonDocument.Parse(text).RootElement);
     }
+
+    [Theory]
+    [InlineData("Now: refuel a stranded pilot.")]
+    [InlineData("Now: refuel a stranded pilot")]
+    public void ANoteIsSaidWithOnePeriod(string note)
+    {
+        var standing = new GoalStanding
+        {
+            Arc = new GoalArc { Key = "story.test", Name = "Test story", Done = "Its last chapter is finished.", Kind = GoalKind.Story, Unit = "clues" },
+            Source = GoalSource.Live,
+            Note = note,
+        };
+
+        Assert.Equal("Test story: Now: refuel a stranded pilot.", standing.Describe(Now));
+    }
 }
