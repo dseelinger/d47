@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: Claude Sonnet 5.6 is now Anthropic's default model and Claude Opus 5.6 is the model that talks through a ship's build, each at the same price as its 5.5 version. Both are in the Model list, and the 5.5 models are still there. A model you chose yourself is kept. Opus 5.6 does not answer for an Anthropic account set to zero data retention, unless Anthropic has made that account eligible.
+
 Changed: the 95 old stock stories are back, and so is everything that tells them: chapters a language model writes from where you are and what you fly, Short Story, clues, choices, cast reactions, the Narrator's remarks, stories that follow your Goals and characters who speak Japanese. If you have run v1.92.0 or later, the settings that went with them are at their defaults. The written stories that v1.92.0 to v1.93.2 played are gone, with their recorded lines, covers and taglines, and with their objectives to raise a rank by one, set a course, change a D47 setting or do something in D47. A run that v1.92.0 or later ended starts over when you pick its story again, and a written story you had under way ends the first time D47 starts after this update. Both stay in your log.
 
 Fixed: a question that made an Anthropic model search the web and then use one of D47's tools could fail with "I couldn't reach the model just then" and a message about thinking blocks. D47 now sends the search, its results and the cited text back unchanged while it answers. A refusal of that kind also no longer turns off the thinking effort setting until D47 restarts. The log now names each web search the model made.

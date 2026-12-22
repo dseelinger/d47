@@ -15,7 +15,7 @@ public class BuildTalkUsesTheCatalogsHighModelTests
     [Fact]
     public void AnthropicUsesItsHighModel()
     {
-        Assert.Equal("claude-opus-5-5", HighModels.Resolve(new D47Settings()));
+        Assert.Equal("claude-opus-5-6", HighModels.Resolve(new D47Settings()));
     }
 
     [Fact]

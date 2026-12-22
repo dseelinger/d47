@@ -47,6 +47,6 @@ public class AReplacedCatalogIsReadAtOnceTests
             ModelCatalogSource.Shared.Replace(original);
         }
 
-        Assert.Equal("claude-sonnet-5-5", LlmProviderCatalog.Selected(LlmProviderCatalog.AnthropicId).DefaultModel);
+        Assert.Equal("claude-sonnet-5-6", LlmProviderCatalog.Selected(LlmProviderCatalog.AnthropicId).DefaultModel);
     }
 }

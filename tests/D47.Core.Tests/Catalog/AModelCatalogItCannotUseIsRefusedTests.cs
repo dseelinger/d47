@@ -11,7 +11,7 @@ public class AModelCatalogItCannotUseIsRefusedTests
     {
         var catalog = ModelCatalog.Embedded;
 
-        Assert.Equal("claude-sonnet-5-5", catalog.DefaultFor("anthropic"));
+        Assert.Equal("claude-sonnet-5-6", catalog.DefaultFor("anthropic"));
         Assert.Equal("gpt-6.1-terra", catalog.DefaultFor("openai"));
         Assert.NotEmpty(catalog.OfferedFor("anthropic"));
         Assert.NotEmpty(catalog.OfferedFor("openai"));
