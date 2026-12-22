@@ -1,7 +1,7 @@
 name: publish-story
 run-name: publish-story ${{ inputs.story }} ${{ inputs.token }}
 
-# Uploads one stock story's built files to the stories-1 release and merges its card into
+# Uploads one stock story's built files to the stories-3 release and merges its card into
 # index.json, for sessions that cannot upload release assets themselves. Started by
 # tools/publish-story.py --via-actions:
 #
@@ -71,7 +71,7 @@ jobs:
         with:
           ref: ${{ inputs.commit }}
 
-      - name: Upload to stories-1 and merge the card into index.json
+      - name: Upload to stories-3 and merge the card into index.json
         env:
           GH_TOKEN: ${{ github.token }}
           STORY: ${{ inputs.story }}
@@ -84,7 +84,7 @@ jobs:
           story = os.environ["STORY"]
           replace = os.environ["REPLACE"] == "true"
           staged = pathlib.Path("story-upload") / story
-          release = "stories-1"
+          release = "stories-3"
 
           def gh(*args):
               done = subprocess.run(["gh", *args, "--repo", repo], capture_output=True, text=True)

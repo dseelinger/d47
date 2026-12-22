@@ -103,14 +103,14 @@ public class AStoppedStoryKeepsItsMessagesTests : IDisposable
     }
 
     [Fact]
-    public void AStoryOutsideTheCatalogLosesItsMessages()
+    public void AStoryOutsideTheCatalogKeepsItsMessages()
     {
         _rig.Stories.Save("F1", new Story { Id = "retired", Title = "Retired", PublicLayer = "x", Chapters = ["gone"], PickedAt = Noon });
         _rig.Messages.Post("narrator", "clue", "x", Noon, $"{StoryClueCallout.KeyPrefix}retired.0");
         _rig.Messages.Post("narrator", "beat", "x", Noon, "gone");
 
-        Assert.Equal(2, Sweep());
-        Assert.Empty(_rig.Messages.All);
+        Assert.Equal(0, Sweep());
+        Assert.Equal(2, _rig.Messages.All.Count);
     }
 
     [Fact]

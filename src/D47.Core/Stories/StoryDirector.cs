@@ -633,6 +633,7 @@ public sealed class StoryDirector(
         var story = new Story
         {
             Id = card.Id,
+            Format = Story.CurrentFormat,
             Title = card.Title,
             PublicLayer = card.Describe(withBeacon: remembered == 0),
             Length = card.Pacing.Key,
@@ -829,19 +830,24 @@ public sealed class StoryDirector(
     }
 
     /// <summary>
-    /// Ends every Commander's running, paused or shelved run of a written story and moves its chapters to the archive. Such a
-    /// run never replaced the Backstory, so it is left as it is. Writes files, so it never runs on the tick. Returns how many it ended.
+    /// Ends every Commander's running, paused or shelved run of a format other than <see cref="Story.CurrentFormat"/> and moves
+    /// its chapters to the archive. The default Backstory comes back where the run's own was in force: not for a written story,
+    /// which never replaced it, nor for a run shelved or switched off. The newest pick is ended last, so its Commander's default
+    /// is the one left. Writes files, so it never runs on the tick. Returns how many it ended.
     /// </summary>
-    public int EndWritten(DateTimeOffset now)
+    public int EndOtherFormats(DateTimeOffset now)
     {
-        var written = stories.All().Where(entry => entry.Story is { Format: Story.WrittenFormat, IsCurrentOrShelved: true }).ToList();
+        var ending = stories.All()
+            .Where(entry => entry.Story is { IsCurrentOrShelved: true, Format: not Story.CurrentFormat })
+            .OrderBy(entry => entry.Story.PickedAt)
+            .ToList();
 
-        foreach (var (frontierId, run) in written)
+        foreach (var (frontierId, run) in ending)
         {
-            Stop(frontierId, run, StoryState.Ended, now, restoreBackstory: false);
+            Stop(frontierId, run, StoryState.Ended, now, restoreBackstory: run is { Format: not Story.WrittenFormat, IsCurrent: true, IsOff: false });
         }
 
-        return written.Count;
+        return ending.Count;
     }
 
     /// <summary>The refusal for deleting the active run.</summary>

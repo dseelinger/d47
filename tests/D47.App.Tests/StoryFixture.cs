@@ -8,6 +8,7 @@ internal static class StoryFixture
     public static readonly StoryCard Story = new()
     {
         Id = "the-test-story",
+        Format = D47.Core.Stories.Story.CurrentFormat,
         Number = 1,
         Title = "The Test Story",
         Genre = "Whydunit",

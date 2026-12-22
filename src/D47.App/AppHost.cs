@@ -1793,7 +1793,9 @@ public sealed class AppHost : IDisposable
         // Replaced before the Stories page redraws, because the page subscribes after this does.
         storyDownloads.Landed += () => storyCatalog = LoadStories();
 
-        _ = storyDownloads.FetchMissing(storyStore.AllCurrentOrShelved().Select(story => story.Id));
+        _ = storyDownloads.FetchMissing(storyStore.AllCurrentOrShelved()
+            .Where(story => story.Format == D47.Core.Stories.Story.CurrentFormat)
+            .Select(story => story.Id));
 
         var storyRatings = new StoryRatingClient(
             storyStore,
@@ -1801,7 +1803,7 @@ public sealed class AppHost : IDisposable
             loggerFactory.CreateLogger<StoryRatingClient>());
 
         void SweepOrphanMessages() => messageStore.RemoveOrphans(
-            key => D47.Core.Messages.MessageOwnership.Owned(key, adventureStore, storyStore, () => storyCatalog));
+            key => D47.Core.Messages.MessageOwnership.Owned(key, adventureStore, storyStore));
 
         SweepOrphanMessages();
         adventureStore.Changed += SweepOrphanMessages;
@@ -3587,7 +3589,7 @@ public sealed class AppHost : IDisposable
         adventureGenerator.Weights = storyDirector.CurrentWeights;
 
         // After the startup catch-up, so each chapter moved keeps when its beats fired.
-        storyDirector.EndWritten(DateTimeOffset.Now);
+        storyDirector.EndOtherFormats(DateTimeOffset.Now);
         storyDirector.ArchiveChapters();
 
         // Raised by the history walk at start and by a live NewCommander on the tick.

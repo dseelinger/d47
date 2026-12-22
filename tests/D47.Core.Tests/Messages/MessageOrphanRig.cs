@@ -29,7 +29,7 @@ public sealed class MessageOrphanRig : IDisposable
     public StoryStore Stories { get; } = InMemoryStories.Create();
 
     public int Sweep() =>
-        Messages.RemoveOrphans(key => MessageOwnership.Owned(key, Adventures, Stories, () => StoryFixtures.Catalog));
+        Messages.RemoveOrphans(key => MessageOwnership.Owned(key, Adventures, Stories));
 
     public void Dispose()
     {

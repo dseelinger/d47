@@ -4,6 +4,7 @@
 Not part of the build. `faults` checks one hidden entry and its card; the hidden layer is published as
 `<id>.sealed` (raw-deflated JSON, then base64) by `publish-story.py`.
 
+The card's "format" is 3 (FORMAT); d47 lists no other card.
 Each entry: {"id", "secret", "end", "beats", "opening", "scan", "clues", "finale", "options", "cast"}, paced by
 the "length" on its card, one of the keys of LENGTHS. The card's "goals" and "beaconTrip", where present, are true or false.
 The card's "goalArcs", where present, is a card with "goals" true naming one or more GOAL_ARCS keys, each once.
@@ -67,6 +68,8 @@ import re
 REPO = pathlib.Path(__file__).resolve().parent.parent
 PERSONAS = REPO / "src" / "D47.Core" / "Persona" / "PersonaCatalog.cs"
 FIELDS = ("id", "secret", "end")
+# Story.CurrentFormat in src/D47.Core/Stories/Story.cs.
+FORMAT = 3
 BEATS = (
     "openingImage", "themeStated", "setUp", "catalyst", "debate", "breakIntoTwo", "bStory", "funAndGames",
     "midpoint", "badGuysCloseIn", "allIsLost", "darkNightOfTheSoul", "breakIntoThree", "finale", "finalImage",
@@ -350,9 +353,14 @@ def translation_fault(name: str, lines: list, spoken: set) -> list:
     return found
 
 
+def format_fault(card: dict) -> list:
+    return [] if card.get("format") == FORMAT else [f"the card's format is {card.get('format')!r}, not {FORMAT}"]
+
+
 def faults(entry: dict, personas: set, card: dict | None = None) -> list:
     found = [f"no {field}" for field in FIELDS if not text(entry.get(field))]
 
+    found += format_fault(card or {})
     length = (card or {}).get("length")
     if length not in LENGTHS:
         found.append(f"the card's length is {length}, not one of {', '.join(LENGTHS)}")

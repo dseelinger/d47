@@ -55,7 +55,10 @@ public sealed record Story
     /// <summary>The <see cref="Format"/> of a run of a written story, which v1.92.0 to v1.93.2 saved.</summary>
     public const int WrittenFormat = 2;
 
-    /// <summary><see cref="WrittenFormat"/> for a run of a written story; 0 for any other.</summary>
+    /// <summary>The format this build plays: the <see cref="Format"/> of a new run, and the <see cref="StoryCard.Format"/> of a card that is listed.</summary>
+    public const int CurrentFormat = 3;
+
+    /// <summary>The story format the run was picked in; 0 for a run saved without one.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int Format { get; init; }
 

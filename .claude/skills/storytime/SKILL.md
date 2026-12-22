@@ -95,13 +95,13 @@ Write the story in this session. Do not hand a layer to a subagent to write.
 
 ## Titles already used
 
-New titles must not repeat these, or any title in the published `index.json`:
+New titles must not repeat these, or any title in either release's `index.json`: `stories-3`, which d47
+reads, and `stories-1`, which holds the stories not yet converted:
 
 ```bash
+gh release download stories-3 --pattern index.json --output -
 gh release download stories-1 --pattern index.json --output -
 ```
-
-If the release has no `index.json` yet, only the list below applies.
 
 - The Marker, All Expenses Paid, The Counting Rhyme, Stock Class, Postdated, Late Start, Dead Drop,
   Long Distance, Form 47-B, The Countdown, Field Notes, Deputy, The Last Movement, Time Served,
@@ -178,7 +178,7 @@ Read the format from `StoryCard` and `StorySecret` in `src/D47.Core/Stories/Stor
 from `tools/seal-stories.py`. They win over this list, which also names fields that open issues
 add.
 
-- **The card**, `card.json`: `id`, `number`, `title`, `genre` (one of the ten Save the
+- **The card**, `card.json`: `id`, `format` (always `3`; d47 lists no other card), `number`, `title`, `genre` (one of the ten Save the
   Cat genres), `tone`, `level` (#739), `blurb`, `inYourWords` (the Commander's
   backstory in the first person, starting at the level), `length` (the key of a `StoryPacing`), `beacon` (why they go, or went, to scan it; for a story shorter
   than 1 month, the scan the story opens after) and `core` (#716: the Guardian core the story is written for,
@@ -430,12 +430,12 @@ and go into the final packet.
 
 - Read the packet page with the Artifact tool's `read` action and decode the final packet. No
   pitch and no stop for an accept: the reviewers' agreement stands in for it. An id is already
-  published when its premise's title is in the published `index.json`.
+  published when its premise's title is in the `index.json` of `stories-3` or `stories-1`.
 - No draft page. The layers live only in `<scratchpad>/<story-id>/`.
 - Before step 6, check the draft against all twelve rules and every place name, and fix what
   fails. Nobody else reads it.
 - `/storytime <id>` is his permission to generate the cast pictures and to publish to
-  `stories-1`. Ask nothing: generate the pictures, look at each one and show none of them, then
+  `stories-3`. Ask nothing: generate the pictures, look at each one and show none of them, then
   run the dry run and publish (`--via-actions` in a cloud session; a local publish holds
   `.git/d47-merge.lock`).
 - Never open, republish or `SendUserFile` the packet page or any other artifact or file for a

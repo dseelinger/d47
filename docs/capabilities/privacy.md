@@ -285,7 +285,7 @@ hours, for the published list of models, their defaults and their prices. Nothin
 it: no key, no journal content and no identifier beyond the request itself. **Fetch model updates**
 in the [Language model](conversation.md#fetch-model-updates) settings turns it off.
 
-**Stock stories** — `github.com`, which redirects to GitHub's asset storage, from the `stories-1`
+**Stock stories** — `github.com`, which redirects to GitHub's asset storage, from the `stories-3`
 release. D47 asks for the list of stock stories and the cast pictures it shows the first time the
 Stories page opens in a session, and for a story's hidden layer and every cast picture when you pick
 it, and keeps them in `data\stories`.

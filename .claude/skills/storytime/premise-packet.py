@@ -5,7 +5,8 @@
     python premise-packet.py lint <premise-dir>
     python premise-packet.py tally <reply.txt>... --round N --out <reviews.json>
 
-encode reads every *.json list of premises in <premise-dir>, adds the published cards and used titles,
+encode reads every *.json list of premises in <premise-dir>, adds the cards in stories-3 and the used titles, which
+include every title in stories-1 and stories-3,
 and writes base64 of the packet. tally decodes each reviewer's reply line by line (one line per id, then BATCH)
 and prints ids, verdicts, scores and the ids that did not decode, never premise text; the decoded reviews go to --out.
 """
@@ -21,6 +22,8 @@ import sys
 import unicodedata
 
 SKILL = pathlib.Path(__file__).with_name("SKILL.md")
+RELEASE = "stories-3"
+OLDER = "stories-1"
 LEVEL_ORDER = {"N": 0, "M": 1, "E": 2}
 LENGTH_ORDER = {"3D": 0, "1W": 1, "2W": 2, "1M": 3, "3M": 4, "6M": 5, "1Y": 6}
 
@@ -36,14 +39,16 @@ def sort_key(premise_id):
     return LEVEL_ORDER[level], LENGTH_ORDER[length], slot
 
 
-def published_index():
+def published_index(release=RELEASE):
     raw = subprocess.run(
-        ["gh", "release", "download", "stories-1", "--repo", "dseelinger/d47", "--pattern", "index.json", "--output", "-"],
+        ["gh", "release", "download", release, "--repo", "dseelinger/d47", "--pattern", "index.json", "--output", "-"],
         capture_output=True, check=True).stdout
     return json.loads(raw.decode("utf-8"))
 
 
 def used_titles(cards):
+    """The titles SKILL.md lists, those of <cards>, and those of the older release."""
+    cards = cards + published_index(OLDER)
     section = re.search(r"## Titles already used(.*?)## The pitch", SKILL.read_text(encoding="utf-8"), re.S).group(1)
     items = " ".join(line.strip().removeprefix("- ") for line in section.splitlines() if line.startswith(("- ", "  ")))
     return sorted({t.strip().rstrip(".") for t in items.replace(". ", ", ").split(",") if t.strip()} | {c["title"] for c in cards})

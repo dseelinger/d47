@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace D47.App.Panel;
 
 /// <summary>
-/// Fetches stock stories from the <c>stories-1</c> release into <c>data\stories\</c>: the list once per session with
+/// Fetches stock stories from the <c>stories-3</c> release into <c>data\stories\</c>: the list once per session with
 /// the cast pictures it names and every story on disk whose card's <c>sealedSha256</c> differs from its file, a story's
 /// hidden layer and cast pictures when it is picked, and a running story's missing files at startup. Every fetch runs
 /// on the pool.
@@ -19,7 +19,7 @@ namespace D47.App.Panel;
 public sealed partial class StoryDownloader
 {
     /// <summary>Where stories are published. A breaking change to the story format moves the pin to the next tag.</summary>
-    public const string Source = "https://github.com/dseelinger/d47/releases/download/stories-1/";
+    public const string Source = "https://github.com/dseelinger/d47/releases/download/stories-3/";
 
     private readonly string _folder;
     private readonly Func<bool> _allowed;

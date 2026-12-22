@@ -1,7 +1,7 @@
 ---
 name: implement
 description: >-
-  Take one GitHub issue and land it — read it, fix it, keep the build clean, add the changelog entry when the change is user-visible, and commit in the repository's form. After a plain /triage it works in main, one issue at a time; an issue in a lane from /triage lanes is worked in its lane's worktree on its own branch and fast-forwarded into main when it lands. Pushes main once the commit and any review are done, taking every other unpushed commit on main with it, and says in a large bold banner when the change, the commit or the push did not happen. Also takes a story issue, which changes published stock stories in the stories-1 release and nothing in the tree. The session that does the work, as opposed to the ones that decide it. Use when the user invokes /implement, or says "you are the issue worker", "fix issue N", "take #N", "implement this issue".
+  Take one GitHub issue and land it — read it, fix it, keep the build clean, add the changelog entry when the change is user-visible, and commit in the repository's form. After a plain /triage it works in main, one issue at a time; an issue in a lane from /triage lanes is worked in its lane's worktree on its own branch and fast-forwarded into main when it lands. Pushes main once the commit and any review are done, taking every other unpushed commit on main with it, and says in a large bold banner when the change, the commit or the push did not happen. Also takes a story issue, which changes published stock stories in the stories-3 release and nothing in the tree. The session that does the work, as opposed to the ones that decide it. Use when the user invokes /implement, or says "you are the issue worker", "fix issue N", "take #N", "implement this issue".
 ---
 
 # Implement
@@ -570,7 +570,8 @@ changes the commit's hash, which matters to nothing: it is still local until the
 ## Story issues
 
 A story issue names published stories by id, or by surprise id such as `N-1Y-A`, and changes their
-card or hidden entry. It changes nothing in the tree. The release upload and the issue close below
+card or hidden entry in the `stories-3` release. It changes nothing in the tree. `stories-1` and `stories-2`
+serve older installs and are never written to. The release upload and the issue close below
 are standing instructions, as the push is for code issues.
 
 - **Where.** In the scratchpad, whatever the lanes say. No worktree, build, test run, changelog
@@ -578,7 +579,8 @@ are standing instructions, as the push is for code issues.
   (`NoSealedTextAppearsInTheTreeTests`).
 - **Rules.** Read The rules, The format and The length in `/storytime`. Every line the change adds
   or rewrites keeps the twelve rules.
-- **Each story.** `python tools/unpack-story.py <id> <scratchpad>/<id>`, edit `card.json` and
+- **Each story.** `python tools/unpack-story.py <id> <scratchpad>/<id>` (add `--release stories-1` for
+  a story not yet converted), edit `card.json` and
   `hidden.json` there, then `python tools/publish-story.py <scratchpad>/<id> --replace --dry-run`.
   Fix every fault it prints.
 - **Review.**

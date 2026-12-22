@@ -518,7 +518,7 @@ time D47 runs.
 ### Stock stories
 
 Open **Catalogue** on the Stories tab for the stock stories, each written to run for the length on its
-card, a chapter at a time. Until stories are added to the catalog the page says "No stories yet." A sentence
+card, a chapter at a time. The older stories are being converted and are added as each one is ready; until the first is, the page says "No stories yet." A sentence
 at the top narrows the list: "Show All stories of Any length". Press a word in it to open its choices under
 the sentence. The level takes any number of ticks, and with none ticked every level shows. Each story is a
 card with its pictures, its title, its length, the level of Commander it was written for, the Guardian core
@@ -622,7 +622,9 @@ from the hidden layer.
 
 ### Download stock stories {#download-stock-stories}
 
-Stock stories are files on the `stories-1` release of the repository. The first time the Stories page
+Stock stories are files on the `stories-3` release of the repository. The older stories, on `stories-1`, are being
+converted to a new way of pacing a story. Each is added to `stories-3` once it is converted, and the Catalogue lists only
+those. A card in `index.json` carries `format: 3`, and a card without it is not listed. The first time the Stories page
 opens in a session, D47 fetches `index.json` into `data\stories`, shows the stories already on disk at
 once and redraws when the new list lands. Opening a story's page fetches its hidden file and every
 cast picture it names when the hidden file is not on disk, and the page redraws with its **Cast**

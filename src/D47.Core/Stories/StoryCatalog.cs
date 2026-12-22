@@ -37,6 +37,9 @@ public sealed record StoryCard
 
     public required string Id { get; init; }
 
+    /// <summary>The story format the card is written in; 0 for a card without one. Only <see cref="Story.CurrentFormat"/> is listed.</summary>
+    public int Format { get; init; }
+
     public int Number { get; init; }
 
     public required string Title { get; init; }
@@ -742,7 +745,7 @@ public sealed class StoryCatalog
 
     /// <summary>
     /// The stories downloaded into <paramref name="folder"/>: cards from <c>index.json</c>, and the hidden entry of each
-    /// <c>&lt;id&gt;.sealed</c> present. A card without its file is listed with no hidden entry; an entry that is
+    /// <c>&lt;id&gt;.sealed</c> present. A card in another format is not listed. A card without its file is listed with no hidden entry; an entry that is
     /// unreadable or fails the format is not loaded and is logged by story id and field.
     /// </summary>
     public static StoryCatalog Load(IFileSystem files, string folder, ILogger? logger = null)
@@ -810,7 +813,7 @@ public sealed class StoryCatalog
             }
 
             var cards = JsonSerializer.Deserialize<List<StoryCard>>(stream, Json) ?? [];
-            return [.. cards.DistinctBy(card => card.Id, StringComparer.OrdinalIgnoreCase)];
+            return [.. cards.Where(card => card.Format == Story.CurrentFormat).DistinctBy(card => card.Id, StringComparer.OrdinalIgnoreCase)];
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {

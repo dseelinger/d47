@@ -28,6 +28,7 @@ internal sealed class StoryFixtures : IDisposable
     public static readonly StoryCard Card = new()
     {
         Id = Id,
+        Format = Story.CurrentFormat,
         Number = 1,
         Title = "The Test Story",
         Genre = "Whydunit",
@@ -387,6 +388,7 @@ internal sealed class StoryFixtures : IDisposable
         Stories.Save(frontierId, new Story
         {
             Id = Id,
+            Format = Story.CurrentFormat,
             Title = Card.Title,
             PublicLayer = Card.Describe(),
             PickedAt = Now.AddDays(-30),

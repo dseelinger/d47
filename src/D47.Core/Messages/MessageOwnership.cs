@@ -7,21 +7,17 @@ namespace D47.Core.Messages;
 public static class MessageOwnership
 {
     /// <summary>
-    /// A story's clue, ending and line keys are owned while the catalog has the story and some Commander's record of it
-    /// is in any state. A chapter key listed by such a story is owned. Any other key is owned while some
+    /// A story's clue, ending and line keys are owned while some Commander has a record of the story, in any state and
+    /// whether or not the catalog lists it. A chapter key listed by such a story is owned. Any other key is owned while some
     /// Commander has that adventure, unless the adventure is a chapter that no live story lists.
     /// </summary>
-    public static bool Owned(string key, AdventureStore adventures, StoryStore stories, Func<StoryCatalog> catalog)
+    public static bool Owned(string key, AdventureStore adventures, StoryStore stories)
     {
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(adventures);
         ArgumentNullException.ThrowIfNull(stories);
-        ArgumentNullException.ThrowIfNull(catalog);
 
-        var live = stories.All()
-            .Where(entry => catalog().Find(entry.Story.Id) is not null)
-            .Select(entry => entry.Story)
-            .ToList();
+        var live = stories.All().Select(entry => entry.Story).ToList();
 
         if (key.StartsWith(StoryEnding.KeyPrefix, StringComparison.Ordinal))
         {

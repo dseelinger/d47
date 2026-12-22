@@ -7,15 +7,15 @@ using static D47.Core.Tests.Stories.StoryFixtures;
 namespace D47.Core.Tests.Stories;
 
 /// <summary>
-/// A run of a written story, <c>format</c> 2 in <c>story.json</c>, has no text d47 can play. At startup it ends, its chapters
-/// stay in the log, and the story it was of can be picked.
+/// A run whose <c>format</c> in <c>story.json</c> is not 3, a written story's 2 or none for an older stock story, cannot be
+/// played. At startup it ends, its chapters stay in the log, and the story it was of can be picked.
 /// </summary>
-public sealed class AWrittenStorysRunEndsAtStartupTests
+public sealed class ARunOfAnotherFormatEndsAtStartupTests
 {
     private const string PickedAt = "2026-09-20T12:00:00+00:00";
 
-    private static string Run(string id, string state, string chapters, string rest = "") =>
-        $$"""{ "id": "{{id}}", "title": "The Test Story", "publicLayer": "A blurb.", "format": 2, "chapterCount": 3, "unfinished": true, "chapters": [{{chapters}}], "state": "{{state}}", "pickedAt": "{{PickedAt}}"{{rest}} }""";
+    private static string Run(string id, string state, string chapters, string rest = "", string format = """ "format": 2,""") =>
+        $$"""{ "id": "{{id}}", "title": "The Test Story", "publicLayer": "A blurb.",{{format}} "chapterCount": 3, "unfinished": true, "chapters": [{{chapters}}], "state": "{{state}}", "pickedAt": "{{PickedAt}}"{{rest}} }""";
 
     private static string Commander(string frontierId, string runs) => $$"""{ "frontierId": "{{frontierId}}", "stories": [{{runs}}] }""";
 
@@ -59,14 +59,18 @@ public sealed class AWrittenStorysRunEndsAtStartupTests
     }
 
     [Theory]
-    [InlineData("running")]
-    [InlineData("paused")]
-    [InlineData("shelved")]
-    public void ARunThatCouldStillBePlayedIsEnded(string state)
+    [InlineData("running", """ "format": 2,""")]
+    [InlineData("paused", """ "format": 2,""")]
+    [InlineData("shelved", """ "format": 2,""")]
+    [InlineData("running", "")]
+    [InlineData("paused", "")]
+    [InlineData("shelved", "")]
+    public void ARunThatCouldStillBePlayedIsEnded(string state, string format)
     {
-        using var fixtures = Started(Commander("F1", Run(Id, state, "\"One\"")) + "," + Commander("F2", Run(Id, state, "\"One\"")));
+        var saved = Run(Id, state, "\"One\"", format: format);
+        using var fixtures = Started(Commander("F1", saved) + "," + Commander("F2", saved));
 
-        Assert.Equal(2, fixtures.Director.EndWritten(Now));
+        Assert.Equal(2, fixtures.Director.EndOtherFormats(Now));
 
         using var after = Restarted(fixtures);
 
@@ -80,7 +84,7 @@ public sealed class AWrittenStorysRunEndsAtStartupTests
             Assert.Null(after.Stories.Current(frontierId));
         }
 
-        Assert.Equal(0, after.Director.EndWritten(Now.AddDays(1)));
+        Assert.Equal(0, after.Director.EndOtherFormats(Now.AddDays(1)));
     }
 
     [Fact]
@@ -88,7 +92,7 @@ public sealed class AWrittenStorysRunEndsAtStartupTests
     {
         using var fixtures = Started(Commander("F1", Run(Id, "running", "\"One\", \"Two\"")), Chapter("One") + "," + Chapter("Two"));
 
-        fixtures.Director.EndWritten(Now);
+        fixtures.Director.EndOtherFormats(Now);
 
         using var after = Restarted(fixtures);
         var run = Assert.Single(after.Stories.For("F1"));
@@ -112,24 +116,41 @@ public sealed class AWrittenStorysRunEndsAtStartupTests
         Assert.Equal(2, Assert.Single(section.Entries).Beat);
     }
 
+    [Theory]
+    [InlineData("running", "", "I haul tea.")]
+    [InlineData("paused", "", "I haul tea.")]
+    [InlineData("shelved", "", "I sell maps.")]
+    [InlineData("running", """, "offSpans": [{ "from": "2026-09-21T12:00:00+00:00" }] """, "I sell maps.")]
+    public void AnOldStockStorysRunGivesTheDefaultBackstoryBackWhereItsOwnWasInForce(string state, string rest, string expected)
+    {
+        using var fixtures = Started(Commander("F1", Run(Id, state, "\"One\"", rest, format: "")));
+        fixtures.Stories.SetDefaultBackstory("F1", "I haul tea.");
+        fixtures.Backstory = "I sell maps.";
+
+        fixtures.Director.EndOtherFormats(Now);
+
+        Assert.Equal(expected, fixtures.Backstory);
+    }
+
     [Fact]
-    public void TheBackstoryIsLeftAsItIs()
+    public void AWrittenStorysRunLeavesTheBackstoryAsItIs()
     {
         using var fixtures = Started(Commander("F1", Run(Id, "running", "\"One\"")));
+        fixtures.Stories.SetDefaultBackstory("F1", "I sell maps.");
         fixtures.Backstory = "I haul tea.";
 
-        fixtures.Director.EndWritten(Now);
+        fixtures.Director.EndOtherFormats(Now);
 
         Assert.Equal("I haul tea.", fixtures.Backstory);
     }
 
     [Fact]
-    public void ARunOfAnyOtherStoryIsLeftAlone()
+    public void ARunOfTheCurrentFormatAndAFinishedRunAreLeftAlone()
     {
         using var fixtures = Started(Commander("F1", Run(Other.Id, "finished", "\"One\"")));
         fixtures.SaveRunning(["chapter-one"]);
 
-        Assert.Equal(0, fixtures.Director.EndWritten(Now));
+        Assert.Equal(0, fixtures.Director.EndOtherFormats(Now));
         Assert.Equal(Id, fixtures.Stories.Current("F1")!.Id);
         Assert.Equal(StoryState.Finished, fixtures.Stories.Find("F1", Other.Id)!.State);
     }
@@ -141,7 +162,7 @@ public sealed class AWrittenStorysRunEndsAtStartupTests
     {
         using var fixtures = Started(Commander("F1", Run(Id, state, "\"One\"", rest)), "", Lines(), NothingObjected);
 
-        fixtures.Director.EndWritten(Now);
+        fixtures.Director.EndOtherFormats(Now);
 
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
 
@@ -149,7 +170,7 @@ public sealed class AWrittenStorysRunEndsAtStartupTests
 
         Assert.Equal(StoryState.Running, picked.State);
         Assert.Equal(Now, picked.PickedAt);
-        Assert.Equal(0, picked.Format);
+        Assert.Equal(3, picked.Format);
         Assert.Equal("The First Light", fixtures.Book.Store.Find("F1", Assert.Single(picked.Chapters))!.Name);
         Assert.Equal(2, fixtures.Stories.For("F1").Count);
     }

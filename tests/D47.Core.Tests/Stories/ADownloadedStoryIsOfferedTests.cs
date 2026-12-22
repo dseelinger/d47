@@ -19,6 +19,29 @@ public sealed class ADownloadedStoryIsOfferedTests
         Assert.Equal(StoryFixtures.Secret.Secret, catalog.Secret(StoryFixtures.Card.Id)?.Secret);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(""" "format": 2,""")]
+    [InlineData(""" "format": 4,""")]
+    public void ACardInAnotherFormatIsNotListed(string format)
+    {
+        var folder = new DownloadedStoryFolder();
+        folder.Files.WriteText(
+            Path.Combine(folder.Path, StoryCatalog.IndexFile),
+            $$"""
+            [
+              {{{format}} "id": "{{StoryFixtures.Id}}", "title": "Old", "genre": "Whydunit", "level": "new", "core": "kex", "blurb": "b", "inYourWords": "w" },
+              { "format": 3, "id": "converted", "title": "New", "genre": "Whydunit", "level": "new", "core": "kex", "blurb": "b", "inYourWords": "w" }
+            ]
+            """);
+        folder.WriteSealed(StoryFixtures.Secret);
+
+        var catalog = StoryCatalog.Load(folder.Files, folder.Path);
+
+        Assert.Equal("converted", Assert.Single(catalog.Cards).Id);
+        Assert.Null(catalog.Secret(StoryFixtures.Id));
+    }
+
     [Fact]
     public void AMissingFolderOrIndexMeansNoStories()
     {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish one approved stock story to the GitHub release `stories-1`.
+"""Publish one approved stock story to the GitHub release `stories-3`.
 
 Not part of the build. Writes no file in the checkout.
 
@@ -57,7 +57,7 @@ except ImportError:
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 SLUG = "dseelinger/d47"
-RELEASE = "stories-1"
+RELEASE = "stories-3"
 INDEX = "index.json"
 SIZE = 1024
 QUALITY = 85

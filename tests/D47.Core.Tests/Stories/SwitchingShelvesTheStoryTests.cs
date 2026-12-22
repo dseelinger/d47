@@ -104,8 +104,8 @@ public sealed class SwitchingShelvesTheStoryTests
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
         Assert.Null(fixtures.Director.ShelveCurrent("F1", Now.AddDays(1)));
 
-        Assert.True(MessageOwnership.Owned(StoryLines.KeyPrefix + Id, fixtures.Book.Store, fixtures.Stories, () => fixtures.Director.Catalog));
-        Assert.True(MessageOwnership.Owned(fixtures.Stories.Find("F1", Id)!.CurrentChapter!, fixtures.Book.Store, fixtures.Stories, () => fixtures.Director.Catalog));
+        Assert.True(MessageOwnership.Owned(StoryLines.KeyPrefix + Id, fixtures.Book.Store, fixtures.Stories));
+        Assert.True(MessageOwnership.Owned(fixtures.Stories.Find("F1", Id)!.CurrentChapter!, fixtures.Book.Store, fixtures.Stories));
     }
 
     [Fact]
