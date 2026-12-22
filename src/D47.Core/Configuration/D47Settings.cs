@@ -19,6 +19,9 @@ public sealed record D47Settings
     /// <summary>The published version that last loaded this file, or null if none has.</summary>
     public string? LastVersion { get; init; }
 
+    /// <summary>"man", "woman" or null: which version of a story's two-version character this Commander meets.</summary>
+    public string? CommanderGender { get; init; }
+
     /// <summary>
     /// The voice the Commander chose for a story's character, keyed <c>&lt;story-id&gt;.&lt;cast-id&gt;</c>, with
     /// <c>.for-man</c> or <c>.for-woman</c> for a member with two versions. A missing key is the voice the story pinned.
@@ -178,6 +181,9 @@ public sealed record CommanderSettings
 
     /// <summary>This Commander's <see cref="CalloutSettings.HomeSystem"/>.</summary>
     public string? HomeSystem { get; init; }
+
+    /// <summary>This Commander's <see cref="D47Settings.CommanderGender"/>.</summary>
+    public string? CommanderGender { get; init; }
 
     /// <summary>This Commander's <see cref="CareerRatingSettings.Combat"/>.</summary>
     public int? CombatRating { get; init; }
@@ -869,6 +875,18 @@ public sealed record CalloutSettings
     /// </summary>
     public int AmbientMaxSeconds { get; init; } = 600;
 
+    /// <summary>The Narrator telling the Commander's story during a lull.</summary>
+    public bool Narrator { get; init; } = true;
+
+    /// <summary>The shortest gap between two narrations, in seconds. 0 silences them.</summary>
+    public int NarratorSeconds { get; init; } = 1800;
+
+    /// <summary>The longest gap between two narrations, in seconds.</summary>
+    public int NarratorMaxSeconds { get; init; } = 3600;
+
+    /// <summary>A stock story's primary cast reacting, once a play session, to something the Commander did.</summary>
+    public bool CastReactions { get; init; } = true;
+
     /// <summary>The running session total after every sale of the Community Goal commodity (#296).</summary>
     public bool CommunityGoalSales { get; init; } = true;
 
@@ -965,6 +983,9 @@ public sealed record CalloutSettings
 
     /// <summary>A beat of the Commander's adventure, said when it is reached (Phase 47).</summary>
     public bool Adventure { get; init; } = true;
+
+    /// <summary>A reminder after a turning beat that the Backstory may no longer fit the story.</summary>
+    public bool BackstoryNudge { get; init; } = true;
 }
 
 public sealed record LlmSettings
@@ -1141,6 +1162,9 @@ public sealed record SpeechSettings
     /// </summary>
     public bool SpeakIncomingMessages { get; init; }
 
+    /// <summary>Whether the Narrator takes replies on the STORY channel and may address the Commander in them.</summary>
+    public bool NarratorFourthWall { get; init; }
+
     /// <summary>The chance, 0-100, that an accented NPC line is written to suit its accent. Clamped where it is read.</summary>
     public int AccentPercent { get; init; } = 50;
 
@@ -1315,6 +1339,9 @@ public sealed record UiSettings
 
     /// <summary>Whether d47 fetches the avatar clips of the core aboard.</summary>
     public bool AvatarClips { get; init; } = true;
+
+    /// <summary>Whether d47 downloads stock stories and their cast pictures from a GitHub release.</summary>
+    public bool StoryDownloads { get; init; } = true;
 
     /// <summary>Whether d47 fetches stock stories' average ratings and sends the Commander's own stars.</summary>
     public bool StoryRatings { get; init; } = true;

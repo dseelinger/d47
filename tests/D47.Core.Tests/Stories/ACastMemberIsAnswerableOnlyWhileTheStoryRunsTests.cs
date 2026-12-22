@@ -8,19 +8,12 @@ namespace D47.Core.Tests.Stories;
 [Trait("Category", "Integration")]
 public sealed class ACastMemberIsAnswerableOnlyWhileTheStoryRunsTests
 {
-    /// <summary>A picked story whose dock hand has been introduced.</summary>
-    private static StoryFixtures Met()
-    {
-        var fixtures = PauseSupport.Picked(out _);
-        fixtures.Director.Introduced("F1", Id, DockHand);
-
-        return fixtures;
-    }
+    private const string DockHand = "dock-hand";
 
     [Fact]
     public void ARunningStorysMemberIsAnswerableAsTheCommanderMeetsThem()
     {
-        using var fixtures = Met();
+        using var fixtures = PauseSupport.Picked(out _);
 
         var member = fixtures.Director.Answering("F1", DockHand);
 
@@ -33,7 +26,7 @@ public sealed class ACastMemberIsAnswerableOnlyWhileTheStoryRunsTests
     [Fact]
     public void ASwitchedOffStorysMemberIsNot()
     {
-        using var fixtures = Met();
+        using var fixtures = PauseSupport.Picked(out _);
 
         fixtures.Director.SetOn("F1", false, Now);
 
@@ -43,9 +36,9 @@ public sealed class ACastMemberIsAnswerableOnlyWhileTheStoryRunsTests
     [Fact]
     public void APausedStorysMemberIsNot()
     {
-        using var fixtures = Met();
+        using var fixtures = PauseSupport.Picked(out _);
 
-        fixtures.Stories.Update("F1", Id, story => story.Paused());
+        fixtures.Stories.Update("F1", Id, story => story.Paused(Now));
 
         Assert.Null(fixtures.Director.Answering("F1", DockHand));
     }
@@ -53,7 +46,7 @@ public sealed class ACastMemberIsAnswerableOnlyWhileTheStoryRunsTests
     [Fact]
     public void AMemberIsNotAnswerableWithoutOdyssey()
     {
-        using var fixtures = Met();
+        using var fixtures = PauseSupport.Picked(out _);
 
         fixtures.Director.Observe(LoadGame(Now.AddHours(1), odyssey: false), "F1");
 

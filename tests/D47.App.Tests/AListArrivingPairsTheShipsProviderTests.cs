@@ -95,16 +95,60 @@ public class AListArrivingPairsTheShipsProviderTests : IDisposable
     }
 
     [Fact]
-    public async Task AListForTheShipsProviderPairsTheCurrentStorysCast()
+    public async Task AListForTheShipsProviderPairsTheCurrentStorysUnpinnedCast()
     {
-        IReadOnlyList<WrittenMember> cast = [new WrittenMember { Id = "hand", Name = "Ren", Who = "A dock hand.", Role = "a dock hand" }];
+        var secret = new StorySecret
+        {
+            Id = "a-story",
+            Secret = "Hidden.",
+            End = "An end.",
+            Cast =
+            [
+                new StorySpeaker { Id = "hand", Name = "Ren", Who = "A dock hand.", Provider = StorySpeaker.Kokoro, Voice = "bm_george" },
+                new StorySpeaker { Id = "kept", Name = "Ada", Who = "A pilot.", Provider = StorySpeaker.Kokoro, Voice = "af_heart", Pinned = true },
+            ],
+        };
 
         _startPairing();
-        Pairer.CurrentStory = () => new CastToPair("a-story", "A Story", cast);
+        Pairer.CurrentStory = () => (secret, "A Story");
 
         _speech.Apply();
 
         await WaitForAsync(() => StoryCastPairing.On(_settings.Current, TtsProviderCatalog.KokoroId)?.ContainsKey("a-story.hand") == true);
+        Assert.False(StoryCastPairing.On(_settings.Current, TtsProviderCatalog.KokoroId)!.ContainsKey("a-story.kept"));
+    }
+
+    [Fact]
+    public async Task AStoryThatIsNotCurrentIsPairedByIdOnceAndNotAgain()
+    {
+        var secret = new StorySecret
+        {
+            Id = "a-browsed-story",
+            Secret = "Hidden.",
+            End = "An end.",
+            Cast = [new StorySpeaker { Id = "hand", Name = "Ren", Who = "A dock hand.", Provider = StorySpeaker.Kokoro, Voice = "bm_george" }],
+        };
+
+        _startPairing();
+        Pairer.StoryById = id => id == secret.Id ? (secret, "A Browsed Story") : null;
+
+        _speech.Apply();
+        await WaitForAsync(() => _speech.VoicesFor(VoiceGroup.Aboard).Count > 0);
+
+        Assert.True(await Pairer.PairStoryCastAsync(secret.Id, TestContext.Current.CancellationToken));
+        Assert.True(StoryCastPairing.On(_settings.Current, TtsProviderCatalog.KokoroId)?.ContainsKey("a-browsed-story.hand"));
+        Assert.False(await Pairer.PairStoryCastAsync(secret.Id, TestContext.Current.CancellationToken));
+        Assert.False(await Pairer.PairStoryCastAsync("no-such-story", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void AChatterboxVoicesGenderIsReadFromTheShippedCatalogue()
+    {
+        SeededKokoro.CopyShippedChatterboxClips(_files);
+
+        Assert.Equal(
+            D47.Core.Persona.VoiceGender.Female,
+            StoryCastPairing.GenderOf(StorySpeaker.Chatterbox, "isolde", _speech.ChatterboxCatalogue()));
     }
 
     private static async Task WaitForAsync(Func<bool> condition)

@@ -50,9 +50,9 @@ public class ARemovedAdventureTakesItsMessagesWithItTests : IDisposable
         var storyId = StoryFixtures.Catalog.Cards[0].Id;
         _rig.Stories.Save("F1", new Story { Id = storyId, Title = "T", PublicLayer = "x", PickedAt = Noon });
 
-        _rig.Messages.Post("narrator", "kept", "x", Noon, $"story.clue.{storyId}.0");
-        _rig.Messages.Post("narrator", "gone", "x", Noon, $"story.clue.no-such-story.0");
-        _rig.Messages.Post("narrator", "malformed", "x", Noon, "story.clue.");
+        _rig.Messages.Post("narrator", "kept", "x", Noon, $"{StoryClueCallout.KeyPrefix}{storyId}.0");
+        _rig.Messages.Post("narrator", "gone", "x", Noon, $"{StoryClueCallout.KeyPrefix}no-such-story.0");
+        _rig.Messages.Post("narrator", "malformed", "x", Noon, StoryClueCallout.KeyPrefix);
 
         Assert.Equal(2, Sweep());
         Assert.Equal("kept", Assert.Single(_rig.Messages.All).Subject);

@@ -135,6 +135,8 @@ public static class CalloutCapability
     /// <summary>A beat of the Commander's adventure, said when it is reached (Phase 47).</summary>
     public const string AdventureKey = "callouts.adventure";
 
+    public const string BackstoryNudgeKey = "callouts.backstoryNudge";
+
     public const string AmbientKey = "callouts.ambient";
     public const string AmbientSecondsKey = "callouts.ambientSeconds";
     public const string AmbientMaxSecondsKey = "callouts.ambientMaxSeconds";
@@ -146,6 +148,11 @@ public static class CalloutCapability
 
     /// <summary>Scene chatter at a settlement on foot and in a ship fight.</summary>
     public const string ScenesKey = "callouts.scenes";
+
+    /// <summary>The Narrator, telling the Commander's story during a lull.</summary>
+    public const string NarratorKey = "callouts.narrator";
+    public const string NarratorSecondsKey = "callouts.narratorSeconds";
+    public const string NarratorMaxSecondsKey = "callouts.narratorMaxSeconds";
 
     public static CapabilityDescriptor Create(Func<string> describe, RegionFirstReporting? regionFirsts = null) => new()
     {
@@ -1449,6 +1456,25 @@ public static class CalloutCapability
                 (s, v) => s with { Callouts = s.Callouts with { Adventure = v } }),
 
             Toggle(
+                BackstoryNudgeKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Other voices › Narrator and stories, group Stories, and find Backstory "
+                + "reminder (on by default). With a Backstory set, reach a story objective that turns the story: "
+                + "after it D47 says one plain line that your Backstory still describes where the story began and "
+                + "is yours to change. Say \"stop calling out the backstory reminder\": the row shows off and that "
+                + "is no longer said. Say \"start calling out the backstory reminder\" and the row shows on. The "
+                + "row is absent while Speak without being asked is off. The row appears only while Story "
+                + "objectives is on.",
+                "Backstory reminder",
+                "After a story objective that turns the story, one plain line saying your Backstory still "
+                + "describes where it began and is yours to change. Said only when you have a Backstory, and "
+                + "only if the objective itself was said. No model writes or changes it.",
+                "backstory-nudge",
+                "the backstory reminder",
+                s => s.Callouts.BackstoryNudge,
+                (s, v) => s with { Callouts = s.Callouts with { BackstoryNudge = v } }),
+
+            Toggle(
                 CommunityGoalSalesKey,
                 "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
                 + "open Settings › Your core › Callouts, group Plans and reminders, and find Community Goal sales "
@@ -1804,6 +1830,27 @@ public static class CalloutCapability
                 s => s.Callouts.Scenes,
                 (s, v) => s with { Callouts = s.Callouts with { Scenes = v } },
                 appliesWhen: s => LlmProviderCatalog.Selected(s.Llm.Provider).Id != LlmProviderCatalog.NoneId),
+
+            Toggle(
+                NarratorKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Other voices › Narrator and stories, group Narrator, and find Narrator (on by "
+                + "default). Play through a lull outside supercruise and combat, with a story running or an "
+                + "adventure under way: the Narrator tells your story in the third person. Say \"stop "
+                + "calling out the narrator\": the row shows off and that is no longer said. Say \"start calling "
+                + "out the narrator\" and the row shows on. The row is absent while Speak without being asked is "
+                + "off. The row appears only while a language model is configured.",
+                "Narrator",
+                "A voice of its own that tells your story in the third person during a lull, from your "
+                + "character sheet, your backstory and your scenario. Never in supercruise or during a fight, "
+                + "and silent unless a story is running or an adventure is under way. With a stock core such "
+                + "as COVAS aboard, In Ship chatter is silent. Written by the model, which is sent the whole "
+                + "backstory each time; with no model, or personality off, there is no narration.",
+                "narrator",
+                "the narrator",
+                s => s.Callouts.Narrator,
+                (s, v) => s with { Callouts = s.Callouts with { Narrator = v } },
+                appliesWhen: s => LlmProviderCatalog.Selected(s.Llm.Provider).Id != LlmProviderCatalog.NoneId),
         ]);
 
         rows.Add(new SettingRow
@@ -1978,6 +2025,65 @@ public static class CalloutCapability
                         && seconds >= 0
                             ? Math.Min(seconds, 14400)
                             : new CalloutSettings().NpcChatterMaxSeconds },
+                },
+            },
+        });
+
+        rows.Add(new SettingRow
+        {
+            Key = NarratorSecondsKey,
+            Exercise =
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Other voices › Narrator and stories, group Narrator, with Narrator on, and set "
+                + "The least time between narrations (seconds) to 60 and the most to 60. In a lull the Narrator "
+                + "speaks about once a minute. Set it to 0 and the Narrator goes silent.",
+            Advanced = true,
+            Label = "The least time between narrations (seconds)",
+            Help = "Each gap lands somewhere between this and the row below; 0 silences the Narrator.",
+            Kind = SettingKind.Number,
+            DefaultDisplay = "1800",
+            DocsAnchor = "narrator",
+            AppliesWhen = s => s.Callouts is { Enabled: true, Narrator: true }
+                               && LlmProviderCatalog.Selected(s.Llm.Provider).Id != LlmProviderCatalog.NoneId,
+            Binding = new SettingBinding
+            {
+                Read = s => s.Callouts.NarratorSeconds.ToString(CultureInfo.InvariantCulture),
+                Write = (s, v) => s with
+                {
+                    Callouts = s.Callouts with { NarratorSeconds = int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds)
+                        && seconds >= 0
+                            ? Math.Min(seconds, 14400)
+                            : new CalloutSettings().NarratorSeconds },
+                },
+            },
+        });
+
+        rows.Add(new SettingRow
+        {
+            Key = NarratorMaxSecondsKey,
+            Exercise =
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Other voices › Narrator and stories, group Narrator, with Narrator on, and set "
+                + "The most time between narrations (seconds) to 120 with the least at 60. In a lull the gaps "
+                + "between narrations fall between one and two minutes. Setting it below the least reads as equal "
+                + "to it.",
+            Advanced = true,
+            Label = "The most time between narrations (seconds)",
+            Help = "Equal to the row above pins a fixed cadence; anything below it reads as equal.",
+            Kind = SettingKind.Number,
+            DefaultDisplay = "3600",
+            DocsAnchor = "narrator",
+            AppliesWhen = s => s.Callouts is { Enabled: true, Narrator: true }
+                               && LlmProviderCatalog.Selected(s.Llm.Provider).Id != LlmProviderCatalog.NoneId,
+            Binding = new SettingBinding
+            {
+                Read = s => s.Callouts.NarratorMaxSeconds.ToString(CultureInfo.InvariantCulture),
+                Write = (s, v) => s with
+                {
+                    Callouts = s.Callouts with { NarratorMaxSeconds = int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds)
+                        && seconds >= 0
+                            ? Math.Min(seconds, 14400)
+                            : new CalloutSettings().NarratorMaxSeconds },
                 },
             },
         });

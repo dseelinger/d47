@@ -323,7 +323,11 @@ public partial class MainWindow : Window
                 () => Panel.Nav.Show(CommandersPage.RootKey),
                 CaptionStrip.StripHeight);
 
-            // The stories the Commander flies (Phase 47), on both surfaces.
+            // The stories the Commander flies (Phase 47). **Both surfaces from 2026-08-22**, on the
+            // Commander's instruction: the tab was desktop-only on the reasoning that the editor and the ask
+            // form want a keyboard, and that was the wrong half to weigh — a Commander wearing a headset is
+            // exactly the one who has just arrived somewhere and wants to know what the story made of it, and
+            // the prompts have taken a spoken value since Phase 25.
             if (host.Adventures is { } adventures)
             {
                 var commanderSwitched = new CommanderSignal();
@@ -331,13 +335,20 @@ public partial class MainWindow : Window
                 host.GameState.CommanderChanged += _ => commanderSwitched.Raise();
 
                 Adventures = new AdventureSurface(
-                    adventures,
+                    adventures.Book,
+                    adventures.Generator,
                     () => host.GameState.Active,
                     () => host.GameState.Active?.Identity.FrontierId,
                     () => DateTimeOffset.Now,
                     host.Announcer.SayAside,
+                    () => host.Turns.Provider is not null,
+                    () => host.Galaxy is { } galaxy
+                        ? new D47.Core.Adventures.AdventureResolver(galaxy)
+                        : null,
+                    OpenSettings,
                     host.Messages,
                     host.Stories,
+                    option => host.Narration.AnswerEnding(option).Refusal,
                     host.StoryDownloads,
                     new StoryFilterMemory(host.ViewState),
                     host.SpeakerPictures,
@@ -349,6 +360,14 @@ public partial class MainWindow : Window
                     host.StoryBench,
                     host.Ships.Fleet,
                     hull => host.Ships.Intend(hull),
+                    option => host.Capabilities.InvokeAsync(
+                        AdventureCapability.ChooseTool,
+                        new ToolArguments(new Dictionary<string, string>(StringComparer.Ordinal)
+                        {
+                            ["option"] = (option + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        }),
+                        CancellationToken.None,
+                        ToolCaller.Commander),
                     () => host.ShipPicture,
                     host.RunPlayer,
                     host.RunVoicing)
@@ -479,7 +498,6 @@ public partial class MainWindow : Window
                 AskSurveyed = host.Galaxy is { } bodySurveys ? bodySurveys.SystemBiologyAsync : null,
                 MapLookups = new GalaxyMapLookups(host.Loggers.CreateLogger<GalaxyMapLookups>()),
                 GalaxyLayers = new GalaxyMapLayersMemory(host.ViewState),
-                LayerMoved = host.MapLayerMoved,
                 Searches = host.GalaxySearches,
                 Pins = host.Pins,
                 Expeditions = host.Expeditions,
@@ -623,6 +641,10 @@ public partial class MainWindow : Window
                     Panel.TickWaiting();
                     dialogWaits.Tick();
                 }));
+
+            // And the working pulse on the Stories tab and in a ship's build talk, by the same route again.
+            host.Tick.Add("adventures", _ =>
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => Panel.TickAdventures()));
 
             // And the ship pages, for the same reason and by the same route (remediation.md 17, item 7).
             host.Tick.Add("loadout", _ =>
@@ -819,8 +841,8 @@ public partial class MainWindow : Window
             () => _model.Append($"\n{text}\n"));
 
         // Every spoken line joins the conversation, attributed to whoever said it.
-        _host.Announcer.CalloutSaid += (text, speaker, sourceKey, picture, origin) => Avalonia.Threading.Dispatcher.UIThread.Post(
-            () => _model.Append($"\n{text}\n", speaker: speaker, sourceKey: sourceKey, picture: picture, origin: origin));
+        _host.Announcer.CalloutSaid += (text, speaker, sourceKey, picture, translation, origin) => Avalonia.Threading.Dispatcher.UIThread.Post(
+            () => _model.Append($"\n{text}\n", speaker: speaker, sourceKey: sourceKey, picture: picture, translation: translation, origin: origin));
 
         // And what happened to the conversation rather than in it - the core changing under it.
         _host.Noted += text => Avalonia.Threading.Dispatcher.UIThread.Post(() => _model.Mark(text));
@@ -1337,6 +1359,9 @@ public partial class MainWindow : Window
             // A file dropped into data/audio rebuilds the cue library without any setting having changed, so
             // the row that says what was found has no other way to know.
             _host.AudioReloaded += () => Avalonia.Threading.Dispatcher.UIThread.Post(view.Refresh);
+
+            // A story's hold on the Guardian cores changes which core is aboard and which are locked, with no setting changed.
+            _host.CoreHoldChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(view.Refresh);
 
             // The About row that opens the changelog as a page of this panel (#50).
             _host.ShowChangelog = () =>

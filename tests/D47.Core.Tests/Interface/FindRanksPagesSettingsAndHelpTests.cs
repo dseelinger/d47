@@ -114,6 +114,18 @@ public class FindRanksPagesSettingsAndHelpTests
         Assert.Contains(find.Search("take a break after"), r => r.Target == "callouts.sessionLengthHours");
     }
 
+    [Fact]
+    public void AHiddenRootIsNotFound()
+    {
+        var (find, _, nav) = Build();
+
+        Assert.Contains(find.Search("suits"), r => r.Target == "suits");
+
+        nav.SetVisible(PanelTab.Media, "suits", false);
+
+        Assert.DoesNotContain(find.Search("suits"), r => r.Target == "suits");
+    }
+
     [Theory]
     [InlineData("commands")]
     [InlineData("voice commands")]

@@ -70,6 +70,7 @@ public enum TranscriptRunKind
 /// <param name="Provenance">The line drawn inside the turn this run finished, or null.</param>
 /// <param name="Picture">The speaker's picture name, or null for a run drawn without one.</param>
 /// <param name="SettingKey">The settings row a failed turn's "Settings" link opens, or null.</param>
+/// <param name="Translation">The English for a line in another language, drawn under it, or null.</param>
 /// <param name="Origin">Whether the line is comms traffic or invented chatter.</param>
 public sealed record TranscriptSegment(
     string Text,
@@ -83,6 +84,7 @@ public sealed record TranscriptSegment(
     TurnProvenance? Provenance = null,
     string? Picture = null,
     string? SettingKey = null,
+    string? Translation = null,
     AnnouncementOrigin Origin = AnnouncementOrigin.None);
 
 /// <summary>What the panel shows, independent of where it is being shown.</summary>
@@ -120,6 +122,9 @@ public sealed class PanelViewModel : INotifyPropertyChanged
 
         /// <summary>The settings row a failed turn's "Settings" link opens.</summary>
         public string? SettingKey { get; init; }
+
+        /// <summary>The English for the run's text when it is in another language.</summary>
+        public StringBuilder Translation { get; } = new();
 
         /// <summary>Whether the run is comms traffic or invented chatter.</summary>
         public AnnouncementOrigin Origin { get; init; }
@@ -625,6 +630,7 @@ public sealed class PanelViewModel : INotifyPropertyChanged
         string? sourceKey = null,
         DateTimeOffset? time = null,
         string? picture = null,
+        string? translation = null,
         AnnouncementOrigin origin = AnnouncementOrigin.None)
     {
         var named = speaker ?? (voice == TranscriptVoice.Commander ? "CMDR" : ShipName);
@@ -648,12 +654,15 @@ public sealed class PanelViewModel : INotifyPropertyChanged
                 || _runs[^1].SourceKey != sourceKey
                 || _runs[^1].Picture != pictured
                 || _runs[^1].Kind != TranscriptRunKind.Text
-                || _runs[^1].Origin != origin)
+                || _runs[^1].Origin != origin
+                || _runs[^1].Translation.Length > 0
+                || translation is { Length: > 0 })
             {
                 _runs.Add(new Run(marker, voice, named, sourceKey, at, new StringBuilder()) { Picture = pictured, Origin = origin });
             }
 
             _runs[^1].Text.Append(text);
+            _runs[^1].Translation.Append(translation);
 
             transcript = string.Concat(_runs.Select(Flatten));
         }
@@ -815,7 +824,8 @@ public sealed class PanelViewModel : INotifyPropertyChanged
                 .. _runs.Where(run => page != TranscriptPage.Conversation || !Hidden(run)).Select(run =>
                     new TranscriptSegment(
                         text(run), run.Marker, run.Voice, run.Speaker, run.SourceKey, run.Time,
-                        run.Kind, run.ProposalId, run.Provenance, run.Picture, run.SettingKey, run.Origin))
+                        run.Kind, run.ProposalId, run.Provenance, run.Picture, run.SettingKey,
+                        run.Translation.Length > 0 ? run.Translation.ToString() : null, run.Origin))
             ];
         }
     }
@@ -857,7 +867,9 @@ public sealed class PanelViewModel : INotifyPropertyChanged
     private static string Flatten(Run run) =>
         run.Voice == TranscriptVoice.Commander
             ? $"\n\n> {run.Text}\n"
-            : run.Text.ToString();
+            : run.Translation.Length > 0
+                ? $"{run.Text.ToString().TrimEnd()}\n\n{run.Translation}\n"
+                : run.Text.ToString();
 
     /// <summary>How many sent lines are kept.</summary>
     private const int MostRemembered = 200;

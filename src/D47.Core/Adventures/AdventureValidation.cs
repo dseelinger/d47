@@ -93,7 +93,7 @@ public static class AdventureValidation
         ["arrive", "dock", "land", "scan", "rank", "board", "beacon", "bounty", "bond", "mission", "sell", "mine",
          "onfoot", "collect", "organic", "map", "signal", "wreck", "codex", "datasale", "salvage", "uss", "rescue", "engineer", "srv", "crew", "suitmod", "livery",
          "carrierbuy", "carrierjump", "wing", "multicrew", "squadron", "squadronfound", "conflict", "faction", "reach", "boost", "discover", "footfall", "contribute", "claim", "unlock", "pledge", "powerrank", "site",
-         "missiontaken", "missiondestination", "missioncomplete", "missionabandon", "event", "codexpicture", "newcodexpicture", "onfootbond", "setting", "activity", "course"];
+         "missiontaken", "missiondestination", "missioncomplete", "missionabandon", "choice", "event", "codexpicture", "newcodexpicture", "onfootbond"];
 
     /// <summary>The stars a boost beat may be limited to.</summary>
     public static IReadOnlyList<string> CodexFilters { get; } = ["Biology", "StellarBodies", "Civilisations", "Guardian"];
@@ -135,13 +135,17 @@ public static class AdventureValidation
         {
             problems.Add("A story needs a name.");
         }
+        else if (adventure.Scripted)
+        {
+            return problems;
+        }
         else if (adventure.Name.Trim().Length > AdventureLimits.MaxNameLength)
         {
             problems.Add(
                 $"The name is {adventure.Name.Trim().Length} characters; at most {AdventureLimits.MaxNameLength}.");
         }
 
-        if (!adventure.Scripted && Written(adventure.OpeningLines) > AdventureLimits.MaxLinesPerBeat)
+        if (Written(adventure.OpeningLines) > AdventureLimits.MaxLinesPerBeat)
         {
             problems.Add($"The opening has {Written(adventure.OpeningLines)} lines; at most {AdventureLimits.MaxLinesPerBeat}.");
         }
@@ -165,15 +169,9 @@ public static class AdventureValidation
             problems.Add($"{adventure.Events.Count} d47 events; at most {AdventureLimits.MaxEvents}.");
         }
 
-        // A story chapter that is not scripted is of the retired format and only kept for the log.
-        var retired = adventure is { StoryId: not null, Scripted: false };
-
         problems.AddRange(ScansOutOfOrder(adventure.Beats));
-
-        if (!retired)
-        {
-            problems.AddRange(MissionHandleProblems(adventure.Beats));
-        }
+        problems.AddRange(MissionHandleProblems(adventure.Beats));
+        problems.AddRange(ChoiceProblems(adventure.Beats, adventure.OpeningLines, loading));
 
         for (var index = 0; index < adventure.Beats.Count; index++)
         {
@@ -189,14 +187,14 @@ public static class AdventureValidation
                 problems.Add($"{where}'s title is {beat.Title.Trim().Length} characters; at most {AdventureLimits.MaxTitleLength}.");
             }
 
-            if (!adventure.Scripted && Written(beat.Lines) > AdventureLimits.MaxLinesPerBeat)
+            if (Written(beat.Lines) > AdventureLimits.MaxLinesPerBeat)
             {
                 problems.Add($"{where} has {Written(beat.Lines)} lines; at most {AdventureLimits.MaxLinesPerBeat}.");
             }
 
             if (beat.Lines.Count == 0 || beat.Lines.All(line => string.IsNullOrWhiteSpace(line.Text)))
             {
-                if (adventure.Scripted ? beat.Lines.Count > 0 : !adventure.Detour || adventure.Beats.Count > 1)
+                if (!adventure.Detour || adventure.Beats.Count > 1)
                 {
                     problems.Add($"{where} has no line.");
                 }
@@ -216,7 +214,7 @@ public static class AdventureValidation
                 }
             }
 
-            if (beat.Steps.Count == 0 && !retired)
+            if (beat.Steps.Count == 0)
             {
                 problems.Add($"{where} has no step.");
             }
@@ -254,7 +252,7 @@ public static class AdventureValidation
 
                         var topRank = Careers.TopRank(Careers.Match(step.Trigger.Career));
 
-                        if (!step.Trigger.RankUp && (step.Trigger.Rank is not { } stepRank || stepRank < 1 || stepRank > topRank))
+                        if (step.Trigger.Rank is not { } stepRank || stepRank < 1 || stepRank > topRank)
                         {
                             problems.Add($"{stepWhere} names rank {step.Trigger.Rank?.ToString(CultureInfo.InvariantCulture) ?? "nothing"}; ranks run 1 to {topRank}.");
                         }
@@ -277,14 +275,6 @@ public static class AdventureValidation
                         if (step.Trigger.SystemAddress is null && string.IsNullOrWhiteSpace(step.Trigger.System))
                         {
                             problems.Add($"{stepWhere} arrives nowhere: it names no system.");
-                        }
-
-                        break;
-
-                    case TriggerKind.Course:
-                        if (step.Trigger.SystemAddress is null && string.IsNullOrWhiteSpace(step.Trigger.System))
-                        {
-                            problems.Add($"{stepWhere} plots a course nowhere: it names no system.");
                         }
 
                         break;
@@ -331,10 +321,6 @@ public static class AdventureValidation
                         problems.AddRange(PowerRankProblems(stepWhere, step.Trigger));
                         break;
 
-                    case TriggerKind.Setting:
-                        problems.AddRange(SettingProblems(stepWhere, step.Trigger));
-                        break;
-
                     case TriggerKind.MissionTaken:
                         problems.AddRange(MissionFamilyProblems(stepWhere, step.Trigger));
                         break;
@@ -362,9 +348,9 @@ public static class AdventureValidation
             yield return $"{where} has a failsOn with a count; the first matching event fails the chapter.";
         }
 
-        if (trigger.Kind is TriggerKind.Conflict)
+        if (trigger.Kind is TriggerKind.Conflict or TriggerKind.Choice)
         {
-            yield return $"{where} has a failsOn of the conflict kind, which cannot fail a chapter.";
+            yield return $"{where} has a failsOn of the {trigger.Kind.ToString().ToLowerInvariant()} kind, which cannot fail a chapter.";
             yield break;
         }
 
@@ -439,58 +425,6 @@ public static class AdventureValidation
                 yield return problem;
             }
         }
-
-        if (trigger.Kind == TriggerKind.Activity)
-        {
-            foreach (var problem in ActivityProblems(where, trigger))
-            {
-                yield return problem;
-            }
-        }
-    }
-
-    /// <summary>What is wrong with an activity trigger: an activity d47 does not have, a subject field the activity does not take, a name it does not allow, too many minutes, or a task that is too long.</summary>
-    public static IEnumerable<string> ActivityProblems(string where, AdventureTrigger trigger)
-    {
-        ArgumentNullException.ThrowIfNull(trigger);
-
-        if (StoryActivities.Find(trigger.Activity) is not { } activity)
-        {
-            yield return $"{where} names the activity \"{trigger.Activity?.Trim() ?? string.Empty}\"; the activities are {string.Join(", ", StoryActivities.All.Select(known => known.Name))}.";
-        }
-        else
-        {
-            if (!string.IsNullOrWhiteSpace(trigger.System) && activity.Subject != ActivitySubject.System)
-            {
-                yield return $"{where} gives a \"system\", which \"{activity.Name}\" does not take.";
-            }
-
-            if (!string.IsNullOrWhiteSpace(trigger.Name) && activity.Subject != ActivitySubject.Name)
-            {
-                yield return $"{where} gives a \"name\", which \"{activity.Name}\" does not take.";
-            }
-            else if (!string.IsNullOrWhiteSpace(trigger.Name)
-                && activity.Names is { } names
-                && !names.Contains(trigger.Name.Trim(), StringComparer.OrdinalIgnoreCase))
-            {
-                yield return $"{where} names \"{trigger.Name.Trim()}\" for \"{activity.Name}\"; the names are {string.Join(", ", names)}.";
-            }
-
-            if (activity.Minutes && trigger.Count is { } minutes && minutes > StoryActivities.MostMinutes)
-            {
-                yield return $"{where} counts to {minutes.ToString(CultureInfo.InvariantCulture)} minutes; \"{activity.Name}\" counts to at most {StoryActivities.MostMinutes.ToString(CultureInfo.InvariantCulture)}.";
-            }
-
-            if (activity.Leaves != ActivityLeaves.Nothing && trigger.Count is > 1 && StoryActivities.SubjectOf(trigger) is { } subject)
-            {
-                yield return $"{where} counts to {trigger.Count.Value.ToString(CultureInfo.InvariantCulture)} for \"{subject}\"; \"{activity.Name}\" for a named {(activity.Subject == ActivitySubject.System ? "system" : "name")} is done once, when it is {(activity.Leaves == ActivityLeaves.Subject ? "there" : "gone")}.";
-            }
-        }
-
-        if (trigger.Task is { } task && task.Trim().Length > AdventureTrigger.MaxTaskLength)
-        {
-            yield return $"{where}'s task is {task.Trim().Length} characters; at most {AdventureTrigger.MaxTaskLength}.";
-        }
     }
 
     /// <summary>What is wrong with an event trigger: an event or field the step event table does not allow, a value the field does not allow, or a task that is empty or too long.</summary>
@@ -522,32 +456,15 @@ public static class AdventureValidation
             }
         }
 
-        if (TaskProblem(where, trigger, "an event") is { } task)
+        if (string.IsNullOrWhiteSpace(trigger.Task))
         {
-            yield return task;
+            yield return $"{where} waits for an event but gives no task to describe it.";
+        }
+        else if (trigger.Task.Trim().Length > AdventureTrigger.MaxTaskLength)
+        {
+            yield return $"{where}'s task is {trigger.Task.Trim().Length} characters; at most {AdventureTrigger.MaxTaskLength}.";
         }
     }
-
-    /// <summary>What is wrong with a setting trigger: no key, or a task that is empty or too long. Whether d47 has the setting is not checked.</summary>
-    public static IEnumerable<string> SettingProblems(string where, AdventureTrigger trigger)
-    {
-        ArgumentNullException.ThrowIfNull(trigger);
-
-        if (string.IsNullOrWhiteSpace(trigger.Setting))
-        {
-            yield return $"{where} waits for a setting but gives no key to name it.";
-        }
-
-        if (TaskProblem(where, trigger, "a setting") is { } task)
-        {
-            yield return task;
-        }
-    }
-
-    private static string? TaskProblem(string where, AdventureTrigger trigger, string waitsFor) =>
-        string.IsNullOrWhiteSpace(trigger.Task) ? $"{where} waits for {waitsFor} but gives no task to describe it."
-        : trigger.Task.Trim().Length is var length && length > AdventureTrigger.MaxTaskLength ? $"{where}'s task is {length} characters; at most {AdventureTrigger.MaxTaskLength}."
-        : null;
 
     /// <summary>What is wrong with the mission family a trigger names: one that does not start with <c>Mission_</c>, or one that is set aside.</summary>
     public static IEnumerable<string> MissionFamilyProblems(string where, AdventureTrigger trigger)
@@ -579,6 +496,15 @@ public static class AdventureValidation
 
             foreach (var step in beats[index].Steps)
             {
+                // A mission an option takes is the option's alone: no other option, and nothing after the choice, can count on it.
+                foreach (var (option, at) in step.Options.Select((option, at) => (option, at)))
+                {
+                    foreach (var problem in HandleProblems($"{where}, option {(at + 1).ToString(CultureInfo.InvariantCulture)}", option.Steps, new Dictionary<string, AdventureTrigger>(taken, StringComparer.OrdinalIgnoreCase)))
+                    {
+                        yield return problem;
+                    }
+                }
+
                 foreach (var problem in HandleProblems(where, [step], taken))
                 {
                     yield return problem;
@@ -616,6 +542,134 @@ public static class AdventureValidation
         }
     }
 
+    /// <summary>
+    /// What is wrong with the choices of a chapter: one that is not the first step of its objective or that the narrator offers, too few or
+    /// too many options, a missing or long label, an option step that travels or is a choice, options on a step that is not a choice, or
+    /// an ending that is unnamed, unsaid, named twice or named as the failure.
+    /// </summary>
+    public static IEnumerable<string> ChoiceProblems(IReadOnlyList<AdventureBeat> beats, IReadOnlyList<AdventureLine> opening, bool loading = false)
+    {
+        var endings = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        for (var index = 0; index < beats.Count; index++)
+        {
+            var beat = beats[index];
+            var where = Where(index, beat);
+
+            foreach (var (step, stepIndex) in beat.Steps.Select((step, stepIndex) => (step, stepIndex)))
+            {
+                if (!step.IsChoice)
+                {
+                    if (step.Options.Count > 0)
+                    {
+                        yield return $"{where} has options on a step that is not a choice.";
+                    }
+
+                    continue;
+                }
+
+                if (stepIndex > 0)
+                {
+                    yield return $"{where} offers a choice at step {(stepIndex + 1).ToString(CultureInfo.InvariantCulture)}; a choice is the first step of its objective, offered by the line before it.";
+                }
+                else if ((index > 0 ? beats[index - 1].Lines : opening).LastOrDefault()?.Speaker == Stories.StorySpeaker.Narrator)
+                {
+                    yield return $"{where} begins with a choice that the narrator offers; the narrator never offers anything, so the line before it is the ship's or a character's.";
+                }
+
+                if (step.Options.Count is < 2 or > 3)
+                {
+                    yield return $"{where} offers {step.Options.Count.ToString(CultureInfo.InvariantCulture)} options; a choice offers two or three.";
+                }
+
+                foreach (var (option, at) in step.Options.Select((option, at) => (option, at)))
+                {
+                    var optionWhere = $"{where}, option {(at + 1).ToString(CultureInfo.InvariantCulture)}";
+
+                    if (string.IsNullOrWhiteSpace(option.Label))
+                    {
+                        yield return $"{optionWhere} has no label.";
+                    }
+                    else if (option.Label.Trim().Length > BeatOption.MaxLabelLength)
+                    {
+                        yield return $"{optionWhere}'s label is {option.Label.Trim().Length.ToString(CultureInfo.InvariantCulture)} characters; at most {BeatOption.MaxLabelLength.ToString(CultureInfo.InvariantCulture)}.";
+                    }
+
+                    foreach (var optionStep in option.Steps)
+                    {
+                        if (optionStep.IsChoice || optionStep.Options.Count > 0)
+                        {
+                            yield return $"{optionWhere} offers a choice of its own; an option's steps cannot.";
+                        }
+                        else if (IsPlace(optionStep.Trigger.Kind) || optionStep.Trigger is { Kind: TriggerKind.MissionTaken, Station.Length: > 0 })
+                        {
+                            yield return $"{optionWhere} sends the Commander to a place ({optionStep.Trigger.Describe()}); an option's steps are things to do, not places to go.";
+                        }
+                        else if (optionStep.Trigger.IsCounted)
+                        {
+                            foreach (var problem in CountedProblems(optionWhere, optionStep.Trigger, loading))
+                            {
+                                yield return problem;
+                            }
+                        }
+                        else if (optionStep.Trigger.Kind == TriggerKind.MissionTaken)
+                        {
+                            foreach (var problem in MissionFamilyProblems(optionWhere, optionStep.Trigger))
+                            {
+                                yield return problem;
+                            }
+                        }
+                        else if (!AdventureTrigger.IsMissionHandleKind(optionStep.Trigger.Kind) && !AdventureTrigger.IsOnceKind(optionStep.Trigger.Kind))
+                        {
+                            yield return $"{optionWhere} is a \"{optionStep.Trigger.Kind.ToString().ToLowerInvariant()}\" step; an option's steps are missions, counted or one-event objectives.";
+                        }
+
+                        foreach (var problem in optionStep.FailsOn.SelectMany(fail => FailsOnProblems(optionWhere, fail)))
+                        {
+                            yield return problem;
+                        }
+                    }
+
+                    if (option.Ending is null)
+                    {
+                        if (option.EndingLine is not null)
+                        {
+                            yield return $"{optionWhere} has an ending line but no ending.";
+                        }
+
+                        continue;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(option.Ending) || option.Ending.Trim().Length > AdventureLimits.MaxTitleLength)
+                    {
+                        yield return $"{optionWhere}'s ending needs a name of at most {AdventureLimits.MaxTitleLength.ToString(CultureInfo.InvariantCulture)} characters.";
+                    }
+                    else if (string.Equals(option.Ending.Trim(), AdventureEnding.Failed, StringComparison.OrdinalIgnoreCase))
+                    {
+                        yield return $"{optionWhere}'s ending is named \"{AdventureEnding.Failed}\", which is the failure's.";
+                    }
+                    else if (!endings.Add(option.Ending.Trim()))
+                    {
+                        yield return $"{optionWhere}'s ending \"{option.Ending.Trim()}\" is named by another option too.";
+                    }
+
+                    if (string.IsNullOrWhiteSpace(option.EndingLine))
+                    {
+                        yield return $"{optionWhere} ends the chapter but has no line to say when it does.";
+                    }
+                    else if (option.EndingLine.Trim().Length > AdventureLimits.MaxLineLength)
+                    {
+                        yield return $"{optionWhere}'s ending line is {option.EndingLine.Trim().Length.ToString(CultureInfo.InvariantCulture)} characters; at most {AdventureLimits.MaxLineLength.ToString(CultureInfo.InvariantCulture)}.";
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>Whether a kind waits on the Commander being at a place.</summary>
+    private static bool IsPlace(TriggerKind kind) =>
+        kind is TriggerKind.Arrive or TriggerKind.Dock or TriggerKind.Land or TriggerKind.Scan or TriggerKind.Beacon or TriggerKind.Reach or TriggerKind.Site;
+
     /// <summary>What is wrong with an engineer trigger: no engineer, an engineer the directory does not know, or a stage that is not <c>Invited</c> or <c>Unlocked</c>.</summary>
     public static IEnumerable<string> EngineerProblems(string where, AdventureTrigger trigger)
     {
@@ -648,16 +702,12 @@ public static class AdventureValidation
         }
     }
 
-    /// <summary>What is wrong with a power rank trigger: a rank under one, or +1.</summary>
+    /// <summary>What is wrong with a power rank trigger: a rank under one.</summary>
     public static IEnumerable<string> PowerRankProblems(string where, AdventureTrigger trigger)
     {
         ArgumentNullException.ThrowIfNull(trigger);
 
-        if (trigger.RankUp)
-        {
-            yield return $"{where} asks for one PowerPlay rank up; a PowerPlay rank is written as its number.";
-        }
-        else if (trigger.Rank is not > 0)
+        if (trigger.Rank is not > 0)
         {
             yield return $"{where} waits for a PowerPlay rank of {trigger.Rank?.ToString(CultureInfo.InvariantCulture) ?? "nothing"}; the rank must be 1 or more.";
         }
@@ -757,6 +807,31 @@ public static class AdventureValidation
             : !string.IsNullOrWhiteSpace(first.Body)
               && string.Equals(first.System, second.System, StringComparison.OrdinalIgnoreCase)
               && string.Equals(first.Body, second.Body, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A stable key from a name: lower case, dashes, nothing else.</summary>
+    public static string Key(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        var key = new StringBuilder();
+        var dash = false;
+
+        foreach (var character in name.Trim().ToLowerInvariant())
+        {
+            if (char.IsLetterOrDigit(character))
+            {
+                key.Append(character);
+                dash = false;
+            }
+            else if (!dash && key.Length > 0)
+            {
+                key.Append('-');
+                dash = true;
+            }
+        }
+
+        return key.ToString().TrimEnd('-');
+    }
 
     /// <summary>The lines the writer wrote, leaving out the narrator's introductions.</summary>
     private static int Written(IReadOnlyList<AdventureLine> lines) => lines.Count(line => line.Introduces is null);

@@ -628,14 +628,10 @@ public sealed class AmbientMusic(
         }
     }
 
-    /// <summary>Raised outside any lock after <see cref="Control"/> paused music that was playing.</summary>
-    public event Action? CommanderPaused;
-
     /// <summary>Carries out one transport action and says what happened. Any action ends idle.</summary>
     public string Control(MusicAction action)
     {
         string said;
-        var paused = false;
 
         lock (_gate)
         {
@@ -650,7 +646,6 @@ public sealed class AmbientMusic(
             var waking = _idle;
             _idle = false;
 
-            paused = action == MusicAction.Pause && Snapshot().Playing;
             said = action switch
             {
                 MusicAction.Pause => Pause(),
@@ -661,12 +656,6 @@ public sealed class AmbientMusic(
         }
 
         Raise();
-
-        if (paused)
-        {
-            CommanderPaused?.Invoke();
-        }
-
         return said;
     }
 

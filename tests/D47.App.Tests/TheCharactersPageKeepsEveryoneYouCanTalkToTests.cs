@@ -150,7 +150,7 @@ public class TheCharactersPageKeepsEveryoneYouCanTalkToTests
         StoryCastMember Member(string id, string name) => new(
             "salt-road",
             "Salt Road",
-            new StorySpeakerShown(id, name, $"salt-road.{id}") { Primary = true },
+            new StorySpeakerShown(id, name, "edge", "voice", $"salt-road.{id}") { Primary = true },
             new PinnedVoice("edge", "voice"),
             new PinnedVoice("edge", "voice"));
 
@@ -390,7 +390,7 @@ public class TheCharactersPageKeepsEveryoneYouCanTalkToTests
                 keys.Add(key);
                 now = Member(new PinnedVoice("edge", "voice"), null);
             },
-            (_, _) => Task.FromResult(D47.Core.Audio.VoiceCatalogue.Of([])),
+            (_, _, _) => Task.FromResult(D47.Core.Audio.VoiceCatalogue.Of([])),
             (_, _) => { },
             _ => null);
 
@@ -418,8 +418,7 @@ public class TheCharactersPageKeepsEveryoneYouCanTalkToTests
         picked.Close();
 
         Assert.Equal(["salt-road.wren"], keys);
-        Assert.Contains(Text(surface.Page), line => line.Contains("(the default)", StringComparison.Ordinal));
-        Assert.Contains("This voice is for talking to Wren Calloway. Wren Calloway's lines in the story are recordings and stay as they are.", Text(surface.Page));
+        Assert.Contains(Text(surface.Page), line => line.Contains("(the story's voice)", StringComparison.Ordinal));
 
         Close(surface);
     }
@@ -427,7 +426,7 @@ public class TheCharactersPageKeepsEveryoneYouCanTalkToTests
     private static StoryCastMember Member(PinnedVoice speaks, string? name) => new(
         "salt-road",
         "Salt Road",
-        new StorySpeakerShown("wren", "Wren Calloway", "salt-road.wren") { Primary = true },
+        new StorySpeakerShown("wren", "Wren Calloway", "edge", "voice", "salt-road.wren") { Primary = true },
         new PinnedVoice("edge", "voice"),
         speaks)
     {

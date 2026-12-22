@@ -24,10 +24,7 @@ public sealed class StoriesView : UserControl, IPageSummary
 
     public const string ReadPrefix = "story.read.";
 
-    /// <summary>The crumb of a story's page, which opens alone.</summary>
-    internal static NavCrumb PageCrumb(string id, string title) => new(ReadPrefix + id, title) { Level = ReadPrefix, Alone = true };
-
-    public string Summary => "Stock stories, told a chapter at a time.";
+    public string Summary => "Stock stories, three days to a year, told a chapter at a time.";
 
     event EventHandler? IPageSummary.SummaryChanged
     {
@@ -92,6 +89,7 @@ public sealed class StoriesView : UserControl, IPageSummary
         _surface.Book.Store.Changed += OnChanged;
         _surface.Book.StirringChanged += OnChanged;
         _director.WritingChanged += OnChanged;
+        _director.WritingAgain += OnWritingAgain;
         _director.OdysseyChanged += OnChanged;
 
         if (_surface.Switched is { } switched)
@@ -121,6 +119,7 @@ public sealed class StoriesView : UserControl, IPageSummary
         _surface.Book.Store.Changed -= OnChanged;
         _surface.Book.StirringChanged -= OnChanged;
         _director.WritingChanged -= OnChanged;
+        _director.WritingAgain -= OnWritingAgain;
         _director.OdysseyChanged -= OnChanged;
 
         if (_surface.Switched is { } switched)
@@ -159,11 +158,15 @@ public sealed class StoriesView : UserControl, IPageSummary
 
     private void OnChanged() => Dispatcher.UIThread.Post(Rebuild);
 
+    private void OnWritingAgain(string line) => Dispatcher.UIThread.Post(() => _status.Say(line));
+
     private void OnSwitched() => Dispatcher.UIThread.Post(() =>
     {
         _status.Clear();
         Rebuild();
     });
+
+    internal const string WritingObjective = "Writing a different objective…";
 
     internal const string CommanderChangedRefusal = "The Commander changed. Nothing was done.";
 
@@ -180,6 +183,33 @@ public sealed class StoriesView : UserControl, IPageSummary
         return true;
     }
 
+    internal const string BeaconAgainLabel = "Fly to a Guardian beacon again in my next story";
+    internal const string BeaconAgainNote =
+        "Your next story of a month or longer opens after the beacon you have scanned. Tick this to fly to one again.";
+
+    /// <summary>The checkbox that forgets the recorded scan for the next pick; null while no scan is on record and the box is unticked.</summary>
+    private StackPanel? BeaconAgain()
+    {
+        var commander = _surface.Commander();
+        var forgotten = _director.Stories.BeaconForgotten(commander);
+
+        if (!forgotten && !_director.HasScanOnRecord(commander))
+        {
+            return null;
+        }
+
+        var (box, _) = LabeledCheckBox.Build(BeaconAgainLabel);
+        box.Name = "BeaconAgain";
+        box.IsChecked = forgotten;
+        box.IsCheckedChanged += (_, _) => IfShown(commander, _status, () => _director.Stories.SetBeaconForgotten(commander, box.IsChecked == true));
+
+        var stack = new StackPanel { Spacing = 4, Margin = new Thickness(0, 0, 0, 10) };
+        stack.Children.Add(box);
+        stack.Children.Add(AdventuresPage.Muted(BeaconAgainNote));
+
+        return stack;
+    }
+
     private void Rebuild()
     {
         _list.Children.Clear();
@@ -193,12 +223,17 @@ public sealed class StoriesView : UserControl, IPageSummary
             _list.Children.Add(notice);
         }
 
+        if (BeaconAgain() is { } beaconAgain)
+        {
+            _list.Children.Add(beaconAgain);
+        }
+
         if (current is not null)
         {
             _list.Children.Add(CurrentCard(current));
         }
 
-        var offered = _director.Catalog.Cards.ToList();
+        var offered = _director.Catalog.Cards.Where(card => _downloads is not { Enabled: false } || _director.Catalog.Secret(card.Id) is not null).ToList();
 
         if (current is null && offered.Count == 0)
         {
@@ -207,7 +242,7 @@ public sealed class StoriesView : UserControl, IPageSummary
 
         var others = offered.Where(card => !string.Equals(card.Id, current?.Id, StringComparison.OrdinalIgnoreCase)).ToList();
         var ratings = Ratings;
-        var filter = ratings is null ? _filter with { MinStars = null, Sort = _filter.Sort == StorySort.HighestRated ? StorySort.Catalogue : _filter.Sort } : _filter;
+        var filter = ratings is null ? _filter with { MinStars = null, Sort = StorySort.Catalogue } : _filter;
         var shown = filter.Order(others.Where(card => filter.Matches(card, ratings ?? StoryRatings.Empty)), ratings ?? StoryRatings.Empty).ToList();
 
         _filters.IsVisible = offered.Count > 0;
@@ -235,66 +270,34 @@ public sealed class StoriesView : UserControl, IPageSummary
     private Border CardFor(StoryCard card, StoryRatings? ratings)
     {
         var finished = _director.Stories.Find(_surface.Commander(), card.Id) is { State: StoryState.Finished };
-        var blurb = new ClampedText { FullText = card.Blurb, Lines = 4, TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = TypeScale.Tip };
-        ThemeInk.Bind(blurb, TextBlock.ForegroundProperty, ThemeManager.GreyKey);
+        var parts = new List<Control>();
 
-        var text = new StoryCardText(
-            CardName(card.Title),
-            AdventuresPage.RowSecondary($"{RowFacts(card)}{(finished ? " · Finished" : string.Empty)}"),
-            Tagline(card, TypeScale.Body),
-            blurb,
-            ratings is null ? null : Average(ratings.Get(card.Id)));
-
-        return CardRow(card, text, PageCrumb(card.Id, card.Title));
-    }
-
-    private static TextBlock CardName(string title)
-    {
-        var name = AdventuresPage.RowName(title);
-        name.FontSize = TypeScale.Subheading;
-        name.LetterSpacing = TypeScale.Subheading * 0.03;
-        return name;
-    }
-
-    private static TextBlock? Tagline(StoryCard? card, double size) =>
-        card?.Tagline is { Length: > 0 } tagline ? AdventuresPage.Text(tagline, size) : null;
-
-    /// <summary>A pressable card: <paramref name="card"/>'s cover flush at the left when it is on disk, then <paramref name="text"/>.</summary>
-    private Border CardRow(StoryCard? card, Control text, NavCrumb crumb)
-    {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
-
-        if (card is not null
-            && StoryCover.For(_surface.Pictures, card.Cover, card.Title, StoryCover.CardWidth, StoryCover.CardHeight) is { } cover)
+        if (CastStrip.For(card, _director.Gender(), _surface.Pictures) is { } cast)
         {
-            grid.Children.Add(cover);
+            parts.Add(cast);
         }
 
-        Grid.SetColumn(text, 1);
-        grid.Children.Add(text);
+        var name = AdventuresPage.RowName(card.Title);
+        name.FontSize = TypeScale.Subheading;
+        name.LetterSpacing = TypeScale.Subheading * 0.03;
+        parts.Add(name);
+        parts.Add(AdventuresPage.RowSecondary($"{card.Pacing.Name} · {card.LevelName} · {card.CoreName}{(finished ? " · Finished" : string.Empty)}"));
 
-        var row = ListRow.Dress(new Border
+        var blurb = new ClampedText { FullText = card.Blurb, TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = TypeScale.Tip };
+        ThemeInk.Bind(blurb, TextBlock.ForegroundProperty, ThemeManager.GreyKey);
+        parts.Add(blurb);
+
+        if (ratings is not null)
         {
-            Child = grid,
-            Padding = new Thickness(0),
-            Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
-        });
+            parts.Add(Average(ratings.Get(card.Id)));
+        }
+
+        var row = Row(6, [.. parts]);
+        var crumb = new NavCrumb(ReadPrefix + card.Id, card.Title) { Level = ReadPrefix };
 
         ListRow.Opens(row, () => _nav.Drill(crumb));
         return row;
     }
-
-    /// <summary>The mark of a card read from the maintainer's folder.</summary>
-    internal const string UnpublishedMark = "Unpublished";
-
-    /// <summary>The mark of a card whose author will publish more chapters.</summary>
-    internal const string UnfinishedMark = "Unfinished";
-
-    /// <summary>What a card's row says under the title: the genre, then the core when it has one, then the Unfinished and Unpublished marks.</summary>
-    internal static string RowFacts(StoryCard card) =>
-        (card.Core is null ? card.Genre : $"{card.Genre} · {card.CoreName}")
-        + (card.Unfinished ? $" · {UnfinishedMark}" : string.Empty)
-        + (card.Unpublished ? $" · {UnpublishedMark}" : string.Empty);
 
     private void FilterChanged()
     {
@@ -339,7 +342,7 @@ public sealed class StoriesView : UserControl, IPageSummary
                 "story.abandon",
                 "Abandon",
                 $"Abandon {story.Title}?",
-                "The story ends here. Its chapters leave the list on the Stories tab.",
+                "The story ends here. Its chapters leave the list on the Stories tab, any Guardian core it held back is available at once, and your Backstory goes back to the one you had before the story.",
                 [new ChoiceOption("keep", "Keep going"), new ChoiceOption("yes", "Abandon it")],
                 null,
                 ChoiceSurface.Layer),
@@ -356,27 +359,371 @@ public sealed class StoriesView : UserControl, IPageSummary
             });
     }
 
-    /// <summary>The objective of <paramref name="chapterKey"/>, the chapter the story waits on, with its ship button and Mark done; null when it cannot be marked done.</summary>
-    private (Control Objective, Control[] Buttons)? ObjectiveGroup(string? commander, string chapterKey)
+    /// <summary>
+    /// Asks whether to replace the beat the current story's chapter, or the short story <paramref name="adventureKey"/>, is
+    /// waiting on, and on yes has a different one written. <paramref name="doing"/> runs when the write starts;
+    /// <paramref name="done"/> gets its refusal, or null.
+    /// </summary>
+    internal static void NotForMe(
+        AdventureSurface surface, PanelPrompts prompts, string? commander, Action doing, Action<string?> done, string? adventureKey = null)
     {
-        if (_director.MarkDoneRefusal(commander, chapterKey) is not null
-            || _surface.Book.Standing(commander, chapterKey) is not { } standing
-            || standing.NextTrigger() is not { } next)
+        if (!string.Equals(commander, surface.Commander(), StringComparison.Ordinal))
+        {
+            done(CommanderChangedRefusal);
+            return;
+        }
+
+        if (surface.Stories is not { } director || RefusableBeat(surface, director, commander, adventureKey) is not { } beat)
+        {
+            done("The story is not waiting on an objective.");
+            return;
+        }
+
+        var activity = D47.Core.Adventures.RefusedActivities.Key(beat.Trigger) is { } refusable ? D47.Core.Adventures.RefusedActivities.Phrase(refusable) : null;
+
+        prompts.Choose(
+            new ChoiceRequest(
+                "story.refuse",
+                "Never ask this",
+                "Write a different objective?",
+                activity is null ? string.Empty : $"This story won't ask you to {activity} again.",
+                [new ChoiceOption("keep", "Keep it"), new ChoiceOption("yes", "Write a different one")],
+                null,
+                ChoiceSurface.Layer),
+            option =>
+            {
+                if (option.Key != "yes")
+                {
+                    return;
+                }
+
+                if (!string.Equals(commander, surface.Commander(), StringComparison.Ordinal))
+                {
+                    done(CommanderChangedRefusal);
+                    return;
+                }
+
+                if (!surface.ModelAvailable())
+                {
+                    done("A different objective needs a language model to write it, and none is configured.");
+                    return;
+                }
+
+                doing();
+
+                _ = Task.Run(async () =>
+                {
+                    var refusal = adventureKey is null
+                        ? await director.RefuseBeatAsync(commander, CancellationToken.None).ConfigureAwait(false)
+                        : await director.RefuseAdventureBeatAsync(commander, adventureKey, CancellationToken.None).ConfigureAwait(false);
+
+                    Dispatcher.UIThread.Post(() => done(refusal));
+                });
+            });
+    }
+
+    /// <summary>Sets the running story's chapter aside to be written again; returns a refusal, or null.</summary>
+    internal static string? RewriteChapter(AdventureSurface surface, string? commander)
+    {
+        if (!string.Equals(commander, surface.Commander(), StringComparison.Ordinal))
+        {
+            return CommanderChangedRefusal;
+        }
+
+        return surface.Stories is { } director ? director.RewriteChapter(commander, surface.Now()) : "No story is running.";
+    }
+
+    /// <summary>
+    /// Takes the Commander's remark about the current objective and offers what it came to: on a story, a detour or a question;
+    /// on a short story, a replacement to apply, keep or reword. Returns a refusal when none can be started;
+    /// <paramref name="done"/> gets the refusal of a later step, or null. <paramref name="detour"/> is the held detour
+    /// proposal when the Commander answers it.
+    /// </summary>
+    internal static string? ChangeObjective(
+        AdventureSurface surface, PanelPrompts prompts, string? commander, Action doing, Action<string?> done,
+        IReadOnlyList<D47.Core.Adventures.AdventureRemark>? exchange = null, string? adventureKey = null, DetourProposal? detour = null)
+    {
+        if (!string.Equals(commander, surface.Commander(), StringComparison.Ordinal))
+        {
+            return CommanderChangedRefusal;
+        }
+
+        if (surface.Stories is not { } director
+            || (adventureKey is null ? director.ChangeableBeat(commander) : RefusableBeat(surface, director, commander, adventureKey)) is null)
+        {
+            return "The story is not waiting on an objective.";
+        }
+
+        if (director.IsRewriting(commander))
+        {
+            return "An objective is already being written.";
+        }
+
+        if (!surface.ModelAvailable())
+        {
+            return "A different objective needs a language model to write it, and none is configured.";
+        }
+
+        var earlier = exchange ?? [];
+
+        prompts.Enter(
+            new EntryRequest(
+                "story.objective",
+                "Change objective",
+                "What would you rather do?",
+                "Say it as you would to the core — \"a bounty instead\", \"something closer to home\".",
+                string.Empty,
+                EntrySurface.Voice,
+                value => string.IsNullOrWhiteSpace(value) ? EntryVerdict.No("Say what you would rather do.") : EntryVerdict.Ok),
+            remark =>
+            {
+                if (!string.Equals(commander, surface.Commander(), StringComparison.Ordinal))
+                {
+                    done(CommanderChangedRefusal);
+                    return;
+                }
+
+                doing();
+
+                _ = Task.Run(async () =>
+                {
+                    if (adventureKey is null)
+                    {
+                        var proposed = await director.ProposeDetourAsync(commander, remark, detour, CancellationToken.None).ConfigureAwait(false);
+                        Dispatcher.UIThread.Post(() => ProposeDetour(surface, prompts, commander, doing, done, proposed));
+                        return;
+                    }
+
+                    var outcome = await director.ReviseAdventureObjectiveAsync(commander, adventureKey, remark, earlier, CancellationToken.None).ConfigureAwait(false);
+                    Dispatcher.UIThread.Post(() => Propose(surface, prompts, commander, doing, done, outcome, adventureKey));
+                });
+            });
+
+        return null;
+    }
+
+    /// <summary>
+    /// Says the detour's reply and offers it: a step to use, keep or answer differently, or a question with its options, each
+    /// of which sets that detour. <paramref name="done"/> gets the refusal, or null.
+    /// </summary>
+    internal static void ProposeDetour(
+        AdventureSurface surface, PanelPrompts prompts, string? commander, Action doing, Action<string?> done, DetourOutcome outcome)
+    {
+        if (!string.Equals(commander, surface.Commander(), StringComparison.Ordinal))
+        {
+            surface.Stories?.DiscardDetour(commander);
+            done(CommanderChangedRefusal);
+            return;
+        }
+
+        if (outcome.Proposal is not { } proposal || surface.Stories is not { } director)
+        {
+            done(outcome.Refusal ?? "Nothing came back.");
+            return;
+        }
+
+        done(null);
+        surface.Say(proposal.Reply);
+
+        var answer = proposal.Answer;
+        List<ChoiceOption> options = answer.Step is null
+            ? [.. answer.Options.Select((option, index) => new ChoiceOption(OptionKey + index.ToString(CultureInfo.InvariantCulture), option.Title))]
+            : [new ChoiceOption("use", "Use this")];
+
+        options.Add(new ChoiceOption("keep", "Keep the current one"));
+        options.Add(new ChoiceOption("again", "Say something else"));
+
+        prompts.Choose(
+            new ChoiceRequest(
+                "story.objective.proposal",
+                "Change objective",
+                answer.Step is null ? proposal.Reply : "Use this objective?",
+                answer.Step is null ? null : proposal.Reply,
+                options,
+                null,
+                ChoiceSurface.Layer),
+            option =>
+            {
+                if (!string.Equals(commander, surface.Commander(), StringComparison.Ordinal))
+                {
+                    director.DiscardDetour(commander);
+                    done(CommanderChangedRefusal);
+                    return;
+                }
+
+                if (option.Key == "use")
+                {
+                    done(director.ApplyDetour(commander));
+                }
+                else if (option.Key.StartsWith(OptionKey, StringComparison.Ordinal)
+                         && int.TryParse(option.Key[OptionKey.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out var index))
+                {
+                    done(director.ApplyDetour(commander, index));
+                }
+                else if (option.Key == "again")
+                {
+                    if (ChangeObjective(surface, prompts, commander, doing, done, detour: proposal) is { } refusal)
+                    {
+                        done(refusal);
+                    }
+                }
+                else
+                {
+                    director.DiscardDetour(commander);
+                }
+            });
+    }
+
+    private const string OptionKey = "option";
+
+    /// <summary>Says a short story's proposed objective and offers it to apply, keep or reword; <paramref name="done"/> gets the refusal, or null.</summary>
+    internal static void Propose(
+        AdventureSurface surface, PanelPrompts prompts, string? commander, Action doing, Action<string?> done, ObjectiveProposalOutcome outcome,
+        string adventureKey)
+    {
+        if (!string.Equals(commander, surface.Commander(), StringComparison.Ordinal))
+        {
+            if (surface.Stories is { } held)
+            {
+                Discard(held, commander, adventureKey);
+            }
+
+            done(CommanderChangedRefusal);
+            return;
+        }
+
+        if (outcome.Proposal is not { } proposal || surface.Stories is not { } director)
+        {
+            done(outcome.Refusal ?? "Nothing came back.");
+            return;
+        }
+
+        done(null);
+
+        if (!string.IsNullOrWhiteSpace(proposal.Reply))
+        {
+            surface.Say(proposal.Reply);
+        }
+
+        prompts.Choose(
+            new ChoiceRequest(
+                "story.objective.proposal",
+                "Change objective",
+                "Use this objective?",
+                string.IsNullOrWhiteSpace(proposal.Reply) ? proposal.Beats.FirstOrDefault()?.Trigger.Describe() : proposal.Reply,
+                [new ChoiceOption("use", "Use this"), new ChoiceOption("keep", "Keep the current one"), new ChoiceOption("again", "Say something else")],
+                null,
+                ChoiceSurface.Layer),
+            option =>
+            {
+                if (!string.Equals(commander, surface.Commander(), StringComparison.Ordinal))
+                {
+                    Discard(director, commander, adventureKey);
+                    done(CommanderChangedRefusal);
+                    return;
+                }
+
+                switch (option.Key)
+                {
+                    case "use":
+                        done(director.ApplyAdventureObjective(commander, adventureKey));
+                        break;
+
+                    case "again":
+                        if (ChangeObjective(surface, prompts, commander, doing, done, proposal.Exchange, adventureKey) is { } refusal)
+                        {
+                            done(refusal);
+                        }
+
+                        break;
+
+                    default:
+                        Discard(director, commander, adventureKey);
+                        break;
+                }
+            });
+    }
+
+    private static D47.Core.Adventures.AdventureBeat? RefusableBeat(AdventureSurface surface, StoryDirector director, string? commander, string? adventureKey) =>
+        adventureKey is null
+            ? director.RefusableBeat(commander)
+            : surface.Book.Standing(commander, adventureKey) is { IsShortStoryRefusable: true } standing ? standing.CurrentStepBeat : null;
+
+    private static void Discard(StoryDirector director, string? commander, string adventureKey) =>
+        director.DiscardAdventureObjective(commander, adventureKey);
+
+    /// <summary>The objective of <paramref name="chapterKey"/>, the chapter or detour the story waits on, with Change objective under it, and Never ask this for a chapter or Mark done for a detour.</summary>
+    private Control? ObjectiveGroup(string? commander, string chapterKey)
+    {
+        if (_director.ChangeableBeat(commander) is null
+            || _director.IsRewriting(commander)
+            || _surface.Book.Standing(commander, chapterKey)?.NextTrigger() is not { } next)
         {
             return null;
         }
 
-        var current = standing.CurrentTrigger;
-        var objective = AdventuresPage.Trigger(
-            AdventuresPage.Sentence(next), _surface.State()?.Location?.StarSystem, current?.System, _copy?.Invoke());
+        var change = Act("Change objective", () =>
+        {
+            if (ChangeObjective(_surface, _prompts, commander, () => _status.Wait(WritingObjective), Finish) is { } refusal)
+            {
+                _status.Fail(refusal);
+            }
+        });
 
-        var done = Act("Mark done", () => MarkDone(commander, chapterKey));
+        var write = Act("Write chapter again", () =>
+        {
+            if (RewriteChapter(_surface, commander) is { } refusal)
+            {
+                _status.Fail(refusal);
+            }
+            else
+            {
+                _status.Say("Writing the chapter again…");
+            }
+        });
 
-        return (objective, ShipObjectiveButtons.For(_surface, current, _nav, _prompts) is { } ship ? [ship, done] : [done]);
+        void Finish(string? refusal)
+        {
+            if (refusal is null)
+            {
+                _status.Clear();
+            }
+            else
+            {
+                _status.Fail(refusal);
+            }
+        }
+
+        var refuse = _director.OnDetour(commander) ? Act("Mark done", () => MarkDetourDone(commander, chapterKey)) : Act("Never ask this", () => NotForMe(
+            _surface,
+            _prompts,
+            commander,
+            () => _status.Wait(WritingObjective),
+            refusal =>
+            {
+                if (refusal is null)
+                {
+                    _status.Clear();
+                }
+                else
+                {
+                    _status.Fail(refusal);
+                }
+            }));
+
+        var group = new StackPanel { Spacing = 6, Margin = new Thickness(0, 6, 0, 0) };
+        var current = _surface.Book.Standing(commander, chapterKey)?.CurrentTrigger;
+        group.Children.Add(AdventuresPage.Trigger(
+            AdventuresPage.Sentence(next), _surface.State()?.Location?.StarSystem, current?.System, _copy?.Invoke()));
+
+        var ship = ShipObjectiveButtons.For(_surface, current, _nav, _prompts);
+
+        group.Children.Add(ship is null ? AdventuresPage.Buttons(change, write, refuse) : AdventuresPage.Buttons(ship, change, write, refuse));
+        return group;
     }
 
-    /// <summary>Asks whether to mark the objective of <paramref name="key"/> done, and on yes fires it.</summary>
-    private void MarkDone(string? commander, string key)
+    /// <summary>Asks whether to mark the detour <paramref name="key"/> done, and on yes fires it.</summary>
+    private void MarkDetourDone(string? commander, string key)
     {
         if (!IfShown(commander, _status, () => { })
             || _surface.Book.Standing(commander, key) is not { CurrentBeat: { } current } standing)
@@ -415,7 +762,7 @@ public sealed class StoriesView : UserControl, IPageSummary
     {
         var commander = _surface.Commander();
         var buttons = AdventuresPage.Buttons();
-        var card = _director.Catalog.Find(story.Id);
+        buttons.Margin = new Thickness(0, 6, 0, 0);
 
         if (story.CurrentChapter is { } key && _surface.Book.Store.Find(commander, key) is { } chapter)
         {
@@ -429,20 +776,8 @@ public sealed class StoriesView : UserControl, IPageSummary
         }
         else if (_director.WriteFailed(commander) && !_director.IsWriting(commander))
         {
-            buttons.Children.Add(Act(AgainLabel, () => IfShown(commander, _status, () => Run(
-                AgainDoing, () => _director.WriteNextAsync(commander, CancellationToken.None)))));
-        }
-
-        var body = new StackPanel { Spacing = 6 };
-
-        if (story.CurrentChapter is { } waitedOn && ObjectiveGroup(commander, waitedOn) is { } objective)
-        {
-            body.Children.Add(objective.Objective);
-
-            foreach (var button in objective.Buttons)
-            {
-                buttons.Children.Add(button);
-            }
+            buttons.Children.Add(Act("Write it again", () => IfShown(commander, _status, () => Run(
+                "Writing…", () => _director.WriteNextAsync(commander, _surface.Now(), CancellationToken.None)))));
         }
 
         buttons.Children.Add(StoryOnBox(_surface, _director, story, commander, _status));
@@ -461,20 +796,37 @@ public sealed class StoriesView : UserControl, IPageSummary
                 }
             }), destructive: true));
 
-        var text = new StoryCardText(
-            CardName(story.Title),
-            AdventuresPage.RowSecondary(Standing(story, commander)),
-            Tagline(card, TypeScale.Body),
-            body.Children.Count > 0 ? body : null,
-            null);
+        var parts = new List<Control> { AdventuresPage.RowName(story.Title), AdventuresPage.RowSecondary(Standing(story, commander)) };
 
-        var row = CardRow(card, text, PageCrumb(story.Id, story.Title));
-        var stack = new StackPanel { Spacing = Gaps.Tile, Margin = new Thickness(0, 0, 0, 10) };
+        if (_director.IsWriting(commander) && _director.Progress(commander) is { } writing)
+        {
+            var progress = new WriteProgressBar("Writing the chapter", () => _director.Progress(commander));
+            progress.Show(writing);
+            parts.Add(progress);
+        }
 
-        stack.Children.Add(row);
-        stack.Children.Add(buttons);
-        return stack;
+        if (story.Refused.Count > 0)
+        {
+            parts.Add(AdventuresPage.Muted(RefusedLine(story)));
+        }
+
+        if ((story.Detour?.Key ?? story.CurrentChapter) is { } waitedOn && ObjectiveGroup(commander, waitedOn) is { } objective)
+        {
+            parts.Add(objective);
+        }
+
+        parts.Add(buttons);
+
+        var row = Row([.. parts]);
+
+        row.Margin = new Thickness(0, 0, 0, 10);
+        ListRow.Opens(row, () => _nav.Drill(new NavCrumb(ReadPrefix + story.Id, story.Title) { Level = ReadPrefix }));
+        return row;
     }
+
+    /// <summary>The activities the Commander refused in this story, in words.</summary>
+    internal static string RefusedLine(Story story) =>
+        "Refused: " + string.Join(", ", story.Refused.Select(D47.Core.Adventures.RefusedActivities.Phrase)) + ".";
 
     private string Standing(Story story, string? commander) => "Your story — " + StandingOf(_director, story, commander).Clause;
 
@@ -486,33 +838,28 @@ public sealed class StoriesView : UserControl, IPageSummary
 
         if (director.IsWriting(commander))
         {
-            return new StoryStanding(StoryStandingKind.Writing, $"starting chapter {next}…");
+            return new StoryStanding(StoryStandingKind.Writing, $"writing chapter {next}…");
+        }
+
+        if (director.IsRewriting(commander))
+        {
+            return new StoryStanding(StoryStandingKind.Rewriting, "writing a different objective…");
         }
 
         if (director.WriteFailed(commander))
         {
-            return new StoryStanding(StoryStandingKind.Failed, $"chapter {next} did not start. {director.NotStarted(commander)}".TrimEnd());
+            return new StoryStanding(StoryStandingKind.Failed, $"chapter {next} could not be written.");
         }
 
         if (story.IsOff)
         {
-            return new StoryStanding(StoryStandingKind.Off, "switched off. No objectives or lines until you switch it on.");
-        }
-
-        if (story.IsWaiting)
-        {
-            return new StoryStanding(StoryStandingKind.Waiting, $"chapter {told.ToString(CultureInfo.InvariantCulture)} is done. The next chapter is not published yet.");
+            return new StoryStanding(StoryStandingKind.Off, "switched off. No objectives, nudges or clues until you switch it on.");
         }
 
         return story.State == StoryState.Paused
             ? new StoryStanding(StoryStandingKind.Paused, $"paused, chapter {told.ToString(CultureInfo.InvariantCulture)} was abandoned.")
             : new StoryStanding(StoryStandingKind.UnderWay, $"chapter {told.ToString(CultureInfo.InvariantCulture)} under way.");
     }
-
-    /// <summary>The button that tries the chapter that did not start again.</summary>
-    internal const string AgainLabel = "Try again";
-
-    private const string AgainDoing = "Starting the chapter…";
 
     private Control BuildReading(string id)
     {
@@ -543,25 +890,6 @@ public sealed class StoriesView : UserControl, IPageSummary
         void OnSwitched() => Dispatcher.UIThread.Post(Redraw);
 
         page.Children.Add(body);
-        var arriving = AdventuresPage.Muted(string.Empty);
-        arriving.Name = "DownloadProgress";
-        arriving.IsVisible = false;
-
-        void ShowArriving()
-        {
-            arriving.IsVisible = _downloads?.IsFetching(card.Id) == true;
-            arriving.Text = DownloadingText(_downloads?.Percent(card.Id));
-        }
-
-        void OnProgressed(string fetched)
-        {
-            if (string.Equals(fetched, card.Id, StringComparison.OrdinalIgnoreCase))
-            {
-                Dispatcher.UIThread.Post(ShowArriving);
-            }
-        }
-
-        page.Children.Add(arriving);
         page.Children.Add(status);
         FetchOnView(card, body, status);
 
@@ -574,14 +902,10 @@ public sealed class StoriesView : UserControl, IPageSummary
                 switched.Changed += OnSwitched;
             }
 
-            _downloads?.Progressed += OnProgressed;
-            ShowArriving();
             Redraw();
         };
         view.DetachedFromVisualTree += (_, _) =>
         {
-            _downloads?.Progressed -= OnProgressed;
-
             if (_surface.Switched is { } switched)
             {
                 switched.Changed -= OnSwitched;
@@ -591,14 +915,10 @@ public sealed class StoriesView : UserControl, IPageSummary
         return view;
     }
 
-    /// <summary>How far a story's download has got, as its page says it; <paramref name="percent"/> is null until its media file is arriving.</summary>
-    internal static string DownloadingText(int? percent) =>
-        percent is { } arrived ? $"Downloading this story: {arrived.ToString(CultureInfo.InvariantCulture)}%" : "Downloading this story…";
-
-    /// <summary>Fetches the files of a story whose page is open, then redraws the page if it is still the one shown.</summary>
+    /// <summary>Fetches the hidden layer of a story whose page is open, then redraws the page if it is still the one shown.</summary>
     private void FetchOnView(StoryCard card, ContentControl body, StatusLine status)
     {
-        if (_downloads is not { } downloads || _director.Catalog.Holds(card.Id))
+        if (_downloads is not { Enabled: true } downloads || _director.Catalog.Secret(card.Id) is not null)
         {
             return;
         }
@@ -607,7 +927,7 @@ public sealed class StoriesView : UserControl, IPageSummary
 
         _ = Task.Run(async () =>
         {
-            if (!await downloads.FetchStory(card.Id).ConfigureAwait(false) || !_director.Catalog.Holds(card.Id))
+            if (!await downloads.FetchStory(card.Id).ConfigureAwait(false) || _director.Catalog.Secret(card.Id) is null)
             {
                 return;
             }
@@ -625,73 +945,36 @@ public sealed class StoriesView : UserControl, IPageSummary
     /// <summary>Everything on a story's page above its status line.</summary>
     private StackPanel ReadingBody(StoryCard card, StatusLine status, string? commander)
     {
-        var page = new StackPanel { Spacing = 24, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left };
-        var text = new StackPanel { Spacing = 12 };
-        var slot = new ContentControl { VerticalAlignment = VerticalAlignment.Top };
-        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+        var page = new StackPanel { Spacing = 8 };
 
-        void ShowCover()
-        {
-            var shown = _director.Catalog.Find(card.Id) ?? card;
-            var cover = StoryCover.For(_surface.Pictures, shown.Cover, shown.Title, StoryCover.PageWidth, StoryCover.PageHeight);
-
-            slot.Content = cover;
-            text.Margin = new Thickness(cover is null ? 0 : 24, 0, 0, 0);
-        }
-
-        void Arrived() => Dispatcher.UIThread.Post(() =>
-        {
-            if (slot.Content is null)
-            {
-                ShowCover();
-            }
-        });
-
-        top.AttachedToVisualTree += (_, _) =>
-        {
-            if (_downloads is not null)
-            {
-                _downloads.Landed += Arrived;
-            }
-
-            Arrived();
-        };
-        top.DetachedFromVisualTree += (_, _) =>
-        {
-            if (_downloads is not null)
-            {
-                _downloads.Landed -= Arrived;
-            }
-        };
-
-        ShowCover();
-        Grid.SetColumn(text, 1);
-        top.Children.Add(slot);
-        top.Children.Add(text);
-        page.Children.Add(top);
-
-        var title = RoutingKit.Title(card.Title).Row;
-        title.Margin = new Thickness(0);
-        text.Children.Add(title);
-
-        var finished = _director.Stories.Find(commander, card.Id) is { State: StoryState.Finished };
-        text.Children.Add(Typeset.Chrome(
-            $"{RowFacts(card)}{(finished ? " · Finished" : string.Empty)}".ToUpperInvariant(),
-            ListRow.SubSize, ThemeManager.AKey, Avalonia.Media.FontWeight.Medium, ListRow.SubSize * 0.04, wrap: true));
-
-        if (card.Tagline is { Length: > 0 } tagline)
-        {
-            text.Children.Add(AdventuresPage.Text(tagline, TypeScale.PageTagline));
-        }
-
-        text.Children.Add(AdventuresPage.Muted(card.Blurb));
+        page.Children.Add(RoutingKit.Title(card.Title).Row);
 
         if (_ratings is { Enabled: true } client)
         {
-            text.Children.Add(RatingSection(client, card.Id, status, commander));
+            page.Children.Add(RatingSection(client, card.Id, status, commander));
         }
 
-        var cast = new StackPanel { Spacing = 8 };
+        page.Children.Add(AdventuresPage.Muted($"{card.Pacing.Name} · {card.LevelGuideline}"));
+
+        if (card.InTheBlack != StoryBlackAmount.None)
+        {
+            page.Children.Add(AdventuresPage.Muted($"{(card.InTheBlack == StoryBlackAmount.Most ? "Most" : "Part")} of this story is set in the black."));
+        }
+
+        if (card.Tone is { Length: > 0 } tone)
+        {
+            page.Children.Add(AdventuresPage.Muted(tone));
+        }
+
+        page.Children.Add(AdventuresPage.Muted($"Core: {card.CoreName}"));
+        page.Children.Add(AdventuresPage.Text(card.Blurb, TypeScale.Body));
+        page.Children.Add(Labelled("In your words", card.InYourWords));
+        if (!_director.Remembers(commander, card))
+        {
+            page.Children.Add(Labelled("The beacon", card.Beacon));
+        }
+
+        var cast = new StackPanel { Spacing = 8, Margin = new Thickness(0, 4, 0, 0) };
         ShowCast(cast, card.Id, commander);
         page.Children.Add(cast);
 
@@ -699,7 +982,30 @@ public sealed class StoriesView : UserControl, IPageSummary
 
         if (withoutOdyssey)
         {
-            text.Children.Add(AdventuresPage.Text(StoryDirector.NeedsOdyssey, TypeScale.Body));
+            page.Children.Add(AdventuresPage.Text(StoryDirector.NeedsOdyssey, TypeScale.Body));
+        }
+
+        Button? gated = null;
+
+        if (_director.NeedsGenderFor(card.Id))
+        {
+            page.Children.Add(GenderChoice(() =>
+            {
+                gated?.IsEnabled = !withoutOdyssey && _director.VoicesMissing(card.Id).Count == 0;
+                ShowCast(cast, card.Id, commander);
+            }));
+        }
+
+        var missing = _director.VoicesMissing(card.Id);
+
+        if (missing.Count > 0)
+        {
+            page.Children.Add(AdventuresPage.Text("Before this story can start, its voices need:", TypeScale.Small, ThemeManager.GreyKey));
+
+            foreach (var need in missing)
+            {
+                page.Children.Add(AdventuresPage.Text(need, TypeScale.Body));
+            }
         }
 
         var actions = new ContentControl();
@@ -708,7 +1014,7 @@ public sealed class StoriesView : UserControl, IPageSummary
         {
             if (string.Equals(commander, _surface.Commander(), StringComparison.Ordinal))
             {
-                actions.Content = ReadingActions(card, status, commander, withoutOdyssey);
+                actions.Content = ReadingActions(card, status, commander, withoutOdyssey, missing.Count, out gated);
             }
         }
 
@@ -718,48 +1024,53 @@ public sealed class StoriesView : UserControl, IPageSummary
             ShowCast(cast, card.Id, commander);
         });
 
+        void Again(string line) => Dispatcher.UIThread.Post(() => status.Say(line));
+
         actions.AttachedToVisualTree += (_, _) =>
         {
             _director.Stories.Changed += Changed;
             _director.WritingChanged += Changed;
+            _director.WritingAgain += Again;
             Draw();
         };
         actions.DetachedFromVisualTree += (_, _) =>
         {
             _director.Stories.Changed -= Changed;
             _director.WritingChanged -= Changed;
+            _director.WritingAgain -= Again;
         };
 
         Draw();
-        text.Children.Add(actions);
+        page.Children.Add(actions);
 
         return page;
     }
 
     /// <summary>
     /// The story page's buttons: Begin story, Continue story or Switch while the story is not the Commander's, otherwise "This is your story." with
-    /// why its chapter did not start and Try again when it did not.
+    /// Write it again once its chapter could not be written. <paramref name="gated"/> is the button the gender choice enables.
     /// </summary>
-    private StackPanel ReadingActions(StoryCard card, StatusLine status, string? commander, bool withoutOdyssey)
+    private StackPanel ReadingActions(StoryCard card, StatusLine status, string? commander, bool withoutOdyssey, int missing, out Button? gated)
     {
         var current = _director.Stories.Current(commander);
         var stack = new StackPanel { Spacing = 8 };
         var bar = AdventuresPage.Buttons();
         bar.Margin = new Thickness(0, 10, 0, 0);
+        gated = null;
 
         var shelved = IsShelved(commander, card);
 
         if (current is null || !string.Equals(current.Id, card.Id, StringComparison.OrdinalIgnoreCase))
         {
-            stack.Children.Add(AdventuresPage.Muted(shelved ? ShelvedLine : PickingLine));
+            stack.Children.Add(AdventuresPage.Muted(shelved ? ShelvedLine : _director.Remembers(commander, card) ? PickingLineRemembered : PickingLine));
         }
 
         if (current is null)
         {
             Button? pick = null;
             pick = Act(shelved ? "Continue story" : "Begin story", () => Start(card, switching: false, status, pick, commander));
-            pick.IsEnabled = !withoutOdyssey;
-            bar.Children.Add(pick);
+            pick.IsEnabled = !withoutOdyssey && GenderReady(card) && missing == 0;
+            bar.Children.Add(gated = pick);
         }
         else if (!string.Equals(current.Id, card.Id, StringComparison.OrdinalIgnoreCase))
         {
@@ -770,11 +1081,11 @@ public sealed class StoriesView : UserControl, IPageSummary
                 "story.switch",
                 "Switch",
                 $"Switch from {current.Title} to {card.Title}?",
-                SwitchBody(current.Title, card.Title, shelved),
+                SwitchBody(current.Title, card.Title, shelved, _director.Remembers(commander, card)),
                 "Switch",
                 () => Start(card, switching: true, status, switchTo, commander)));
-            switchTo.IsEnabled = !withoutOdyssey;
-            bar.Children.Add(switchTo);
+            switchTo.IsEnabled = !withoutOdyssey && GenderReady(card) && missing == 0;
+            bar.Children.Add(gated = switchTo);
         }
         else
         {
@@ -784,7 +1095,7 @@ public sealed class StoriesView : UserControl, IPageSummary
             {
                 bar.Children.Add(Act("Story so far", () => IfShown(commander, status, () =>
                 {
-                    if (recap() is { } refusal)
+                    if (recap(null) is { } refusal)
                     {
                         status.Fail(refusal);
                         _surface.Say(refusal);
@@ -794,12 +1105,7 @@ public sealed class StoriesView : UserControl, IPageSummary
 
             if (_director.WriteFailed(commander) && !_director.IsWriting(commander))
             {
-                if (_director.NotStarted(commander) is { } why)
-                {
-                    stack.Children.Add(AdventuresPage.Text(why, TypeScale.Body));
-                }
-
-                bar.Children.Add(Act(AgainLabel, () => IfShown(commander, status, () => StartAgain(status, commander))));
+                bar.Children.Add(Act("Write it again", () => IfShown(commander, status, () => WriteAgain(status, commander))));
             }
         }
 
@@ -811,21 +1117,21 @@ public sealed class StoriesView : UserControl, IPageSummary
         return stack;
     }
 
-    /// <summary>Starts the running story's owed chapter again from its page, saying why when it does not start.</summary>
-    private void StartAgain(StatusLine status, string? commander)
+    /// <summary>Writes the running story's owed chapter again from its page, saying the refusal if every draft fails.</summary>
+    private void WriteAgain(StatusLine status, string? commander)
     {
-        status.Say(AgainDoing);
+        status.Say("Writing…");
 
         _ = Task.Run(async () =>
         {
-            var refusal = await _director.WriteNextAsync(commander, CancellationToken.None).ConfigureAwait(false);
+            var refusal = await _director.WriteNextAsync(commander, _surface.Now(), CancellationToken.None).ConfigureAwait(false);
 
-            Dispatcher.UIThread.Post(() => Started(refusal, status, commander, "The chapter has begun."));
+            Dispatcher.UIThread.Post(() => Written(refusal, status, commander, "The chapter has begun."));
         });
     }
 
     /// <summary>Shows and says a refusal, or shows <paramref name="begun"/> and, when <paramref name="open"/>, opens the chapter.</summary>
-    private void Started(string? refusal, StatusLine status, string? commander, string begun, bool open = true)
+    private void Written(string? refusal, StatusLine status, string? commander, string begun, bool open = true)
     {
         if (refusal is not null)
         {
@@ -912,58 +1218,134 @@ public sealed class StoriesView : UserControl, IPageSummary
     }
 
     /// <summary>
-    /// The Cast section, on the Commander's current story: each introduced member as a block with their picture, name, role
-    /// and Change picture, two across.
+    /// The Cast section: each primary member with its picture, name and voice, and the controls that change them. On the
+    /// Commander's current story, the introduced members who are not primary follow.
     /// </summary>
     private void ShowCast(StackPanel holder, string storyId, string? commander)
     {
         holder.Children.Clear();
+        PairCast(holder, storyId, commander);
 
-        IReadOnlyList<StoryCastMember> members = _director.Stories.Current(commander) is { } current && string.Equals(current.Id, storyId, StringComparison.Ordinal)
-            ? _director.IntroducedCast(commander)
-            : [];
+        var members = _director.PrimaryCast(storyId);
+
+        if (_director.Stories.Current(commander) is { } current && string.Equals(current.Id, storyId, StringComparison.Ordinal))
+        {
+            members = [.. members, .. _director.IntroducedCast(commander).Where(member => !member.Shown.Primary)];
+        }
 
         if (members.Count == 0)
         {
             return;
         }
 
-        holder.Children.Add(StarSystemPage.GroupHead("Cast", string.Empty, members.Count.ToString(CultureInfo.InvariantCulture)));
-
-        var grid = new CardGrid { ColumnWidth = CastColumnWidth };
+        holder.Children.Add(AdventuresPage.Text("Cast", TypeScale.Small, ThemeManager.GreyKey));
 
         foreach (var member in members)
         {
-            var heading = new List<Control> { AdventuresPage.Text(member.Shown.Name, TypeScale.Body) };
+            var row = new StackPanel { Spacing = 4 };
+            row.Children.Add(AdventuresPage.Text(member.Shown.Name, TypeScale.Body));
 
             if (member.Role is { Length: > 0 } role)
             {
-                heading.Add(AdventuresPage.Text(char.ToUpperInvariant(role[0]) + role[1..], TypeScale.Tip, ThemeManager.GreyKey));
+                row.Children.Add(AdventuresPage.Text(char.ToUpperInvariant(role[0]) + role[1..], TypeScale.Body));
+            }
+
+            row.Children.Add(AdventuresPage.Text(CastVoiceChooser.Describe(member), TypeScale.Small, ThemeManager.GreyKey));
+
+            if (member.Speaks.Key is { } chosen && _surface.CastVoices?.Failure(chosen) is { } failed)
+            {
+                row.Children.Add(AdventuresPage.Text($"The chosen voice failed, so the story's own spoke instead: {failed}", TypeScale.Small));
+            }
+
+            var buttons = new List<Control>();
+
+            if (_surface.CastVoices is { } voices)
+            {
+                buttons.Add(Act("Play sample", () => voices.PlaySample(member.Shown, member.Speaks)));
+                buttons.Add(Act("Change voice", () => CastVoiceChooser.Open(_prompts, voices, member.Key, () => ShowCast(holder, storyId, commander))));
             }
 
             if (_surface.Pictures is { } pictures)
             {
-                grid.Children.Add(PictureChooser.Block(pictures, member.Shown.Picture, [.. heading]));
-                continue;
+                row.Children.Add(new PictureChooser(pictures, member.Shown.Picture, 240, null, [.. buttons]));
             }
-
-            var text = new StackPanel { Spacing = 4, Margin = new Thickness(14, 10, 14, 8) };
-
-            foreach (var line in heading)
+            else
             {
-                text.Children.Add(line);
+                var bar = AdventuresPage.Buttons();
+
+                foreach (var button in buttons)
+                {
+                    bar.Children.Add(button);
+                }
+
+                row.Children.Add(bar);
             }
 
-            var block = new Border { Child = text };
-            ThemeInk.Bind(block, Border.BackgroundProperty, ThemeManager.SlabKey);
-            grid.Children.Add(block);
+            holder.Children.Add(row);
         }
-
-        holder.Children.Add(grid);
     }
 
-    /// <summary>The least width of a cast block on a story's page.</summary>
-    internal const double CastColumnWidth = 320;
+    /// <summary>
+    /// Pairs the story's unpinned cast on the ship's provider off the UI thread, and draws the Cast section again when a
+    /// pairing was written while the story's page is still the one shown.
+    /// </summary>
+    private void PairCast(StackPanel holder, string storyId, string? commander)
+    {
+        if (_surface.CastVoices?.PairStory is not { } pair)
+        {
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            if (!await pair(storyId, CancellationToken.None).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_nav.TrailOf(PanelTab.Stories) is [.., var open] && open.Key == ReadPrefix + storyId)
+                {
+                    ShowCast(holder, storyId, commander);
+                }
+            });
+        });
+    }
+
+    private bool GenderReady(StoryCard card) =>
+        !_director.NeedsGenderFor(card.Id) || CommanderGender.IsSet(_director.Gender());
+
+    /// <summary>"Your Commander is: a man / a woman", with the reason Pick waits while it is unset.</summary>
+    private StackPanel GenderChoice(Action chosen)
+    {
+        var genders = new[] { CommanderGender.Man, CommanderGender.Woman };
+        var segment = new Segment
+        {
+            ItemsSource = ["A man", "A woman"],
+            SelectedIndex = Array.IndexOf(genders, _director.Gender()),
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        var why = AdventuresPage.Muted(StoryDirector.NeedsGender);
+        why.IsVisible = segment.SelectedIndex < 0;
+
+        Avalonia.Automation.AutomationProperties.SetName(segment, "Your Commander is");
+        segment.SelectionChanged += (_, _) =>
+        {
+            if (segment.SelectedIndex >= 0)
+            {
+                _director.SetGender(genders[segment.SelectedIndex]);
+                why.IsVisible = false;
+                chosen();
+            }
+        };
+
+        var stack = new StackPanel { Spacing = 4, Margin = new Thickness(0, 6, 0, 0) };
+        stack.Children.Add(AdventuresPage.Text("Your Commander is", TypeScale.Small, ThemeManager.GreyKey));
+        stack.Children.Add(segment);
+        stack.Children.Add(why);
+        return stack;
+    }
 
     private void Start(StoryCard card, bool switching, StatusLine status, Button? button, string? commander)
     {
@@ -973,7 +1355,13 @@ public sealed class StoriesView : UserControl, IPageSummary
             return;
         }
 
-        if (_downloads is not null && !_director.Catalog.Holds(card.Id))
+        if (!_surface.ModelAvailable())
+        {
+            status.Fail("A story needs a language model to write its chapters, and none is configured.");
+            return;
+        }
+
+        if (_downloads is not null && _director.Catalog.Secret(card.Id) is null)
         {
             Download(card, status, button, () => Begin(card, switching, status, commander));
             return;
@@ -1006,7 +1394,7 @@ public sealed class StoriesView : UserControl, IPageSummary
                     "Downloading…",
                     _surface.WaitSound,
                     () => Task.Run(async () =>
-                        landed = await _downloads!.FetchStory(card.Id).ConfigureAwait(false) && _director.Catalog.Holds(card.Id)))
+                        landed = await _downloads!.FetchStory(card.Id).ConfigureAwait(false) && _director.Catalog.Secret(card.Id) is not null))
                     .ConfigureAwait(true);
             }
             finally
@@ -1030,14 +1418,24 @@ public sealed class StoriesView : UserControl, IPageSummary
     }
 
     internal const string PickingLine =
-        "Beginning a story starts its first chapter. Its words and objectives are its author's, and your Backstory stays as it is.";
+        "Beginning a story makes its words your Backstory until it stops, and has the core write chapter one. Act one ends at a Guardian beacon "
+        + "once your ship can reach it. While a story runs, the Guardian cores wait for its beacon scan. Pause or abandon the story to have them back at once.";
 
-    internal const string ShelvedLine = "You shelved this story. Continuing it goes on from where you left it.";
+    internal const string PickingLineRemembered =
+        "Beginning a story makes its words your Backstory until it stops, and has the core write chapter one. You scanned a Guardian beacon in an "
+        + "earlier story, so this one opens with that scan behind you and its core comes aboard as it begins.";
 
-    /// <summary>The Switch confirmation's text: the current story is shelved, and the other begins or goes on.</summary>
-    internal static string SwitchBody(string from, string to, bool toShelved) =>
-        $"{from} is shelved, and it waits, switched off, until you switch back to it. "
-        + (toShelved ? $"{to} goes on from where you left it." : $"{to} begins with its first chapter.");
+    internal const string ShelvedLine =
+        "You shelved this story. Continuing it brings it back paused where you left it, with its words as your Backstory; "
+        + "Resume writes its chapter again from where you are.";
+
+    /// <summary>The Switch confirmation's text: the current story is shelved, and the other is picked or comes back.</summary>
+    internal static string SwitchBody(string from, string to, bool toShelved, bool remembers) =>
+        $"{from} is shelved: its chapter under way is dropped, and it waits, switched off, until you switch back to it. "
+        + (toShelved
+            ? $"{to} comes back paused, with its words as your Backstory; Resume writes its chapter again from where you are."
+            : "Your Backstory becomes this story's words, and "
+              + (remembers ? "it opens with your last beacon scan behind you." : "the Guardian cores wait for its own beacon scan."));
 
     private bool IsShelved(string? commander, StoryCard card) =>
         _director.Stories.Find(commander, card.Id) is { State: StoryState.Shelved };
@@ -1055,7 +1453,7 @@ public sealed class StoriesView : UserControl, IPageSummary
         var now = _surface.Now();
         var shelved = IsShelved(commander, card);
 
-        status.Say(shelved ? "Bringing the story back…" : "Starting chapter one…");
+        status.Say(shelved ? "Bringing the story back…" : "Writing chapter one…");
 
         _ = Task.Run(async () =>
         {
@@ -1063,12 +1461,8 @@ public sealed class StoriesView : UserControl, IPageSummary
                 ? await _director.SwitchAsync(commander, card.Id, now, CancellationToken.None).ConfigureAwait(false)
                 : await _director.PickAsync(commander, card.Id, now, CancellationToken.None).ConfigureAwait(false);
 
-            Dispatcher.UIThread.Post(() => Started(
-                refusal,
-                status,
-                commander,
-                shelved ? $"{card.Title} is your story again." : "Chapter one has begun.",
-                open: !shelved));
+            Dispatcher.UIThread.Post(() => Written(
+                refusal, status, commander, shelved ? $"{card.Title} is your story again. Resume it to write its chapter." : "Chapter one has begun.", open: !shelved));
         });
     }
 
@@ -1120,6 +1514,32 @@ public sealed class StoriesView : UserControl, IPageSummary
             });
     }
 
+    private static Border Row(params Control[] children) => Row(2, children);
+
+    private static Border Row(double spacing, Control[] children)
+    {
+        var stack = new StackPanel { Spacing = spacing };
+
+        foreach (var child in children)
+        {
+            stack.Children.Add(child);
+        }
+
+        return ListRow.Dress(new Border
+        {
+            Child = stack,
+            Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
+        });
+    }
+
+    private static Control Labelled(string label, string? text)
+    {
+        var stack = new StackPanel { Spacing = 2, Margin = new Thickness(0, 4, 0, 0), IsVisible = !string.IsNullOrWhiteSpace(text) };
+        stack.Children.Add(AdventuresPage.Text(label, TypeScale.Small, ThemeManager.GreyKey));
+        stack.Children.Add(AdventuresPage.Text(text ?? string.Empty, TypeScale.Body));
+        return stack;
+    }
+
     private static Button Act(string label, Action act, bool destructive = false)
     {
         var button = new Button { Content = label, HorizontalAlignment = HorizontalAlignment.Left };
@@ -1132,10 +1552,10 @@ public sealed class StoriesView : UserControl, IPageSummary
 internal enum StoryStandingKind
 {
     Writing,
+    Rewriting,
     Failed,
     Off,
     Paused,
-    Waiting,
     UnderWay,
 }
 

@@ -85,7 +85,7 @@ public sealed class EachStoryRunKeepsItsOwnRecordTests
         _stories.Save(Commander, second);
         var record = Record();
 
-        Messages(record).Post("ship-ai", "The Test Story", "The last word.", Picked.AddDays(5), $"story.end.{StoryId}");
+        Messages(record).Post("ship-ai", "The Test Story", "The last word.", Picked.AddDays(5), StoryEnding.Key(StoryId));
 
         Assert.Single(record.Read(Commander, second));
         Assert.Empty(record.Read(Commander, first));
@@ -134,6 +134,23 @@ public sealed class EachStoryRunKeepsItsOwnRecordTests
             },
             lines[0]);
         Assert.Null(lines[1].Clip);
+    }
+
+    [Fact]
+    public void AClipAttachedAfterThePostReachesTheRecordWithNoMessageClipFolder()
+    {
+        var run = Run(Picked, StoryState.Running, "chapter-one");
+        _stories.Save(Commander, run);
+        var record = Record();
+        var messages = Messages(record);
+
+        var posted = messages.Post("narrator", "Arrival", "Said later.", Picked.AddDays(1), "chapter-one");
+        messages.Attach(posted.Key, Spoken());
+
+        var line = Assert.Single(record.Read(Commander, run));
+        Assert.Equal(posted.Key + TaggingCompressor.Extension, line.Clip);
+        Assert.Equal(new MessageVoice("kokoro", "voice-a"), line.Voice);
+        Assert.Equal(TaggingCompressor.Tag, Encoding.ASCII.GetString(ClipBytes(run, line.Clip!)!, 0, TaggingCompressor.Tag.Length));
     }
 
     [Fact]
@@ -230,7 +247,7 @@ public sealed class EachStoryRunKeepsItsOwnRecordTests
     [Fact]
     public void AnEraseDeletesTheRecordFoldersOfTheRunsItRemoves()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider([]));
         var erased = Run(Picked, StoryState.Finished, "chapter-one");
         var later = Run(Picked.AddDays(10), StoryState.Running, "chapter-two");
         var stories = fixtures.Stories;

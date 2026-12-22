@@ -24,6 +24,8 @@ public sealed class ASettlementDisableMissionCanBeAStoryObjectiveTests
     {
         Assert.Contains(MissionFamilies.SetAside, entry => entry.Family == "Mission_DisableMegaship");
         Assert.DoesNotContain(MissionFamilies.SetAside, entry => entry.Family == "Mission_Disable");
+        Assert.Contains("Mission_Disable", MissionFamilies.Offered);
+        Assert.DoesNotContain("Mission_DisableMegaship", MissionFamilies.Offered);
         Assert.Contains("Mission_Disable", MissionFamilies.WithDestination);
         Assert.True(MissionFamilies.IsSetAside("MISSION_DisableMegaship_name"));
         Assert.False(MissionFamilies.IsSetAside("MISSION_Disable_BLOPS_name"));

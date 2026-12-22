@@ -6,10 +6,6 @@ Not part of the build. Its output is committed as `src/D47.Core/Knowledge/StepEv
 schemas change or when more journals are available:
 
     python tools/gen-step-events.py <journal folder> [<journal folder> ...]
-    python tools/gen-step-events.py --d47
-
-`--d47` rewrites only the `ToolRun` and `ChecklistLineAdded` rows of the two tables from
-`docs/capabilities/*.md`, with no journal folder and no download. Every other row stays as it is.
 
 Journal events, fields and descriptions come from jixxed/ed-journal-schemas at a pinned commit,
 one JSON Schema per event. Values of a string field come from the schema's `examples`, a
@@ -43,9 +39,6 @@ SCHEMA_PATH = re.compile(rf"^[^/]+/schemas/([A-Za-z0-9]+)/\1\.json$")
 TOOL_HEADING = re.compile(r"^#### `([a-z0-9_]+)`\s*$")
 HEADING = re.compile(r"^#{1,6} ")
 FENCE = re.compile(r"^```(\w*)\s*$")
-BACKTICKED = re.compile(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`")
-DECLARED_TOOL = re.compile(
-    r'new ToolDefinition\s*\{\s*Name = "([a-z][a-z0-9_]*)"|const string \w*Tool\w* = "([a-z][a-z0-9_]*)"')
 
 
 def clean(text: str) -> str:
@@ -152,24 +145,8 @@ def tools_and_groups(missing: list[str]) -> tuple[list[str], list[str]]:
             if heading.group(1) not in tools:
                 missing.append(f"{page.name}: {heading.group(1)}")
 
-    tools |= declared_and_documented_tools()
     groups = group_enum(DOCS / "checklists.md")
     return sorted(tools), groups
-
-
-def declared_and_documented_tools() -> set[str]:
-    """Tools declared in source and named in backticks on a capability page."""
-    documented: set[str] = set()
-    for page in DOCS.glob("*.md"):
-        documented.update(BACKTICKED.findall(page.read_text(encoding="utf-8")))
-
-    declared: set[str] = set()
-    for source in (ROOT / "src").rglob("*.cs"):
-        if "obj" in source.parts or "bin" in source.parts:
-            continue
-        for match in DECLARED_TOOL.finditer(source.read_text(encoding="utf-8-sig")):
-            declared.add(match.group(1) or match.group(2))
-    return declared & documented
 
 
 def group_enum(page: Path) -> list[str]:
@@ -189,55 +166,10 @@ def group_enum(page: Path) -> list[str]:
     return list(schema["properties"]["group"]["enum"])
 
 
-def d47_rows() -> tuple[list[list[str]], list[list[str]]]:
-    missing: list[str] = []
-    tools, groups = tools_and_groups(missing)
-    for line in missing:
-        print(f"No `#### name` heading with a json block, left out: {line}")
-
-    event_rows = [
-        ["d47", "ToolRun", "yes", "", "", curated.TOOL_RUN_DESCRIPTION],
-        ["d47", "ChecklistLineAdded", "no", "", "", curated.CHECKLIST_DESCRIPTION],
-    ]
-    field_rows = [["ToolRun", "Tool", "string", "", "yes"]]
-    for tool in tools:
-        field_rows.append(["ToolRun", "Tool", "string", tool, "yes" if tool in curated.DRAWABLE_TOOLS else "no"])
-
-    field_rows.append(["ChecklistLineAdded", "Group", "string", "", "no"])
-    for group in sorted(set(groups) | curated.UNNAMED_GROUPS):
-        field_rows.append(["ChecklistLineAdded", "Group", "string", group,
-                           "yes" if group in curated.DRAWABLE_GROUPS else "no"])
-    return event_rows, field_rows
-
-
-def rewrite_d47_rows() -> None:
-    event_rows, field_rows = d47_rows()
-    replace_rows("StepEvents.tsv", 1, {"ToolRun", "ChecklistLineAdded"}, event_rows)
-    replace_rows("StepFields.tsv", 0, {"ToolRun", "ChecklistLineAdded"}, field_rows)
-
-
-def replace_rows(name: str, key: int, events: set[str], rows: list[list[str]]) -> None:
-    path = KNOWLEDGE / name
-    lines = path.read_text(encoding="utf-8").split("\n")
-    kept = [
-        line for line in lines
-        if line.startswith("#") or not line or line.split("\t")[key] not in events
-    ]
-    while kept and not kept[-1]:
-        kept.pop()
-    text = "\n".join(kept + ["\t".join(row) for row in rows]) + "\n"
-    path.write_text(text, encoding="utf-8", newline="\n")
-    print(f"Wrote {len(rows)} d47 rows to {path}")
-
-
 def main() -> None:
-    if sys.argv[1:] == ["--d47"]:
-        rewrite_d47_rows()
-        return
-
     folders = [Path(argument) for argument in sys.argv[1:]]
     if not folders or not all(folder.is_dir() for folder in folders):
-        raise SystemExit("Usage: gen-step-events.py <journal folder> [<journal folder> ...] | --d47")
+        raise SystemExit("Usage: gen-step-events.py <journal folder> [<journal folder> ...]")
 
     schemas = read_schemas()
 
@@ -292,9 +224,21 @@ def main() -> None:
         if not any(r[0] == event and r[1] == field for r in field_rows):
             problems.append(f"{entry}: whitelisted, but not a top-level string field")
 
-    d47_events, d47_fields = d47_rows()
-    event_rows += d47_events
-    field_rows += d47_fields
+    missing: list[str] = []
+    tools, groups = tools_and_groups(missing)
+    for line in missing:
+        print(f"No `#### name` heading with a json block, left out: {line}")
+
+    event_rows.append(["d47", "ToolRun", "yes", "", "", curated.TOOL_RUN_DESCRIPTION])
+    field_rows.append(["ToolRun", "Tool", "string", "", "yes"])
+    for tool in tools:
+        field_rows.append(["ToolRun", "Tool", "string", tool, "yes" if tool in curated.DRAWABLE_TOOLS else "no"])
+
+    event_rows.append(["d47", "ChecklistLineAdded", "no", "", "", curated.CHECKLIST_DESCRIPTION])
+    field_rows.append(["ChecklistLineAdded", "Group", "string", "", "no"])
+    for group in sorted(set(groups) | curated.UNNAMED_GROUPS):
+        field_rows.append(["ChecklistLineAdded", "Group", "string", group,
+                           "yes" if group in curated.DRAWABLE_GROUPS else "no"])
 
     if problems:
         raise SystemExit("\n".join(problems))

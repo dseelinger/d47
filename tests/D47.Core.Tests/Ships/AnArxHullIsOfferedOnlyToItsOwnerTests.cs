@@ -32,6 +32,16 @@ public class AnArxHullIsOfferedOnlyToItsOwnerTests
     }
 
     [Fact]
+    public void AChapterRefusesAnUnownedArxHullByNamingArxRatherThanThePrice()
+    {
+        var why = ChapterFit.BoardWhy(Arx, owned: false, long.MaxValue);
+
+        Assert.Contains("ARX", why, StringComparison.Ordinal);
+        Assert.DoesNotContain("costs", why, StringComparison.Ordinal);
+        Assert.Null(ChapterFit.BoardWhy(Arx, owned: true, 0));
+    }
+
+    [Fact]
     public void HowToGetAnArxHullSaysItIsArxOnlyUntilOneIsOwnedThenCredits()
     {
         Assert.Equal(

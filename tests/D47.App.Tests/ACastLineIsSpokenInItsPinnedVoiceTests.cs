@@ -45,7 +45,7 @@ public sealed class ACastLineIsSpokenInItsPinnedVoiceTests
     {
         var built = Build();
 
-        var kept = await built.Voice.AnnounceAsync(CastLine("The beacon hums.", new PinnedVoice(TtsProviderCatalog.KokoroId, "am_michael")));
+        var kept = await built.Voice.AnnounceAsync(CastLine("The beacon hums.", new PinnedVoice(StorySpeaker.Kokoro, "am_michael")));
 
         Assert.Equal([("The beacon hums.", "am_michael")], built.Kokoro.Asked);
         Assert.Empty(built.Aboard.Asked);
@@ -66,11 +66,11 @@ public sealed class ACastLineIsSpokenInItsPinnedVoiceTests
     }
 
     [Fact]
-    public async Task AMemberWithNoLinkIsUntreatedEvenWithTheGuardianVoiceOn()
+    public async Task AMemberWithNoLinkOrEffectsIsUntreatedEvenWithTheGuardianVoiceOn()
     {
         var built = Build();
 
-        await built.Voice.AnnounceAsync(CastLine("Juno here.", new PinnedVoice(TtsProviderCatalog.KokoroId, "af_heart")));
+        await built.Voice.AnnounceAsync(CastLine("Juno here.", new PinnedVoice(StorySpeaker.Kokoro, "af_heart")));
 
         Assert.Equal("Juno here.", Assert.Single(built.Played).Name);
     }
@@ -81,8 +81,8 @@ public sealed class ACastLineIsSpokenInItsPinnedVoiceTests
         var harrow = Build();
         var teller = Build();
 
-        await harrow.Voice.AnnounceAsync(CastLine("Harrow here.", new PinnedVoice(TtsProviderCatalog.KokoroId, "bm_george") { Link = 0.3 }));
-        await teller.Voice.AnnounceAsync(CastLine("Harrow here.", new PinnedVoice(TtsProviderCatalog.KokoroId, "bm_george") { Link = 1 }));
+        await harrow.Voice.AnnounceAsync(CastLine("Harrow here.", new PinnedVoice(StorySpeaker.Kokoro, "bm_george") { Link = 0.3 }));
+        await teller.Voice.AnnounceAsync(CastLine("Harrow here.", new PinnedVoice(StorySpeaker.Kokoro, "bm_george") { Link = 1 }));
 
         var weak = Assert.Single(harrow.Played);
         var strong = Assert.Single(teller.Played);
@@ -97,7 +97,7 @@ public sealed class ACastLineIsSpokenInItsPinnedVoiceTests
     {
         var built = Build();
 
-        Assert.Null(await built.Voice.AnnounceAsync(CastLine("Nobody hears this.", new PinnedVoice(TtsProviderCatalog.ChatterboxId, "own"))));
+        Assert.Null(await built.Voice.AnnounceAsync(CastLine("Nobody hears this.", new PinnedVoice(StorySpeaker.Chatterbox, "own"))));
         Assert.Empty(built.Played);
         Assert.Empty(built.Aboard.Asked);
     }
@@ -106,7 +106,7 @@ public sealed class ACastLineIsSpokenInItsPinnedVoiceTests
     public async Task AMembersAnswerToTheCommanderIsSpokenInTheirPinnedVoiceAndKept()
     {
         var built = Build();
-        built.Voice.Pinned = new PinnedVoice(TtsProviderCatalog.KokoroId, "am_michael");
+        built.Voice.Pinned = new PinnedVoice(StorySpeaker.Kokoro, "am_michael");
         built.Voice.SpeakingAs = VoiceRole.Crew;
 
         await built.Voice.RunAsync(Turn("Only to listen."), cancellationToken: TestContext.Current.CancellationToken);

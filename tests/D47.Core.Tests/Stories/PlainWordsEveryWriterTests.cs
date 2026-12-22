@@ -22,6 +22,10 @@ public sealed class PlainWordsEveryWriterTests
     public void NpcChatterCarriesIt() =>
         Assert.Contains(PlainWords.Rule, NpcChatter.Speaker, StringComparison.Ordinal);
 
+    [Fact]
+    public void TheNudgeCarriesIt() =>
+        Assert.Contains(PlainWords.Rule, FlavourBriefs.Nudge("facts").Instruction, StringComparison.Ordinal);
+
     [Theory]
     [InlineData(LogVoice.ShipsAi)]
     [InlineData(LogVoice.FirstPersonWithCommentary)]

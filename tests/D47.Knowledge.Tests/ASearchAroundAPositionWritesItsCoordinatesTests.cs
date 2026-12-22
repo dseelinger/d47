@@ -13,7 +13,7 @@ public class ASearchAroundAPositionWritesItsCoordinatesTests
     [Fact]
     public void AStationSearchAroundAPointWritesReferenceCoordsAndNoSystem()
     {
-        var body = JsonDocument.Parse(SpanshRequest.Stations(StationQuery.Near("Sol", 100, 5) with { ReferenceSystem = null, ReferencePosition = Point })).RootElement;
+        var body = JsonDocument.Parse(SpanshRequest.Stations(StationQuery.Near(Point, 100, 5))).RootElement;
 
         var coords = body.GetProperty("reference_coords");
         Assert.Equal(0, coords.GetProperty("x").GetDouble());
@@ -34,7 +34,7 @@ public class ASearchAroundAPositionWritesItsCoordinatesTests
     [Fact]
     public void ABodySearchAroundAPointWritesReferenceCoordsAndNoSystem()
     {
-        var body = JsonDocument.Parse(SpanshRequest.Bodies(BodyQuery.ForMaterial(null, "Iron", 100, 5) with { ReferencePosition = Point })).RootElement;
+        var body = JsonDocument.Parse(SpanshRequest.Bodies(BodyQuery.LandableNear(Point, 100, 5))).RootElement;
 
         Assert.Equal(400, body.GetProperty("reference_coords").GetProperty("z").GetDouble());
         Assert.False(body.TryGetProperty("reference_system", out _));
@@ -43,7 +43,7 @@ public class ASearchAroundAPositionWritesItsCoordinatesTests
     [Fact]
     public void ABodySearchAroundASystemStillWritesReferenceSystem()
     {
-        var body = JsonDocument.Parse(SpanshRequest.Bodies(BodyQuery.ForMaterial("Sol", "Iron", 100, 5))).RootElement;
+        var body = JsonDocument.Parse(SpanshRequest.Bodies(BodyQuery.LandableNear("Sol", 100, 5))).RootElement;
 
         Assert.Equal("Sol", body.GetProperty("reference_system").GetString());
         Assert.False(body.TryGetProperty("reference_coords", out _));
@@ -61,10 +61,26 @@ public class ASearchAroundAPositionWritesItsCoordinatesTests
     [Fact]
     public void ABodySearchWithAPointAndASystemUsesThePoint()
     {
-        var body = JsonDocument.Parse(SpanshRequest.Bodies(BodyQuery.ForMaterial("Sol", "Iron", 100, 5) with { ReferencePosition = Point })).RootElement;
+        var body = JsonDocument.Parse(SpanshRequest.Bodies(BodyQuery.LandableNear("Sol", 100, 5) with { ReferencePosition = Point })).RootElement;
 
         Assert.Equal(400, body.GetProperty("reference_coords").GetProperty("z").GetDouble());
         Assert.False(body.TryGetProperty("reference_system", out _));
+    }
+
+    [Fact]
+    public void ThePointSearchesApplyTheSameClampsAsTheSystemOnes()
+    {
+        var station = StationQuery.Near(Point, 9999, 99);
+        var named = StationQuery.Near("Sol", 9999, 99);
+        var bodies = BodyQuery.LandableNear(Point, 0, 0);
+        var namedBodies = BodyQuery.LandableNear("Sol", 0, 0);
+
+        Assert.Equal(named.MaxDistance, station.MaxDistance);
+        Assert.Equal(named.Size, station.Size);
+        Assert.Equal(namedBodies.MaxDistance, bodies.MaxDistance);
+        Assert.Equal(namedBodies.Size, bodies.Size);
+        Assert.True(station.FixedOnly);
+        Assert.True(bodies.Landable);
     }
 
     [Fact]

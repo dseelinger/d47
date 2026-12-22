@@ -223,6 +223,11 @@ public sealed class ActivityLedger(IFileSystem fileSystem, ILogger logger)
         Seen(book, journalEvent.Timestamp);
 
         Record(book, key, journalEvent.Timestamp);
+
+        if (journalEvent.Kind == "MissionCompleted" && MissionFamilyKey(journalEvent.String("Name")) is { } familyKey)
+        {
+            Record(book, familyKey, journalEvent.Timestamp);
+        }
     }
 
     /// <summary>Drops the dates at or before <paramref name="at"/>.</summary>
@@ -258,6 +263,16 @@ public sealed class ActivityLedger(IFileSystem fileSystem, ILogger logger)
             book.Last[key] = at;
         }
     }
+
+    /// <summary>The <c>mission:&lt;family&gt;</c> key for a mission name: the longest family in the draw table the name starts with.</summary>
+    public static string? MissionFamilyKey(string? name) =>
+        string.IsNullOrWhiteSpace(name)
+            ? null
+            : ChapterActivities.All
+                .Where(row => row.Family is not null && name.StartsWith(row.Family, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(row => row.Family!.Length)
+                .Select(row => row.Key)
+                .FirstOrDefault();
 
     private static void Seen(Book book, DateTimeOffset at)
     {

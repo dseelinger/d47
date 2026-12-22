@@ -153,24 +153,6 @@ public sealed class SettingsService
         }
     }
 
-    /// <summary>Sets the Backstory of the Commander with <paramref name="fid"/>, whoever is flying.</summary>
-    public void SetBackstory(string fid, string backstory)
-    {
-        if (string.Equals(fid, _commanderFid, StringComparison.Ordinal))
-        {
-            Apply("llm.aboutMe", backstory, SettingsCaller.Panel);
-            return;
-        }
-
-        var stored = CommanderScope.WithAboutMe(_stored, fid, backstory);
-
-        if (!ReferenceEquals(stored, _stored))
-        {
-            SaveUnlessTheFileRefusedToLoad(stored);
-            _stored = stored;
-        }
-    }
-
     /// <summary>
     /// The rows declared per Commander, or none before <see cref="Bind"/> — a service with no row table
     /// has nobody to announce to.
@@ -309,28 +291,6 @@ public sealed class SettingsService
     /// <summary>The row's current value, or null when no choice has been made and the default stands.</summary>
     public string? Read(string key) =>
         Find(key) is { Kind: not SettingKind.Secret, Binding: { } binding } ? binding.Read(Current) : null;
-
-    /// <summary>
-    /// Whether the settings are read for the Commander <paramref name="fid"/> now and the row holds <paramref name="value"/>,
-    /// ignoring case, or for a null value <see cref="IsChanged"/>. False for a secret and a read-only row.
-    /// </summary>
-    public bool Has(string? fid, string key, string? value)
-    {
-        if (!string.Equals(fid, _commanderFid, StringComparison.Ordinal)
-            || Find(key) is not { Kind: not (SettingKind.Secret or SettingKind.Info), Binding: { } binding } row)
-        {
-            return false;
-        }
-
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return IsChanged(key);
-        }
-
-        string? Stored(string? text) => TryNormalise(row, text?.Trim(), out var normalised) ? normalised : text?.Trim();
-
-        return string.Equals(Stored(binding.Read(Current)), Stored(value), StringComparison.OrdinalIgnoreCase);
-    }
 
     /// <summary>Whether this row's value differs from what a fresh install would show (#61).</summary>
     public bool IsChanged(string key)
@@ -874,7 +834,12 @@ public sealed class SettingsService
         switch (row.Kind)
         {
             case SettingKind.Toggle:
-                normalised = SettingRow.ToggleValue(value);
+                normalised = value.ToLowerInvariant() switch
+                {
+                    "true" or "on" or "yes" or "enabled" or "1" => "true",
+                    "false" or "off" or "no" or "disabled" or "0" => "false",
+                    _ => null,
+                };
 
                 return normalised is not null;
 

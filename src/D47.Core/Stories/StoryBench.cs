@@ -12,8 +12,8 @@ public sealed partial class StoryBench
     /// <summary>The folder under the data folder that holds the checkpoints.</summary>
     public const string Folder = "story-bench";
 
-    /// <summary>The refusal while a chapter is being started.</summary>
-    public const string Writing = StoryDirector.Starting;
+    /// <summary>The refusal while a chapter or a beat is being written.</summary>
+    public const string Writing = "A chapter is being written. Try again once it is done.";
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -28,23 +28,14 @@ public sealed partial class StoryBench
     private readonly AdventureStore _adventures;
     private readonly StoryChapterArchive _archive;
     private readonly ILogger _logger;
-    private readonly Func<string?>? _readFolder;
 
     /// <summary>Held across a rewind.</summary>
     private readonly Lock _gate = new();
     private StoryDirector? _director;
 
-    /// <param name="readFolder">Reads the story folder again and puts its story in the catalog; returns a refusal or null. Null when no folder is set.</param>
     public StoryBench(
-        string data,
-        IFileSystem files,
-        StoryStore stories,
-        AdventureStore adventures,
-        StoryChapterArchive archive,
-        ILogger<StoryBench> logger,
-        Func<string?>? readFolder = null)
+        string data, IFileSystem files, StoryStore stories, AdventureStore adventures, StoryChapterArchive archive, ILogger<StoryBench> logger)
     {
-        _readFolder = readFolder;
         _data = data;
         _files = files;
         _stories = stories;
@@ -74,49 +65,6 @@ public sealed partial class StoryBench
                 value.Shelved += ClearCheckpoints;
             }
         }
-    }
-
-    /// <summary>Whether a story folder is set, so <see cref="ReloadAsync"/> has one to read.</summary>
-    public bool HasFolder => _readFolder is not null;
-
-    /// <summary>The refusal of <see cref="ReloadAsync"/> when no story folder is set.</summary>
-    public const string NoFolder = "No story folder is set. Set D47_STORY_FOLDER to a story folder built from the story site.";
-
-    /// <summary>
-    /// Reads the story folder again after a rebuild. When the current story is the folder's and the text of the chapter under way
-    /// has changed, that chapter starts again; otherwise it stays as it is. Writes files, so it never runs on the tick. Returns a
-    /// refusal or null.
-    /// </summary>
-    public async Task<string?> ReloadAsync(string? frontierId, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        if (_readFolder is null)
-        {
-            return NoFolder;
-        }
-
-        var catalog = Director?.Catalog;
-        var running = _stories.Current(frontierId);
-        var before = running is null ? null : catalog?.Written(running.Id);
-
-        if (_readFolder() is { } refusal)
-        {
-            return refusal;
-        }
-
-        if (running is null || before is null || Director is not { } director || director.Catalog.Unpublished(running.Id) is not { } folder)
-        {
-            return null;
-        }
-
-        var at = running.Chapters.Count - 1;
-
-        if (at < 0 || at >= before.Chapters.Count || at >= folder.Story.Chapters.Count
-            || JsonSerializer.Serialize(before.Chapters[at], WrittenStory.Json) == JsonSerializer.Serialize(folder.Story.Chapters[at], WrittenStory.Json))
-        {
-            return null;
-        }
-
-        return await director.JumpToChapterAsync(frontierId, at, now, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Deletes <c>bench.json</c> and every folder under the bench folder except the checkpoints'.</summary>
@@ -190,7 +138,7 @@ public sealed partial class StoryBench
     }
 
     /// <summary>
-    /// Fires the beat the running chapter <paramref name="key"/> is waiting on, without its journal event.
+    /// Fires the beat the running chapter or Short Story <paramref name="key"/> is waiting on, without its journal event.
     /// Writes a file, so it never runs on the tick. Returns a refusal or null.
     /// </summary>
     public string? Step(string? frontierId, string key, DateTimeOffset now)
@@ -200,11 +148,21 @@ public sealed partial class StoryBench
             return "There is no story director to step.";
         }
 
-        if (director.IsWriting(frontierId))
+        if (director.IsWriting(frontierId) || director.IsRewriting(frontierId))
         {
             return Writing;
         }
 
-        return director.Book.Step(frontierId, key, now);
+        if (director.Book.Standing(frontierId, key)?.CurrentTrigger is not { Kind: TriggerKind.Beacon } beacon)
+        {
+            return director.Book.Step(frontierId, key, now);
+        }
+
+        if (beacon.SystemAddress is not { } address || !D47.Core.Persona.GuardianCores.Beacons.ContainsKey(address))
+        {
+            return "The beacon beat has no beacon system to scan.";
+        }
+
+        return director.Book.Step(frontierId, key, now) ?? director.RecordSteppedScan(frontierId, address, now);
     }
 }

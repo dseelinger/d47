@@ -16,6 +16,8 @@ public class ACastMemberAnswersOnTheStoryChannelTests
 
     private const string ShipAiBrief = "You are the ship's AI aboard this vessel.";
 
+    private const string Hidden = "The beacon belongs to the Lantern Society.";
+
     private const string Line = "The beacon went quiet the day my brother left.";
 
     private static readonly AdventureSpeaker Mara = new("mara", "Mara Quell", "A salvager who lost her brother to the beacon.");
@@ -38,7 +40,7 @@ public class ACastMemberAnswersOnTheStoryChannelTests
 
         var line = new CastLine(
             castId => world.Running && castId == Mara.Id ? Mara : null,
-            _ => [$"{Mara.Name}: {Line}"],
+            () => Hidden,
             () => world.Facts);
 
         var loop = new TurnLoop(
@@ -53,6 +55,7 @@ public class ACastMemberAnswersOnTheStoryChannelTests
         {
             Persona = ShipAiBrief,
             ShipAiNames = () => [ShipAi],
+            HiddenStory = () => "The ship AI's own reading.",
             WebSearchEnabled = () => true,
             CommsSelected = () => OnComms.Cast(Mara.Id, Mara.Name),
         };
@@ -62,7 +65,7 @@ public class ACastMemberAnswersOnTheStoryChannelTests
         return (loop, line, world);
     }
 
-    private static void Speaks(TurnLoop loop) => loop.LineHeard<CastLine>(line => line.Heard(Mara.Id));
+    private static void Speaks(TurnLoop loop) => loop.LineHeard<CastLine>(line => line.Heard(Mara.Id, Line));
 
     [Fact]
     public async Task TheMemberAnswersInTheFirstPersonWithNoTools()
@@ -91,6 +94,8 @@ public class ACastMemberAnswersOnTheStoryChannelTests
         Assert.Contains("first person", prompt.Persona, StringComparison.Ordinal);
         Assert.Contains($"{Mara.Name}: {Line}", prompt.Persona, StringComparison.Ordinal);
         Assert.Contains("Commander: what happened to your brother?", prompt.Persona, StringComparison.Ordinal);
+        Assert.StartsWith(Hidden, prompt.HiddenStory, StringComparison.Ordinal);
+        Assert.EndsWith(D47.Core.Stories.StoryClues.CastKnowledge, prompt.HiddenStory, StringComparison.Ordinal);
     }
 
     [Fact]

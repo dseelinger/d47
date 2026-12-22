@@ -49,6 +49,19 @@ public class ASpokenMessageKeepsItsClipTests
     }
 
     [Fact]
+    public void AClipAttachedAfterTheLineIsSaidIsKept()
+    {
+        var store = Open();
+        var posted = store.Post("narrator", "Scan", "The beacon sings.", Noon);
+        var spoken = Spoken(9);
+
+        Assert.True(store.Attach(posted.Key, spoken));
+
+        var message = Assert.Single(Open().All);
+        Assert.Equal(Played(spoken), Open().ClipOf(message)!.Pcm.ToArray());
+    }
+
+    [Fact]
     public void AMessageThatWasNotSpokenHasNoClip()
     {
         var store = Open();
@@ -76,6 +89,15 @@ public class ASpokenMessageKeepsItsClipTests
         Assert.Equal(
             store.All.Select(message => message.Clip).OfType<string>().Order(),
             FilesOnDisk().Order());
+    }
+
+    [Fact]
+    public void AClipForAMessageAlreadyGoneIsNotKept()
+    {
+        var store = Open();
+
+        Assert.False(store.Attach("no-such-message", Spoken(4)));
+        Assert.Empty(FilesOnDisk());
     }
 
     [Fact]

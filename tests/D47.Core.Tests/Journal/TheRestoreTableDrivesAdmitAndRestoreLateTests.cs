@@ -589,7 +589,7 @@ public class TheRestoreTableDrivesAdmitAndRestoreLateTests
         store.RestoreLate();
 
         Assert.Equal(0.6, state.Standings.Latest("Sol")!.InfluenceOf("Mother Gaia"));
-        Assert.Equal([0.5, 0.6], state.Standings.InfluenceRun("Sol", "Mother Gaia"));
+        Assert.Equal(0.5, state.Standings.Earlier("Sol")!.InfluenceOf("Mother Gaia"));
     }
 
     // UnlockEvidence

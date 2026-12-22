@@ -67,8 +67,8 @@ public sealed class OwnVoiceRecording(
         }
 
         return store.Exists
-            ? "You, recorded here · Pick it for a story character you talk to"
-            : "Not recorded. Record it to pick it for a story character you talk to.";
+            ? "You, recorded here · Stories cast your lines in it"
+            : "Not recorded. Story lines in your voice need a recording.";
     }
 
     /// <summary>Starts a take of Your voice, or stops the one running.</summary>

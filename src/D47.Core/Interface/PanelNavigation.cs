@@ -96,9 +96,6 @@ public sealed record NavCrumb(string Key, string Word, bool Modal = false)
     /// <summary>Whether this level takes the whole strip rather than sharing it with the levels above (#469).</summary>
     public bool Whole { get; init; }
 
-    /// <summary>Whether this level takes the strip with no level above it and none below it.</summary>
-    public bool Alone { get; init; }
-
     /// <summary>Whether the levels under this one share the strip with it but not with the levels above it.</summary>
     public bool Starts { get; init; }
 
@@ -315,11 +312,12 @@ public sealed class PanelNavigator
     }
 
     /// <summary>Root keys withheld from <see cref="Roots"/> until shown again.</summary>
+    private readonly HashSet<string> _hidden = new(StringComparer.Ordinal);
 
     /// <summary>The order each tab's roots are listed in, where one was set; roots it does not name follow in registration order.</summary>
     private readonly Dictionary<PanelTab, List<string>> _order = [];
 
-    /// <summary>The roots a tab offers, in its order where one was set.</summary>
+    /// <summary>The roots a tab offers, without the hidden ones, in its order where one was set.</summary>
     public IReadOnlyList<NavCrumb> Roots(PanelTab tab)
     {
         if (!_roots.TryGetValue(tab, out var roots))
@@ -327,9 +325,14 @@ public sealed class PanelNavigator
             return [];
         }
 
-        return _order.TryGetValue(tab, out var order)
-            ? [.. roots.OrderBy(root => order.IndexOf(root.Key) is var at and >= 0 ? at : int.MaxValue)]
-            : [.. roots];
+        var visible = roots.Where(root => !_hidden.Contains(root.Key));
+
+        if (_order.TryGetValue(tab, out var order))
+        {
+            visible = visible.OrderBy(root => order.IndexOf(root.Key) is var at and >= 0 ? at : int.MaxValue);
+        }
+
+        return [.. visible];
     }
 
     /// <summary>Sets the order a tab's roots are listed in, whenever they are registered.</summary>
@@ -337,6 +340,47 @@ public sealed class PanelNavigator
     {
         _order[tab] = [.. keys];
         Raise();
+    }
+
+    /// <summary>
+    /// Hides or shows a root, keeping its place in the order. A hidden root that was showing gives way to
+    /// the tab's first visible root.
+    /// </summary>
+    public bool SetVisible(PanelTab tab, string rootKey, bool visible)
+    {
+        if (!_roots.TryGetValue(tab, out var all) || !all.Any(root => root.Key == rootKey))
+        {
+            return false;
+        }
+
+        if (visible ? !_hidden.Remove(rootKey) : !_hidden.Add(rootKey))
+        {
+            return false;
+        }
+
+        if (!visible)
+        {
+            _trails[rootKey] = [all.First(root => root.Key == rootKey)];
+
+            if (_current.TryGetValue(tab, out var showing) && showing == rootKey)
+            {
+                var next = Roots(tab);
+
+                if (next.Count > 0)
+                {
+                    _current[tab] = next[0].Key;
+                }
+                else
+                {
+                    _current.Remove(tab);
+                }
+            }
+
+            Forget(visit => visit.RootKey == rootKey);
+        }
+
+        Raise();
+        return true;
     }
 
     /// <summary>Whether a tab has anything behind it.</summary>
@@ -438,7 +482,7 @@ public sealed class PanelNavigator
     {
         foreach (var (tab, rootKey) in _current)
         {
-            if (!_holdsPages.ContainsKey(rootKey) || !_trails.TryGetValue(rootKey, out var trail))
+            if (!_holdsPages.ContainsKey(rootKey) || _hidden.Contains(rootKey) || !_trails.TryGetValue(rootKey, out var trail))
             {
                 continue;
             }

@@ -916,15 +916,6 @@ public sealed record StationQuery
         FixedOnly = true,
     };
 
-    /// <summary>Fixed, finished stations named like <paramref name="station"/> anywhere, the closest names first.</summary>
-    public static StationQuery Named(string station) => new()
-    {
-        StationName = station.Trim(),
-        Unbounded = true,
-        Size = 20,
-        FixedOnly = true,
-    };
-
     /// <summary>Every fixed, finished station in and within a light year of <paramref name="system"/>, with no service filter.</summary>
     public static StationQuery InSystem(string system) => new()
     {
@@ -934,10 +925,19 @@ public sealed record StationQuery
         FixedOnly = true,
     };
 
-    /// <summary>The fixed, finished stations nearest a system.</summary>
+    /// <summary>The fixed, finished stations nearest a system, for proposing real places a story may dock at (Phase 47).</summary>
     public static StationQuery Near(string referenceSystem, double maxDistance, int size) => new()
     {
         ReferenceSystem = referenceSystem.Trim(),
+        MaxDistance = Math.Clamp(maxDistance, 1, 500),
+        Size = Math.Clamp(size, 1, 20),
+        FixedOnly = true,
+    };
+
+    /// <summary>The fixed, finished stations nearest a point, for proposing real places a story may dock at.</summary>
+    public static StationQuery Near(StarPosition referencePosition, double maxDistance, int size) => new()
+    {
+        ReferencePosition = referencePosition,
         MaxDistance = Math.Clamp(maxDistance, 1, 500),
         Size = Math.Clamp(size, 1, 20),
         FixedOnly = true,

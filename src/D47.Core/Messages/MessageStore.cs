@@ -45,7 +45,7 @@ public sealed class MessageStore(string path, IFileSystem files, ILogger<Message
     }
 
     /// <summary>Posts a message, keeping <paramref name="spoken"/> as its clip. Writes files, so never call it on the tick.</summary>
-    public D47Message Post(string from, string subject, string body, DateTimeOffset sent, string? adventureKey = null, string? picture = null, SpokenClip? spoken = null, string? cast = null, Stories.StoryRecording? recording = null)
+    public D47Message Post(string from, string subject, string body, DateTimeOffset sent, string? adventureKey = null, IReadOnlyList<MessageAnswer>? answers = null, string? picture = null, SpokenClip? spoken = null, string? cast = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(from);
         ArgumentException.ThrowIfNullOrWhiteSpace(body);
@@ -59,9 +59,9 @@ public sealed class MessageStore(string path, IFileSystem files, ILogger<Message
             Subject = subject,
             Body = body,
             AdventureKey = adventureKey,
+            Answers = answers ?? [],
             Picture = picture,
             Cast = cast,
-            Recording = recording,
         };
 
         if (spoken is not null && SaveClip(key, spoken) is { } file)
@@ -89,6 +89,45 @@ public sealed class MessageStore(string path, IFileSystem files, ILogger<Message
         Changed?.Invoke();
         Record?.Posted(message, spoken);
         return message;
+    }
+
+    /// <summary>
+    /// Keeps <paramref name="spoken"/> as the clip of a message already posted; false when the message has gone.
+    /// Writes files, so never call it on the tick.
+    /// </summary>
+    public bool Attach(string key, SpokenClip spoken)
+    {
+        ArgumentNullException.ThrowIfNull(spoken);
+
+        Record?.Attached(key, spoken);
+
+        if (SaveClip(key, spoken) is not { } file)
+        {
+            return false;
+        }
+
+        lock (_gate)
+        {
+            var messages = Loaded();
+            var index = messages.FindIndex(message => message.Key == key);
+
+            if (index < 0)
+            {
+                clips?.Delete(file);
+                return false;
+            }
+
+            if (messages[index].Clip is { } earlier && earlier != file)
+            {
+                clips?.Delete(earlier);
+            }
+
+            messages[index] = messages[index] with { Clip = file, Voice = new MessageVoice(spoken.Provider, spoken.VoiceId) };
+            Write(messages);
+        }
+
+        Changed?.Invoke();
+        return true;
     }
 
     /// <summary>The message's clip, read and decrypted into memory, or null when it has none or it cannot be read.</summary>

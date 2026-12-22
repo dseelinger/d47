@@ -195,7 +195,6 @@ panel shows no pictures.
 | The carrier captain | `captain.man.<Frontier id>` or `captain.woman.<Frontier id>`, by the gender of the captain's voice; the shipped `captain.man` or `captain.woman` shows until the Commander has chosen their own |
 | The tower | `tower.man.<Frontier id>` or `tower.woman.<Frontier id>`, the same way |
 | The Narrator | `narrator` |
-| The Commander who speaks in a story | `commander` |
 | A hired pilot | `crew.<crew id>` |
 | A story's cast member | `<story id>.<cast id>` |
 

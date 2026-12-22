@@ -190,6 +190,23 @@ public sealed record SystemStandings
         return Readings.TryGetValue(system, out var held) ? held[^1] : null;
     }
 
+    /// <summary>The newest reading taken on an earlier UTC day than <see cref="Latest"/>, or null.</summary>
+    public SystemReading? Earlier(string system)
+    {
+        ArgumentNullException.ThrowIfNull(system);
+
+        return Readings.TryGetValue(system, out var held) && held.Count > 1 ? held[0] : null;
+    }
+
+    /// <summary>
+    /// The change in a faction's influence between the latest reading and the one from the earlier day;
+    /// null when either reading lacks the faction.
+    /// </summary>
+    public double? InfluenceChange(string system, string faction) =>
+        Latest(system)?.InfluenceOf(faction) is { } now && Earlier(system)?.InfluenceOf(faction) is { } before
+            ? now - before
+            : null;
+
     /// <summary>
     /// A faction's influence in the newest span first seen before <paramref name="boundary"/> and in the latest span.
     /// Null when no span starts before the boundary, the latest span was last seen before it, or either span lacks the faction.

@@ -173,6 +173,9 @@ public enum TriggerKind
     /// <summary>A <c>MissionAbandoned</c> or <c>MissionFailed</c> for the mission bound to <see cref="AdventureTrigger.Handle"/>. Not counted, not authorable.</summary>
     MissionAbandon,
 
+    /// <summary>The Commander says which of the step's <see cref="BeatStep.Options"/> they choose: the d47 event <see cref="AdventureChoice.EventName"/>, never a journal event. Not counted, not authorable.</summary>
+    Choice,
+
     /// <summary>Any event <see cref="Knowledge.StepEventCatalogue"/> allows, named by <see cref="AdventureTrigger.Event"/> and limited by <see cref="AdventureTrigger.Where"/>. Not authorable.</summary>
     Event,
 
@@ -184,15 +187,6 @@ public enum TriggerKind
 
     /// <summary><c>FactionKillBond</c> events earned on foot, from a <c>Disembark</c> or <c>DropshipDeploy</c> until the next <c>Embark</c>.</summary>
     OnFootBond,
-
-    /// <summary>The d47 setting <see cref="AdventureTrigger.Setting"/> has the value <see cref="AdventureTrigger.Value"/>, whoever set it. Met by the story's tick and by no event. Not counted.</summary>
-    Setting,
-
-    /// <summary>The Commander does the d47 activity <see cref="AdventureTrigger.Activity"/>, whoever ran it, optionally for one subject. Counted.</summary>
-    Activity,
-
-    /// <summary>A route plotted after the step appeared whose last hop is <see cref="AdventureTrigger.SystemAddress"/>, or an <c>FSDJump</c>, <c>Location</c> or <c>CarrierJump</c> into it. Not counted.</summary>
-    Course,
 }
 
 /// <summary>One field of an event and the value it has to hold.</summary>
@@ -265,9 +259,6 @@ public sealed record AdventureTrigger
     /// <summary>The rank to reach, 1 to 8.</summary>
     public int? Rank { get; init; }
 
-    /// <summary>For <see cref="TriggerKind.Rank"/>: one rank up from wherever the Commander is, in place of <see cref="Rank"/>.</summary>
-    public bool RankUp { get; init; }
-
     /// <summary>The hull to board, as the journal spells it: lower case, such as <c>cobramkiii</c>.</summary>
     public string? ShipType { get; init; }
 
@@ -310,6 +301,9 @@ public sealed record AdventureTrigger
     /// <summary>For <see cref="TriggerKind.Reach"/>: true when the ship lacked a laser or railgun when the chapter was written, so arriving does not meet it; null on an objective written before the weapon was asked for.</summary>
     public bool? Unarmed { get; init; }
 
+    /// <summary>The hull of the owned ship that has what the objective needs, set when the ship aboard lacked it; null otherwise.</summary>
+    public string? Ship { get; init; }
+
     /// <summary>For <see cref="TriggerKind.Reach"/>: true when a fleet carrier stood in for the jump range, which the objective then does not name.</summary>
     public bool? Carrier { get; init; }
 
@@ -327,26 +321,14 @@ public sealed record AdventureTrigger
     /// <summary>For <see cref="TriggerKind.Event"/>: the fields the event has to carry, every one holding.</summary>
     public EventFilter Where { get; init; } = EventFilter.None;
 
-    /// <summary>For <see cref="TriggerKind.Setting"/>: the setting's key, such as <c>callouts.homeSystem</c>.</summary>
-    public string? Setting { get; init; }
-
-    /// <summary>For <see cref="TriggerKind.Setting"/>: the value the setting has to have; null for any value that is not its default.</summary>
-    public string? Value { get; init; }
-
-    /// <summary>For <see cref="TriggerKind.Activity"/>: the activity's name as <see cref="StoryActivities"/> spells it, such as "search for a station".</summary>
-    public string? Activity { get; init; }
-
-    /// <summary>For <see cref="TriggerKind.Activity"/>: the name an activity whose subject is a name has to be done for.</summary>
-    public string? Name { get; init; }
-
-    /// <summary>For <see cref="TriggerKind.Event"/>, <see cref="TriggerKind.Setting"/> and <see cref="TriggerKind.Activity"/>: the short phrase the step is described by, such as "analyse a Stratum sample".</summary>
+    /// <summary>For <see cref="TriggerKind.Event"/>: the short phrase the step is described by, such as "analyse a Stratum sample".</summary>
     public string? Task { get; init; }
 
     /// <summary>Whether this kind fires on a running total rather than on one event.</summary>
     public bool IsCounted => IsCountedKind(Kind);
 
     public static bool IsCountedKind(TriggerKind kind) =>
-        kind >= TriggerKind.Bounty && kind is not (TriggerKind.Engineer or TriggerKind.Reach or TriggerKind.Unlock or TriggerKind.Pledge or TriggerKind.PowerRank or TriggerKind.Site or TriggerKind.Setting or TriggerKind.Course) && !IsOnceKind(kind) && !IsMissionHandleKind(kind);
+        kind >= TriggerKind.Bounty && kind is not (TriggerKind.Engineer or TriggerKind.Reach or TriggerKind.Unlock or TriggerKind.Pledge or TriggerKind.PowerRank or TriggerKind.Site or TriggerKind.Choice) && !IsOnceKind(kind) && !IsMissionHandleKind(kind);
 
     /// <summary>Whether this kind takes part in one named mission.</summary>
     public static bool IsMissionHandleKind(TriggerKind kind) =>
@@ -359,20 +341,18 @@ public sealed record AdventureTrigger
     /// <summary>Whether the ids this kind matches on are all present.</summary>
     public bool IsResolved => IsCounted
         ? Count >= 1 && (Kind != TriggerKind.Faction || !string.IsNullOrWhiteSpace(Faction)) && (Kind != TriggerKind.Event || !string.IsNullOrWhiteSpace(Event))
-            && (Kind != TriggerKind.Activity || StoryActivities.Find(Activity) is not null)
         : Kind switch
     {
         TriggerKind.Engineer => !string.IsNullOrWhiteSpace(Engineer) && EngineerStages.Rank(Stage) > 0,
-        TriggerKind.Arrive or TriggerKind.Course => SystemAddress is not null,
+        TriggerKind.Arrive => SystemAddress is not null,
         TriggerKind.Dock => MarketId is not null,
         TriggerKind.Land or TriggerKind.Scan => SystemAddress is not null && BodyId is not null,
-        TriggerKind.Rank => Career is not null && (Rank is not null || RankUp),
+        TriggerKind.Rank => Career is not null && Rank is not null,
         TriggerKind.Board => ShipType is not null,
         TriggerKind.Reach => true,
         TriggerKind.Unlock => Knowledge.TechBrokerCatalogue.ForName(Filter) is not null,
         TriggerKind.Pledge => Filter is null || Knowledge.GalaxyFilters.Powers.Contains(Filter),
         TriggerKind.PowerRank => Rank is > 0,
-        TriggerKind.Setting => !string.IsNullOrWhiteSpace(Setting),
         TriggerKind.MissionTaken => !string.IsNullOrWhiteSpace(Handle) && (string.IsNullOrWhiteSpace(Station) || MarketId is not null),
         TriggerKind.MissionDestination or TriggerKind.MissionComplete or TriggerKind.MissionAbandon => !string.IsNullOrWhiteSpace(Handle),
         TriggerKind.Beacon => SystemAddress is { } address && GuardianCores.Beacons.ContainsKey(address),
@@ -383,7 +363,7 @@ public sealed record AdventureTrigger
             GenerationSite => SystemAddress is not null && !string.IsNullOrWhiteSpace(SiteName),
             _ => false,
         },
-        TriggerKind.CarrierBuy or TriggerKind.Squadron or TriggerKind.SquadronFound or TriggerKind.Claim => true,
+        TriggerKind.CarrierBuy or TriggerKind.Squadron or TriggerKind.SquadronFound or TriggerKind.Claim or TriggerKind.Choice => true,
         _ => false,
     };
 
@@ -391,11 +371,10 @@ public sealed record AdventureTrigger
     public string Describe() => Kind switch
     {
         TriggerKind.Arrive => $"arrive at {System ?? Address(SystemAddress)}",
-        TriggerKind.Course => $"plot a course to {System ?? Address(SystemAddress)}",
         TriggerKind.Dock => $"dock at {Station ?? Market(MarketId)}{In()}",
         TriggerKind.Land => $"land on {Body ?? Address(SystemAddress, BodyId)}{In()}",
         TriggerKind.Scan => $"scan {Body ?? Address(SystemAddress, BodyId)}{In()}",
-        TriggerKind.Rank => RankUp ? $"raise your {Careers.Word(Career)} rank by one" : $"reach {Careers.RankSaid(Career, Rank)}",
+        TriggerKind.Rank => $"reach {Careers.RankSaid(Career, Rank)}",
         TriggerKind.Board => $"board {Article(Knowledge.EliteSpecifications.HullName(ShipType) ?? ShipType ?? "an unknown ship")}",
         TriggerKind.Reach => $"fit out a ship that can reach the beacon in {System?.Trim() ?? "the Guardian beacon's system"}",
         TriggerKind.Beacon => $"collect the Ancient Key at the Guardian beacon in {System ?? BeaconName(SystemAddress) ?? Address(SystemAddress)}",
@@ -449,16 +428,15 @@ public sealed record AdventureTrigger
         TriggerKind.MissionDestination => $"go to the destination of the {Handle?.Trim()} mission",
         TriggerKind.MissionComplete => $"complete the {Handle?.Trim()} mission",
         TriggerKind.MissionAbandon => $"abandon the {Handle?.Trim()} mission",
+        TriggerKind.Choice => "say which option you choose",
         TriggerKind.Event => Task?.Trim() ?? Event?.Trim() ?? "wait for an event",
-        TriggerKind.Setting => Task?.Trim() ?? $"set {Setting?.Trim()}",
-        TriggerKind.Activity => Task?.Trim() ?? StoryActivities.Find(Activity)?.Name ?? Activity?.Trim() ?? "do something in d47",
         _ => Kind.ToString(),
     };
 
     /// <summary>What the Commander did, in the past tense — "You docked at Ossen's Lantern." — or null where the trigger has no resolved name or names nothing done.</summary>
     public string? Done()
     {
-        if (!IsResolved || Kind is TriggerKind.Event or TriggerKind.Setting)
+        if (!IsResolved || Kind is TriggerKind.Choice or TriggerKind.Event)
         {
             return null;
         }
@@ -466,11 +444,10 @@ public sealed record AdventureTrigger
         string? did = Kind switch
         {
             TriggerKind.Arrive => Named(System) is { } system ? $"arrived at {system}" : null,
-            TriggerKind.Course => Named(System) is { } system ? $"plotted a course to {system}" : null,
             TriggerKind.Dock => Named(Station) is { } station ? $"docked at {station}{In()}" : null,
             TriggerKind.Land => Named(Body) is { } body ? $"landed on {body}{In()}" : null,
             TriggerKind.Scan => Named(Body) is { } body ? $"scanned {body}{In()}" : null,
-            TriggerKind.Rank => RankUp ? $"raised your {Careers.Word(Career)} rank by one" : $"reached {Careers.RankSaid(Career, Rank)}",
+            TriggerKind.Rank => $"reached {Careers.RankSaid(Career, Rank)}",
             TriggerKind.Board => ShipType is null ? null : $"boarded {Article(Knowledge.EliteSpecifications.HullName(ShipType) ?? ShipType)}",
             TriggerKind.Reach => Named(System) is { } system ? $"fitted out a ship that can reach the beacon in {system}" : null,
             TriggerKind.Beacon => (Named(System) ?? BeaconName(SystemAddress)) is { } system ? $"collected the Ancient Key at the Guardian beacon in {system}" : null,
@@ -526,10 +503,6 @@ public sealed record AdventureTrigger
             TriggerKind.MissionDestination => $"reached the destination of the {Handle?.Trim()} mission",
             TriggerKind.MissionComplete => $"completed the {Handle?.Trim()} mission",
             TriggerKind.MissionAbandon => $"abandoned the {Handle?.Trim()} mission",
-            TriggerKind.Activity => StoryActivities.Find(Activity) is { } activity
-                ? activity.Minutes ? $"{activity.Past} for {Counted("minute", "minutes")}"
-                : Count > 1 ? $"{activity.Past} {Times()}" : activity.Past
-                : null,
             _ => null,
         };
 
@@ -585,17 +558,13 @@ public sealed record AdventureTrigger
             TriggerKind.Contribute => string.IsNullOrWhiteSpace(Commodity)
                 ? $"Tons delivered to construction sites: {of}"
                 : $"Tons of {CommodityWord()} delivered to construction sites: {of}",
-            TriggerKind.Activity when InMinutes => $"{Capital(Describe())}: {of} minutes",
-            TriggerKind.Event or TriggerKind.Activity => $"{Capital(Describe())}: {of}",
+            TriggerKind.Event => $"{Capital(Describe())}: {of}",
             _ => $"{Capital(CommodityWord())} refined: {of} t",
         };
     }
 
-    /// <summary>Whether this kind counts tons, credits or minutes, which are said at each quarter of the count rather than at every increase.</summary>
-    private bool CountsInQuarters => Kind is TriggerKind.Sell or TriggerKind.Mine or TriggerKind.Contribute or TriggerKind.DataSale || InMinutes;
-
-    /// <summary>Whether this is an activity counted in minutes played.</summary>
-    private bool InMinutes => Kind == TriggerKind.Activity && StoryActivities.Find(Activity) is { Minutes: true };
+    /// <summary>Whether this kind counts tons or credits, which are said at each quarter of the count rather than at every increase.</summary>
+    private bool CountsInQuarters => Kind is TriggerKind.Sell or TriggerKind.Mine or TriggerKind.Contribute or TriggerKind.DataSale;
 
     /// <summary>Whether a total rising from <paramref name="before"/> to <paramref name="after"/> is said: every increase, or for tons and credits a new quarter of the count.</summary>
     public bool SpeaksAt(int before, int after)
@@ -654,8 +623,7 @@ public sealed record AdventureTrigger
             TriggerKind.Contribute => string.IsNullOrWhiteSpace(Commodity)
                 ? $"{of} t delivered to construction sites."
                 : $"{of} t of {CommodityWord()} delivered to construction sites.",
-            TriggerKind.Activity when InMinutes => $"{of} minutes, {Describe()}.",
-            TriggerKind.Event or TriggerKind.Activity => $"{of}, {Describe()}.",
+            TriggerKind.Event => $"{of}, {Describe()}.",
             _ => $"{Progress(done)}.",
         };
     }
@@ -664,7 +632,7 @@ public sealed record AdventureTrigger
     /// The trigger as a hand-off — "Next: dock at Maren Anchorage in Dyson's Hollow." — said with the
     /// beat before it.
     /// </summary>
-    public string HandOff() => Kind switch
+    public string HandOff() => WithShip(Kind switch
     {
         TriggerKind.Scan =>
             $"Next: {Describe()} — the ship's own scanner from supercruise does it, or a close pass; no surface scanner is needed, and simply going there counts if you have scanned it before.",
@@ -685,7 +653,24 @@ public sealed record AdventureTrigger
         TriggerKind.Bond => $"Next: {Describe()}, counted from now. {Progress(0)}. {BondWhere}",
         _ when IsCounted => $"Next: {Describe()}, counted from now. {Progress(0)}.",
         _ => $"Next: {Describe()}.",
-    };
+    });
+
+    private string WithShip(string text) => ShipSaid() is { } ship ? $"{text} {ship}" : text;
+
+    /// <summary>"Your Type-8 has the passenger cabins for this." when <see cref="Ship"/> is set and the objective names what it needs; otherwise null.</summary>
+    public string? ShipSaid()
+    {
+        if (string.IsNullOrWhiteSpace(Ship))
+        {
+            return null;
+        }
+
+        var gates = Kind == TriggerKind.Event
+            ? Stories.ChapterActivities.EventGates(Event)
+            : (Stories.ChapterActivities.Find(Kind, MissionFamily, Organic)?.Gates ?? Stories.ActivityGate.None) & Stories.ChapterActivities.ShipGates;
+
+        return Stories.ChapterActivities.ShipHas(gates) is { } has ? $"Your {Ship.Trim()} has the {has} for this." : null;
+    }
 
     /// <summary>Where a space kill bond is earned.</summary>
     public const string BondWhere = "Kill bonds are earned in a conflict zone, in a system at war or in civil war.";
@@ -910,6 +895,26 @@ public sealed record AdventureBeat
 
     /// <summary>The first step's hand-off.</summary>
     public string HandOff() => FirstStep.HandOff();
+
+    /// <summary>Whether this beat begins with a choice, which the line before it offers.</summary>
+    public bool OpensWithChoice => Steps.Count > 0 && Steps[0].IsChoice;
+
+    /// <summary>
+    /// The steps the Commander does with <paramref name="option"/> chosen: the choice, then the option's steps, then the rest of the
+    /// beat unless the option ends the chapter. With no option chosen, or no choice, <see cref="Steps"/>.
+    /// </summary>
+    public IReadOnlyList<BeatStep> StepsWith(int? option)
+    {
+        if (!OpensWithChoice || option is not { } chosen || Steps[0].Options.ElementAtOrDefault(chosen) is not { } picked)
+        {
+            return Steps;
+        }
+
+        return [Steps[0], .. picked.Steps, .. picked.Ending is null ? Steps.Skip(1) : []];
+    }
+
+    /// <summary>The most steps this beat can have, whichever option is chosen.</summary>
+    public int MostSteps => OpensWithChoice ? Steps[0].Options.Select((_, index) => StepsWith(index).Count).DefaultIfEmpty(Steps.Count).Max() : Steps.Count;
 }
 
 /// <summary>One thing to do within a beat: a trigger, the events that fail the chapter while it is the one waited on, and a reason.</summary>
@@ -923,14 +928,60 @@ public sealed record BeatStep
     /// <summary>Why the Commander goes: what they do or get there, and where in the story that comes from; said in the hand-off, before arrival.</summary>
     public string? Reason { get; init; }
 
+    /// <summary>For a <see cref="TriggerKind.Choice"/> step: its options, two or three, in the order they are numbered.</summary>
+    public IReadOnlyList<BeatOption> Options { get; init; } = [];
+
+    public bool IsChoice => Trigger.Kind == TriggerKind.Choice;
+
     public bool Equals(BeatStep? other) =>
-        other is not null && Trigger == other.Trigger && Reason == other.Reason && FailsOn.SequenceEqual(other.FailsOn);
+        other is not null && Trigger == other.Trigger && Reason == other.Reason && FailsOn.SequenceEqual(other.FailsOn) && Options.SequenceEqual(other.Options);
 
-    public override int GetHashCode() => HashCode.Combine(Trigger, Reason, FailsOn.Count);
+    public override int GetHashCode() => HashCode.Combine(Trigger, Reason, FailsOn.Count, Options.Count);
 
-    /// <summary>The reason when there is one, then the trigger's hand-off.</summary>
-    public string HandOff() =>
-        string.IsNullOrWhiteSpace(Reason) ? Trigger.HandOff() : $"{Reason.Trim()} {Trigger.HandOff()}";
+    /// <summary>The reason when there is one, then the trigger's hand-off; for a choice, the phrase that chooses each option.</summary>
+    public string HandOff() => IsChoice
+        ? BeatOption.Saying(Options)
+        : string.IsNullOrWhiteSpace(Reason) ? Trigger.HandOff() : $"{Reason.Trim()} {Trigger.HandOff()}";
+}
+
+/// <summary>One option of a choice: a short label, the steps it asks for, and the named ending it ends the chapter in, or none to rejoin the chapter.</summary>
+public sealed record BeatOption
+{
+    /// <summary>The spoken numbers of the options, from the first.</summary>
+    public static readonly IReadOnlyList<string> Numbers = ["one", "two", "three"];
+
+    public const int MaxLabelLength = 40;
+
+    public required string Label { get; init; }
+
+    public IReadOnlyList<BeatStep> Steps { get; init; } = [];
+
+    /// <summary>The name of the ending the chapter ends in once this option's steps are done, or null when the chapter carries on.</summary>
+    public string? Ending { get; init; }
+
+    /// <summary>What is said when this option's ending is reached.</summary>
+    public string? EndingLine { get; init; }
+
+    public bool Equals(BeatOption? other) =>
+        other is not null && Label == other.Label && Ending == other.Ending && EndingLine == other.EndingLine && Steps.SequenceEqual(other.Steps);
+
+    public override int GetHashCode() => HashCode.Combine(Label, Ending, Steps.Count);
+
+    /// <summary>The phrase that chooses the option at <paramref name="index"/>, from zero: "choose option two".</summary>
+    public static string Phrase(int index) => $"choose option {Numbers[index]}";
+
+    /// <summary>"Say choose option one to fight, or choose option two to flee."</summary>
+    public static string Saying(IReadOnlyList<BeatOption> options)
+    {
+        var each = options.Take(Numbers.Count).Select((option, index) => $"{Phrase(index)} to {option.Label.Trim()}").ToList();
+
+        return each.Count switch
+        {
+            0 => "Say which option you choose.",
+            1 => $"Say {each[0]}.",
+            _ => $"Say {string.Join(", ", each.SkipLast(1))}, or {each[^1]}.",
+        };
+    }
 }
 
 /// <summary>One line of a beat and who says it.</summary>
@@ -1004,10 +1055,8 @@ public sealed record Adventure
     public IReadOnlyList<AdventureBeat> Beats { get; init; } = [];
 
     /// <summary>The speaker id of one line of a beat, or of the opening at beat -1; null for the ship.</summary>
-    public string? SpeakerOf(int beat, int line) => LinesAt(beat).ElementAtOrDefault(line)?.Speaker;
-
-    /// <summary>The lines of a beat, or of the opening at beat -1; empty for a beat the story does not have.</summary>
-    public IReadOnlyList<AdventureLine> LinesAt(int beat) => (beat < 0 ? OpeningLines : Beats.ElementAtOrDefault(beat)?.Lines) ?? [];
+    public string? SpeakerOf(int beat, int line) =>
+        (beat < 0 ? OpeningLines : Beats.ElementAtOrDefault(beat)?.Lines)?.ElementAtOrDefault(line)?.Speaker;
 
     /// <summary>When the Commander pressed Begin.</summary>
     public DateTimeOffset? AcceptedAt { get; init; }
@@ -1027,6 +1076,12 @@ public sealed record Adventure
     /// <summary>The step of <see cref="RewrittenFrom"/> the last replacement began at; steps before it were kept.</summary>
     public int RewrittenStep { get; init; }
 
+    /// <summary>
+    /// The draft before the last revision, kept on a generated adventure that has not begun so Put it
+    /// back costs a press and not a model call.
+    /// </summary>
+    public Adventure? Previous { get; init; }
+
     /// <summary>The key of the finished adventure this one is the next chapter of, or null.</summary>
     public string? Follows { get; init; }
 
@@ -1036,11 +1091,8 @@ public sealed record Adventure
     /// <summary>Whether this is a story's detour: one step with no lines, held outside the story's chapters.</summary>
     public bool Detour { get; init; }
 
-    /// <summary>Whether this is a chapter of a written stock story: its lines are the author's, said in order and as written.</summary>
+    /// <summary>Whether this is a chapter of a written story, a format d47 no longer plays; kept for the log.</summary>
     public bool Scripted { get; init; }
-
-    /// <summary>The last line of a <see cref="Scripted"/> chapter said to the Commander; null before its first.</summary>
-    public AdventureSaid? Said { get; init; }
 
     /// <summary>The system of the sight objective on an accepted sightseeing chapter; null otherwise.</summary>
     public string? Sight { get; init; }
@@ -1063,8 +1115,14 @@ public sealed record Adventure
     /// <summary>The steps fired without their journal event, by the story bench or the Commander, oldest first; the fold counts each as a fire at its time.</summary>
     public IReadOnlyList<AdventureStep> Stepped { get; init; } = [];
 
+    /// <summary>The choices the Commander made, oldest first; the fold applies each at its time, in order with the journal.</summary>
+    public IReadOnlyList<AdventureChoice> Choices { get; init; } = [];
+
     /// <summary>The d47 events a step or <c>failsOn</c> of this adventure waits on, oldest first; the fold applies each at its time, in order with the journal.</summary>
     public IReadOnlyList<D47Event> Events { get; init; } = [];
+
+    /// <summary>When the offer of a choice was last said; the choice can be made only after it.</summary>
+    public AdventureOffer? Offered { get; init; }
 
     public bool IsBegun => AcceptedAt is not null;
 
@@ -1073,6 +1131,9 @@ public sealed record Adventure
     public bool IsEnded => Ending is not null;
 
     public bool IsFailed => Ending is { Name: AdventureEnding.Failed };
+
+    /// <summary>Whether the Commander set this chapter aside for a detour.</summary>
+    public bool IsSetAside => Ending is { Name: AdventureEnding.SetAside };
 
     /// <summary>A generated adventure nobody has agreed to yet.</summary>
     public bool IsDraft => Source == AdventureSource.Generated && AcceptedAt is null;
@@ -1086,21 +1147,37 @@ public sealed record AdventureEnding(string Name, DateTimeOffset At, string Reas
 {
     /// <summary>The name of the ending a <c>failsOn</c> trigger gives.</summary>
     public const string Failed = "Failed";
+
+    /// <summary>The name of the ending a chapter is given when the Commander sets it aside for a detour.</summary>
+    public const string SetAside = "Set aside";
 }
 
 /// <summary>A step of a beat fired without its journal event at <paramref name="At"/>; <paramref name="By"/> is the <see cref="AdventureStanding.FiredBy"/> it records, the bench when null.</summary>
 public sealed record AdventureStep(int Beat, DateTimeOffset At, string? By = null, int Step = 0);
 
-/// <summary>Line <paramref name="Line"/>, from 0, of beat <paramref name="Beat"/>, or of the opening at beat -1.</summary>
-public sealed record AdventureSaid(int Beat, int Line)
+/// <summary>The d47 event <see cref="EventName"/>: the Commander chose <paramref name="Option"/>, from zero, of the choice that begins beat <paramref name="Beat"/>.</summary>
+public sealed record AdventureChoice(int Beat, int Option, DateTimeOffset At)
 {
-    /// <summary>Whether this line comes after <paramref name="other"/>; every line comes after null.</summary>
-    public bool IsAfter(AdventureSaid? other) => other is null || Beat > other.Beat || (Beat == other.Beat && Line > other.Line);
+    /// <summary>The event's fixed name, and the <see cref="AdventureStanding.FiredBy"/> of the step it fires.</summary>
+    public const string EventName = "ChoiceMade";
+}
+
+/// <summary>The offer of the choice that begins beat <paramref name="Beat"/> was said at <paramref name="At"/>.</summary>
+public sealed record AdventureOffer(int Beat, DateTimeOffset At);
+
+/// <summary>What choosing did: a refusal, or what to say back.</summary>
+public sealed record AdventureChoiceOutcome(string? Refusal, string Reply)
+{
+    public const string NoChoice = "No story is waiting on a choice.";
+
+    public static AdventureChoiceOutcome Refused(string refusal) => new(refusal, refusal);
 }
 
 /// <summary>Bounds, so a hand-edited file cannot be a novel and a model cannot be asked for one.</summary>
 public static class AdventureLimits
 {
+    public const int MaxAdventures = 40;
+
     public const int MaxBeats = 12;
 
     public const int MaxNameLength = 80;

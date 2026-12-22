@@ -66,12 +66,6 @@ public sealed class ChecklistService(
     /// <summary>Raised once for each new line that lands on a checklist, with the scope it landed in.</summary>
     public event Action<ChecklistScope>? LineAdded;
 
-    /// <summary>
-    /// Raised once for each line ticked by <see cref="Complete"/>, or by this tick's journal events in <see cref="Poll"/>; not on the
-    /// priming tick or for a list that changed outside d47. Raised on the caller's thread, the tick's for a poll.
-    /// </summary>
-    public event Action? LineCompleted;
-
     private CommanderGameState? State => commander();
 
     private string Fid => State?.Identity.FrontierId ?? string.Empty;
@@ -452,7 +446,6 @@ public sealed class ChecklistService(
 
         var document = list.For(state.Identity.FrontierId, state.Identity.Name);
         var news = new List<ChecklistNews>();
-        var completed = 0;
         var moved = new List<ChecklistItem>();
         var removed = new List<ChecklistItem>();
 
@@ -468,7 +461,6 @@ public sealed class ChecklistService(
 
                 if (outcome.Done)
                 {
-                    completed++;
                     news.Add(new ChecklistNews(
                         $"checklist.done.{item.Id}",
                         $"Ticked \"{item.Text}\": {outcome.Happened}."));
@@ -517,8 +509,6 @@ public sealed class ChecklistService(
             }
             else if (verdict.State == ChecklistState.Done && Worked(item, events ?? [], state))
             {
-                completed++;
-
                 // One way of saying it, and the shorter one — asked for 2026-08-23 against "Grade 5
                 // Reinforced Shields on 5C Bi-Weave Shield Generator on Tulimiekka (smallcombat01_nx)" is
                 // done. 5C Bi-Weave Shield Generator is at grade 5 and finished.
@@ -616,11 +606,6 @@ public sealed class ChecklistService(
         if (removed.Count > 0)
         {
             ResetEngineerFilterIfEmptied();
-        }
-
-        for (var line = 0; announce && line < completed; line++)
-        {
-            LineCompleted?.Invoke();
         }
 
         return news;
@@ -1384,25 +1369,8 @@ public sealed class ChecklistService(
         return change;
     }
 
-    public ChecklistChange Complete(ChecklistItemId id)
-    {
-        var ticked = false;
-
-        var made = list.Apply(Fid, Name, document =>
-        {
-            var result = document.Complete(id);
-
-            ticked = document.Find(id) is { IsComplete: false } && result.Document.Find(id) is { IsComplete: true };
-            return result;
-        });
-
-        if (made.Changed && ticked)
-        {
-            LineCompleted?.Invoke();
-        }
-
-        return made;
-    }
+    public ChecklistChange Complete(ChecklistItemId id) =>
+        list.Apply(Fid, Name, document => document.Complete(id));
 
     /// <summary>Un-ticks a line; a watched one starts counting again from now.</summary>
     public ChecklistChange Uncomplete(ChecklistItemId id) =>

@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using D47.App.Panel;
@@ -36,58 +35,25 @@ internal sealed class StoryRelease : HttpMessageHandler
 
     public void Serve(string file, byte[] bytes) => _files[file] = bytes;
 
-    /// <summary>Puts a list on the install's disk, as an earlier session's fetch left it.</summary>
-    public void ListOnDisk(params StoryCard[] cards) =>
-        File.WriteAllBytes(Path.Combine(Folder, StoryCatalog.IndexFile), JsonSerializer.SerializeToUtf8Bytes(cards, Json));
-
     public void ServeIndex(params StoryCard[] cards) => Serve(StoryCatalog.IndexFile, JsonSerializer.SerializeToUtf8Bytes(cards, Json));
 
-    /// <summary>Serves both of a story's files.</summary>
-    public void ServeStory(WrittenStory story, byte[]? media = null)
-    {
-        ServeSealed(story);
-        Serve(story.Id + StoryMedia.Extension, media ?? Media());
-    }
+    public void ServeSealed(StorySecret secret) => Serve(secret.Id + StoryCatalog.SealedExtension, Sealed(secret));
 
-    /// <summary>A media file holding these entries.</summary>
-    public static byte[] Media(params (string Name, byte[] Bytes)[] entries)
-    {
-        using var packed = new MemoryStream();
-
-        using (var zip = new ZipArchive(packed, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            foreach (var (name, bytes) in entries)
-            {
-                // A fixed time, so the same entries are the same bytes.
-                var entry = zip.CreateEntry(name);
-                entry.LastWriteTime = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-                using var stream = entry.Open();
-                stream.Write(bytes);
-            }
-        }
-
-        return packed.ToArray();
-    }
-
-    public static string Hash(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
-
-    public void ServeSealed(WrittenStory story) => Serve(story.Id + StoryCatalog.SealedExtension, Sealed(story));
-
-    /// <summary>The bytes of <paramref name="story"/>'s <c>.sealed</c> file.</summary>
-    public static byte[] Sealed(WrittenStory story)
+    /// <summary>The bytes of <paramref name="secret"/>'s <c>.sealed</c> file.</summary>
+    public static byte[] Sealed(StorySecret secret)
     {
         using var packed = new MemoryStream();
 
         using (var deflate = new DeflateStream(packed, CompressionLevel.Optimal, leaveOpen: true))
         {
-            deflate.Write(Encoding.UTF8.GetBytes(StoryDocument.StoryJson(story)));
+            deflate.Write(JsonSerializer.SerializeToUtf8Bytes(new[] { secret }, Json));
         }
 
         return Encoding.ASCII.GetBytes(Convert.ToBase64String(packed.ToArray()));
     }
 
-    public StoryDownloader Downloader() =>
-        new(Folder, NullLogger.Instance, this);
+    public StoryDownloader Downloader(bool allowed = true) =>
+        new(Folder, () => allowed, NullLogger.Instance, this);
 
     public void Clean()
     {

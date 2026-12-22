@@ -27,7 +27,7 @@ public class AFinishedChapterPageSaysWhichEndItIsTests
 
     private sealed record Surface(Window Window, PanelView Panel, AdventureBook Book, StoryStore Stories);
 
-    private static Adventure Chapter(string key, string name, string storyId) => new()
+    private static Adventure Chapter(string key, string name, string? storyId) => new()
     {
         Key = key,
         Name = name,
@@ -57,23 +57,25 @@ public class AFinishedChapterPageSaysWhichEndItIsTests
         var card = StoryFixture.Story;
 
         Assert.Null(book.Write("F1", Chapter("the-first-light", "The First Light", card.Id)));
+        Assert.Null(book.Write("F1", Chapter("the-last-dock", "The Last Dock", storyId: null)));
 
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), new DiskFileSystem(), NullLogger<StoryStore>.Instance);
         stories.Save("F1", new Story
         {
             Id = card.Id,
             Title = card.Title,
-            PublicLayer = "-",
-            Format = StoryCard.WrittenFormat,
+            PublicLayer = card.Describe(),
             Chapters = ["the-first-light"],
             PickedAt = Now.AddHours(-1),
         });
 
+        var generator = AdventureFixture.Generator();
+
         var director = new StoryDirector(
-            stories, book, () => StoryFixture.Catalog, (_, _) => { }, NullLogger.Instance);
+            stories, book, () => StoryFixture.Catalog, generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
 
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { },
+            book, generator, () => null, () => "F1", () => Now, _ => { }, () => true, () => null, () => { },
             Stories: director);
 
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };
@@ -133,6 +135,21 @@ public class AFinishedChapterPageSaysWhichEndItIsTests
         {
             frame.SaveCapture("chapter-end-finished.png");
         }
+
+        surface.Window.Close();
+    }
+
+    [AvaloniaFact]
+    public void AShortStoryChapterEndsTheChapter()
+    {
+        using var look = AppLook.Put(ThemeCatalog.Elite, null);
+
+        var surface = Open();
+        Assert.True(surface.Book.Standing("F1", "the-last-dock")?.IsDone);
+
+        Read(surface.Panel, "the-last-dock", "The Last Dock");
+        Assert.Contains("End of chapter.", Drawn(surface.Panel));
+        Assert.DoesNotContain("The end.", Drawn(surface.Panel));
 
         surface.Window.Close();
     }

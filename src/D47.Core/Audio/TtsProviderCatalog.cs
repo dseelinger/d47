@@ -74,6 +74,38 @@ public sealed record TtsProviderInfo
     /// <summary>Why d47 quotes no rate for a provider that charges, or null where it quotes one.</summary>
     public string? NoRateBecause { get; init; }
 
+    /// <summary>The primary language subtags this provider speaks; not read where <see cref="LanguageFollowsVoice"/>.</summary>
+    public IReadOnlyList<string> Languages { get; init; } = [SpokenLanguage.English];
+
+    /// <summary>The language one voice speaks, from its id, null meaning English; null where every voice speaks <see cref="Languages"/>.</summary>
+    public Func<string?, string?>? LanguageOfVoice { get; init; }
+
+    /// <summary>The primary language subtags this provider's voices speak between them, where <see cref="LanguageFollowsVoice"/>; null for any.</summary>
+    public IReadOnlyList<string>? VoiceLanguages { get; init; }
+
+    /// <summary>Whether each voice speaks one language, read from its id, and no other.</summary>
+    public bool LanguageFollowsVoice => LanguageOfVoice is not null;
+
+    /// <summary>Whether a line in <paramref name="language"/>, null for English, can be spoken in <paramref name="voiceId"/>.</summary>
+    public bool SpeaksIn(string? language, string? voiceId)
+    {
+        var wanted = SpokenLanguage.Primary(language ?? SpokenLanguage.English);
+
+        return LanguageOfVoice is { } languageOf
+            ? string.Equals(
+                SpokenLanguage.Primary(languageOf(voiceId) ?? SpokenLanguage.English),
+                wanted,
+                StringComparison.OrdinalIgnoreCase)
+            : Languages.Contains(wanted, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Whether any voice of this provider can speak <paramref name="language"/>, null for English.</summary>
+    public bool CanSpeak(string? language) =>
+        LanguageFollowsVoice
+            ? VoiceLanguages is not { } spoken
+              || spoken.Contains(SpokenLanguage.Primary(language ?? SpokenLanguage.English), StringComparer.OrdinalIgnoreCase)
+            : SpeaksIn(language, null);
+
     public bool NeedsKey => KeySecretName is not null;
 
     /// <summary>Whether this provider can say anything right now.</summary>
@@ -125,6 +157,7 @@ public static class TtsProviderCatalog
         Label = "Edge Neural",
         Summary = "Microsoft's online voices. No account needed.",
         Destination = "speech.platform.bing.com",
+        LanguageOfVoice = SpokenLanguage.LocaleOfVoiceId,
         Egress = "The text of every line D47 speaks is sent to Microsoft's Edge Read Aloud service to "
                  + "be turned into audio. That includes re-voiced in-game messages when you have "
                  + "turned those on, which are written by other players. No game state, no journal "
@@ -139,6 +172,7 @@ public static class TtsProviderCatalog
         Summary = "The widest choice of voices. One key also covers ElevenLabs listening.",
         KeySecretName = ElevenLabsKeySecretName,
         Destination = "api.elevenlabs.io, storage.googleapis.com",
+        Languages = [SpokenLanguage.English, SpokenLanguage.Japanese],
 
         // "JBFqnCBsd6RMkjVDRZzb" is a real one, and it is what the Voice row showed.
         VoiceIdsAreOpaque = true,
@@ -174,6 +208,8 @@ public static class TtsProviderCatalog
         KeySecretName = "openai.apiKey",
         Destination = "api.openai.com",
 
+        // Spoken in the language of the text, since no language is sent.
+        Languages = [SpokenLanguage.English, SpokenLanguage.Japanese],
         Egress = "The text of every line D47 speaks through this slot is sent to OpenAI to be turned "
                  + "into audio, along with your API key — the same key the language model uses if you "
                  + "have set one. No journal content, game state or other keys are sent.",
@@ -205,6 +241,7 @@ public static class TtsProviderCatalog
         Summary = "Cartesia's hosted voices, with a key of its own.",
         KeySecretName = "cartesia.apiKey",
         Destination = "api.cartesia.ai",
+        Languages = [SpokenLanguage.English, SpokenLanguage.Japanese],
         Egress = "The text of every line D47 speaks through this slot is sent to Cartesia to be "
                  + "turned into audio, along with your API key. That includes re-voiced in-game "
                  + "messages when you have turned those on, which are written by other players. "
@@ -261,6 +298,10 @@ public static class TtsProviderCatalog
         // the text's language, so a French message would be read as French in a voice chosen for English.
         LanguageCanBePinned = true,
 
+        // English in every voice but the five Japanese ones, which a story character may be given.
+        LanguageOfVoice = Speech.KokoroAssets.LanguageOf,
+        VoiceLanguages = [SpokenLanguage.English, SpokenLanguage.Japanese],
+
         // The model takes a speed input and the spike measured it moving the audio, unlike Cartesia's.
         RateCanBeSet = true,
     };
@@ -282,6 +323,9 @@ public static class TtsProviderCatalog
         VoicesAreStatic = true,
         VoiceIdsAreOpaque = false,
         LanguageCanBePinned = true,
+
+        // Every voice speaks both: Turbo English, and a second model Japanese story lines.
+        Languages = [SpokenLanguage.English, SpokenLanguage.Japanese],
 
         // The model has no speed input.
         RateCanBeSet = false,

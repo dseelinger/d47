@@ -17,9 +17,6 @@ public sealed partial class SpeakerPictures(IFileSystem files, string chosenFold
     /// <summary>The Narrator's picture name.</summary>
     public const string Narrator = "narrator";
 
-    /// <summary>The picture name of the Commander who speaks in stories. The player's own picture is <see cref="Commander"/>.</summary>
-    public const string StoryCommander = "commander";
-
     /// <summary>The shipped portrait every core the Commander wrote shares.</summary>
     public const string CustomCore = "core.custom";
 
@@ -64,9 +61,6 @@ public sealed partial class SpeakerPictures(IFileSystem files, string chosenFold
         return name is not null && IsName(frontierId) ? name + "." + frontierId : name;
     }
 
-    /// <summary>The files an unpublished story's picture may be in, nearest first; empty for any other picture.</summary>
-    public Func<string, IReadOnlyList<string>> UnpublishedFiles { get; set; } = _ => [];
-
     /// <summary>The file system the pictures are found and read in.</summary>
     public IFileSystem Files => files;
 
@@ -97,7 +91,7 @@ public sealed partial class SpeakerPictures(IFileSystem files, string chosenFold
             return null;
         }
 
-        foreach (var file in IsCore(picture!) ? (string[])[Shipped(ShippedCore(picture!)), Default(picture!)] : [Chosen(picture!), Shipped(Gendered(picture!)), .. UnpublishedFiles(picture!), Default(picture!)])
+        foreach (var file in IsCore(picture!) ? (string[])[Shipped(ShippedCore(picture!)), Default(picture!)] : [Chosen(picture!), Shipped(Gendered(picture!)), Default(picture!)])
         {
             if (files.Stat(file) is not null)
             {

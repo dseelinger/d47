@@ -30,6 +30,5 @@
     <Project Path="tools/D47.Donations/D47.Donations.csproj" />
     <Project Path="tools/D47.EliteVad/D47.EliteVad.csproj" />
     <Project Path="tools/D47.Replay/D47.Replay.csproj" />
-    <Project Path="tools/D47.StoryBuild/D47.StoryBuild.csproj" />
   </Folder>
 </Solution>

@@ -141,6 +141,21 @@ public sealed class UnpromptedCallsAreNotSentWhileAwayTests
     }
 
     [Fact]
+    public async Task TheGateLoadsModelsExactlyWhenWhatItWrapsDoes()
+    {
+        var loader = new Loader(Answering());
+
+        Assert.IsAssignableFrom<IModelLoader>(AwayGate.Wrap(loader, () => true));
+        Assert.IsNotAssignableFrom<IModelLoader>(AwayGate.Wrap(Answering(), () => true));
+
+        var reload = await ((IModelLoader)AwayGate.Wrap(loader, () => true))
+            .ReloadAsync("qwen3-8b", 32768, TestContext.Current.CancellationToken);
+
+        Assert.True(reload.Loaded);
+        Assert.Equal(("qwen3-8b", 32768), loader.Reloaded);
+    }
+
+    [Fact]
     public async Task ARewordedCalloutRefusedWhileAwayIsSpokenAsWritten()
     {
         const string Authored = "Good evening, Commander. Good to have you back.";
@@ -182,5 +197,29 @@ public sealed class UnpromptedCallsAreNotSentWhileAwayTests
 
         public IAsyncEnumerable<LlmStreamEvent> StreamAsync(LlmRequest request, CancellationToken cancellationToken) =>
             inner.StreamAsync(request, cancellationToken);
+    }
+
+    /// <summary>A provider whose server reloads models.</summary>
+    private sealed class Loader(FakeLlmProvider inner) : ILlmProvider, IModelLoader
+    {
+        public (string Model, int Tokens)? Reloaded { get; private set; }
+
+        public string Id => inner.Id;
+
+        public string DefaultModel => inner.DefaultModel;
+
+        public LlmProviderCapabilities CapabilitiesFor(string model) => inner.CapabilitiesFor(model);
+
+        public IAsyncEnumerable<LlmStreamEvent> StreamAsync(LlmRequest request, CancellationToken cancellationToken) =>
+            inner.StreamAsync(request, cancellationToken);
+
+        public Task<LoadedContext?> LoadedContextAsync(string model, CancellationToken cancellationToken) =>
+            Task.FromResult<LoadedContext?>(new LoadedContext(8192, 32768, 1));
+
+        public Task<ContextReload> ReloadAsync(string model, int tokens, CancellationToken cancellationToken)
+        {
+            Reloaded = (model, tokens);
+            return Task.FromResult(new ContextReload(true, null));
+        }
     }
 }

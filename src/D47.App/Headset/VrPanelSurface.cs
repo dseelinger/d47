@@ -386,6 +386,9 @@ public sealed class VrPanelSurface : IVrSurfaceSource, IDisposable
     /// <summary>Redraws the Movies player or the mini panel's video when what it shows changed.</summary>
     public void TickMedia() => _dirty |= _view.TickMedia();
 
+    /// <summary>One frame of the d47 is composing animation (asked for 2026-08-22).</summary>
+    public void TickAdventures() => _dirty |= _view.TickAdventures();
+
     /// <summary>One step of the System page's orbit view.</summary>
     public void TickOrbits() => _dirty |= _view.TickOrbits();
 

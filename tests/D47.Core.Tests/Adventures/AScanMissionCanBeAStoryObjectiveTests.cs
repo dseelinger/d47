@@ -20,9 +20,10 @@ public sealed class AScanMissionCanBeAStoryObjectiveTests
     }
 
     [Fact]
-    public void ScanCountsAndCarriesADestination()
+    public void ScanIsOfferedAndCarriesADestination()
     {
         Assert.DoesNotContain(MissionFamilies.SetAside, entry => entry.Family == "Mission_Scan");
+        Assert.Contains("Mission_Scan", MissionFamilies.Offered);
         Assert.Contains("Mission_Scan", MissionFamilies.WithDestination);
         Assert.True(MissionFamilies.CarriesDestination("Mission_Scan"));
     }

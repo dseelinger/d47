@@ -100,7 +100,7 @@ public sealed class TheCustomVoicesPageAddsAndListsVoicesTests : IDisposable
         using var look = AppLook.Put();
         var (page, window, _) = Shown();
 
-        Assert.True(Shows(page, "Not recorded. Record it to pick it for a story character you talk to."));
+        Assert.True(Shows(page, "Not recorded. Story lines in your voice need a recording."));
         Assert.True(Shows(page, "No other custom voices yet. Add one below."));
         Assert.True(Shows(page, "Record or choose a file first."));
         Assert.Equal("Record", Named<Button>(page, "RecordOwnVoice").Content);
@@ -122,7 +122,7 @@ public sealed class TheCustomVoicesPageAddsAndListsVoicesTests : IDisposable
 
         var (page, window, _) = Shown();
 
-        Assert.True(Shows(page, "You, recorded here · Pick it for a story character you talk to"));
+        Assert.True(Shows(page, "You, recorded here · Stories cast your lines in it"));
         Assert.True(Shows(page, "Female · Low pitch · Slow pace"));
         Assert.True(Shows(page, "Male · Mid pitch · Even pace"));
         Assert.Equal("Record again", Named<Button>(page, "RecordOwnVoice").Content);

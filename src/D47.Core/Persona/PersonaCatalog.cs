@@ -704,6 +704,11 @@ public static class PersonaCatalog
     public static IReadOnlyList<Persona> All =>
         Own?.Invoke() is { Count: > 0 } own ? [Covas, .. Shipped, .. own] : [Covas, .. Shipped];
 
+    /// <summary>Whether this id names one of the eleven Guardian cores.</summary>
+    public static bool IsGuardian(string? id) => id is not null && Guardians.Contains(id);
+
     private static readonly IReadOnlyDictionary<string, Persona> ById =
         new[] { Covas }.Concat(Shipped).ToDictionary(p => p.Id, StringComparer.Ordinal);
+
+    private static readonly HashSet<string> Guardians = [.. Shipped.Select(p => p.Id)];
 }

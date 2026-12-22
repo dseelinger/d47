@@ -30,9 +30,6 @@ public sealed class WatchStore(string path, IFileSystem files, ILogger<WatchStor
 
     public event Action? Changed;
 
-    /// <summary>Raised after <see cref="Add"/> put a title on Your list that was not on it; not on a load.</summary>
-    public event Action<WatchEntry>? Added;
-
     /// <summary>Reads the file. A file that does not parse is copied to <c>watch.json.bad</c>, removed, and the store starts empty.</summary>
     public void Load()
     {
@@ -117,26 +114,10 @@ public sealed class WatchStore(string path, IFileSystem files, ILogger<WatchStor
     }
 
     /// <summary>Adds the title to Your list; one already there keeps its position in the list. <paramref name="video"/> replaces what is kept of the title when given.</summary>
-    public void Add(string source, string id, DateTimeOffset now, VideoTitle? video = null)
-    {
-        WatchEntry? added = null;
-
-        Change(source, id, entry =>
-        {
-            if (entry is { InList: true })
-            {
-                return entry with { Video = video ?? entry.Video };
-            }
-
-            added = (entry ?? Blank(source, id)) with { InList = true, AddedAt = now, Video = video ?? entry?.Video };
-            return added;
-        });
-
-        if (added is not null)
-        {
-            Added?.Invoke(added);
-        }
-    }
+    public void Add(string source, string id, DateTimeOffset now, VideoTitle? video = null) =>
+        Change(source, id, entry => entry is { InList: true }
+            ? entry with { Video = video ?? entry.Video }
+            : (entry ?? Blank(source, id)) with { InList = true, AddedAt = now, Video = video ?? entry?.Video });
 
     /// <summary>Takes the title off Your list; its saved place stays.</summary>
     public void Remove(string source, string id) =>

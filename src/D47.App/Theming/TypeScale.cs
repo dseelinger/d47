@@ -15,9 +15,6 @@ public static class TypeScale
     /// <summary>The Catalogue's filter sentence.</summary>
     public const double Sentence = 22;
 
-    /// <summary>A story's tagline on its page.</summary>
-    public const double PageTagline = 22;
-
     /// <summary>A figure in mono on a goal's strip.</summary>
     public const double Readout = 24;
 

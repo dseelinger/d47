@@ -128,7 +128,7 @@ public class OtherPowersStrongholdCarriersAreLeftOutTests
     {
         var held = new Held(Response(
             """{"name":"Hutton Orbital","system_name":"Alpha Centauri","system_x":3,"system_y":-0.5,"system_z":3.25}"""));
-        var query = StationQuery.Near("Sol", 100, 5) with { ReferenceSystem = null, ReferencePosition = new StarPosition(1, 2, 3) };
+        var query = StationQuery.Near(new StarPosition(1, 2, 3), 100, 5);
 
         var result = await new StationPowerFilter(held, () => PowerplayPledge.Unpledged)
             .FindStationsAsync(query, TestContext.Current.CancellationToken);

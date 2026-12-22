@@ -1,17 +1,26 @@
+using D47.Core.Persona;
 using D47.Core.Stories;
+using D47.Core.Tests.Adventures;
+using D47.Core.Tests.Conversation;
 using Xunit;
 using static D47.Core.Tests.Stories.StoryFixtures;
 
 namespace D47.Core.Tests.Stories;
 
-/// <summary>Switch shelves a story and Abandon ends it; both keep its chapters.</summary>
+/// <summary>Switch shelves a story and Abandon ends it; both leave the cores to the story that is current.</summary>
 [Trait("Category", "Integration")]
 public sealed class SwitchingStoriesKeepsTheChaptersTests
 {
+    private static StoryFixtures Fixtures() => new(new RoundScriptedLlmProvider(
+        RoundScriptedLlmProvider.Saying(Lines()),
+        RoundScriptedLlmProvider.Saying(NothingObjected),
+        RoundScriptedLlmProvider.Saying(Lines()),
+        RoundScriptedLlmProvider.Saying(NothingObjected)));
+
     [Fact]
     public async Task SwitchingShelvesTheOldStoryAndKeepsItsChapterOnFile()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
 
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
         var first = Assert.Single(fixtures.Stories.Current("F1")!.Chapters);
@@ -21,16 +30,20 @@ public sealed class SwitchingStoriesKeepsTheChaptersTests
         var old = fixtures.Stories.Find("F1", Id)!;
         Assert.Equal(StoryState.Shelved, old.State);
         Assert.Equal([first], old.Chapters);
-        Assert.NotNull(fixtures.Book.Store.Find("F1", first));
+        Assert.True(fixtures.Book.Store.Find("F1", first)!.IsAbandoned);
         Assert.Empty(fixtures.Director.Archive.For("F1"));
 
-        Assert.Equal(Other.Id, fixtures.Stories.Current("F1")!.Id);
+        var current = fixtures.Stories.Current("F1")!;
+        Assert.Equal(Other.Id, current.Id);
+        Assert.Equal(Other.InYourWords, fixtures.Backstory);
+
+        Assert.Equal(new CoreHold(HeldCores.All, Other.Title), current.CoreHold);
     }
 
     [Fact]
-    public async Task AbandoningEndsTheStoryAndArchivesItsChapter()
+    public async Task AbandoningEndsTheStoryAndGivesTheCoresBack()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
 
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
         Assert.Null(fixtures.Director.Abandon("F1", Now.AddDays(1)));
@@ -39,12 +52,13 @@ public sealed class SwitchingStoriesKeepsTheChaptersTests
         Assert.Equal(StoryState.Ended, fixtures.Stories.Find("F1", Id)!.State);
         Assert.Empty(fixtures.Book.Store.For("F1"));
         Assert.Single(fixtures.Director.Archive.For("F1"));
+        Assert.Equal(CoreHold.None, fixtures.Cores("F1").Hold);
     }
 
     [Fact]
     public async Task PickingWhileAStoryRunsIsRefused()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
 
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
 
@@ -52,5 +66,17 @@ public sealed class SwitchingStoriesKeepsTheChaptersTests
 
         Assert.Equal("The Test Story is your story. Switch to change it.", refusal);
         Assert.Equal(Id, fixtures.Stories.Current("F1")!.Id);
+    }
+
+    [Fact]
+    public async Task ABeaconScanIsStampedOnTheRunningStory()
+    {
+        using var fixtures = Fixtures();
+
+        Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
+
+        fixtures.ScanBeacon("F1", BeaconAddress, Now.AddDays(2));
+
+        Assert.Equal(Now.AddDays(2), fixtures.Stories.Current("F1")!.BeaconScanAt);
     }
 }

@@ -27,12 +27,12 @@ public sealed class TheStoryPageShowsEachSpeakersPictureTests
 
     private const string Ship = "core.warden";
 
-    private static readonly WrittenStory Written = StoryFixture.Written with
+    private static readonly StorySecret Secret = StoryFixture.Secret with
     {
         Cast =
         [
-            new WrittenMember { Id = "ren", Name = "Ren", Who = "A dock hand.", Role = "a dock hand" },
-            new WrittenMember { Id = "yui", Name = "Yui", Who = "A courier.", Role = "a courier" },
+            new StorySpeaker { Id = "ren", Name = "Ren", Who = "A dock hand.", Provider = StorySpeaker.Kokoro, Voice = "bm_george", Primary = true },
+            new StorySpeaker { Id = "yui", Name = "Yui", Who = "A courier.", Provider = StorySpeaker.Kokoro, Voice = "af_heart" },
         ],
     };
 
@@ -66,22 +66,21 @@ public sealed class TheStoryPageShowsEachSpeakersPictureTests
         Picture = picture,
     };
 
-    private static (Window Window, PanelView Panel) Open(Adventure story, SpeakerPictureFixture fixture, WrittenStory? written = null, string? commander = null)
+    private static (Window Window, PanelView Panel) Open(Adventure story, SpeakerPictureFixture fixture)
     {
         var paths = fixture.Paths;
         var store = new AdventureStore(Path.Combine(paths.Data, "adventures.json"), fixture.Files, NullLogger<AdventureStore>.Instance);
         var book = new AdventureBook(store, NullLogger<AdventureBook>.Instance);
         Assert.Null(book.Write("F1", story));
 
+        var generator = AdventureFixture.Generator();
+
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), fixture.Files, NullLogger<StoryStore>.Instance);
         var director = new StoryDirector(
-            stories, book, () => new StoryCatalog([StoryFixture.Story], [written ?? Written]), (_, _) => { }, NullLogger.Instance)
-        {
-            Game = () => commander is null ? null : new D47.Core.Journal.CommanderGameState(new D47.Core.Journal.CommanderIdentity("F1", commander)),
-        };
+            stories, book, () => new StoryCatalog([StoryFixture.Story], () => [Secret]), generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
 
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { },
+            book, generator, () => null, () => "F1", () => Now, _ => { }, () => false, () => null, () => { },
             Stories: director,
             Pictures: fixture.Portraits.Pictures,
             ShipPicture: () => Ship);
@@ -107,7 +106,6 @@ public sealed class TheStoryPageShowsEachSpeakersPictureTests
         fixture.Ship("the-test-story.ren", Colors.Green);
         fixture.Ship(Ship, Colors.Red);
         fixture.Ship(SpeakerPictures.Narrator, Colors.Blue);
-        fixture.Ship(SpeakerPictures.StoryCommander, Colors.White);
         return fixture;
     }
 
@@ -171,37 +169,6 @@ public sealed class TheStoryPageShowsEachSpeakersPictureTests
         Assert.Equal(2, drawn.Count);
         AssertShows(fixture, drawn[0], "the-test-story.ren");
         AssertShows(fixture, drawn[1], Ship);
-    }
-
-    [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void TheCommandersLineIsDrawnWithTheirNameAndThePortraitD47Ships(bool scripted)
-    {
-        var fixture = Fixture($"d47-story-page-commander-{scripted}");
-        var line = new AdventureLine { Text = "I see it.", Speaker = WrittenStory.CommanderSpeaker };
-
-        var (_, panel) = Open(Story([line], []) with { Scripted = scripted }, fixture);
-
-        AssertShows(fixture, Assert.Single(Pictures(panel)), SpeakerPictures.StoryCommander);
-        Assert.Contains(panel.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Commander");
-    }
-
-    [AvaloniaFact]
-    public void AnAuthoredLineWithAPlaceholderShowsTheCommandersName()
-    {
-        var fixture = Fixture("d47-story-page-placeholder");
-        var named = Written with
-        {
-            Chapters = [Written.Chapters[0] with { OpeningLines = [new WrittenLine { Id = "a", Speaker = "ren", Text = "Bay four, Commander.", WithName = "Bay four, {commander-first}." }] }],
-        };
-
-        var (_, panel) = Open(Story([new AdventureLine { Text = "Bay four, Commander.", Speaker = "ren" }], []) with { Scripted = true }, fixture, named, "VEX ORRIN");
-
-        var texts = panel.GetVisualDescendants().OfType<TextBlock>().Select(block => block.Text).ToList();
-
-        Assert.Contains("Bay four, Vex.", texts);
-        Assert.DoesNotContain("Bay four, Commander.", texts);
     }
 
     [AvaloniaFact]

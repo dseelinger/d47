@@ -1682,9 +1682,10 @@ row; the **Last session recap** entry under **Privacy and egress** goes silent w
 #### Story objectives {#adventure}
 
 An objective of the story you are following, said when you reach the place it waits for
-(list.md Phase 47). A stock story's chapter is a handful of objectives, each met by something the
-journal can prove: you arrived in a system, docked at a station, landed on or scanned a body, or were
-promoted.
+(list.md Phase 47). A short story is one the core tells you across a flight — a spine,
+a handful of objectives, each anchored to a real place by the one thing the journal can prove: you
+arrived in a system, docked at a station, landed on or scanned a body, or were promoted. The
+Stories tab is where you ask for one; this is the voice it reaches you by.
 
 **A short acknowledgement lands the moment the objective fires** — one of ten stock lines
 (*"That's it."*, *"There it is."*) followed by what you did: *"That's it. You docked at Ossen's
@@ -1696,13 +1697,16 @@ round trip is the delay it exists to arrive ahead of. The objective itself follo
 The objective waits twenty seconds after it fires, so the line is not read over the jump it arrived
 on and three objectives in a minute are not three model calls. An objective that comes due while you are
 being interdicted or the game says you are in danger is **held until you are clear**. Then only its
-hand-off is said, unless it ends a chapter, which is said in full; one that a later
+hand-off is said, unless it offers a choice or ends a chapter, which are said in full; one that a later
 objective has overtaken is not said. The story is still in the conversation, so ask and the core
 picks it up. The opening, said when you
 accept a story, does not wait: you just pressed Begin.
 
-The objective's lines are its author's recordings, and no model writes or changes them. The core can talk about the
-lines you have heard and the objective you are on, and is told nothing of what is ahead.
+With a language model configured the core aboard says the objective in its own voice, keeping every
+fact in it and adding none; without one, or with personality off, the authored line is read as
+written. The core knows what you know: the story's premise and stake ride with every turn, the
+turn and the ending arrive only when their objectives fire, and the objectives ahead never do — so it can
+foreshadow, because the lines it was given do, and it cannot spoil what it has not been told.
 
 ```text
 Ossen's Lantern. The nebula is what is left of the star this white dwarf used to be. Scoop here.
@@ -1710,6 +1714,11 @@ Ossen's Lantern. The nebula is what is left of the star this white dwarf used to
 
 Off leaves the story in the conversation and stops it being read out — the acknowledgement with
 it, since both belong to this callout.
+
+#### Backstory reminder {#backstory-nudge}
+
+After an objective whose function is a turn or a setback, one more plain line says the story has turned and your Backstory still describes
+where it began. It is said only when a Backstory is set and only if the objective itself was said. No model is called and nothing writes to your Backstory.
 
 While an objective is between firing and being said, the Stories tab shows that the core is
 composing, on the desktop window and in the headset alike.
@@ -2036,7 +2045,7 @@ the callout settings turns it off.
 #### Speak without being asked {#enabled}
 
 Off means Directive 47 only ever answers. Every line on this page stops with it, the
-chatter included. Answers to what you ask keep working.
+chatter and the Narrator included. Answers to what you ask keep working.
 While you are away, these lines are not spoken on a voice that charges; see
 [Away after (minutes)](privacy.md#away-minutes).
 
@@ -2072,8 +2081,7 @@ less the limpets aboard is under this, which keeps it quiet in a ship you are no
 
 Where you consider home, for the arrival callout. It is per Commander: each Commander on the
 machine has their own, and it is blank until they set one. There is no
-default — no journal event reports that. A stock story can have an objective that asks you to set it;
-the story never sets it for you.
+default — no journal event reports that.
 
 ---
 
@@ -2114,7 +2122,8 @@ Eight situations are covered: docked, landed, supercruise, normal space, fuel sc
 SRV, on foot on a planet, and on foot in a station.
 
 **A stock core makes no idle remarks.** While COVAS is aboard, this line, the
-[opening line](#continuity) and the word on getting into or leaving a game are not said.
+[opening line](#continuity) and the word on getting into or leaving a game are not said; the
+[Narrator](#narrator) speaks in their place.
 
 The core aboard writes every remark itself and it is genuinely theirs — Chart will tell you about
 the sky, the Quartermaster about what the run cost. It also knows who it is flying with: your
@@ -2256,8 +2265,8 @@ unprompted line of Directive 47's own waits its turn like anything else.
 
 > "stop calling out npc chatter" / "start calling out npc chatter"
 
-**Switching personality off silences these entirely**, as it does In Ship chatter, scenes and
-story lines: plain answers, no flavour, no chatter of either kind.
+**Switching personality off silences these entirely**, as it does In Ship chatter, scenes, story
+lines and the Narrator: plain answers, no flavour, no chatter of either kind.
 
 Set the interval to `0` if you want the switch without finding the switch.
 
@@ -2341,6 +2350,44 @@ model; with no language model configured this row is absent, and with personalit
 chatter muted in the mixer, there are no scenes.
 
 > "stop calling out scene chatter" / "start calling out scene chatter"
+
+#### Narrator {#narrator}
+
+It is silent while Elite is not running.
+
+**Who it is: a voice of its own**, neither your core nor anybody outside the ship. It tells your
+story in the third person and the past tense, the way a novel's narrator writes, from your
+[character sheet](conversation.md#character-sheet), your [Backstory](conversation.md#backstory) and
+your [current scenario](conversation.md#current-scenario), connected to where you are now. It names you as the
+character sheet does, with the pronouns it gives; with none given, it uses your name and no pronouns.
+It invents no events, writes no dialogue, asks nothing and gives no advice or instruction.
+
+It speaks only during a lull. The situation has to have held for ninety seconds, there is no fight
+going on, it is never in supercruise, and it keeps the same ninety seconds from any other chatter.
+Each gap lands somewhere between the least and the most time rows, thirty to sixty minutes out of the
+box, and the first narration of a session waits one full gap. A stock story that is running and
+switched on counts as a story to tell, and so does an adventure under way. With neither, it says
+nothing, whatever the character sheet, backstory and scenario hold.
+
+**With a stock core aboard, the core makes no idle remarks.** While the core actually aboard is a
+stock core such as COVAS, In Ship chatter is silent, and the Narrator speaks only on the rules
+above. With no character sheet it names you as the journal does. With a Guardian core or one of
+your own aboard, In Ship chatter runs as usual.
+
+**Every narration is written by the model, and sends the whole backstory**, one call to the
+background model for each narration. With no
+character sheet it also sends your Commander name from the journal. When the model is unreachable or returns nothing,
+the Narrator says nothing: there are no stock narrations. With no language model configured these
+rows are absent; with personality off, it is silent.
+
+It is captioned *Narrator* and spoken in its own voice from the provider that speaks for your ship,
+chosen with [Narrator voice](speech.md#narrator-voice) in Settings › Other voices › Narrator and stories. It is never the ship's voice.
+
+**A narration is not answered.** The Narrator is not on the Story
+[comms channel](comms.md#choose-who-your-comms-key-reaches), and push-to-talk goes to your core, so
+nothing you say reaches it. Saying "Narrator" starts no conversation with it.
+
+> "stop calling out the narrator" / "start calling out the narrator"
 
 <details markdown="1">
 <summary>The tool surface, for contributors</summary>

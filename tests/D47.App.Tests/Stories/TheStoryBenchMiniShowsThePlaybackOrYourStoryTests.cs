@@ -48,10 +48,11 @@ public sealed class TheStoryBenchMiniShowsThePlaybackOrYourStoryTests
         paths.EnsureCreated();
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), TestSurface.FilesFor(paths), NullLogger<StoryStore>.Instance);
         var baseSurface = AdventureFixture.Surface(paths);
-        var catalog = new StoryCatalog([StoryFixture.Story], [StoryFixture.Written]);
+        var catalog = new StoryCatalog([StoryFixture.Story], () => [StoryFixture.Secret]);
         var director = new StoryDirector(
             stories, baseSurface.Book, () => catalog,
-            (_, _) => { }, NullLogger.Instance);
+            (_, _, _) => Task.FromResult(new D47.Core.Adventures.AdventureOutcome(null, null, "Not written.", [])),
+            () => null, _ => { }, NullLogger.Instance);
 
         var player = new StoryRunPlayer(
             new AudioArbiter(new SteppedSink(), NullLogger<AudioArbiter>.Instance).Start(),

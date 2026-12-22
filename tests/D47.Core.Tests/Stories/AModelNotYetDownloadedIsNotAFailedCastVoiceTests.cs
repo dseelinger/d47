@@ -45,7 +45,7 @@ public sealed class AModelNotYetDownloadedIsNotAFailedCastVoiceTests
         var cast = new FallingBackTtsProvider(
             new Throws(new TtsException("Download it first.", fault: TtsFault.NotDownloaded)), pinned, "pinned-voice", failures.Add);
 
-        await cast.SynthesizeAsync("Hold position.", new VoiceSelection("marlow"), TestContext.Current.CancellationToken);
+        await cast.SynthesizeAsync("こんにちは", new VoiceSelection("marlow") { Language = "ja" }, TestContext.Current.CancellationToken);
 
         Assert.Equal(["pinned-voice"], pinned.Voices);
         Assert.Empty(failures);

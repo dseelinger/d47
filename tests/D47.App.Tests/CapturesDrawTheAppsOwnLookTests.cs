@@ -145,6 +145,10 @@ public class CapturesDrawTheAppsOwnLookTests
             new AdventureStore(Path.Combine(paths.Data, "adventures.json"), new DiskFileSystem(), NullLogger<AdventureStore>.Instance),
             NullLogger<AdventureBook>.Instance);
 
+        var generator = new AdventureGenerator(
+            () => null, () => null, () => null, () => null, () => null, () => state,
+            () => null, () => null, null, null, NullLogger.Instance);
+
         var plans = new RoutePlanBook(Path.Combine(paths.Data, "route-plans.json"), new MemoryFileSystem(), NullLogger<RoutePlanBook>.Instance);
 
         var route = new NavRoute
@@ -164,7 +168,7 @@ public class CapturesDrawTheAppsOwnLookTests
         panel.EnableChecklist(checklists);
         panel.EnableRouting(new RoutingSurface(() => route, () => "Alpha Centauri", CapabilityRegistry.Build([]), plans));
         panel.EnableAdventures(new AdventureSurface(
-            book, () => state, () => "F1", () => Now, _ => { }));
+            book, generator, () => state, () => "F1", () => Now, _ => { }, () => false, () => null, () => { }));
 
         var view = new SettingsView();
         panel.EnableSettings(() =>

@@ -26,7 +26,7 @@ public sealed class AnObjectiveTheShipCannotDockAtIsSaidTests
 
     private static StoryFixtures ChapterDockingAt(PadSize? largest)
     {
-        var fixtures = new StoryFixtures();
+        var fixtures = StoryFixtures.ScriptedWith();
 
         fixtures.SaveRunning([ChapterKey]);
         Assert.Null(fixtures.Book.Write("F1", StoryFixtures.GeneratedChapter(ChapterKey, "The Anchorage", Id, DebtSpine,
@@ -48,7 +48,7 @@ public sealed class AnObjectiveTheShipCannotDockAtIsSaidTests
         }
 
         Assert.Equal(
-            ["Ritter Hub has medium pads at most, and your Type-9 Heavy needs a large one. Swap to a ship that fits, or say \"mark this objective done\" to move on."],
+            ["Ritter Hub has medium pads at most, and your Type-9 Heavy needs a large one. Swap to a ship that fits, or say \"never ask this\" for a different objective."],
             said);
     }
 
@@ -92,10 +92,10 @@ public sealed class AnObjectiveTheShipCannotDockAtIsSaidTests
     }
 
     [Fact]
-    public void AnAdventureOutsideAStoryIsNotWarnedAbout()
+    public void AShortStoryPointsToItsOwnPage()
     {
         var said = new List<string>();
-        using var fixtures = new StoryFixtures();
+        using var fixtures = StoryFixtures.ScriptedWith();
         var adventure = LanternRoute() with { Beats = [Beat("The Hub", "catalyst", DockAt(PadSize.Medium), "To one name.")] };
 
         Assert.Null(fixtures.Book.Write("F1", adventure));
@@ -104,7 +104,7 @@ public sealed class AnObjectiveTheShipCannotDockAtIsSaidTests
 
         fixtures.Director.WarnPadMismatch("F1", "type9");
 
-        Assert.Empty(said);
+        Assert.EndsWith("or use Never ask this on its page.", Assert.Single(said));
     }
 
     [Fact]

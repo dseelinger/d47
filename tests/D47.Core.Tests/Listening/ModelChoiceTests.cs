@@ -212,10 +212,11 @@ public class ModelChoiceTests
             Speech = new SpeechSettings { Provider = Core.Audio.TtsProviderCatalog.NoneId },
             Books = new BookSettings { Provider = Core.Audio.TtsProviderCatalog.KokoroId },
 
-            // And the hull art, which fetches a picture and a turntable on a press, and the stock codex pictures.
+            // And the hull art, which fetches a picture and a turntable on a press, the stock codex pictures and the
+            // stock story downloads.
             Ui = new UiSettings
             {
-                HullArt = false, AvatarClips = false, CodexPictures = false, StoryRatings = false,
+                HullArt = false, AvatarClips = false, CodexPictures = false, StoryDownloads = false, StoryRatings = false,
             },
             Usage = new UsageSettings { Counts = false },
             WebApp = new WebAppSettings { Enabled = false },
@@ -229,9 +230,9 @@ public class ModelChoiceTests
         string[] always =
         [
             EgressDisclosure.Donation, EgressDisclosure.RareIndex, EgressDisclosure.Books, EgressDisclosure.GalaxySearch, EgressDisclosure.ShipyardStock,
-            EgressDisclosure.ColonisationPlanner, EgressDisclosure.CommunityBiology,
+            EgressDisclosure.ColonisationPlanner, EgressDisclosure.NotablePlaces, EgressDisclosure.CommunityBiology,
             EgressDisclosure.BgsTick, EgressDisclosure.GalNet, EgressDisclosure.ServerStatus,
-            EgressDisclosure.SignalIndex, EgressDisclosure.StockStories,
+            EgressDisclosure.SignalIndex,
 
             // Sent only when the Commander asks, so the request is its only switch, as the donation's press is.
             EgressDisclosure.RegionFirstReport, EgressDisclosure.PodcastSearch,

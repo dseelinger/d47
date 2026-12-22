@@ -285,12 +285,13 @@ hours, for the published list of models, their defaults and their prices. Nothin
 it: no key, no journal content and no identifier beyond the request itself. **Fetch model updates**
 in the [Language model](conversation.md#fetch-model-updates) settings turns it off.
 
-**Stock stories** — `github.com`, which redirects to GitHub's asset storage, from the `stories-2`
-release. D47 asks for the list of stock stories and the covers and cast pictures it names the first time the
-Stories page opens in a session, or at startup while your story waits for its next chapter to be published. It asks for a story's text and its media file, which holds the recordings and
-pictures of its lines, when you open its page or pick it, when one is missing for a story under way, and when the
-story was published again. They are kept in `data\stories`.
+**Stock stories** — `github.com`, which redirects to GitHub's asset storage, from the `stories-1`
+release. D47 asks for the list of stock stories and the cast pictures it shows the first time the
+Stories page opens in a session, and for a story's hidden layer and every cast picture when you pick
+it, and keeps them in `data\stories`.
 Nothing about you goes with it: no key, no Commander name, no position and nothing from your journal.
+**Download stock stories** in the Stories settings turns it off, and the Stories page then lists
+only stories already on disk.
 
 **Chatterbox voices** — `github.com`, which redirects to GitHub's asset storage, from the
 `chatterbox-voices-1` release. Twelve Chatterbox voices come with D47. Any other is asked for the
@@ -518,12 +519,14 @@ bounty, a message received, damage), a change in the ship's status, anything you
 and anything Directive 47 says. The log says when you become away and when you are back.
 
 While you are away, Directive 47 sends no model call you did not start to a model that is not on
-this computer: no reworded callout (it is spoken as written), no NPC chatter, no
-ambient remark and no lore lookup. A name's accent, a Chronicler's passage or a Nemesis secret not
+this computer: no reworded callout (it is spoken as written), no NPC chatter, no Narrator line, no
+ambient remark, no lore lookup, and no new story chapter. A chapter that comes due waits and is
+written once you are back, and a name's accent, a Chronicler's passage or a Nemesis secret not
 asked for while you were away is asked for at the next chance. These still go out while you are
 away:
 
 - calls to a model on this computer;
+- a chapter that was already being written when you left;
 - your own turns, the Commander's log, and anything you start from a button.
 
 Unprompted speech on a voice that charges stops the same way: while you are away, a callout, chatter
@@ -537,7 +540,7 @@ the answer to anything you ask.
 
 The settings panel carries one row per destination, saying the same things this page does
 {#egress-recap} {#egress-websearch} {#egress-screen} {#egress-updates} {#egress-modelcatalog} {#egress-diagnostics} {#egress-journal}
-{#egress-tts} {#egress-stt} {#egress-galaxy} {#egress-colonisationplanner} {#egress-colonisationprogress} {#egress-bgstick} {#egress-galnet} {#egress-serverstatus} {#egress-signalindex} {#egress-eddn} {#egress-rareindex} {#egress-books} {#egress-podcasts} {#egress-podcastsearch} {#egress-archivevideos} {#egress-nasavideos} {#egress-blenderfilms} {#egress-models} {#egress-chatterboxvoices} {#egress-communitybiology} {#egress-regionfirstreport} {#egress-shipyardstock}
+{#egress-tts} {#egress-stt} {#egress-galaxy} {#egress-colonisationplanner} {#egress-colonisationprogress} {#egress-bgstick} {#egress-galnet} {#egress-serverstatus} {#egress-signalindex} {#egress-eddn} {#egress-rareindex} {#egress-books} {#egress-podcasts} {#egress-podcastsearch} {#egress-archivevideos} {#egress-nasavideos} {#egress-blenderfilms} {#egress-models} {#egress-chatterboxvoices} {#egress-notableplaces} {#egress-communitybiology} {#egress-regionfirstreport} {#egress-shipyardstock}
 {#egress-hullart} {#egress-codexpictures} {#egress-codexpublish} {#egress-avatarclips} {#egress-stockstories} {#egress-storyratings} {#egress-usagecounts} {#egress-webapp} {#egress-pictures} {#egress-codexcaptures} {#egress-ownvoice} {#egress-customvoices} {#egress-captainslog} {#egress-screenshots}
 {#egress-donation} — but computed live from your settings
 rather than written down once. They are read-only: not something you set, something Directive 47

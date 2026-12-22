@@ -12,7 +12,16 @@ public class TheFloorReachesTheBackgroundCallsAndOnlyThemTests
         // The Commander's log, quoted at a price before anything is written.
         "Model = late.Host?.Turns.Model,",
 
+        // Adventure generation.
+        "() => turns.Model,",
+
+        // The detour Change objective proposes on a story chapter, which the Commander waits on.
+        "() => turns.Model,",
+
         // The debrief's proposed wording.
+        "Turns.Model,",
+
+        // The Narrator's recap, which the Commander asked for and waits on.
         "Turns.Model,",
 
         // Whether a journal condition would tick a line typed into the checklist's Add box (#1058).
@@ -58,17 +67,17 @@ public class TheFloorReachesTheBackgroundCallsAndOnlyThemTests
     }
 
     /// <summary>
-    /// Twelve callers, all of them carrying no conversation history and already declaring a cold prefix —
+    /// Thirteen callers, all of them carrying no conversation history and already declaring a cold prefix —
     /// which is what makes pointing them at a cheap model cost no cache at all.
     /// </summary>
     [Fact]
-    public void TheBackgroundModelIsReadByTheTwelveCallsTheCommanderIsNotWaitingOn()
+    public void TheBackgroundModelIsReadByTheThirteenCallsTheCommanderIsNotWaitingOn()
     {
         var readers = CodeLinesContaining("Turns.BackgroundModel")
             .Where(line => !line.StartsWith("Turns.BackgroundModel =", StringComparison.Ordinal))
             .ToList();
 
-        Assert.Equal(12, readers.Count);
+        Assert.Equal(13, readers.Count);
         Assert.All(readers, line => Assert.Equal("Turns.BackgroundModel,", line));
     }
 

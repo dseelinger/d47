@@ -125,4 +125,23 @@ public sealed class AReachedBeatIsALogFactTests
         Assert.All(beats, beat => Assert.EndsWith("in the story The Marker, three.", beat.Statement, StringComparison.Ordinal));
     }
 
+    [Trait("Category", "Integration")]
+    [Fact]
+    public void NoSealedTextAppearsInADigestOfAStoryChapter()
+    {
+        var digest = Digest(Chapter("the-marker"));
+        var text = string.Join('\n', digest.Facts.Select(fact => fact.Statement + " " + fact.Provenance()));
+
+        var leaks = StoryFixtures.Catalog.Secrets
+            .SelectMany(secret => secret.Texts().SelectMany(field => Sentences(field.Text).Select(sentence => (secret.Id, field.Field, sentence))))
+            .Where(entry => text.Contains(entry.sentence, StringComparison.OrdinalIgnoreCase))
+            .Select(entry => $"{entry.Id} ({entry.Field})")
+            .ToList();
+
+        Assert.True(leaks.Count == 0, string.Join(Environment.NewLine, leaks));
+    }
+
+    private static IEnumerable<string> Sentences(string text) =>
+        text.Split(['.', '?', '!', ';', ':', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(sentence => sentence.Length >= 24);
 }

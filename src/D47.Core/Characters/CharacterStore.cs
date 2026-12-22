@@ -33,9 +33,6 @@ public sealed class CharacterStore(string path, IFileSystem files, ILogger<Chara
     /// <summary>Raised when the set changed, whoever wrote it.</summary>
     public event Action? Changed;
 
-    /// <summary>Raised after <see cref="Set"/> adds a character, with the character; not when it replaces one.</summary>
-    public event Action<CustomCharacter>? Created;
-
     /// <summary>This Commander's characters, in the order they were added.</summary>
     public IReadOnlyList<CustomCharacter> CharactersOf(string? fid) => HeldBy(fid).Characters;
 
@@ -95,11 +92,6 @@ public sealed class CharacterStore(string path, IFileSystem files, ILogger<Chara
                 ? [.. held.Characters.Select(other => string.Equals(other.Id, tidy.Id, StringComparison.Ordinal) ? tidy : other)]
                 : [.. held.Characters, tidy],
         });
-
-        if (!replaced)
-        {
-            Created?.Invoke(tidy);
-        }
 
         return null;
     }

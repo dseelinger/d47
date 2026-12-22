@@ -100,6 +100,23 @@ public class AdventureCalloutTests
         Assert.Equal(-1, said.Variant);
     }
 
+    [Fact]
+    public void AHeldOpeningWaitsUntilTheHoldLifts()
+    {
+        var (book, _) = Wired();
+        var held = true;
+        var callout = new AdventureCallout(book) { Held = commander => held && commander == "F1" };
+        book.Abandon("F1", "the-lantern-route", Accepted);
+        book.Begin("F1", "the-lantern-route", Accepted.AddMinutes(1));
+
+        Assert.Empty(callout.Examine(At(Accepted.AddMinutes(1), [])));
+        Assert.Empty(callout.Examine(At(Accepted.AddMinutes(2), [])));
+
+        held = false;
+
+        Assert.Equal("adventure.the-lantern-route.opening", callout.Examine(At(Accepted.AddMinutes(3), [])).First().Key);
+    }
+
     private static readonly string LanternHandOff =
         "Next: scan The Quiet Field A 2 in The Quiet Field — the ship's own scanner from supercruise does it, or a close pass; no surface scanner is needed, and simply going there counts if you have scanned it before.";
 

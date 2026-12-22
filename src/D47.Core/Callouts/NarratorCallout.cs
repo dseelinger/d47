@@ -1,0 +1,120 @@
+using D47.Core.Adventures;
+using D47.Core.Audio;
+using D47.Core.Journal;
+using D47.Core.Stories;
+
+namespace D47.Core.Callouts;
+
+/// <summary>
+/// A marker, during a lull, for the Narrator to tell the Commander's story. The app has the model write the
+/// narration; the marker's own text is empty.
+/// </summary>
+public sealed class NarratorCallout(NearbyFight fight) : ICallout
+{
+    public string Id => "narrator";
+
+    public const string KeyPrefix = "narrator.";
+
+    public const string Key = KeyPrefix + "story";
+
+    /// <summary>A narration that leans toward a stalled adventure's next beat; the adventure's key follows.</summary>
+    public const string NudgePrefix = KeyPrefix + "nudge.";
+
+    /// <summary>Off means no narration, whatever else is enabled.</summary>
+    public Func<bool> Enabled { get; set; } = () => true;
+
+    /// <summary>Whether a stock story is running and switched on for the active Commander.</summary>
+    public Func<bool> StoryRunning { get; set; } = () => false;
+
+    /// <summary>The running story's asides, or null when stories are not wired.</summary>
+    public StoryMissionAsides? StoryAsides { get; set; }
+
+    /// <summary>The adventures under way, checked for one stalled at its next beat.</summary>
+    public Func<IReadOnlyList<AdventureStanding>> Adventures { get; set; } = () => [];
+
+    /// <summary>The shortest gap between two narrations; zero silences the Narrator, stock core or not.</summary>
+    public TimeSpan Interval { get; set; } = TimeSpan.FromMinutes(30);
+
+    /// <summary>The longest; each gap lands somewhere in [<see cref="Interval"/>, <see cref="Longest"/>].</summary>
+    public TimeSpan Longest { get; set; } = TimeSpan.FromMinutes(60);
+
+    /// <summary>Whether the core aboard is a stock core. It does not change when the Narrator speaks: lull narration needs a running story or an adventure under way.</summary>
+    public Func<bool> StockCoreAboard { get; set; } = () => false;
+
+    /// <summary>How long a situation has to hold before it is narrated.</summary>
+    public TimeSpan Settle { get; set; } = TimeSpan.FromSeconds(90);
+
+    private readonly UnpromptedPace _pace = new(2);
+    private readonly HashSet<string> _nudged = new(StringComparer.OrdinalIgnoreCase);
+
+    public IEnumerable<Announcement> Examine(CalloutContext context)
+    {
+        var situation = AmbientLines.Situate(context.Status);
+
+        _pace.Watch(situation, context.Now);
+
+        // Never in supercruise or hyperspace, which Status.json reports under the same flag, scooping included.
+        if (context.IsPriming
+            || !Enabled()
+            || Interval <= TimeSpan.Zero
+            || situation == AmbientSituation.None
+            || context.Status.Has(StatusFlags.Supercruise))
+        {
+            yield break;
+        }
+
+        // The first narration of a session waits one full gap.
+        if (!_pace.Due(context.Now, Interval, Longest, Settle))
+        {
+            yield break;
+        }
+
+        if (fight.On(context.Now, context.Status)
+            || context.InOperation
+            || CalloutEngine.ChatterOwesQuiet(context.LastChatter, context.Now, Interval))
+        {
+            yield break;
+        }
+
+        var stalled = Adventures().FirstOrDefault(standing =>
+            !_nudged.Contains(standing.Adventure.Key) && AdventureNudge.IsDue(standing, context.Now));
+
+        if (stalled is null && !StoryRunning() && Adventures().Count == 0)
+        {
+            yield break;
+        }
+
+        _pace.Spoke(context.Now);
+
+        if (stalled is not null)
+        {
+            _nudged.Add(stalled.Adventure.Key);
+        }
+
+        yield return new Announcement(
+            stalled is null ? Key : NudgePrefix + stalled.Adventure.Key,
+            stalled is null ? string.Empty : AdventureNudge.Facts(stalled, lightYears: null))
+        {
+            StoryAside = stalled is null ? Untold(context.State?.Missions) : null,
+            Urgency = CalloutUrgency.Routine,
+            Cooldown = Interval,
+            Chatter = Interval,
+            Voice = VoiceRole.Narrator,
+            Variant = _pace.Picks - 1,
+        };
+    }
+
+    /// <summary>The story's aside for the newest mission on the board that has not had one, or null.</summary>
+    private MissionAside? Untold(MissionBoard? board) =>
+        StoryAsides is { } asides && board?.Missions
+            .Where(mission => !asides.Told(mission.Id))
+            .MaxBy(mission => mission.AcceptedAt) is { } newest
+            ? asides.Take(newest)
+            : null;
+
+    /// <summary>The adventure a nudge is about, or null when the key is not a nudge.</summary>
+    public static string? Nudged(string? key) =>
+        key is not null && key.StartsWith(NudgePrefix, StringComparison.Ordinal) && key.Length > NudgePrefix.Length
+            ? key[NudgePrefix.Length..]
+            : null;
+}

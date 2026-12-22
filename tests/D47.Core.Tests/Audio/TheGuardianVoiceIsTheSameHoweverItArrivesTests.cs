@@ -102,10 +102,16 @@ public class TheGuardianVoiceIsTheSameHoweverItArrivesTests
         Assert.Equal(colour(Speech).Pcm.ToArray(), Chunked(running(), Speech.Pcm.ToArray(), 788));
     }
 
-    [Fact]
-    public void ACastMemberOverALinkRunsWhatTheirTreatmentApplies()
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0.5)]
+    public void ACastMemberWithEffectsRunsWhatItsTreatmentApplies(double? link)
     {
-        var pinned = new PinnedVoice("kokoro", "bm_george") { Link = 0.5 };
+        var pinned = new PinnedVoice("kokoro", "bm_george")
+        {
+            Link = link,
+            Effects = [new StorySpeakerEffect("comb", 12), new StorySpeakerEffect("cylon", 1)],
+        };
 
         Assert.Equal(
             CastVoice.Treatment(pinned)!(Speech).Pcm.ToArray(),

@@ -64,5 +64,6 @@ public class AJetConeBoostCountsForItsStarTests
         Assert.True(trigger.IsCounted);
         Assert.Equal("Neutron boosts: 1 of 2", trigger.Progress(1));
         Assert.Equal("supercharge your frame shift drive in a neutron star's jet cone 2 times", trigger.Describe());
+        Assert.Equal("boost off jet cones", RefusedActivities.Phrase(TriggerKind.Boost, null));
     }
 }

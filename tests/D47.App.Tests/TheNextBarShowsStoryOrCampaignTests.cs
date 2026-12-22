@@ -12,7 +12,7 @@ namespace D47.App.Tests;
 public sealed class TheNextBarShowsStoryOrCampaignTests
 {
     private static readonly ObjectiveStripText Story =
-        new("NEXT", "Scan the beacon in ", "Sol", "Sol", null, false, "THE SALT ROAD");
+        new("NEXT", "Scan the beacon in ", "Sol", "Sol", null, false, false, "THE SALT ROAD");
 
     private static CampaignNextAction Action(string sentence, string system = "Arque", FrontKind kind = FrontKind.Conflict) =>
         new(new Front(kind, system, "reason", SystemIntent.Hold, true, "Arque Partners", "", null, null, false), sentence, null)

@@ -1,5 +1,6 @@
 using D47.Core.Journal;
 using D47.Core.Knowledge;
+using D47.Core.Stories;
 
 namespace D47.Core.Goals;
 
@@ -108,13 +109,44 @@ public sealed record GoalTrack
         };
     }
 
-    /// <summary>A story: one segment per chapter.</summary>
-    public static GoalTrack Written(int chapters, int done) => new()
+    /// <summary>A story: one segment per clue and finale line, in chapters by stage and then the finale.</summary>
+    public static GoalTrack Story(StoryPacing pacing, int linesGiven)
     {
-        Segments = [.. Enumerable.Range(1, chapters).Select(chapter => new GoalSegment($"Chapter {chapter}", 1))],
-        Chapters = [new GoalChapter("Chapters", 0, chapters)],
-        Current = Math.Clamp(done, 0, chapters),
-    };
+        ArgumentNullException.ThrowIfNull(pacing);
+
+        var clues = pacing.ClueDays.Count;
+        var segments = new List<GoalSegment>();
+        var chapters = new List<GoalChapter>();
+        StoryStage? previous = null;
+
+        for (var clue = 1; clue <= clues; clue++)
+        {
+            var stage = pacing.Stages[clue];
+
+            if (stage != previous)
+            {
+                chapters.Add(new GoalChapter(StoryClues.StageName(stage), segments.Count, 0));
+                previous = stage;
+            }
+
+            chapters[^1] = chapters[^1] with { Count = chapters[^1].Count + 1 };
+            segments.Add(new GoalSegment($"Clue {clue}", 1));
+        }
+
+        chapters.Add(new GoalChapter(StoryClues.StageName(StoryStage.Finale), segments.Count, pacing.FinaleChapters));
+
+        for (var chapter = 1; chapter <= pacing.FinaleChapters; chapter++)
+        {
+            segments.Add(new GoalSegment(pacing.FinaleChapters == 1 ? "Finale" : $"Finale chapter {chapter}", 1));
+        }
+
+        return new GoalTrack
+        {
+            Segments = segments,
+            Chapters = chapters,
+            Current = Math.Clamp(linesGiven, 0, segments.Count),
+        };
+    }
 
     private static int Needed(int rank) => PowerplayRanks.MeritsNeeded(rank) ?? 0;
 }

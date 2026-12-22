@@ -60,7 +60,7 @@ public sealed class AStoryRunsPageReplaysItsLinesTests
 
     private static SpokenClip Spoken() => new([new AudioClip("line", new byte[960], AudioFormat.Standard)], "kokoro", "voice-a");
 
-    private static Rig Open(bool lines = true, bool headset = false, Func<Story, StoryRunLine, Action<double>, Task<SpokenAgain>>? speakAgain = null, StoryState state = StoryState.Running)
+    private static Rig Open(bool lines = true, bool headset = false, Func<Story, StoryRunLine, Action<double>, Task<SpokenAgain>>? speakAgain = null)
     {
         var files = new MemoryFileSystem();
         var book = new AdventureBook(
@@ -69,13 +69,14 @@ public sealed class AStoryRunsPageReplaysItsLinesTests
         var stories = InMemoryStories.Create();
         var record = new StoryRunRecord(files, "story-runs", stories, () => Commander, null, new NoopProtector(), NullLogger.Instance);
         var messages = new MessageStore("messages.json", files, NullLogger<MessageStore>.Instance) { Record = record };
+        var generator = AdventureFixture.Generator();
         var director = new StoryDirector(
-            stories, book, () => StoryFixture.Catalog, (_, _) => { }, NullLogger.Instance)
+            stories, book, () => StoryFixture.Catalog, generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance)
         {
             Records = record,
         };
 
-        stories.Save(Commander, Run with { State = state });
+        stories.Save(Commander, Run);
 
         foreach (var chapter in Chapters)
         {
@@ -109,7 +110,7 @@ public sealed class AStoryRunsPageReplaysItsLinesTests
             work => work(),
             speakAgain);
         var surface = new AdventureSurface(
-            book, () => null, () => Commander, () => Now, _ => { },
+            book, generator, () => null, () => Commander, () => Now, _ => { }, () => true, () => null, () => { },
             Messages: messages, Stories: director,
             RunPlayer: player);
 
@@ -201,13 +202,10 @@ public sealed class AStoryRunsPageReplaysItsLinesTests
         rig.Window.Close();
     }
 
-    [AvaloniaTheory]
-    [InlineData(StoryState.Running)]
-    [InlineData(StoryState.Finished)]
-    [InlineData(StoryState.Ended)]
-    public void AClueSaidBetweenTwoChaptersIsListedUnderTheChapterBeforeIt(StoryState state)
+    [AvaloniaFact]
+    public void AClueSaidBetweenTwoChaptersIsListedUnderTheChapterBeforeIt()
     {
-        var rig = Open(state: state);
+        var rig = Open();
         var rows = Opened(rig).Rows;
 
         var clue = rows.OfType<StoryRunEntry>().Single(entry => entry.Line.Body == "A clue after ch1");
@@ -258,13 +256,10 @@ public sealed class AStoryRunsPageReplaysItsLinesTests
         rig.Window.Close();
     }
 
-    [AvaloniaTheory]
-    [InlineData(StoryState.Running)]
-    [InlineData(StoryState.Finished)]
-    [InlineData(StoryState.Ended)]
-    public void PlayPlaysTheLinesRecordedClipAndALineWithoutOneHasPlayAndTheNoClipNote(StoryState state)
+    [AvaloniaFact]
+    public void PlayPlaysTheLinesRecordedClipAndALineWithoutOneHasPlayAndTheNoClipNote()
     {
-        var rig = Open(state: state);
+        var rig = Open();
         var page = Opened(rig);
 
         var plays = page.GetVisualDescendants().OfType<Button>().Where(button => button.Name == "PlayLine" && button.IsEffectivelyVisible).ToList();
@@ -313,7 +308,7 @@ public sealed class AStoryRunsPageReplaysItsLinesTests
         page.GetVisualDescendants().OfType<Button>().First(button => button.Name == name && button.IsEffectivelyVisible);
 
     private static string Place(StoryRunPage page, int number) =>
-        $"{number} of {page.Rows.OfType<StoryRunEntry>().Count()} · {StoryRunPage.Sender(MessageStore.Narrator)}".ToUpperInvariant();
+        $"{number} of {page.Rows.OfType<StoryRunEntry>().Count()} · {MessagesView.Sender(MessageStore.Narrator)}".ToUpperInvariant();
 
     [AvaloniaTheory]
     [InlineData(false)]
@@ -365,7 +360,7 @@ public sealed class AStoryRunsPageReplaysItsLinesTests
 
         var drawn = Drawn(rig.Window);
         Assert.Contains($"{StoryRunPage.SpeakingAgainLabel} · {Place(page, 2)}".ToUpperInvariant(), drawn);
-        Assert.Contains(StoryRunPage.SpeakingAgainText(StoryRunPage.Sender(MessageStore.Narrator)), drawn);
+        Assert.Contains(StoryRunPage.SpeakingAgainText(MessagesView.Sender(MessageStore.Narrator)), drawn);
         Assert.Contains(StoryRunPage.GeneratingText, drawn);
         using (var frame = ((Window)TopLevel.GetTopLevel(page)!).CaptureRenderedFrame()!)
         {

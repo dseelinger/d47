@@ -80,9 +80,6 @@ public sealed class VoicePipeline(
         set => _held = value;
     }
 
-    /// <summary>Whether the Commander has switched speech off; a story's recording is then shown and not played.</summary>
-    public Func<bool> SpeechOff { get; set; } = () => false;
-
     /// <summary>While true, an announcement on a billed provider is not synthesised.</summary>
     public Func<bool> PaidCallsStopped { get; set; } = () => false;
 
@@ -93,6 +90,9 @@ public sealed class VoicePipeline(
 
     /// <summary>The story cast member's voice the next turn is spoken in, or null for <see cref="Voice"/>.</summary>
     public D47.Core.Stories.PinnedVoice? Pinned { get; set; }
+
+    /// <summary>The language the next turn is spoken in; null for English.</summary>
+    public string? SpeakingLanguage { get; set; }
 
     /// <summary>The picture name of the speaker answering the next turn, or null for the ship's AI.</summary>
     public string? Picture { get; set; }
@@ -190,6 +190,7 @@ public sealed class VoicePipeline(
         TurnResult? result = null;
         var signal = 1.0;
         var inCabin = false;
+        string? translation = null;
         var addressedSeen = false;
         List<SpokenClip?> kept = [];
 
@@ -228,11 +229,16 @@ public sealed class VoicePipeline(
                         if (addressedSeen)
                         {
                             await FinishReplyAsync().ConfigureAwait(false);
+                            translation = null;
                         }
 
                         addressedSeen = true;
                         signal = addressed.Signal;
                         inCabin = addressed.InCabin;
+                        break;
+
+                    case TurnEvent.Translation english:
+                        translation = english.Text;
                         break;
 
                     case TurnEvent.TextDelta text:
@@ -241,7 +247,7 @@ public sealed class VoicePipeline(
                         // rather than when the turn ends.
                         if (speech is null && !_held && Pinned is { } pinned)
                         {
-                            speech = CastTurnSpeech(pinned, group, inCabin);
+                            speech = CastTurnSpeech(pinned, group, translation, inCabin);
                             _spoke = speech is not null;
                         }
                         else if (speech is null && !_held && Speaker(VoiceGroups.Of(SpeakingAs)) is { } provider)
@@ -266,6 +272,7 @@ public sealed class VoicePipeline(
                                 running: Running(role, colour, signal, inCabin: inCabin),
                                 voiceRow: SpeechCapability.VoiceRowFor(role),
                                 picture: Picture,
+                                utteranceCaption: translation,
                                 levels: Levels,
                                 place: PlaceOf(role, CaptionSpeaker, Voice.VoiceId, inCabin));
                             speech.SynthesisFailed += OnSynthesisFailed;
@@ -343,7 +350,8 @@ public sealed class VoicePipeline(
         VoiceRole role = VoiceRole.ShipAi,
         bool overheard = false,
         Func<IPcmFilter>? runningColour = null,
-        string? picture = null)
+        string? picture = null,
+        string? utteranceCaption = null)
     {
         if (_held || Speaker(slot) is not { } provider || Refuses(provider))
         {
@@ -353,7 +361,7 @@ public sealed class VoicePipeline(
         var applied = colour ?? Colour(role, overheard: overheard);
         var running = runningColour ?? (colour is null ? Running(role, applied, overheard: overheard) : null);
 
-        return await SpeakAsync(provider, text, channel, voice, group, applied, running, speaker, captioned, captionSpeaker, role, pinned: false, picture)
+        return await SpeakAsync(provider, text, channel, voice, group, applied, running, speaker, captioned, captionSpeaker, role, pinned: false, picture, utteranceCaption)
             .ConfigureAwait(false);
     }
 
@@ -361,7 +369,7 @@ public sealed class VoicePipeline(
     /// A turn's speech in a story cast member's voice, with the member's own treatment and kept with the story run's lines, as
     /// <see cref="AnnounceAsync(Announcement, VoiceSelection?)"/> speaks the member's lines; null when nothing can speak it.
     /// </summary>
-    private SpeechPipeline? CastTurnSpeech(D47.Core.Stories.PinnedVoice pinned, string group, bool inCabin)
+    private SpeechPipeline? CastTurnSpeech(D47.Core.Stories.PinnedVoice pinned, string group, string? translation, bool inCabin)
     {
         var crew = pinned is { IsCrewVoice: true, Fallback: null };
 
@@ -376,7 +384,7 @@ public sealed class VoicePipeline(
         var speech = new SpeechPipeline(
             arbiter,
             provider,
-            Introduce(crew ? Voice : new VoiceSelection(pinned.VoiceId)),
+            Introduce(crew ? Voice : new VoiceSelection(pinned.VoiceId) { Language = SpeakingLanguage }),
             group,
             loggers.CreateLogger<SpeechPipeline>(),
             colour: colour,
@@ -389,6 +397,7 @@ public sealed class VoicePipeline(
             running: D47.Core.Stories.CastVoice.Running(pinned),
             voiceRow: SpeechCapability.VoiceRowFor(SpeakingAs),
             picture: Picture,
+            utteranceCaption: translation,
             levels: Levels,
             place: PlaceOf(SpeakingAs, CaptionSpeaker, crew ? Voice.VoiceId : pinned.VoiceId, inCabin));
 
@@ -459,7 +468,7 @@ public sealed class VoicePipeline(
         else if (pinned is not null)
         {
             provider = CastSpeaker(pinned);
-            voice = new VoiceSelection(pinned.VoiceId);
+            voice = new VoiceSelection(pinned.VoiceId) { Language = voice.Language };
             colour = D47.Core.Stories.CastVoice.Treatment(pinned);
         }
         else
@@ -530,7 +539,8 @@ public sealed class VoicePipeline(
         string? captionSpeaker,
         VoiceRole role,
         bool pinned,
-        string? picture = null)
+        string? picture = null,
+        string? utteranceCaption = null)
     {
         // The voice is a parameter rather than always the ship AI's, because Phase 11 has several things to
         // say that are not the ship AI speaking — a re-voiced in-game message, a carrier's tower, a crew
@@ -553,6 +563,7 @@ public sealed class VoicePipeline(
             running: running,
             voiceRow: SpeechCapability.VoiceRowFor(role),
             picture: picture,
+            utteranceCaption: utteranceCaption,
             levels: Levels,
             place: PlaceOf(role, speaker, (voice ?? Voice).VoiceId, inCabin: false));
 
@@ -622,6 +633,11 @@ public sealed class VoicePipeline(
         _logger.LogDebug(
             "Speaking callout {Key} as {Role}", announcement.Key, announcement.Voice);
 
+        if (announcement.Language is { } language)
+        {
+            voice = (voice ?? Voice) with { Language = language };
+        }
+
         // A story's cast member, in the voice the story pinned and with the treatment the story gave them.
         if (announcement.Pinned is { IsCrewVoice: true, Fallback: null } crew)
         {
@@ -637,7 +653,8 @@ public sealed class VoicePipeline(
                     announcement.Speaker,
                     announcement.Voice,
                     runningColour: D47.Core.Stories.CastVoice.Running(crew),
-                    picture: announcement.Picture)
+                    picture: announcement.Picture,
+                    utteranceCaption: announcement.Translation)
                 .ConfigureAwait(false);
         }
 
@@ -653,7 +670,7 @@ public sealed class VoicePipeline(
                     client,
                     announcement.Text,
                     announcement.Channel,
-                    new VoiceSelection(pinned.VoiceId),
+                    new VoiceSelection(pinned.VoiceId) { Language = announcement.Language },
                     announcement.Group,
                     D47.Core.Stories.CastVoice.Treatment(pinned),
                     D47.Core.Stories.CastVoice.Running(pinned),
@@ -662,7 +679,8 @@ public sealed class VoicePipeline(
                     announcement.Speaker,
                     announcement.Voice,
                     pinned: true,
-                    announcement.Picture)
+                    announcement.Picture,
+                    announcement.Translation)
                 .ConfigureAwait(false);
         }
 
@@ -694,37 +712,9 @@ public sealed class VoicePipeline(
                 captionSpeaker: VoiceRoles.Called(announcement.Voice),
 
                 // The speaker's picture, shown in the avatar while the line plays.
-                picture: announcement.Picture)
+                picture: announcement.Picture,
+                utteranceCaption: announcement.Translation)
             .ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Queues a written story's recorded line in place of synthesising it, captioned under its speaker's name; nothing when
-    /// speech is off or waiting on the first run. Asks no provider, so nothing is billed.
-    /// </summary>
-    public void PlayRecorded(Announcement announcement, AudioClip recorded)
-    {
-        ArgumentNullException.ThrowIfNull(announcement);
-
-        if (_held || SpeechOff())
-        {
-            return;
-        }
-
-        var name = announcement.Speaker is { Length: > 0 } speaker ? speaker : VoiceRoles.Called(announcement.Voice);
-        var shown = announcement.Shown ?? announcement.Text;
-
-        arbiter.Enqueue(new AudioRequest
-        {
-            Channel = announcement.Channel,
-            Clip = recorded,
-            Group = announcement.Group,
-            Caption = name is null ? shown : $"[{name}] {shown}",
-            Picture = announcement.Picture,
-            Place = PlaceOf(announcement.Voice, announcement.Speaker, voiceId: null, inCabin: false),
-        });
-
-        _logger.LogInformation("{Who} said: {Said}", name ?? "D47", announcement.Text);
     }
 
     private bool Refuses(Announcement announcement)

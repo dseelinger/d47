@@ -50,12 +50,15 @@ public static class ShippedCatalogue
                 MarketBook = new MarketBook(Path.Combine(data, "markets.json"), files, NullLogger<MarketBook>.Instance),
                 PlanBook = new RoutePlanBook(Path.Combine(data, "route-plans.json"), files, NullLogger<RoutePlanBook>.Instance),
                 Expeditions = new ExpeditionBook(Path.Combine(data, "expeditions.json"), files, NullLogger<ExpeditionBook>.Instance),
+                StoryClue = new StoryClueCallout(fight),
+                StoryReaction = new StoryReactionCallout(fight),
                 JournalReminders = new JournalReminderStore(
                     Path.Combine(data, "journal-reminders.json"), files, NullLogger<JournalReminderStore>.Instance),
                 StandingWarnings = new StandingWarnings(),
                 GuardianLogs = new GuardianLogStore(
                     Path.Combine(data, "guardian-logs.json"), files, NullLogger<GuardianLogStore>.Instance),
                 MiningTargets = new MiningTargetStore(Path.Combine(data, "mining.json"), files, NullLogger<MiningTargetStore>.Instance),
+                StoryOpening = _ => false,
                 BindingConflicts = bindingConflicts ?? (() => null),
             },
             new DateTimeOffset(3311, 1, 1, 12, 0, 0, TimeSpan.Zero));

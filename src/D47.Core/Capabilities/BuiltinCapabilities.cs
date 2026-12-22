@@ -239,10 +239,16 @@ public static class BuiltinCapabilities
         // Pauses and resumes the Commander's running story by voice.
         AdventureCapability.StorySwitch? storySwitch = null,
 
+        // Answers a finished story's ending.
+        AdventureCapability.EndingAnswer? endingAnswer = null,
+
+        // Replaces the beat a story chapter is waiting on.
+        AdventureCapability.BeatRefusal? beatRefusal = null,
+
         // Acts on the draft adventure by voice.
         AdventureCapability.AdventureDesk? adventureDesk = null,
 
-        // Plays the last lines of the story under way again.
+        // Starts the Narrator's recap of the story under way.
         AdventureCapability.StoryRecapper? storyRecapper = null,
 
         // Marks the objective a story is waiting on done.
@@ -250,6 +256,9 @@ public static class BuiltinCapabilities
 
         // Sets course for, or copies, the system of the objective a story is waiting on.
         AdventureCapability.ObjectiveCourse? objectiveCourse = null,
+
+        // Chooses an option of the choice a story chapter offers.
+        AdventureCapability.StoryChoice? storyChoice = null,
 
         // The Commander's journal reminders (#643).
         Reminders.JournalReminderStore? journalReminders = null,
@@ -338,6 +347,9 @@ public static class BuiltinCapabilities
 
         // Where the donation identifier is read and deleted.
         Storage.IFileSystem? files = null,
+
+        // The running story's pinned voices, for the voice-provider disclosure.
+        Func<IReadOnlyList<Configuration.RunningStoryVoice>>? runningStory = null,
 
         // The systems the Commander's remote characters are in, for the galaxy search disclosure.
         Func<IReadOnlyList<string>>? remoteCharacterSystems = null,
@@ -498,7 +510,7 @@ public static class BuiltinCapabilities
             colonisationProgress),
 
         // At the end of the run of ledgers, which is where the Commander put the tab itself (Phase 47).
-        AdventureCapability.Create(storySwitch, adventureDesk, storyRecapper, objectiveMark, objectiveCourse, navigation),
+        AdventureCapability.Create(storySwitch, endingAnswer, beatRefusal, adventureDesk, storyRecapper, objectiveMark, storyChoice, objectiveCourse, navigation),
 
         SystemNameCapability.Create(() => gameState.Active),
         LoreCapability.Create(
@@ -601,7 +613,7 @@ public static class BuiltinCapabilities
         // list keeps the shape it has — no parameter inserted in the middle, which is the one edit this file
         // records as silently rebinding everything after it.
         PrivacyCapability.Create(
-            settings, searchAvailable, memories, recording, paths.DonorTokenFile, forgetDonations, imagesAvailable, files, remoteCharacterSystems, installedModules, webApp, podcastEpisodeHosts, heldVideoSources),
+            settings, searchAvailable, memories, recording, paths.DonorTokenFile, forgetDonations, imagesAvailable, files, runningStory, remoteCharacterSystems, installedModules, webApp, podcastEpisodeHosts, heldVideoSources),
         SettingsCapability.Create(settings),
         RemindersCapability.Create(
             journalReminders,

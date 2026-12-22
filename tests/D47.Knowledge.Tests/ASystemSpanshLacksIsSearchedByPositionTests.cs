@@ -82,7 +82,7 @@ public class ASystemSpanshLacksIsSearchedByPositionTests
     public async Task ARefusedBodySearchByNameSaysSpanshHasNoRecordOfIt()
     {
         var ex = await Assert.ThrowsAsync<GalaxyUnavailableException>(
-            () => Service(HttpStatusCode.BadRequest).FindBodiesAsync(BodyQuery.ForMaterial("Nowhere", "Iron", 100, 5), TestContext.Current.CancellationToken));
+            () => Service(HttpStatusCode.BadRequest).FindBodiesAsync(BodyQuery.LandableNear("Nowhere", 100, 5), TestContext.Current.CancellationToken));
 
         Assert.Equal("The galaxy search has no record of Nowhere.", ex.Message);
     }

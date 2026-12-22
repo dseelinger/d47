@@ -45,7 +45,7 @@ public class TheStoriesPageShowsAndFiltersRatingsTests
         var cards = Enumerable.Range(0, 4)
             .Select(i => StoryFixture.Story with { Id = $"story-{i}", Number = i, Title = $"Story {i}" })
             .ToList();
-        var catalog = new StoryCatalog(cards, [.. cards.Select(card => StoryFixture.Written with { Id = card.Id })]);
+        var catalog = new StoryCatalog(cards, () => [.. cards.Select(card => StoryFixture.Secret with { Id = card.Id })]);
 
         var book = new AdventureBook(
             new AdventureStore(Path.Combine(paths.Data, "adventures.json"), new DiskFileSystem(), NullLogger<AdventureStore>.Instance),
@@ -53,15 +53,16 @@ public class TheStoriesPageShowsAndFiltersRatingsTests
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), new DiskFileSystem(), NullLogger<StoryStore>.Instance);
         stories.Save("F1", new Story { Id = "story-1", Title = "Story 1", PublicLayer = "-", State = StoryState.Finished, Rating = 4 });
 
+        var generator = AdventureFixture.Generator();
         var director = new StoryDirector(
-            stories, book, () => catalog, (_, _) => { }, NullLogger.Instance);
+            stories, book, () => catalog, generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
 
         var worker = new RatingsWorker { List = Averages };
         var client = worker.Client(stories, ratingsOn);
         client.Open().GetAwaiter().GetResult();
 
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { },
+            book, generator, () => null, () => "F1", () => Now, _ => { }, () => true, () => null, () => { },
             Stories: director, StoryFilters: new StoryFilterMemory(new ViewStateStore(paths, new DiskFileSystem(), NullLogger<ViewStateStore>.Instance)),
             Ratings: client);
 
@@ -168,19 +169,15 @@ public class TheStoriesPageShowsAndFiltersRatingsTests
     }
 
     [AvaloniaFact]
-    public void WithRatingsOffNoStarOrRatingChoiceIsDrawnAndSortHasNoHighestRating()
+    public void WithRatingsOffNoStarOrRatingChoiceIsDrawn()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
         var page = Open(ratingsOn: false);
 
         Assert.Empty(page.Panel.GetVisualDescendants().OfType<StarRating>());
-        Assert.True(CatalogueControls.Token(page.Panel, "Sort").IsEffectivelyVisible);
+        Assert.False(CatalogueControls.Token(page.Panel, "Sort").IsEffectivelyVisible);
         Assert.False(CatalogueControls.Token(page.Panel, "Rating").IsEffectivelyVisible);
-
-        CatalogueControls.PressToken(page.Panel, "Sort");
-
-        Assert.Equal(["Catalogue order", "Genre"], Named<Segment>(page.Panel, "Sort options").ItemsSource);
         Assert.DoesNotContain(StarRating.Unrated, Drawn(page.Panel));
 
         Read(page, "story-1");

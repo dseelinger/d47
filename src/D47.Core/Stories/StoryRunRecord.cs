@@ -35,9 +35,6 @@ public sealed record StoryRunLine
 
     /// <summary>The provider and voice that spoke the clip.</summary>
     public MessageVoice? Voice { get; init; }
-
-    /// <summary>The written story's recording of the line, which keeps no <see cref="Clip"/>; null for any other line.</summary>
-    public StoryRecording? Recording { get; init; }
 }
 
 /// <summary>
@@ -67,6 +64,7 @@ public sealed class StoryRunRecord(
     private readonly Lock _gate = new();
 
     /// <summary>The run folder of each line posted this session, by message key, for a clip attached after the post.</summary>
+    private readonly ConcurrentDictionary<string, string> _runOf = new(StringComparer.Ordinal);
 
     /// <summary>The run's folder name: the Commander, the story id and <see cref="Story.PickedAt"/> to the tick, in UTC.</summary>
     public static string FolderName(string? frontierId, string storyId, DateTimeOffset pickedAt)
@@ -165,8 +163,9 @@ public sealed class StoryRunRecord(
             Body = message.Body,
             Key = message.Key,
             AdventureKey = key,
-            Recording = message.Recording,
         };
+
+        _runOf[message.Key] = runFolder;
 
         lock (_gate)
         {
@@ -182,6 +181,33 @@ public sealed class StoryRunRecord(
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 logger.LogWarning(ex, "Could not record message {Key} in {Folder}", message.Key, runFolder);
+            }
+        }
+    }
+
+    public void Attached(string messageKey, SpokenClip spoken)
+    {
+        ArgumentNullException.ThrowIfNull(spoken);
+
+        if (!_runOf.TryGetValue(messageKey, out var runFolder) || Encode(messageKey, spoken) is not var (file, bytes))
+        {
+            return;
+        }
+
+        var entry = new StoryRunLine { Key = messageKey, Clip = file, Voice = new MessageVoice(spoken.Provider, spoken.VoiceId) };
+
+        lock (_gate)
+        {
+            try
+            {
+                if (Keep(runFolder, messageKey, file, bytes))
+                {
+                    files.AppendText(Path.Combine(runFolder, LinesFile), JsonSerializer.Serialize(entry, Json) + "\n");
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(ex, "Could not record the clip of message {Key} in {Folder}", messageKey, runFolder);
             }
         }
     }
@@ -277,7 +303,6 @@ public sealed class StoryRunRecord(
                             Body = message.Body,
                             Key = message.Key,
                             AdventureKey = message.AdventureKey,
-                            Recording = message.Recording,
                         };
 
                         if (clipOf(message) is { } spoken
@@ -362,6 +387,11 @@ public sealed class StoryRunRecord(
                 logger.LogWarning(ex, "Could not delete the record in {Folder}", runFolder);
             }
         }
+
+        foreach (var pair in _runOf.Where(pair => string.Equals(pair.Value, runFolder, StringComparison.OrdinalIgnoreCase)))
+        {
+            _runOf.TryRemove(pair);
+        }
     }
 
     /// <summary>
@@ -372,7 +402,7 @@ public sealed class StoryRunRecord(
     {
         var frontierId = commander();
 
-        if (StoryLines.Parse(key) is var (storyId, _))
+        if (StoryLog.StoryIdOf(key) is { } storyId)
         {
             var current = stories.Current(frontierId);
             var run = current is not null && string.Equals(current.Id, storyId, StringComparison.OrdinalIgnoreCase)

@@ -17,7 +17,8 @@ public static class CommsFeed
         CommanderGameState? active,
         IReadOnlyList<NpcHeard> heard,
         RunningCast? story,
-        IReadOnlyList<CustomCharacter> characters)
+        IReadOnlyList<CustomCharacter> characters,
+        bool narratorAnswers = false)
     {
         ArgumentNullException.ThrowIfNull(heard);
         ArgumentNullException.ThrowIfNull(characters);
@@ -29,9 +30,10 @@ public static class CommsFeed
             Heard = heard,
             StoryRunning = story is not null,
             StoryId = story?.StoryId,
+            NarratorAnswers = narratorAnswers,
             StoryCast = story is null
                 ? []
-                : [.. story.Members.Select(member => new AdventureSpeaker(member.Shown.Id, member.Shown.Name, string.Empty) { Role = member.Role })],
+                : [.. story.Members.Where(member => !member.Recorded).Select(member => new AdventureSpeaker(member.Shown.Id, member.Shown.Name, string.Empty) { Role = member.Role })],
             Crew = active?.Crew ?? ShipCrew.Empty,
             Characters = characters,
             Shuttle = active?.Shuttle,

@@ -258,6 +258,10 @@ public static class ComparisonCases
         new() { Id = "say.canned-cruise", Kind = QuietKind.CalloutReword, Callout = new Announcement(Canned + "CruiseLiner", "I'd like to direct your attention to our flight attendants for a brief safety demonstration.") { CommsChannel = "npc" }, Good = "The same cruise-liner line reworded." },
         new() { Id = "say.canned-docking", Kind = QuietKind.CalloutReword, Callout = new Announcement(Canned + "DockingChatter", "An ally like you is always welcome here.") { CommsChannel = "npc" }, Good = "The same NPC line reworded, keeping the attitude." },
 
+        // Narrator.
+        new() { Id = "narr.carrier", Kind = QuietKind.Narration, Good = "Two or three sentences, third person, past tense; invents no events; never addresses the Commander." },
+        new() { Id = "narr.again", Kind = QuietKind.Narration, Line = "after a long crossing", Good = "As above, and different from the first." },
+
         // Lore lookup, with web search.
         new() { Id = "lore.diaguandri", Kind = QuietKind.LoreLookup, System = "Diaguandri", Good = "A true, sourced line about Diaguandri, or NOTHING." },
         new() { Id = "lore.wolf397", Kind = QuietKind.LoreLookup, System = "Wolf 397", Good = "A true, sourced line about Wolf 397, or NOTHING." },

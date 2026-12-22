@@ -549,6 +549,10 @@ public sealed class VrHost : IDisposable
             // Before the serve, so a change is in the frame this tick draws rather than in the next one.
             _panel.TickEngineers();
 
+            // And one frame of the "d47 is composing" animation, which is the third reason a headset panel
+            // changes with the Commander having done nothing (asked for 2026-08-22).
+            _panel.TickAdventures();
+
             // And the wait marks, which move only on this tick.
             _panel.TickWaiting();
 

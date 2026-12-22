@@ -11,13 +11,13 @@ public sealed class TheSwitchConfirmationSaysTheStoryIsShelvedTests
     [InlineData(true)]
     public void TheCurrentStoryIsShelved(bool toShelved)
     {
-        var body = StoriesView.SwitchBody("The First", "The Second", toShelved);
+        var body = StoriesView.SwitchBody("The First", "The Second", toShelved, remembers: false);
 
-        Assert.StartsWith("The First is shelved,", body, StringComparison.Ordinal);
+        Assert.StartsWith("The First is shelved:", body, StringComparison.Ordinal);
         Assert.DoesNotContain("abandon", body, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public void AShelvedStoryGoesOnFromWhereItWasLeft() =>
-        Assert.Contains("The Second goes on from where you left it", StoriesView.SwitchBody("The First", "The Second", toShelved: true), StringComparison.Ordinal);
+    public void AShelvedStoryComesBackPaused() =>
+        Assert.Contains("The Second comes back paused", StoriesView.SwitchBody("The First", "The Second", toShelved: true, remembers: false), StringComparison.Ordinal);
 }

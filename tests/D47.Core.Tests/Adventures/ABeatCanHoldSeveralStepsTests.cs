@@ -219,6 +219,36 @@ public sealed class ABeatCanHoldSeveralStepsTests
     }
 
     [Fact]
+    public void ChangeObjectiveOnStepTwoReplacesOnlyThatStep()
+    {
+        Begun(ThreeSteps());
+        _book.Observe(Jump(Lantern, At(1)), "F1");
+
+        var replacement = new BeatStep { Trigger = new AdventureTrigger { Kind = TriggerKind.Mission, Count = 2 } };
+        Assert.Null(_book.ReplaceStep("F1", Key, 0, 1, replacement, At(5)));
+
+        var stored = _book.Store.Find("F1", Key)!;
+        var original = ThreeSteps();
+        Assert.Equal([original.Beats[0].Steps[0], replacement, original.Beats[0].Steps[2]], stored.Beats[0].Steps);
+        Assert.Equal(original.Beats.Skip(1), stored.Beats.Skip(1));
+        Assert.Equal(1, _book.Standing("F1", Key)!.CurrentStep);
+        Assert.Equal(TriggerKind.Mission, _book.Standing("F1", Key)!.CurrentTrigger!.Kind);
+
+        _book.Observe(BountyAt(At(3)), "F1");
+        Assert.Equal(1, _book.Standing("F1", Key)!.CurrentStep);
+    }
+
+    [Fact]
+    public void ReplacingAStepTheStoryHasMovedPastIsRefused()
+    {
+        Begun(ThreeSteps());
+
+        var refusal = _book.ReplaceStep("F1", Key, 0, 1, new BeatStep { Trigger = Bounty }, At(5));
+
+        Assert.Equal("The story has moved on from that objective.", refusal);
+    }
+
+    [Fact]
     public void MarkingDoneFiresTheCurrentStepAndASecondMarkFiresTheNext()
     {
         Begun(ThreeSteps());

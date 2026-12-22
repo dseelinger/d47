@@ -114,4 +114,14 @@ public sealed class TheNarratorSaysEveryHandOffTests
         Assert.Null(FlavourBriefs.For(handOff, personalityEnabled: true));
         Assert.Null(FlavourBriefs.For(step, personalityEnabled: true));
     }
+
+    [Fact]
+    public void TheChapterPromptsReasonRuleAsksForThirdPersonNarration()
+    {
+        using var stream = typeof(TheNarratorSaysEveryHandOffTests).Assembly.GetManifestResourceStream("Prompts.lines-short-story.txt")!;
+        var prompt = new StreamReader(stream).ReadToEnd();
+
+        Assert.Contains("write it in the third person, about the Commander, never as \"I\", \"me\" or \"we\"", prompt, StringComparison.Ordinal);
+        Assert.Contains("never speaks to the Commander, and never offers or asks.", prompt, StringComparison.Ordinal);
+    }
 }

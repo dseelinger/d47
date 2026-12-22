@@ -15,6 +15,13 @@ public sealed class AStoryIsSwitchedOrPlayedBackByTitleTests
 {
     private const string Commander = "F1";
 
+    private static StoryFixtures Fixtures() => new(new RoundScriptedLlmProvider(
+        [.. Enumerable.Range(0, 2).SelectMany(_ => new[]
+        {
+            RoundScriptedLlmProvider.Saying(Lines()),
+            RoundScriptedLlmProvider.Saying(NothingObjected),
+        })]));
+
     private static AdventureCapability.AdventureDesk Desk(StoryFixtures fixtures, List<string>? played = null) => new()
     {
         Titles = () => StoryRunVoice.Titles(fixtures.Director, Commander),
@@ -41,7 +48,7 @@ public sealed class AStoryIsSwitchedOrPlayedBackByTitleTests
     [Fact]
     public async Task SwitchingByTitleShelvesTheActiveStoryAndBringsTheNamedOneBack()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
         await ShelveTheFirstStory(fixtures);
         var (registry, router) = Route(Desk(fixtures));
 
@@ -58,7 +65,7 @@ public sealed class AStoryIsSwitchedOrPlayedBackByTitleTests
     [Fact]
     public async Task OnlyAShelvedStoryHasASwitchPhrase()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
         await ShelveTheFirstStory(fixtures);
         var (_, router) = Route(Desk(fixtures));
 
@@ -68,7 +75,7 @@ public sealed class AStoryIsSwitchedOrPlayedBackByTitleTests
     [Fact]
     public async Task APlainSwitchToTheTitleIsNotThisPhrase()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
         await ShelveTheFirstStory(fixtures);
         var (_, router) = Route(Desk(fixtures));
 
@@ -78,7 +85,7 @@ public sealed class AStoryIsSwitchedOrPlayedBackByTitleTests
     [Fact]
     public async Task PlayingBackByTitleOpensARunThatHasLines()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
         await ShelveTheFirstStory(fixtures);
         var run = fixtures.Stories.Find(Commander, Id)!;
         var folder = Path.Combine(MemoryInstall.FakeRoot, "play-back");
@@ -105,7 +112,7 @@ public sealed class AStoryIsSwitchedOrPlayedBackByTitleTests
     [Fact]
     public async Task ATitleThatIsAlsoACoreNameIsNotTakenForACoreSwitch()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
         await ShelveTheFirstStory(fixtures);
         var (_, router) = Route(Desk(fixtures));
 
@@ -116,7 +123,7 @@ public sealed class AStoryIsSwitchedOrPlayedBackByTitleTests
     [Fact]
     public async Task TheModelIsRefusedBothTools()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
         await ShelveTheFirstStory(fixtures);
         var (registry, router) = Route(Desk(fixtures));
         var arguments = router.MatchToolCommand($"switch to the story {Card.Title}")!.Arguments;

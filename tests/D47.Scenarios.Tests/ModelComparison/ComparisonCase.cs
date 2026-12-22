@@ -52,6 +52,7 @@ public enum QuietKind
 {
     NpcExchange,
     CalloutReword,
+    Narration,
     LoreLookup,
     DebriefReword,
     VoiceCasting,

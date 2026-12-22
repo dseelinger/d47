@@ -44,6 +44,15 @@ public sealed class SystemStandingsSurviveARestartTests
     }
 
     [Fact]
+    public void ARecoveredEarlierDayReadingGivesTheChange()
+    {
+        var recovered = Folded(Jump("2026-10-10T20:00:00", 0.40));
+        var live = Folded(Jump("2026-10-11T09:00:00", 0.43));
+
+        Assert.Equal(0.03, recovered.With(live).InfluenceChange(Here, Ours)!.Value, 6);
+    }
+
+    [Fact]
     public void InfluenceAcrossTheTickTakesItsBeforeFromTheRecoveredSide()
     {
         var recovered = Folded(Jump("2026-10-10T20:00:00", 0.40));
@@ -65,6 +74,7 @@ public sealed class SystemStandingsSurviveARestartTests
 
         var merged = Folded(lines).With(Folded(lines[1]));
 
+        Assert.Equal(once.InfluenceChange(Here, Ours), merged.InfluenceChange(Here, Ours));
         Assert.Equal(
             once.InfluenceAcross(Here, Ours, Tick),
             merged.InfluenceAcross(Here, Ours, Tick));

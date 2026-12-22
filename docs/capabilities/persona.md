@@ -57,6 +57,16 @@ nav_order: 121
  <text x="20" y="206" font-size="16" fill="var(--text-muted)">Nothing is bound until you say so.</text>
 </svg>
 </section>
+<section>
+<h2><span class="num">!</span> The one that stops people.</h2>
+<p class="say">Say "switch to Warden" while a stock story is running.</p>
+<p class="expect">The Guardian cores are locked until the story's Guardian beacon is scanned. The Core row shows LOCKED, D47 names the story and says why, and COVAS keeps speaking.</p>
+<svg viewBox="0 0 880 152" role="img" aria-label="A running story locks the Guardian cores.">
+ <rect x="20" y="20" width="840" height="112" fill="var(--surface)" stroke="var(--danger)" stroke-width="2.5"/>
+ <text x="440" y="62" text-anchor="middle" font-size="19" font-weight="800" fill="var(--danger)">A running story locks the Guardian cores.</text>
+ <text x="440" y="100" text-anchor="middle" font-size="16" fill="var(--text)">Your choice is kept, and the core is aboard again as soon as the hold lifts.</text>
+</svg>
+</section>
 </div></div>
 </details>
 
@@ -136,6 +146,15 @@ nav_order: 121
 </svg>
 <p class="body">Bind a core to a ship once, in Settings. Boarding that ship brings the core aboard without comment. A core you have never had aboard introduces itself, once.</p>
 </section>
+<section>
+<h2><span class="num">4</span> A running story locks the Guardian cores.</h2>
+<svg viewBox="0 0 880 150" role="img" aria-label="The help line on the Core row about a running story">
+ <rect x="20" y="24" width="840" height="102" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>
+ <text x="440" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="var(--text)">“While a story runs, COVAS answers and the Guardian cores</text>
+ <text x="440" y="94" text-anchor="middle" font-size="16" font-weight="700" fill="var(--text)">are locked until you scan a Guardian beacon.”</text>
+</svg>
+<p class="body">COVAS speaks while the story's cores sleep, and the Core row shows LOCKED on each held one. Pausing, switching off or abandoning the story gives them back at once. The line is the row's help text in <code>PersonaCapability.cs</code>.</p>
+</section>
 </div></div>
 </details>
 
@@ -158,10 +177,40 @@ Eleven Guardian intelligences, recovered from a structure and running in your sh
 They are not skins on the same character — each has its own reading of what it is for, its own
 damage, and its own memory of talking to you.
 
-### The core you start with
+### A running story holds the cores back
 
 A new install starts on **COVAS**, the ship's factory voice assistant: plain, courteous, and with
 no Guardian history. Every Guardian core can be chosen from the start.
+
+A stock story that is running and switched on holds the Guardian cores back until you collect the
+Ancient Key at a Guardian beacon while it runs. Meanwhile COVAS speaks, the held
+cores show **LOCKED** in the picker, and choosing one names the story and says why. Your chosen core
+stays chosen in settings and is aboard again as soon as the hold lifts. D47 recognises the key by
+the system you are in: a `CollectCargo` event of `ancientkey` in one of these systems counts. A
+`DataScanned` event does not, and neither does a key collected anywhere else.
+
+| System | id64 |
+|---|---|
+| IC 2391 Sector MX-T b3-6 | 13872878396833 |
+| Synuefe IL-N c23-15 | 4208161886922 |
+| Synuefe IT-F d12-5 | 182443805035 |
+| Synuefe KU-F b44-4 | 9476442170745 |
+| Synuefe QA-E b45-4 | 9476979041665 |
+| Synuefe RL-C b46-6 | 13874757182857 |
+| NGC 2451A Sector LX-U d2-25 | 869621795163 |
+
+The story's first beacon brings back every core but the Heretic. A beacon in a second, different
+system brings back the Heretic. Each is said once per story, aloud and on the story's page on the Story bench. A scan made
+before the story was picked does not count toward it. In a story shorter than a month, the scan narrated
+at the pick is the first beacon, and a real beacon scan in any system brings back the Heretic.
+
+A story of a month or longer picked while an earlier story's scan is on record (see Adventures) counts the
+scans on record, at most two, from the pick. With one, every core but the Heretic is awake at the pick,
+and a real beacon scan in any system brings back the Heretic; with two, nothing is held back.
+
+Pausing the story, switching it off or abandoning it gives the cores back at once, and so does a
+session without Odyssey. Resuming a story that has not had its beacon scan holds them again; resuming
+one that has does not. COVAS is never held back.
 
 ### Ask for it
 

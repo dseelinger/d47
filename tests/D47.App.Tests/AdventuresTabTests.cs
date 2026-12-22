@@ -34,7 +34,6 @@ public class AdventuresTabTests
     {
         Key = "the-lantern-route",
         Name = "The Lantern Route",
-        StoryId = "a-stock-story",
         Source = source,
         WrittenBy = source == AdventureSource.Generated ? "archivist" : null,
         Spine = new AdventureSpine { Premise = "An outpost abandoned in 3302 still runs a beacon.", Turn = "To one name.", Ending = "Forty kilometres short." },
@@ -59,7 +58,15 @@ public class AdventuresTabTests
         AcceptedAt = acceptedAt,
     };
 
-    internal static (PanelView Panel, AdventureBook Book, List<string> Said) Open(params Adventure[] adventures)
+    internal static (PanelView Panel, AdventureBook Book, List<string> Said) Open(params Adventure[] adventures) =>
+        Open(900, null, null, adventures);
+
+    /// <param name="width">The window's, which decides how many panes the strip shows: 900 is two, 1400 is three.</param>
+    private static (PanelView Panel, AdventureBook Book, List<string> Said) Open(
+        double width,
+        ILlmProvider? provider,
+        IGalaxyService? galaxy,
+        params Adventure[] adventures)
     {
         var paths = new AppPaths(TempFolders.Create("d47-adventures-tab-tests"));
         paths.EnsureCreated();
@@ -72,15 +79,24 @@ public class AdventuresTabTests
             Assert.Null(book.Write("F1", adventure));
         }
 
-        var state = State();
+        // A story written here is planned, which measures every hop from the Commander's position.
+        var state = provider is null ? State() : ShortStoryWorld.State();
         var said = new List<string>();
+
+        var generator = new AdventureGenerator(
+            () => provider, () => null, () => null, () => null, () => null, () => state,
+            () => galaxy, () => null, null, null, NullLogger.Instance);
 
         var surface = new AdventureSurface(
             book,
+            generator,
             () => state,
             () => "F1",
             () => Now,
-            said.Add);
+            said.Add,
+            () => provider is not null,
+            () => null,
+            () => { });
 
         // The palette, so a themed brush is a colour rather than unset — the trigger's highlight is one of
         // the things asserted here.
@@ -90,7 +106,7 @@ public class AdventuresTabTests
         var panel = new PanelView { DataContext = new PanelViewModel() };
         panel.EnableAdventures(surface);
 
-        var window = new Window { Content = panel, Width = 900, Height = 700 };
+        var window = new Window { Content = panel, Width = width, Height = 700 };
         window.Show();
 
         panel.Tab = PanelTab.Stories;
@@ -148,12 +164,14 @@ public class AdventuresTabTests
 
         Assert.Contains(drawn, text => text.Contains("THE LANTERN ROUTE"));
         Assert.Contains(drawn, text => text.Contains("YOURS") && text.Contains("LANTERN"));
-        Assert.Contains(drawn, text => text.Contains("WRITTEN BY ARCHIVIST") && text.Contains("NOT BEGUN"));
+        Assert.Contains(drawn, text => text.Contains("WRITTEN BY ARCHIVIST") && text.Contains("WAITING FOR YOUR YES"));
         Assert.Contains(drawn, text => text.Contains("OBJECTIVE 1 OF 2"));
         Assert.Contains(drawn, text => text.Contains("Next: arrive at Ossen's Lantern"));
 
-        // A chapter that is not begun has no step.
+        // A draft has no step: it is not being flown, and "Objective 1 of 2" on a story nobody has agreed to reads
+        // as one already under way.
         Assert.DoesNotContain(drawn, text => text.Contains("THE DRAFT") && text.Contains("STEP"));
+        Assert.Contains(panel.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Change something"));
     }
 
     /// <summary>A story that is no longer under way draws no card, and the root has no list of them.</summary>
@@ -199,49 +217,8 @@ public class AdventuresTabTests
 
         var drawn = Drawn(panel);
 
-        Assert.Contains("No stories under way. Pick one under Catalogue.", drawn);
+        Assert.Contains(drawn, text => text.StartsWith("No stories under way.", StringComparison.Ordinal));
         Assert.DoesNotContain(drawn, text => text.Contains("THE LANTERN ROUTE"));
-    }
-
-    [AvaloniaFact]
-    public void WithNoStoryAtAllTheRootSaysToPickOne()
-    {
-        var (panel, _, _) = Open();
-
-        Assert.Contains("No stories yet. Pick one under Catalogue.", Drawn(panel));
-    }
-
-    /// <summary>An adventure outside a story, ended or not, is on no page: not Your story, and not the mini panel.</summary>
-    [AvaloniaFact]
-    public void AnAdventureOutsideAStoryIsNotShown()
-    {
-        var (panel, book, _) = Open(Story(Now.AddHours(-1), AdventureSource.Generated) with { StoryId = null });
-
-        Assert.DoesNotContain(Drawn(panel), text => text.Contains("THE LANTERN ROUTE"));
-
-        Assert.Equal(1, book.EndShortStories(Now));
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.DoesNotContain(Drawn(panel), text => text.Contains("THE LANTERN ROUTE"));
-
-        panel.Mode = PanelMode.Mini;
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.DoesNotContain(Visible(panel), text => text.Contains("THE LANTERN ROUTE") || text.Contains("Ossen's Lantern"));
-        Assert.Contains(Visible(panel), text => text.Contains("No story under way."));
-    }
-
-    /// <summary>A switch position can still name the Short Story sub-tab, which no page answers to.</summary>
-    [AvaloniaFact]
-    public void ThePageOfTheRemovedShortStoryTabOpensNothingAndLeavesThePageShown()
-    {
-        var (panel, _, _) = Open(Story(Now.AddHours(-1)));
-        var trail = panel.Nav.Trail.Select(crumb => crumb.Key).ToList();
-
-        Assert.DoesNotContain(panel.Nav.Roots(PanelTab.Stories), root => root.Key == "adventure.ask");
-        Assert.False(panel.Nav.Show("adventure.ask"));
-        Assert.Equal(PanelTab.Stories, panel.Tab);
-        Assert.Equal(trail, panel.Nav.Trail.Select(crumb => crumb.Key));
     }
 
     [AvaloniaFact]
@@ -257,7 +234,7 @@ public class AdventuresTabTests
         book.Observe(jump!, "F1");
 
         // Observing writes nothing, so the root redraws when it is shown again.
-        panel.Nav.ToRoot();
+        panel.Nav.SelectRoot(AdventuresPage.AskKey);
         Dispatcher.UIThread.RunJobs();
         panel.Nav.SelectRoot(AdventuresPage.RootKey);
         Dispatcher.UIThread.RunJobs();
@@ -274,6 +251,70 @@ public class AdventuresTabTests
         Assert.DoesNotContain(drawn, text => text.Contains("To one name."));
         Assert.DoesNotContain(drawn, text => text.Contains("Forty kilometres"));
         Assert.DoesNotContain(panel.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Abandon"));
+        Assert.Contains(panel.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Remove"));
+    }
+
+    /// <summary>A finished adventure offers its next chapter; a running, draft or abandoned one does not.</summary>
+    [AvaloniaFact]
+    public void OnlyAFinishedAdventureOffersTheNextChapter()
+    {
+        static bool Offers(PanelView panel, string key)
+        {
+            panel.Nav.GoTo(new NavCrumb(AdventuresPage.ReadPrefix + key, key));
+            Dispatcher.UIThread.RunJobs();
+            return panel.GetVisualDescendants().OfType<Button>().Any(button => Equals(button.Content, "Write the next chapter"));
+        }
+
+        var (panel, book, _) = Open(
+            Story(Now.AddHours(-1)),
+            Story(null, AdventureSource.Generated) with { Key = "draft", Name = "The Draft", Follows = "the-lantern-route" },
+            Story(Now.AddHours(-1)) with { Key = "abandoned", Name = "Abandoned", AbandonedAt = Now });
+
+        Assert.False(Offers(panel, "the-lantern-route"));
+        Assert.False(Offers(panel, "draft"));
+        Assert.False(Offers(panel, "abandoned"));
+
+        Arrive(book);
+        Assert.True(JournalEvent.TryParse(
+            """{ "timestamp":"2026-08-22T19:40:00Z", "event":"Docked", "StationName":"Maren Anchorage", "StarSystem":"Dyson's Hollow", "MarketID":2 }""",
+            NullLogger.Instance,
+            out var docked));
+        book.Observe(docked!, "F1");
+
+        Assert.True(Offers(panel, "the-lantern-route"));
+
+        var next = panel.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Write the next chapter"));
+        next.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(AdventuresPage.NextPrefix + "the-lantern-route", panel.Nav.Trail[^1].Key);
+        Assert.DoesNotContain(Drawn(panel), text => text.Contains("WRITE THE NEXT CHAPTER", StringComparison.Ordinal));
+        Assert.Contains(Drawn(panel), text => text.Contains("follows The Lantern Route", StringComparison.Ordinal));
+
+        // The draft card names the chapter it follows.
+        panel.Nav.ToRoot();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains(Drawn(panel), text => text == "Follows The Lantern Route.");
+    }
+
+    [AvaloniaFact]
+    public void TheAskFormBuildsAndSaysWhyItIsShut()
+    {
+        var (panel, _, _) = Open();
+
+        panel.Nav.GoTo(new NavCrumb(AdventuresPage.AskKey, "Short Story"));
+        Dispatcher.UIThread.RunJobs();
+
+        var drawn = Drawn(panel);
+
+        Assert.DoesNotContain(drawn, text => text.Contains("ASK FOR A SHORT STORY", StringComparison.Ordinal));
+        Assert.Contains(drawn, text => text.Contains("needs a language model"));
+        Assert.Contains(drawn, text => text.Contains("CAN'T WRITE A STORY YET", StringComparison.Ordinal));
+        Assert.Contains(panel.GetVisualDescendants().OfType<Notice>(), notice => notice.Level == NoticeLevel.Warning);
+        Assert.Single(panel.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Open settings"));
+
+        var go = panel.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Go"));
+        Assert.False(go.IsEnabled);
     }
 
     [AvaloniaFact]
@@ -293,6 +334,122 @@ public class AdventuresTabTests
 
         // The opening is the callout's to say, on the next tick, in the core's voice.
         Assert.True(Assert.Single(book.Drain()).IsOpening);
+    }
+
+    /// <summary>Pressing Go on a strip wide enough for three panes: the offer must not navigate with the root supplied as well as kept, or the strip hosts the root page in two panes.</summary>
+    [AvaloniaFact]
+    public void AnOfferedStoryOpensItsReadingLevelOnAWideStrip()
+    {
+        var (panel, book, said) = Open(1400, new ScriptedModel(ShortStoryWorld.Lines, NoObjections, NoObjections), new ShortStoryWorld.Galaxy());
+
+        Assert.True(panel.GetVisualDescendants().OfType<DrillView>().Single().Bounds.Width >= DrillView.MostPanes * DrillView.MinimumPaneWidth);
+
+        panel.Nav.SelectRoot(AdventuresPage.AskKey);
+        Dispatcher.UIThread.RunJobs();
+
+        var go = panel.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Go"));
+        Assert.True(go.IsEnabled);
+        go.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+
+        // The turn runs off the UI thread and posts the offer back; pump until it lands.
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+
+        while (panel.Nav.Trail[^1].Key == AdventuresPage.AskKey && DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(20);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Dispatcher.UIThread.RunJobs();
+
+        // A refusal leaves the form up with the reason under Go, which is what the message shows.
+        Assert.True(
+            panel.Nav.Trail[^1].Key == AdventuresPage.ReadPrefix + "the-missing-freight",
+            string.Join(" | ", panel.Nav.Trail.Select(crumb => crumb.Key)) + " — " + string.Join(" | ", Drawn(panel)));
+        Assert.Equal(["adventures", AdventuresPage.ReadPrefix + "the-missing-freight"], panel.Nav.Trail.Select(crumb => crumb.Key));
+        Assert.NotNull(book.Store.Find("F1", "the-missing-freight"));
+        Assert.Contains("Here it is.", said);
+
+        var drawn = Drawn(panel);
+        Assert.Contains(drawn, text => text.Contains("The Missing Freight"));
+        Assert.Contains(panel.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Accept"));
+    }
+
+    /// <summary>The fidelity and plain-wording checks' answer when nothing is objected to.</summary>
+    internal const string NoObjections = """{"objections": []}""";
+
+    /// <summary>One reply per request, in order; a third request is the test's failure, not a repeat.</summary>
+    private sealed class ScriptedModel(params string[] replies) : ILlmProvider
+    {
+        private int _calls;
+
+        public string Id => "anthropic";
+
+        public string DefaultModel => "claude-opus-5";
+
+        public LlmProviderCapabilities CapabilitiesFor(string model) => new()
+        {
+            SupportsPromptCaching = true,
+            SupportsThinkingEffort = true,
+            SupportsOperatorSystemMessages = true,
+            MinimumCacheablePrefixTokens = 512,
+        };
+
+        public async IAsyncEnumerable<LlmStreamEvent> StreamAsync(
+            LlmRequest request,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            var round = _calls++;
+
+            if (round >= replies.Length)
+            {
+                throw new InvalidOperationException($"Round {round + 1} was asked for and {replies.Length} were scripted.");
+            }
+
+            yield return new LlmStreamEvent.TextDelta(replies[round]);
+            yield return new LlmStreamEvent.Completed(LlmUsage.None, LlmStopReason.Completed);
+            await Task.CompletedTask;
+        }
+    }
+
+    /// <summary>Three systems, one station, every distance twelve light years.</summary>
+    internal sealed class Galaxy : StubGalaxyService
+    {
+        private static readonly Dictionary<string, long> Systems = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Shinrarta Dezhra"] = 3932277478106,
+            ["Ossen's Lantern"] = 1,
+            ["Dyson's Hollow"] = 3,
+        };
+
+        public override Task<GalaxySearchResult> SearchAsync(GalaxyQuery query, CancellationToken cancellationToken)
+        {
+            var canonical = Systems.Keys.FirstOrDefault(name => string.Equals(name, query.ReferenceSystem, StringComparison.OrdinalIgnoreCase));
+
+            return Task.FromResult(canonical is null
+                ? new GalaxySearchResult(query.ReferenceSystem, 0, [])
+                : new GalaxySearchResult(canonical, 1, [new SystemSummary { Name = canonical, SystemAddress = Systems[canonical], Distance = 0 }]));
+        }
+
+        public override Task<double?> DistanceAsync(string from, string to, CancellationToken cancellationToken) => Task.FromResult<double?>(12);
+
+        public override Task<StationSearchResult> FindStationsAsync(StationQuery query, CancellationToken cancellationToken)
+        {
+            IReadOnlyList<StationSummary> all =
+            [
+                new() { Name = "Maren Anchorage", SystemName = "Dyson's Hollow", SystemAddress = 3, MarketId = 2, Distance = 12, HasLargePad = true, Type = "Coriolis Starport" },
+            ];
+
+            var stations = query.MaxDistance <= 1
+                ? all.Where(station => string.Equals(station.SystemName, query.ReferenceSystem, StringComparison.OrdinalIgnoreCase)).ToList()
+                : all;
+
+            return Task.FromResult(new StationSearchResult(query.ReferenceSystem, stations.Count, stations));
+        }
+
+        public override Task<BodySearchResult> FindBodiesAsync(BodyQuery query, CancellationToken cancellationToken) =>
+            Task.FromResult(new BodySearchResult(query.ReferenceSystem, 0, []));
+
     }
 
     /// <summary>

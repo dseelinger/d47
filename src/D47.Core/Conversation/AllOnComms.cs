@@ -132,7 +132,7 @@ public static class AllOnComms
 
     private static IReadOnlyList<string> Keys(string? reply)
     {
-        if (reply is null || ModelReply.Unfence(reply) is not { } json)
+        if (reply is null || Adventures.AdventureGenerator.Unfence(reply) is not { } json)
         {
             return [];
         }

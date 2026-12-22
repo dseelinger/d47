@@ -11,7 +11,6 @@ public static class HandledEvents
     /// </summary>
     public static readonly FrozenSet<string> ActedOn = FrozenSet.ToFrozenSet<string>(
     [
-        "Activity",
         "ApproachBody",
         "ApproachSettlement",
         "AsteroidCracked",
@@ -58,7 +57,6 @@ public static class HandledEvents
         "CommunityGoalDiscard",
         "CommunityGoalJoin",
         "CommunityGoalReward",
-        "CoursePlotted",
         "CreateSuitLoadout",
         "CrewAssign",
         "CrewFire",

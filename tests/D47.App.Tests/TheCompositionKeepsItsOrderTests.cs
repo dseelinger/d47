@@ -18,7 +18,7 @@ public sealed class TheCompositionKeepsItsOrderTests
     [
         "journal", "journal history", "commander pick", "screenshots", "push-to-talk", "presence", "default-audio-devices", "macros",
         "binds", "switches", "reminders", "ships", "own cores", "codex entry page", "core absences", "chat-box commands", "ship cores", "memory", "goals", "adventures",
-        "callout-drain", "ambience", "podcast", "media minutes", "bgs-tick", "galnet", "campaign-fronts", "powerplay-orders", "watches", "web-snapshot", "server-status", "colonisation-plans", "colonisation-progress", "voice-scope", "comms-channels", "autonomous-drain", "switch-drain", "module-pages",
+        "callout-drain", "ambience", "podcast", "bgs-tick", "galnet", "campaign-fronts", "powerplay-orders", "watches", "web-snapshot", "server-status", "colonisation-plans", "colonisation-progress", "voice-scope", "comms-channels", "autonomous-drain", "switch-drain", "module-pages",
     ];
 
     private static MethodDeclarationSyntax Start() =>
@@ -200,14 +200,6 @@ public sealed class TheCompositionKeepsItsOrderTests
         {
             Assert.True(First(host, apply) < watched, $"{apply} must come before the OnSettingsChanged subscription.");
         }
-    }
-
-    [Fact]
-    public void TheStoryListIsAskedForOnlyOnceItsHandlerIsThere()
-    {
-        var host = Stage("ComposeHost");
-
-        Assert.True(Subscription(host, "EndUnlisted") < First(host, "AskForList"));
     }
 
     [Fact]

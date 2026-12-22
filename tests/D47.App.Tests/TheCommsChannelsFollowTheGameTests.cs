@@ -59,7 +59,7 @@ public sealed class TheCommsChannelsFollowTheGameTests
             new StoryCastMember(
                 "salt-road",
                 "Salt Road",
-                new StorySpeakerShown("wren", "Wren Calloway", "salt-road.wren") { Primary = true },
+                new StorySpeakerShown("wren", "Wren Calloway", "edge", "voice", "salt-road.wren") { Primary = true },
                 new PinnedVoice("edge", "voice"),
                 new PinnedVoice("edge", "voice")),
         ]);

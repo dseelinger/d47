@@ -9,10 +9,8 @@ using D47.App.Controls;
 using D47.App.Theming;
 using D47.App.Voice;
 using D47.Core.Adventures;
-using D47.Core.Audio;
 using D47.Core.Interface;
 using D47.Core.Messages;
-using D47.Core.Persona;
 using D47.Core.Stories;
 
 namespace D47.App.Panel;
@@ -27,7 +25,6 @@ public sealed class StoryRunPage : UserControl, IPageSummary
     public const string ChapterLabel = "Chapter";
     public const string BeatLabel = "Objective";
     public const string NoLinesLabel = "No lines kept";
-    public const string WithdrawnLabel = "Withdrawn";
     public const string NoLinesText = "Lines from before this version were not kept, so there is nothing to play. Each chapter's text was kept, and is below.";
     public const string GoneText = "That story run is no longer on file.";
     public const string BeforeChapters = "Before the first chapter";
@@ -43,12 +40,6 @@ public sealed class StoryRunPage : UserControl, IPageSummary
     public const string HeldText = "No voice to speak this. Play all moves on when the time is up.";
     public const string NoVoiceLabel = "No voice for this line";
     public const string GeneratingText = "GENERATING · voice provider";
-
-    /// <summary>Who a kept line is from, as its page names them.</summary>
-    internal static string Sender(string from) =>
-        from == MessageStore.Narrator
-            ? VoiceRoles.Called(VoiceRole.Narrator) ?? from
-            : PersonaCatalog.Knows(from) ? PersonaCatalog.Resolve(from).Name : from;
 
     /// <summary>What the playback box says under a line being spoken again.</summary>
     public static string SpeakingAgainText(string speaker) => $"Speaking again in {speaker}'s current voice. The new clip is kept.";
@@ -239,7 +230,7 @@ public sealed class StoryRunPage : UserControl, IPageSummary
         }
 
         var lines = _director.Records?.Read(commander, run) ?? [];
-        var drawn = (run.State, run.Chapters.Count, lines.Count, lines.Count(line => line.Clip is not null));
+        var drawn = (run.State, run.Chapters.Count, run.CluesGiven, lines.Count, lines.Count(line => line.Clip is not null));
 
         if (Equals(drawn, _drawn) && _top.Children.Count > 1)
         {
@@ -253,11 +244,6 @@ public sealed class StoryRunPage : UserControl, IPageSummary
         _top.Children.Clear();
         _top.Children.Add(_status);
         _top.Children.Add(Strip(run, lines));
-
-        if (run.Withdrawn)
-        {
-            _top.Children.Add(new Notice(NoticeLevel.Warning) { Label = WithdrawnLabel, Text = StoryDirector.WithdrawnSentence });
-        }
 
         if (_prompts is not null && StoryRunDeletion.Offers(run))
         {
@@ -307,18 +293,15 @@ public sealed class StoryRunPage : UserControl, IPageSummary
     private static Grid Strip(Story run, IReadOnlyList<StoryRunLine> lines)
     {
         var last = lines.Count > 0 ? StoryBenchPage.Day(lines.Max(line => line.Sent)) : StoryBenchPage.NoLine;
-        var picked = StatTile.Build("Picked · last line", $"{StoryBenchPage.Day(run.PickedAt)} · {last}", StatInk.Number);
-
-        var chapters = run.Chapters.Count.ToString(CultureInfo.InvariantCulture);
+        var clues = $"{run.CluesGiven.ToString(CultureInfo.InvariantCulture)} / {run.Pacing.ClueDays.Count.ToString(CultureInfo.InvariantCulture)}";
 
         return StatTile.Grid(
             [
                 StatTile.Build("State", StateName(run).ToUpperInvariant()),
-                StatTile.Build(
-                    "Chapters so far",
-                    run.IsWritten ? $"{chapters} / {run.ChapterCount.ToString(CultureInfo.InvariantCulture)}" : chapters,
-                    StatInk.Number),
-                picked,
+                StatTile.Build("Length", run.Pacing.Name),
+                StatTile.Build("Chapters so far", run.Chapters.Count.ToString(CultureInfo.InvariantCulture), StatInk.Number),
+                StatTile.Build("Clues given", clues, StatInk.Number),
+                StatTile.Build("Picked · last line", $"{StoryBenchPage.Day(run.PickedAt)} · {last}", StatInk.Number),
             ],
             maxColumns: 5);
     }
@@ -604,7 +587,7 @@ public sealed class StoryRunPage : UserControl, IPageSummary
         var playback = Playback;
         var playing = playback is not null && SameLine(playback.Line, line);
 
-        var who = Typeset.Chrome(Sender(line.From), TypeScale.ControlLarge, ThemeManager.WhiteKey, weight: FontWeight.Medium);
+        var who = Typeset.Chrome(MessagesView.Sender(line.From), TypeScale.ControlLarge, ThemeManager.WhiteKey, weight: FontWeight.Medium);
         var kind = Typeset.Mono(entry.Kind.ToUpperInvariant(), TypeScale.Caption, ThemeManager.GreyKey);
         var time = Typeset.Mono(StoryBenchPage.Minute(line.Sent), TypeScale.Meta, ThemeManager.GreyKey);
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { who, kind, time } };
@@ -621,7 +604,7 @@ public sealed class StoryRunPage : UserControl, IPageSummary
 
         var words = new StackPanel { Children = { head, text } };
 
-        if (StoryRunPlayer.KeepsNone(line) && _surface.RunPlayer is not null)
+        if (line.Clip is null && _surface.RunPlayer is not null)
         {
             var note = Typeset.Prose(NoClipNote, TypeScale.Meta, ThemeManager.GreyKey);
             note.Name = "NoClipNote";

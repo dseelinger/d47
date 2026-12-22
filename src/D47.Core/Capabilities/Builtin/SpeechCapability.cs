@@ -17,6 +17,9 @@ public static class SpeechCapability
     public const string LocalVoiceKey = "speech.localVoice";
     public const string LocalVoiceBuildKey = "speech.localVoiceBuild";
     public const string ChatterboxVoiceKey = "speech.chatterbox";
+
+    /// <summary>The download row for Chatterbox Multilingual, which speaks a story character's Japanese lines.</summary>
+    public const string ChatterboxJapaneseKey = "speech.chatterboxJapanese";
     public const string VoiceKey = "speech.voice";
     public const string RateKey = "speech.rate";
 
@@ -35,6 +38,7 @@ public static class SpeechCapability
     public const string TowerVoiceKey = "speech.towerVoice";
     public const string NarratorVoiceKey = "speech.narratorVoice";
     public const string LiaisonVoiceKey = "speech.liaisonVoice";
+    public const string NarratorFourthWallKey = "speech.narratorFourthWall";
     public const string CarrierCaptainNameKey = "speech.carrierCaptainName";
     public const string TowerNameKey = "speech.towerName";
     public const string SpeakIncomingKey = "speech.speakIncomingMessages";
@@ -399,6 +403,18 @@ public static class SpeechCapability
         /// <summary>Whether a downloaded story's cast speaks through this local provider, so its download row is offered.</summary>
         public Func<string, bool>? StoryCastUses { get; init; }
 
+        /// <summary>Whether Chatterbox Multilingual and the dictionary it reads Japanese with are here, and what fetching them would cost.</summary>
+        public Func<string>? ChatterboxJapaneseState { get; init; }
+
+        /// <summary>Fetches Chatterbox Multilingual and, where it is missing, the dictionary.</summary>
+        public Func<LongPress?>? DownloadChatterboxJapanese { get; init; }
+
+        /// <summary>Whether Chatterbox Multilingual and the dictionary are both on this machine.</summary>
+        public Func<bool>? ChatterboxJapaneseInstalled { get; init; }
+
+        /// <summary>Whether a downloaded story gives a character who speaks Japanese a Chatterbox voice.</summary>
+        public Func<bool>? StoryCastSpeaksJapaneseOnChatterbox { get; init; }
+
         /// <summary>Stops everything audible, immediately.</summary>
         public required Action Silence { get; init; }
 
@@ -741,6 +757,37 @@ public static class SpeechCapability
             },
             new SettingRow
             {
+                Key = ChatterboxJapaneseKey,
+                Exercise =
+                    "Give a story character who speaks Japanese a Chatterbox voice in Change voice on the Stories page. "
+                    + "The row appears under Settings › Providers › Speech synthesis, group Provider, while Chatterbox "
+                    + "Japanese is not downloaded. Press Download it and expect a progress readout, then the row to "
+                    + "disappear. The character's next Japanese line is spoken in the chosen Chatterbox voice.",
+                Label = "Chatterbox Japanese",
+                Help =
+                    "A second Chatterbox model that speaks a story character's Japanese lines on this computer's "
+                    + "processor, in whichever Chatterbox voice the character was given. It is downloaded once from "
+                    + "huggingface.co, with the dictionary D47 reads Japanese with from github.com where that is not "
+                    + "already here. Until then the character's Japanese lines are spoken in the story's own voice.",
+                Kind = SettingKind.Info,
+                DocsAnchor = "provider",
+                PressLabel = surface.DownloadChatterboxJapanese is null ? null : "Download it",
+                PressVisible = () => surface.ChatterboxJapaneseInstalled?.Invoke() != true,
+                PressAsync = surface.DownloadChatterboxJapanese is null
+                    ? null
+                    : (progress, cancellationToken) =>
+                        surface.DownloadChatterboxJapanese.Invoke() is { } fetch
+                            ? fetch(progress, cancellationToken)
+                            : Task.FromResult<string?>(null),
+                AppliesWhen = _ => surface.StoryCastSpeaksJapaneseOnChatterbox?.Invoke() == true
+                                   && surface.ChatterboxJapaneseInstalled?.Invoke() != true,
+                Binding = new SettingBinding
+                {
+                    Read = _ => surface.ChatterboxJapaneseState?.Invoke() ?? "Not available.",
+                },
+            },
+            new SettingRow
+            {
                 Key = LocalVoiceBuildKey,
                 Exercise =
                     "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), the "
@@ -918,7 +965,7 @@ public static class SpeechCapability
                 Key = SpentBySlotKey,
                 Exercise =
                     "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), open "
-                    + "Settings › Providers › Speech synthesis, group What it costs. Have the ship, then the tower, "
+                    + "Settings › Providers › Speech synthesis, group What it costs. Have the ship, then the Narrator, "
                     + "speak through a paid provider and expect Spoken by each voice to list each slot with its own "
                     + "characters.",
                 Advanced = true,
@@ -1052,12 +1099,11 @@ public static class SpeechCapability
                 Exercise =
                     "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), open "
                     + "Settings › Other voices › Narrator and stories and pick a Narrator voice, using the audition button "
-                    + "to hear it. Clear the row and the Narrator takes the first voice "
+                    + "to hear it. Start a story: the Narrator speaks in it. Clear the row and it takes the first voice "
                     + "that is not the ship's. The row is absent while the Voice provider is None.",
                 Advanced = true,
                 Label = "Narrator voice",
-                Help = "Who speaks a Narrator line that has no recording, such as the one when a chapter fails with a stock core aboard. "
-                       + "From the voices that speak for your ship; left empty, or set to "
+                Help = "Who tells your story. From the voices that speak for your ship; left empty, or set to "
                        + "the ship's own voice, the Narrator takes the first voice on that list that is not the ship's.",
                 Kind = SettingKind.Choice,
                 DefaultDisplay = "(first voice that is not the ship's)",
@@ -1117,6 +1163,26 @@ public static class SpeechCapability
                         Speech = s.Speech with { LiaisonVoice = string.IsNullOrWhiteSpace(v) ? null : v.Trim() },
                     },
                 },
+            },
+            new SettingRow
+            {
+                Key = NarratorFourthWallKey,
+                Exercise =
+                    "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), open "
+                    + "Settings › Other voices › Narrator and stories and tick Break the fourth wall. While a story runs, "
+                    + "speak to the Narrator on the STORY channel and expect it to answer you directly; with it unticked, "
+                    + "it does not answer you.",
+                Advanced = true,
+                Label = "Break the fourth wall",
+                Help = "Lets you talk to the Narrator on the STORY channel, and lets it answer you directly. "
+                       + "Its own narration and the story's lines stay in the third person. Off by default.",
+                Kind = SettingKind.Toggle,
+                DefaultDisplay = "off",
+                Group = "Other voices",
+                DocsAnchor = "narrator-fourth-wall",
+                Binding = SettingBinding.Toggle(
+                    s => s.Speech.NarratorFourthWall,
+                    (s, on) => s with { Speech = s.Speech with { NarratorFourthWall = on } }),
             },
             new SettingRow
             {

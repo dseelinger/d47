@@ -83,4 +83,13 @@ public class EverySpokenLineJoinsTheTranscriptTests
         Assert.Equal("COVAS", Announcer.ConversationSpeaker(new Announcement("fuel.low", "Fuel scoop advised."), "COVAS"));
         Assert.Equal("Vesper", Announcer.ConversationSpeaker(new Announcement("fuel.low", "Fuel scoop advised."), "Vesper"));
     }
+
+    [Fact]
+    [Trait("Category", "Gate")]
+    public void AStoryEndingIsSpokenInTheVoiceItWasWrittenFor()
+    {
+        var lines = AppSource.Method("SpeakStoryLinesAsync").Text;
+
+        Assert.Contains("Voice = voice", lines, StringComparison.Ordinal);
+    }
 }

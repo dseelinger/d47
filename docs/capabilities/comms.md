@@ -273,7 +273,7 @@ who is on the selected channel and wrap within it. "Comms" followed by a channel
 selects it directly. A name can be the whole name or the last word of it.
 
 Carrier, System, Story and Characters end the sub-channel cycle with All once two or more
-parties are on them.
+parties are on them. Story counts cast members only, so one cast member and the narrator show no All.
 Crew, Target and Shuttle never show it. "Comms all" and "comms everyone" select All on the
 selected channel. A turn spoken to All reaches everyone on the channel who can hear it; a party out of
 range hears nothing, and when no one can hear it the first refusal is said. The model picks who answers,

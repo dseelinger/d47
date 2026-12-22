@@ -9,23 +9,26 @@ namespace D47.Core.Tests.Stories;
 [Trait("Category", "Integration")]
 public sealed class AStoryThatBeginsAsksForItsCastToBePairedTests
 {
+    private static StoryFixtures Fixtures() => new(new RoundScriptedLlmProvider(
+        RoundScriptedLlmProvider.Saying(Lines())));
+
     [Fact]
     public async Task PickingAStorySaysItBegan()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
         var began = 0;
         fixtures.Director.Began += () => began++;
 
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
 
         Assert.Equal(1, began);
-        Assert.Equal(Id, fixtures.Director.CurrentCastToPair("F1")!.StoryId);
+        Assert.Equal(Id, fixtures.Director.CurrentCast("F1")!.Value.Secret.Id);
     }
 
     [Fact]
     public async Task ResumingAPausedStorySaysItBegan()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
 
         var began = 0;
@@ -43,9 +46,9 @@ public sealed class AStoryThatBeginsAsksForItsCastToBePairedTests
     [Fact]
     public async Task AChapterRunningAgainUnderAPausedStorySaysItBegan()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
-        fixtures.Stories.Save("F1", fixtures.Stories.Current("F1")!.Paused());
+        fixtures.Stories.Save("F1", fixtures.Stories.Current("F1")!.Paused(Now.AddMinutes(1)));
 
         var began = 0;
         fixtures.Director.Began += () => began++;
@@ -59,7 +62,7 @@ public sealed class AStoryThatBeginsAsksForItsCastToBePairedTests
     [Fact]
     public async Task SwitchingAStoryOnSaysItBeganAndSwitchingItOffDoesNot()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
 
         var began = 0;

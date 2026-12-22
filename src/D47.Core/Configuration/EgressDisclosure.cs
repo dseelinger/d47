@@ -19,6 +19,9 @@ public sealed record EgressEntry(string Id, string Name, string Destination, str
     public string Line => Active ? $"{Name} → {Destination}" : $"{Name} → nothing sent";
 }
 
+/// <summary>A voice the running story pins for one of its characters, keyed as <see cref="D47Settings.StoryVoices"/>.</summary>
+public sealed record RunningStoryVoice(string Key, string Story, string Character, string Provider);
+
 /// <summary>What is leaving this machine, as of the current settings.</summary>
 public static class EgressDisclosure
 {
@@ -116,6 +119,9 @@ public static class EgressDisclosure
 
     private const string CanonnHost = "us-central1-canonn-api-236217.cloudfunctions.net";
 
+    /// <summary>Fetching the catalogue of notable places a generated adventure may draw on (Phase 47).</summary>
+    public const string NotablePlaces = "notableplaces";
+
     /// <summary>Asking Canonn for the biology logged in the system you map a body in.</summary>
     public const string CommunityBiology = "communitybiology";
 
@@ -142,7 +148,7 @@ public static class EgressDisclosure
     /// <summary>Fetching the avatar clips of the core aboard.</summary>
     public const string AvatarClips = "avatarclips";
 
-    /// <summary>Fetching stock stories: the list and the pictures it names, and a story's text and media file.</summary>
+    /// <summary>Fetching stock stories: the list and its cast pictures, and a story's hidden layer and cast pictures.</summary>
     public const string StockStories = "stockstories";
 
     /// <summary>Fetching stock stories' average ratings and sending the Commander's own stars.</summary>
@@ -188,6 +194,7 @@ public static class EgressDisclosure
         ShipyardStock,
         ColonisationPlanner,
         ColonisationProgress,
+        NotablePlaces,
         CommunityBiology,
         BgsTick,
         GalNet,
@@ -237,6 +244,7 @@ public static class EgressDisclosure
         ShipyardStock => "Shipyard stock",
         ColonisationPlanner => "Colonisation plans",
         ColonisationProgress => "Colonisation progress",
+        NotablePlaces => "Notable places",
         CommunityBiology => "Earlier biology finds",
         RegionFirstReport => "Region first reports",
         BgsTick => "BGS tick",
@@ -292,6 +300,7 @@ public static class EgressDisclosure
         bool llmKeyPresent,
         bool searchAvailable = true,
         bool imagesAvailable = true,
+        IReadOnlyList<RunningStoryVoice>? runningStory = null,
         bool codexPublishTokenPresent = false,
         IReadOnlyList<string>? remoteCharacterSystems = null,
         IReadOnlyList<string>? podcastEpisodeHosts = null,
@@ -301,7 +310,7 @@ public static class EgressDisclosure
         WebSearch => WebSearchEntry(settings, llmKeyPresent, searchAvailable),
         Screen => ScreenEntry(settings, llmKeyPresent, imagesAvailable),
         Recap => RecapEntry(settings, llmKeyPresent),
-        TextToSpeech => TextToSpeechEntry(settings),
+        TextToSpeech => TextToSpeechEntry(settings, runningStory ?? []),
         SpeechRecognition => SpeechRecognitionFor(Listening.SttProviderCatalog.Selected(settings.Listening.Provider)),
 
         GalaxySearch => new EgressEntry(
@@ -372,6 +381,19 @@ public static class EgressDisclosure
                 ColonisationProgress,
                 NameOf(ColonisationProgress),
                 "Colonisation progress is not sent to the planner."),
+        NotablePlaces => new EgressEntry(
+            NotablePlaces,
+            NameOf(NotablePlaces),
+            "edastro.com",
+            "One request for the whole Galactic Exploration Catalog — about two megabytes, every point "
+            + "of interest it lists — made when a short story or a story chapter is written. Nothing about you "
+            + "goes with it: no position, no key, no identifier and nothing from your journal. The "
+            + "choosing by distance happens on this machine. The catalogue's descriptions are read as "
+            + "information and never written into D47's own tables; its content is CC BY-NC-SA 3.0, "
+            + "acknowledged in NOTICE.",
+            Active: true,
+            Summary: "One ~2 MB request for the whole exploration catalogue, made when a short story "
+                + "or a story chapter is written. Nothing about you goes with it."),
         CommunityBiology => new EgressEntry(
             CommunityBiology,
             NameOf(CommunityBiology),
@@ -442,13 +464,13 @@ public static class EgressDisclosure
             NameOf(SignalIndex),
             "github.com",
             "A request for the daily index of signals Commanders have uploaded to EDDN, from the signals-1 "
-            + "release, made when you search for a signal and the copy in data\\signals is missing or more than "
+            + "release, made when you search for a signal or a story chapter is written and the copy in data\\signals is missing or more than "
             + "20 hours old - one file, several megabytes, at most once in 20 hours. A request that fails is "
             + "tried again on a later search, no sooner than an hour after. Nothing about you goes with it: no "
             + "position, no key, no Commander name, no identifier and nothing from your journal. The search "
             + "itself happens on this machine.",
             Active: true,
-            Summary: "The daily signal index, at most once in 20 hours, when you search for a signal. Nothing "
+            Summary: "The daily signal index, at most once in 20 hours, when you search for a signal or a story chapter is written. Nothing "
                 + "about you goes with it."),
 
         Eddn => settings.Contribution.Eddn
@@ -567,18 +589,22 @@ public static class EgressDisclosure
                 "Avatar animations are off, so nothing is fetched and the avatar draws its own mark.",
                 summary: "Avatar animations are off, so nothing is fetched."),
 
-        StockStories => new EgressEntry(
-            StockStories,
-            NameOf(StockStories),
-            GitHubReleasesEndpoint,
-            "A request for the list of stock stories when the Stories page first opens in a session, or at startup "
-            + "while your story waits for its next chapter to be published, and for "
-            + "the covers and cast pictures it names, kept on disk. A story's own two files, its text and its media file with "
-            + "the recordings and pictures of its lines, are requested when you open its page or pick it, when one of "
-            + "them is missing for a story under way, and when the story was published again. Nothing else goes with it: "
-            + "no key, no Commander name, no position and nothing from your journal.",
-            Active: true,
-            Summary: "A request for the list of stock stories and its pictures, and for a story's text and media file when you open its page."),
+        StockStories => settings.Ui.StoryDownloads
+            ? new EgressEntry(
+                StockStories,
+                NameOf(StockStories),
+                GitHubReleasesEndpoint,
+                "A request for the list of stock stories when the Stories page first opens in a session, and for the "
+                + "cast pictures shown on the list, kept on disk. A story's own files, its hidden layer and every cast "
+                + "picture, are requested when you open its page. Nothing else goes with it: "
+                + "no key, no Commander name, no position and nothing from your journal.",
+                Active: true,
+                Summary: "A request for the list of stock stories and its cast pictures, and for a story's files when you open its page.")
+            : EgressEntry.Silent(
+                StockStories,
+                NameOf(StockStories),
+                "Stock story downloads are off, so nothing is fetched and the Stories page lists only stories already on disk.",
+                summary: "Stock story downloads are off, so nothing is fetched."),
 
         StoryRatings => settings.Ui.StoryRatings
             ? new EgressEntry(
@@ -745,8 +771,8 @@ public static class EgressDisclosure
             OwnVoice,
             NameOf(OwnVoice),
             "A recording of your voice, if you make one, is kept in data\\voice\\own.bin on this PC, encrypted "
-            + "for your Windows user, and never sent anywhere. It is decrypted into memory only, to speak the "
-            + "replies of a story character you gave it to, through Chatterbox. A message spoken in your voice keeps its clip in "
+            + "for your Windows user, and never sent anywhere. It is decrypted into memory only, to speak story "
+            + "lines in your voice through Chatterbox. A message spoken in your voice keeps its clip in "
             + "data\\messages\\, encrypted the same way, and deleting the recording deletes those clips.",
             summary: "Kept on this PC, encrypted for your Windows user, and never sent anywhere."),
 
@@ -1145,11 +1171,11 @@ public static class EgressDisclosure
     /// What the voice providers receive — a table since Phase 57, because one sentence can no longer be
     /// true.
     /// </summary>
-    private static EgressEntry TextToSpeechEntry(D47Settings settings)
+    private static EgressEntry TextToSpeechEntry(D47Settings settings, IReadOnlyList<RunningStoryVoice> runningStory)
     {
         var speaking = SpeakingSlots(settings);
 
-        var cast = StoryCast(settings);
+        var cast = StoryCast(settings, runningStory);
 
         var booksOnEdge = string.Equals(settings.Books?.Provider, Audio.TtsProviderCatalog.EdgeId, StringComparison.OrdinalIgnoreCase)
             && !speaking.Any(pair => IsEdge(pair.Provider))
@@ -1187,7 +1213,7 @@ public static class EgressDisclosure
 
         if (cast.Count > 0)
         {
-            what.Append("Story characters, for what they answer when you talk to them; their lines in the story are recordings and are not sent: ");
+            what.Append("Story characters, whose lines are the story's sealed text: ");
             what.AppendJoin(
                 "; ",
                 cast.Select(line => $"{line.Character} in {line.Story} → {line.Provider.Name}"));
@@ -1196,7 +1222,7 @@ public static class EgressDisclosure
 
         if (speaking.Any(pair => pair.Slot.Group == Audio.VoiceGroup.Aboard && !Audio.TtsProviderCatalog.IsLocal(pair.Provider.Id)))
         {
-            what.Append("A story character you have not chosen a voice for answers you through the ship's provider, so what they answer goes there too. ");
+            what.Append("Cast members the story did not pin are spoken by the ship's provider, so their lines, the story's sealed text, go there too. ");
         }
 
         if (settings.Callouts is { Enabled: true, MetBefore: true }
@@ -1240,10 +1266,17 @@ public static class EgressDisclosure
                 Audio.VoiceGroups.ProviderFor(settings.Speech, slot.Group)))))
             .Where(pair => pair.Provider.Speaks)];
 
-    /// <summary>Each story character whose voice the Commander chose on a provider that is not local, in key order.</summary>
-    internal static List<(string Story, string Character, Audio.TtsProviderInfo Provider)> StoryCast(D47Settings settings) =>
+    /// <summary>
+    /// Each story character on a provider that is not local, in key order: the Commander's choices, then the running
+    /// story's pinned voices that no choice replaces.
+    /// </summary>
+    internal static List<(string Story, string Character, Audio.TtsProviderInfo Provider)> StoryCast(
+        D47Settings settings, IReadOnlyList<RunningStoryVoice> runningStory) =>
         [.. settings.StoryVoices
             .Select(pair => (pair.Key, Story: pair.Value.Story ?? pair.Key, Character: pair.Value.Character ?? pair.Key, pair.Value.Provider))
+            .Concat(runningStory
+                .Where(pin => !settings.StoryVoices.ContainsKey(pin.Key))
+                .Select(pin => (pin.Key, pin.Story, pin.Character, pin.Provider)))
             .OrderBy(line => line.Key, StringComparer.Ordinal)
             .Select(line => (line.Story, line.Character, Provider: Audio.TtsProviderCatalog.Selected(line.Provider)))
             .Where(line => line.Provider.Speaks && !Audio.TtsProviderCatalog.IsLocal(line.Provider.Id))];
@@ -1276,13 +1309,14 @@ public static class EgressDisclosure
         bool llmKeyPresent,
         bool searchAvailable = true,
         bool imagesAvailable = true,
+        IReadOnlyList<RunningStoryVoice>? runningStory = null,
         bool codexPublishTokenPresent = false,
         IReadOnlyList<string>? remoteCharacterSystems = null,
         IReadOnlyList<InstalledModule>? installedModules = null,
         IReadOnlyList<string>? podcastEpisodeHosts = null,
         IReadOnlyList<string>? heldVideoSources = null) =>
         [
-            .. Ids.Select(id => Entry(id, settings, llmKeyPresent, searchAvailable, imagesAvailable, codexPublishTokenPresent, remoteCharacterSystems, podcastEpisodeHosts, heldVideoSources)),
+            .. Ids.Select(id => Entry(id, settings, llmKeyPresent, searchAvailable, imagesAvailable, runningStory, codexPublishTokenPresent, remoteCharacterSystems, podcastEpisodeHosts, heldVideoSources)),
             .. ModuleEntries(settings, installedModules ?? []),
         ];
 
@@ -1303,13 +1337,14 @@ public static class EgressDisclosure
         bool llmKeyPresent,
         bool searchAvailable = true,
         bool imagesAvailable = true,
+        IReadOnlyList<RunningStoryVoice>? runningStory = null,
         bool codexPublishTokenPresent = false,
         IReadOnlyList<string>? remoteCharacterSystems = null,
         IReadOnlyList<InstalledModule>? installedModules = null,
         IReadOnlyList<string>? podcastEpisodeHosts = null,
         IReadOnlyList<string>? heldVideoSources = null)
     {
-        var entries = For(settings, llmKeyPresent, searchAvailable, imagesAvailable, codexPublishTokenPresent, remoteCharacterSystems, installedModules, podcastEpisodeHosts, heldVideoSources);
+        var entries = For(settings, llmKeyPresent, searchAvailable, imagesAvailable, runningStory, codexPublishTokenPresent, remoteCharacterSystems, installedModules, podcastEpisodeHosts, heldVideoSources);
         var active = entries.Count(e => e.Active);
 
         var report = new System.Text.StringBuilder();
@@ -1327,12 +1362,10 @@ public static class EgressDisclosure
         return report.ToString().TrimEnd();
     }
 
-    /// <summary>What talking to a stock story's cast, and choosing voices for it, sends to the language model.</summary>
+    /// <summary>What choosing voices for a stock story's cast sends to the language model.</summary>
     private const string StoryCastSent =
-        "Talking to a stock story's character sends what you say, the character's name, role and description, your notes on them, and what "
-        + "they know of the story: the lines said and the objectives you completed so far in the chapters they were in, and nothing "
-        + "you have not reached. Once a character's first line has played, their name and description and the list of voices the "
-        + "ship's voice provider offers are sent to choose the voice they answer you in.";
+        "When a stock story starts, the names and one-line descriptions of its cast, and the list of voices the ship's "
+        + "voice provider offers, are sent to choose a voice for each character the story does not give a voice of its own.";
 
     private static EgressEntry LanguageModelEntry(D47Settings settings, bool keyPresent)
     {
@@ -1356,6 +1389,7 @@ public static class EgressDisclosure
 
         var destination = settings.Llm.Endpoint ?? provider.DefaultEndpoint ?? provider.Name;
         var commander = CommanderTextSent(settings.Llm);
+        var narration = Narrates(settings) ? $"The Narrator sends {NarratorSends(settings.Llm, commander)}" : null;
         var scenes = Scenes(settings);
 
         // The first time in d47's life that the accurate answer to *what is leaving* is *nothing* (Phase 29).
@@ -1367,8 +1401,8 @@ public static class EgressDisclosure
                 $"{provider.Name} is selected and pointed at {destination}, which is this machine. Your question, "
                 + "the reply, the core, what D47 remembers about you, "
                 + (commander is null ? string.Empty : $"{commander}, ")
-                + "what a stock story's character you talk to knows of the story, "
-                + "the name and description of a character you have met and the ship's voice list, "
+                + "a hidden story while a stock story runs, "
+                + "a stock story's cast and the ship's voice list when the story starts, "
                 + "and the game state D47 assembled from your "
                 + "journal all go to that address and no further — nothing leaves this machine, and no account or "
                 + "key is involved. "
@@ -1376,7 +1410,10 @@ public static class EgressDisclosure
                 + (settings.Debrief.Enabled ? " " + DebriefRewordingSent : string.Empty)
                 + " " + TypedChecklistLineSent
                 + " " + CommanderLogSent
-                + (scenes ? $" {SceneChatter} to that address, whatever Who knows about it is set to." : string.Empty),
+                + (narration is null ? string.Empty : $" {narration} to that address each time it narrates.")
+                + (scenes ? $" {SceneChatter} to that address, whatever Who knows about it is set to." : string.Empty)
+                + " When the server at that address is LM Studio, D47 also asks it which models are loaded and, before writing a story, "
+                + "reloads the story model with a larger context. The destination does not change.",
                 summary: $"Pointed at {destination}, this machine — nothing leaves it.");
         }
 
@@ -1389,14 +1426,18 @@ public static class EgressDisclosure
             + "startup and whenever the provider, its endpoint or its key changes. The names of characters in in-game messages are "
             + "also sent to it, one short request at a time, to choose which accent and "
             + "which sex a voice should have for them; each name is asked about once and the answer is kept on this machine."
-            + " While a stock story runs, the game state "
-            + "sent also holds the story's lines you have heard and the objective it is on. "
+            + " Asking for a short story sends where you are, the ships you own and your ranks; asking for the next "
+            + "chapter of one also sends the story it follows — its spine, its objectives and what was said as you flew it — "
+            + "and the name and premise of each chapter before that. A chapter of a stock story also sends the story's "
+            + "card. While a stock story runs, every line the model writes in character, and each chapter, also carries "
+            + "a hidden story, sent to the language model: the twists d47 keeps from you and never shows. "
             + StoryCastSent
             + " " + JournalEventSent
             + (settings.Debrief.Enabled ? " " + DebriefRewordingSent : string.Empty)
             + " " + TypedChecklistLineSent
             + " " + CommanderLogSent
             + (commander is null ? string.Empty : $" Every turn also carries {commander}.")
+            + (narration is null ? string.Empty : $" {narration} each time it narrates.")
             + (scenes ? $" {SceneChatter}, whatever Who knows about it is set to." : string.Empty),
             Active: true,
             Summary: $"{provider.Name} receives your question, the game state from your journal, "
@@ -1450,6 +1491,17 @@ public static class EgressDisclosure
             Summary: "Once per launch, system, station and ship names and counts from your last session.");
     }
 
+    /// <summary>Whether the Narrator can speak, and so send the Commander's texts.</summary>
+    private static bool Narrates(D47Settings settings) =>
+        settings.Callouts is { Enabled: true, Narrator: true, NarratorSeconds: > 0 }
+        && settings.Llm.PersonalityEnabled;
+
+    /// <summary>What a narration carries beyond the game state: the Commander's texts, and with no sheet, the journal name.</summary>
+    private static string NarratorSends(LlmSettings llm, string? commander) =>
+        !string.IsNullOrWhiteSpace(llm.CharacterSheet) ? commander!
+        : commander is null ? JournalName
+        : $"{commander} and {JournalName}";
+
     /// <summary>What asking about the event selected on the Journal page sends.</summary>
     internal const string JournalEventSent =
         "Asking about a journal event sends that event as Elite wrote it, with message text typed by players withheld.";
@@ -1468,6 +1520,8 @@ public static class EgressDisclosure
         "Asking about a Commander you have met sends that Commander's name and your encounters with them: when, "
         + "where, their ship and what happened. \"Have I met this commander\" with no name is answered on this "
         + "machine and sends none of it.";
+
+    private const string JournalName = "your Commander name from the journal";
 
     private const string SceneChatter = "Scene chatter at a settlement, in a ship fight or over a mission sends your current scenario";
 

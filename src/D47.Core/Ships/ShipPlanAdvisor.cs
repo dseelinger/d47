@@ -238,7 +238,7 @@ public sealed class ShipPlanAdvisor(
             sampling: LlmSampling.Lore,
             underway: true).ConfigureAwait(false);
 
-        return reply is null ? null : Conversation.ModelReply.Unfence(reply);
+        return reply is null ? null : Adventures.AdventureGenerator.Unfence(reply);
     }
 
     // ---- the instruction --------------------------------------------------------------------

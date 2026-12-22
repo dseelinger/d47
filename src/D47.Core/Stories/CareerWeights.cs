@@ -2,7 +2,7 @@ using D47.Core.Journal;
 
 namespace D47.Core.Stories;
 
-/// <summary>How much the Commander likes each <see cref="Career"/>, for galaxy search.</summary>
+/// <summary>How strongly each <see cref="Career"/> pulls on a chapter's draw.</summary>
 public sealed class CareerWeights
 {
     public const int Default = 50;

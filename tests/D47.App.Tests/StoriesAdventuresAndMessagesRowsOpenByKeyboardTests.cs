@@ -32,7 +32,6 @@ public sealed class StoriesAdventuresAndMessagesRowsOpenByKeyboardTests
         {
             Key = "the-other-light",
             Name = "The Other Light",
-            StoryId = "another-stock-story",
             Source = AdventureSource.Generated,
             Beats = [new AdventureBeat { Title = "The Echo", Trigger = new AdventureTrigger { Kind = TriggerKind.Arrive, SystemAddress = 1, System = "Ossen's Lantern" }, Line = "Listen." }],
             AcceptedAt = Now.AddHours(-1),

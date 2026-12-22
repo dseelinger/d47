@@ -864,9 +864,8 @@ public partial class PanelView : UserControl, IPanelTabHost, IFullScreenHost
     /// <summary>Shows the speaker's picture in the avatar, or the core when there is none or it has no file.</summary>
     private void ApplySpeaker()
     {
-        // A core's line is drawn by ApplyAvatar.
         var picture = StoryReadoutShowing && _bound?.StoryPlayer?.Now is { } playback
-            ? StoryRunPlayer.CoreOf(playback.Line) is null ? StoryRunPlayer.PictureOf(playback.Line) : null
+            ? StoryRunPlayer.PictureOf(playback.Line)
             : _bound?.SpeakingPicture;
 
         Avatar.Speaker = picture is { } shown ? _portraits?.For(shown, SpeakerAvatarWidth) : null;
@@ -1099,6 +1098,28 @@ public partial class PanelView : UserControl, IPanelTabHost, IFullScreenHost
 
     /// <summary>Beats every wait mark shown on this surface, on any tab, from the host's tick; true when one moved, appeared or went.</summary>
     public bool TickWaiting() => (_waits ??= new Controls.WaitTicker(this)).Tick();
+
+    /// <summary>Refreshes the write bars on the Stories tab and Commander › Assets, from the host's tick; true when either drew something new.</summary>
+    public bool TickAdventures()
+    {
+        if (Tab is not PanelTab.Stories && (Tab is not PanelTab.Commander || Nav.RootKeyOf(Tab) != PanelTabNames.AssetsRoot))
+        {
+            return false;
+        }
+
+        var moved = false;
+
+        foreach (var bar in this.GetVisualDescendants().OfType<WriteProgressBar>())
+        {
+            if (ShownHere(bar))
+            {
+                bar.Refresh();
+                moved |= bar.TakeMoved();
+            }
+        }
+
+        return moved;
+    }
 
     /// <summary>Whether the control and every parent up to this view is visible; unlike <see cref="Visual.IsEffectivelyVisible"/>, true in the headset's hidden offscreen window.</summary>
     private bool ShownHere(Visual control)
@@ -4380,6 +4401,12 @@ public partial class PanelView : UserControl, IPanelTabHost, IFullScreenHost
                         run.FontWeight = FontWeight.SemiBold;
                     }
 
+                    if (segment.IsTranslation)
+                    {
+                        run.FontSize = Theming.TypeScale.Translation;
+                        ThemeInk.Bind(run, Avalonia.Controls.Documents.TextElement.ForegroundProperty, Theming.ThemeManager.GreyKey);
+                    }
+
                     // Before the search marks, so the current hit's ink is drawn over the link's.
                     if (place is not null)
                     {
@@ -4498,6 +4525,12 @@ public partial class PanelView : UserControl, IPanelTabHost, IFullScreenHost
                 text, segment.Marker, segment.Voice, span.Style,
                 segment.Speaker ?? shipName, segment.SourceKey, segment.Time, segment.Kind, segment.ProposalId,
                 direction, segment.Provenance, segment.Picture, segment.SettingKey));
+        }
+
+        if (segment.Translation is { Length: > 0 } english && drawn.Count > 0)
+        {
+            drawn[^1] = drawn[^1] with { Text = drawn[^1].Text.TrimEnd() };
+            drawn.Add(drawn[^1] with { Text = "\n\n" + english.Trim(), Style = MarkupStyle.None, Direction = null, Provenance = null, IsTranslation = true });
         }
 
         return drawn;
@@ -5095,7 +5128,8 @@ internal readonly record struct DrawnSegment(
     IReadOnlyList<string>? Direction = null,
     TurnProvenance? Provenance = null,
     string? Picture = null,
-    string? SettingKey = null);
+    string? SettingKey = null,
+    bool IsTranslation = false);
 
 /// <summary>One side's uninterrupted stretch of the conversation — a bubble's worth.</summary>
 internal sealed record DrawnTurn(

@@ -97,6 +97,23 @@ public class TheHeadsetHasTheServicesTheWindowFurnishesTests
     public void SettingsOnTheHeadsetHasNoPhrasesWithoutTheStore() =>
         Assert.False(Settings(store: false).Nav.SelectRoot(PanelTab.Settings, PhrasesPage.RootKey));
 
+    [AvaloniaFact]
+    public void ADraftStoryIsActedOnFromTheHeadsetDesk()
+    {
+        var start = Begin();
+        var surface = AdventureFixture.Surface();
+        var draft = AdventuresTabTests.Story(null, AdventureSource.Generated) with { Key = "one", Name = "one" };
+        Assert.Null(surface.Book.Write("F1", draft));
+
+        var desk = new AdventureCapability.AdventureDesk();
+
+        using var panel = new VrPanelSurface(new PanelViewModel(), start.Settings, _ => null, adventures: surface, adventureDesk: desk);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Null(desk.Reject());
+        Assert.Null(surface.Book.Standing("F1", "one"));
+    }
+
     private static VrPanelSurface Fleet(bool talk)
     {
         var start = Begin();

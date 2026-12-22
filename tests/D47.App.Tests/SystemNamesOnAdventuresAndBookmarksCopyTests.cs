@@ -35,7 +35,6 @@ public class SystemNamesOnAdventuresAndBookmarksCopyTests
     {
         Key = "the-lantern-route",
         Name = "The Lantern Route",
-        StoryId = "a-stock-story",
         Source = AdventureSource.Commander,
         Spine = new AdventureSpine { Premise = "An outpost still runs a beacon." },
         Opening = "Beacons cost money.",
@@ -94,8 +93,12 @@ public class SystemNamesOnAdventuresAndBookmarksCopyTests
 
         var state = State();
 
+        var generator = new AdventureGenerator(
+            () => null, () => null, () => null, () => null, () => null, () => state,
+            () => null, () => null, null, null, NullLogger.Instance);
+
         var surface = new AdventureSurface(
-            book, () => state, () => "F1", () => Now, _ => { });
+            book, generator, () => state, () => "F1", () => Now, _ => { }, () => false, () => null, () => { });
 
         var clipboard = new RecordingClipboard();
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };

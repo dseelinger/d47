@@ -779,10 +779,9 @@ public sealed class CharactersPage : UserControl, IPageSummary
 
             if (member.Speaks.Key is { } pinned && _host.CastVoices?.Failure(pinned) is { } failed)
             {
-                stack.Children.Add(Inset($"The chosen voice failed, so the default voice spoke instead: {failed}"));
+                stack.Children.Add(Inset($"The chosen voice failed, so the story's own spoke instead: {failed}"));
             }
 
-            stack.Children.Add(Inset($"This voice is for talking to {entry.Name}. {entry.Name}'s lines in the story are recordings and stay as they are."));
             stack.Children.Add(Inset($"The story sets {entry.Name}'s name and who they are. The voice and picture are the same for every Commander on this PC; your notes are yours alone."));
             return Row("Voice", stack);
         }

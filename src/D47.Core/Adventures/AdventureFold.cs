@@ -34,6 +34,9 @@ public sealed record AdventureStanding
     /// <summary>Every step that fired so far, oldest first; a beat's last step is the one that fired the beat.</summary>
     public IReadOnlyList<StepFire> StepFires { get; init; } = [];
 
+    /// <summary>When each <c>LoadGame</c> since acceptance was written, oldest first.</summary>
+    public IReadOnlyList<DateTimeOffset> Loads { get; init; } = [];
+
     /// <summary>The system the Commander is in, from the last <c>FSDJump</c>, <c>Location</c> or <c>CarrierJump</c> folded, acceptance or not.</summary>
     public long? SystemAddress { get; init; }
 
@@ -58,20 +61,55 @@ public sealed record AdventureStanding
     /// <summary>The side the current conflict beat's first counted contribution went to; later contributions count only for it.</summary>
     public string? Side { get; init; }
 
+    /// <summary>The conflicts the Commander contributed to for a conflict beat, with how each ended once an arrival showed it had.</summary>
+    public IReadOnlyList<ConflictPart> Parts { get; init; } = [];
+
+    /// <summary>The notable things the journal shows the Commander did after acceptance, oldest first.</summary>
+    public IReadOnlyList<Notable> Notables { get; init; } = [];
+
     /// <summary>Set by the fold when a <c>failsOn</c> trigger matched; the book stores it as the adventure's ending.</summary>
     public AdventureFailure? Failure { get; init; }
 
-    /// <summary>The named ending on file that the chapter ended in; never <see cref="AdventureEnding.Failed"/>.</summary>
-    public AdventureEnding? Ended => Adventure.Ending is { Name: not AdventureEnding.Failed } stored ? stored : null;
+    /// <summary>The option chosen at each beat that begins with a choice, by beat index.</summary>
+    public IReadOnlyDictionary<int, int> Chosen { get; init; } = new Dictionary<int, int>();
+
+    /// <summary>Set by the fold when the steps of an option with an ending of its own are done; the book stores it as the adventure's ending.</summary>
+    public AdventureEnding? Reached { get; init; }
+
+    /// <summary>The named ending of an option the chapter ended in, stored or not; never <see cref="AdventureEnding.Failed"/>.</summary>
+    public AdventureEnding? Ended => Reached ?? (Adventure.Ending is { Name: not AdventureEnding.Failed } stored ? stored : null);
 
     /// <summary>The index of the beat the story is waiting on.</summary>
     public int Current => Fired.Count;
 
-    /// <summary>Whether the chapter ran to its last beat or ended in a named ending.</summary>
+    /// <summary>Whether the chapter ran to its last beat or ended in an option's ending.</summary>
     public bool IsDone => Adventure.IsBegun && (Ended is not null || (Fired.Count >= Adventure.Beats.Count && Adventure.Beats.Count > 0));
 
-    /// <summary>The steps of beat <paramref name="beat"/>; empty for a beat the story does not have.</summary>
-    public IReadOnlyList<BeatStep> StepsOf(int beat) => Adventure.Beats.ElementAtOrDefault(beat)?.Steps ?? [];
+    /// <summary>The steps of beat <paramref name="beat"/> with the option chosen there, if any.</summary>
+    public IReadOnlyList<BeatStep> StepsOf(int beat) =>
+        Adventure.Beats.ElementAtOrDefault(beat)?.StepsWith(Chosen.TryGetValue(beat, out var option) ? option : null) ?? [];
+
+    /// <summary>The choice the Commander can make now: the current beat begins with one, none is made, and its offer was said since it became current.</summary>
+    public BeatStep? OpenChoice =>
+        InChoice
+        && CurrentBeat is { } beat
+        && CurrentStep == 0
+        && Adventure.Offered is { } offer
+        && offer.Beat == Current
+        && offer.At >= ChoiceSince
+            ? beat.Steps[0]
+            : null;
+
+    /// <summary>When the current beat became current: the last beat's fire, the acceptance, or a later replacement of it.</summary>
+    private DateTimeOffset ChoiceSince
+    {
+        get
+        {
+            var since = LastFiredAt ?? Adventure.AcceptedAt ?? DateTimeOffset.MinValue;
+
+            return Adventure is { RewrittenFrom: { } from, RewrittenAt: { } rewritten } && from <= Current && rewritten > since ? rewritten : since;
+        }
+    }
 
     /// <summary>Whether a <c>failsOn</c> trigger matched, stored or not.</summary>
     public bool IsFailed => Failure is not null || Adventure.IsFailed;
@@ -108,12 +146,12 @@ public sealed record AdventureStanding
         }
     }
 
+    /// <summary>The current beat narrowed to the step the story is waiting on, or null.</summary>
+    public AdventureBeat? CurrentStepBeat =>
+        CurrentBeat is { } beat && CurrentObjective is { } step ? beat with { Steps = [step] } : null;
+
     /// <summary>The trigger of the step the story is waiting on.</summary>
     public AdventureTrigger? CurrentTrigger => CurrentObjective?.Trigger;
-
-    /// <summary>The system the step the story is waiting on is in, or null for a rank, an activity or a step tied to no system.</summary>
-    public string? Destination =>
-        CurrentTrigger is { Kind: not (TriggerKind.Rank or TriggerKind.Activity), System: { Length: > 0 } system } ? system : null;
 
     /// <summary>Whether the step the story is waiting on is its beat's last.</summary>
     public bool OnLastStep => CurrentBeat is not null && CurrentStep >= StepsOf(Current).Count - 1;
@@ -125,21 +163,57 @@ public sealed record AdventureStanding
     /// <summary>Whether the turn (the beat whose function says so) has fired, for the spoiler rule.</summary>
     public bool TurnReached => FunctionReached("midpoint", "turn");
 
-    /// <summary>The label of the button that begins this chapter on the reading page, or null when it is under way or over.</summary>
-    public string? BeginLabel() =>
-        Adventure.StoryId is null ? null : !Adventure.IsBegun ? "Begin" : Adventure.IsAbandoned ? "Begin again" : null;
+    /// <summary>The labels of the buttons on the reading page, in order. A stock story's chapter has no Remove or Write the next chapter; a short story under way offers Remove only.</summary>
+    public IReadOnlyList<string> ReadingButtons()
+    {
+        var adventure = Adventure;
 
-    /// <summary>
-    /// The lines of a scripted chapter owed to the Commander, in order: those of its opening and of each fired beat that
-    /// come after <see cref="Adventure.Said"/>. Empty for any other adventure, and while it is not begun or is abandoned.
-    /// </summary>
-    public IReadOnlyList<AdventureSaid> Unsaid() =>
-        Adventure is { IsBegun: true, IsAbandoned: false } ? [.. ReachedLines().Where(line => line.IsAfter(Adventure.Said))] : [];
+        if (adventure.IsDraft)
+        {
+            return ["Accept", "Change something", "Decline"];
+        }
 
-    /// <summary>Every line of a scripted chapter's opening and fired beats, in order; empty for any other adventure.</summary>
-    private IEnumerable<AdventureSaid> ReachedLines() => Adventure.Scripted
-        ? Enumerable.Range(-1, Fired.Count + 1).SelectMany(beat => Enumerable.Range(0, Adventure.LinesAt(beat).Count).Select(line => new AdventureSaid(beat, line)))
-        : [];
+        var story = adventure.StoryId is not null;
+        List<string> buttons = [];
+
+        if (!adventure.IsBegun)
+        {
+            buttons.Add("Begin");
+        }
+        else if (adventure.IsAbandoned)
+        {
+            buttons.Add("Begin again");
+        }
+        else if (IsFailed && !story)
+        {
+            buttons.Add("Write the next chapter");
+        }
+        else if (IsDone && !story)
+        {
+            buttons.Add("Write the next chapter");
+        }
+
+        if (!story)
+        {
+            buttons.Add("Remove");
+        }
+
+        return buttons;
+    }
+
+    /// <summary>Whether a story chapter is waiting on a beat the Commander may refuse: any but the beacon scan that ends act one.</summary>
+    public bool IsRefusable =>
+        Adventure is { StoryId: not null, IsActive: true } && CurrentTrigger is { Kind: not TriggerKind.Beacon } && !InChoice;
+
+    /// <summary>Whether a begun, unfinished short story is waiting on a beat the Commander may replace.</summary>
+    public bool IsShortStoryRefusable =>
+        Adventure is { StoryId: null, IsActive: true } && CurrentBeat is not null && !InChoice;
+
+    /// <summary>Whether the story is waiting on a beat that begins with a choice, whose steps cannot be replaced, refused or marked done one by one.</summary>
+    public bool InChoice => Adventure.IsActive && CurrentBeat is { OpensWithChoice: true };
+
+    /// <summary>Why an objective of a beat that begins with a choice cannot be changed.</summary>
+    public const string ChoiceRefusal = "That objective is part of a choice, so it cannot be changed or refused.";
 
     /// <summary>How far through, as a count (asked for 2026-08-22).</summary>
     public string? Step()
@@ -174,7 +248,7 @@ public sealed record AdventureStanding
 
         if (!Adventure.IsBegun)
         {
-            return "not begun";
+            return Adventure.IsDraft ? "waiting for your yes" : "not begun";
         }
 
         if (IsDone)
@@ -187,6 +261,11 @@ public sealed record AdventureStanding
 
     private string? CurrentBeatTitle() =>
         Current < Adventure.Beats.Count ? Adventure.Beats[Current].Title : null;
+
+    /// <summary>Whether a beat's function marks the story turning: the same words as <see cref="TurnReached"/>, plus "all is lost" and "setback".</summary>
+    public static bool IsTurning(string? function) =>
+        function is not null
+        && new[] { "midpoint", "turn", "all is lost", "setback" }.Any(word => function.Contains(word, StringComparison.OrdinalIgnoreCase));
 
     private bool FunctionReached(params string[] functions)
     {
@@ -228,12 +307,6 @@ public static class AdventureFold
                 journalEvent.Kind is "FSDJump" or "Location" or "CarrierJump"
                 && raw.Long("SystemAddress") == trigger.SystemAddress,
 
-            // Elite plots no route to the system the Commander is in, and a carrier or taxi jump plots none.
-            TriggerKind.Course =>
-                journalEvent.Kind is "FSDJump" or "Location" or "CarrierJump"
-                    && raw.Long("SystemAddress") == trigger.SystemAddress
-                || journalEvent.Kind == D47Event.CoursePlotted && PlottedTo(trigger, raw),
-
             TriggerKind.Dock =>
                 journalEvent.Kind is "Docked"
                 && raw.Long("MarketID") == trigger.MarketId,
@@ -257,7 +330,7 @@ public static class AdventureFold
                 journalEvent.Kind is "Promotion"
                 && trigger.Career is { } career
                 && raw.Int(career) is { } reached
-                && (trigger.RankUp || reached >= trigger.Rank),
+                && reached >= trigger.Rank,
 
             TriggerKind.Board =>
                 journalEvent.Kind is "ShipyardNew" or "ShipyardSwap"
@@ -451,20 +524,9 @@ public static class AdventureFold
                 journalEvent.Kind == trigger.Event
                 && trigger.Where.All(pair => FieldHolds(raw, pair)),
 
-            TriggerKind.Activity =>
-                journalEvent.Kind == D47Event.Activity
-                && string.Equals(raw.String("Activity"), trigger.Activity?.Trim(), StringComparison.OrdinalIgnoreCase)
-                && ActivitySubjectHolds(trigger, raw),
-
             _ => false,
         };
     }
-
-    /// <summary>Whether a plotted route ends in the trigger's system: by address when the route file gave one, else by name, ignoring case.</summary>
-    private static bool PlottedTo(AdventureTrigger trigger, JsonElement raw) =>
-        long.TryParse(raw.String("SystemAddress"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var address)
-            ? address == trigger.SystemAddress
-            : string.Equals(raw.String("System")?.Trim(), trigger.System?.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private static bool IsPictureOnRecord(JournalEvent journalEvent) =>
         journalEvent.Kind == D47Event.CodexPicture && journalEvent.Raw.String("OnRecord") == "true";
@@ -478,27 +540,6 @@ public static class AdventureFold
     }
 
     /// <summary>A string field holds when the folded symbols are equal, a boolean when it is present and equal; a missing field never holds.</summary>
-    /// <summary>
-    /// Whether an activity event was done for the subject <paramref name="trigger"/> names, or true when it names none. A system
-    /// matches by address when both sides have one, else by name, ignoring case.
-    /// </summary>
-    private static bool ActivitySubjectHolds(AdventureTrigger trigger, JsonElement raw)
-    {
-        if (StoryActivities.SubjectOf(trigger) is not { } subject)
-        {
-            return true;
-        }
-
-        if (StoryActivities.Find(trigger.Activity)?.Subject == ActivitySubject.System
-            && trigger.SystemAddress is { } wanted
-            && long.TryParse(raw.String("SubjectAddress"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var address))
-        {
-            return address == wanted;
-        }
-
-        return string.Equals(raw.String("Subject")?.Trim(), subject, StringComparison.OrdinalIgnoreCase);
-    }
-
     private static bool FieldHolds(JsonElement raw, EventField pair)
     {
         if (raw.ValueKind != JsonValueKind.Object || !raw.TryGetProperty(pair.Field, out var value))
@@ -660,6 +701,11 @@ public static class AdventureFold
             standing = standing with { Port = port };
         }
 
+        if (world is not null && standing.Parts.Any(part => !part.Ended) && journalEvent.Kind is "FSDJump" or "Location" or "CarrierJump" && !journalEvent.IsOperationLocation)
+        {
+            standing = standing with { Parts = [.. standing.Parts.Select(part => Ended(part, world))] };
+        }
+
         var observation = AdventureWatch.Observe(standing.Seen, journalEvent);
 
         if (!ReferenceEquals(observation.Seen, standing.Seen))
@@ -687,9 +733,16 @@ public static class AdventureFold
             return standing;
         }
 
+        var notables = ChapterNotables.Fold(standing.Notables, journalEvent);
+
+        if (!ReferenceEquals(notables, standing.Notables))
+        {
+            standing = standing with { Notables = notables };
+        }
+
         if (journalEvent.StartsSession)
         {
-            return standing;
+            return standing with { Loads = [.. standing.Loads, journalEvent.Timestamp] };
         }
 
         var current = standing.CurrentBeat;
@@ -708,7 +761,8 @@ public static class AdventureFold
         var step = standing.CurrentObjective!;
 
         if ((FailedOn(step, standing, journalEvent, observation, world)
-             ?? ImpliedFailure(step.Trigger, standing, journalEvent)) is { } failing)
+             ?? ImpliedFailure(step.Trigger, standing, journalEvent)
+             ?? ChoiceFailure(standing, journalEvent)) is { } failing)
         {
             return standing with
             {
@@ -759,30 +813,82 @@ public static class AdventureFold
         return standing with { Handles = new Dictionary<string, MissionBinding>(standing.Handles) { [handle.Trim()] = binding } };
     }
 
-    /// <summary>The standing with the step it waits on fired at <paramref name="at"/> by <paramref name="by"/>; the beat fires with its last step.</summary>
+    /// <summary>
+    /// The standing with the step it waits on fired at <paramref name="at"/> by <paramref name="by"/>; the beat fires with its last step,
+    /// unless the option chosen in it has an ending of its own, which the chapter then ends in.
+    /// </summary>
     private static AdventureStanding Fire(AdventureStanding standing, DateTimeOffset at, string by)
     {
-        var beat = standing.OnLastStep;
+        var last = standing.OnLastStep;
         var fire = new StepFire(standing.Current, standing.CurrentStep, at, by);
+        var ending = last ? OptionEnding(standing, at) : null;
+        var beat = last && ending is null;
 
-        return WithoutSteps(standing with
+        return standing with
         {
             StepFires = [.. standing.StepFires, fire],
             Fired = beat ? [.. standing.Fired, at] : standing.Fired,
             FiredBy = beat ? [.. standing.FiredBy, by] : standing.FiredBy,
+            Reached = ending ?? standing.Reached,
             Counted = 0,
-        });
+        };
     }
 
-    /// <summary>The standing past every beat next in line that has no step, each fired with the beat before it or the acceptance.</summary>
-    private static AdventureStanding WithoutSteps(AdventureStanding standing)
+    /// <summary>The ending of the option chosen in the current beat, reached at <paramref name="at"/>, or null when it has none.</summary>
+    private static AdventureEnding? OptionEnding(AdventureStanding standing, DateTimeOffset at) =>
+        standing.CurrentBeat is { OpensWithChoice: true } beat
+        && standing.Chosen.TryGetValue(standing.Current, out var chosen)
+        && beat.Steps[0].Options.ElementAtOrDefault(chosen) is { Ending: { Length: > 0 } name } option
+            ? new AdventureEnding(name.Trim(), at, $"At \"{beat.Title}\" the Commander chose to {option.Label.Trim()} and did it.")
+            : null;
+
+    /// <summary>The standing with option <paramref name="option"/> of the choice it waits on chosen at <paramref name="at"/>.</summary>
+    public static AdventureStanding Chose(AdventureStanding standing, int option, DateTimeOffset at)
     {
-        while (standing.CurrentBeat is { Steps.Count: 0 } && (standing.LastFiredAt ?? standing.Adventure.AcceptedAt) is { } at)
+        ArgumentNullException.ThrowIfNull(standing);
+
+        var chosen = standing with { Chosen = new Dictionary<int, int>(standing.Chosen) { [standing.Current] = option } };
+
+        return Fire(chosen, at, AdventureChoice.EventName) with { Side = null };
+    }
+
+    /// <summary>
+    /// A bound mission's outcome that rules the chapter out at a choice: before choosing, any outcome of a mission an option refers to;
+    /// while the chosen option's steps run, an outcome only another option asks for.
+    /// </summary>
+    private static AdventureTrigger? ChoiceFailure(AdventureStanding standing, JournalEvent journalEvent)
+    {
+        if (standing.CurrentBeat is not { OpensWithChoice: true } beat)
         {
-            standing = standing with { Fired = [.. standing.Fired, at], FiredBy = [.. standing.FiredBy, NoStepSource] };
+            return null;
         }
 
-        return standing;
+        var options = beat.Steps[0].Options;
+        IEnumerable<AdventureTrigger> ruledOut;
+
+        if (!standing.Chosen.TryGetValue(standing.Current, out var chosen))
+        {
+            ruledOut = options
+                .SelectMany(option => Outcomes(option))
+                .SelectMany(outcome => new[] { outcome with { Kind = TriggerKind.MissionComplete }, outcome with { Kind = TriggerKind.MissionAbandon } });
+        }
+        else if (options.ElementAtOrDefault(chosen) is { } picked && standing.CurrentStep <= picked.Steps.Count)
+        {
+            var kept = Outcomes(picked).Select(OutcomeKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            ruledOut = options.Where((_, index) => index != chosen).SelectMany(Outcomes).Where(outcome => !kept.Contains(OutcomeKey(outcome)));
+        }
+        else
+        {
+            return null;
+        }
+
+        return ruledOut.FirstOrDefault(outcome => Matches(outcome, journalEvent, standing.SystemAddress, standing));
+
+        static IEnumerable<AdventureTrigger> Outcomes(BeatOption option) =>
+            option.Steps.Select(step => step.Trigger).Where(trigger => trigger is { Kind: TriggerKind.MissionComplete or TriggerKind.MissionAbandon, Handle.Length: > 0 });
+
+        static string OutcomeKey(AdventureTrigger outcome) => $"{outcome.Kind}\n{outcome.Handle!.Trim()}";
     }
 
     /// <summary>Whether the step the standing waits on is at or after the position the last replacement began at.</summary>
@@ -836,23 +942,24 @@ public static class AdventureFold
         return Matches(other, journalEvent, standing.SystemAddress, standing) ? other : null;
     }
 
-    /// <summary>The steps and d47 events at or before <paramref name="upTo"/> applied in time order; each d47 event is applied once.</summary>
+    /// <summary>The steps, choices and d47 events at or before <paramref name="upTo"/> applied in time order; each d47 event is applied once.</summary>
     public static AdventureStanding ApplySteps(AdventureStanding standing, DateTimeOffset upTo)
     {
         var adventure = standing.Adventure;
 
-        if ((adventure.Stepped.Count == 0 && adventure.Events.Count <= standing.EventsApplied) || !adventure.IsActive)
+        if ((adventure.Stepped.Count == 0 && adventure.Choices.Count == 0 && adventure.Events.Count <= standing.EventsApplied) || !adventure.IsActive)
         {
             return standing;
         }
 
         var events = adventure.Events.Skip(standing.EventsApplied).TakeWhile(made => made.At <= upTo).ToList();
 
-        var due = adventure.Stepped.Where(step => step.At <= upTo).Select(step => (step.At, Step: (AdventureStep?)step, Event: (D47Event?)null))
-            .Concat(events.Select(made => (made.At, Step: (AdventureStep?)null, Event: (D47Event?)made)))
+        var due = adventure.Stepped.Where(step => step.At <= upTo).Select(step => (step.At, Step: (AdventureStep?)step, Choice: (AdventureChoice?)null, Event: (D47Event?)null))
+            .Concat(adventure.Choices.Where(choice => choice.At <= upTo).Select(choice => (choice.At, Step: (AdventureStep?)null, Choice: (AdventureChoice?)choice, Event: (D47Event?)null)))
+            .Concat(events.Select(made => (made.At, Step: (AdventureStep?)null, Choice: (AdventureChoice?)null, Event: (D47Event?)made)))
             .OrderBy(entry => entry.At);
 
-        foreach (var (at, step, d47) in due)
+        foreach (var (at, step, choice, d47) in due)
         {
             if (standing.IsDone || standing.IsFailed || (BeforeRewrite(standing) && at < adventure.RewrittenAt))
             {
@@ -865,7 +972,18 @@ public static class AdventureFold
                 continue;
             }
 
-            if (step!.Beat != standing.Current || step.Step != standing.CurrentStep)
+            if (choice is { } made)
+            {
+                if (made.Beat == standing.Current && standing.CurrentStep == 0 && standing.CurrentObjective is { IsChoice: true } offered && made.Option < offered.Options.Count)
+                {
+                    standing = Chose(standing, made.Option, made.At);
+                }
+
+                continue;
+            }
+
+            // A choice is made only by choosing.
+            if (step!.Beat != standing.Current || step.Step != standing.CurrentStep || standing.CurrentObjective is { IsChoice: true })
             {
                 continue;
             }
@@ -876,7 +994,7 @@ public static class AdventureFold
         return events.Count > 0 ? standing with { EventsApplied = standing.EventsApplied + events.Count } : standing;
     }
 
-    /// <summary>Whether any step or <c>failsOn</c> of <paramref name="adventure"/> waits on <paramref name="made"/>.</summary>
+    /// <summary>Whether any step or <c>failsOn</c> of <paramref name="adventure"/>, options included, waits on <paramref name="made"/>.</summary>
     public static bool WaitsOn(Adventure adventure, JournalEvent made)
     {
         ArgumentNullException.ThrowIfNull(adventure);
@@ -884,8 +1002,9 @@ public static class AdventureFold
 
         return adventure.Beats
             .SelectMany(beat => beat.Steps)
+            .SelectMany(step => step.Options.SelectMany(option => option.Steps).Prepend(step))
             .SelectMany(step => step.FailsOn.Select(AdventureValidation.FailTrigger).Prepend(step.Trigger))
-            .Any(trigger => trigger.Kind is TriggerKind.Event or TriggerKind.Activity or TriggerKind.Course && Matches(trigger, made)
+            .Any(trigger => trigger.Kind == TriggerKind.Event && Matches(trigger, made)
                 || trigger.Kind is TriggerKind.CodexPicture or TriggerKind.NewCodexPicture && made.Kind == D47Event.CodexPicture);
     }
 
@@ -896,37 +1015,40 @@ public static class AdventureFold
     /// <summary>The <see cref="AdventureStanding.FiredBy"/> of a beat the bench fired.</summary>
     public const string BenchSource = "Bench";
 
-    /// <summary>The <see cref="AdventureStanding.FiredBy"/> of a beat with no step.</summary>
-    private const string NoStepSource = "No step";
-
     /// <summary>The <see cref="AdventureStanding.FiredBy"/> of a beat the Commander marked done.</summary>
     public const string CommanderSource = "Marked done by the Commander";
 
-    /// <summary>The <see cref="AdventureStanding.FiredBy"/> of a beat met by a d47 setting.</summary>
-    public const string SettingSource = "Setting";
-
-    /// <summary>The <see cref="AdventureStanding.FiredBy"/> of a beat whose activity's named subject was already there, or already gone.</summary>
-    public const string AlreadyDoneSource = "Already done";
+    private static ConflictPart Ended(ConflictPart part, AdventureWorld world) =>
+        !part.Ended && world.Of(part) is { Ended: true } conflict ? part with { Ended = true, Winner = conflict.Winner } : part;
 
     private static AdventureStanding ApplyConflict(AdventureStanding standing, AdventureTrigger trigger, JournalEvent journalEvent, AdventureWorld? world)
     {
-        if (!trigger.IsResolved || world is null || Contribution(trigger, journalEvent, world, standing.Side) is not { } side)
+        if (!trigger.IsResolved || world is null || Contribution(trigger, journalEvent, world, standing.Side) is not { } contribution)
         {
             return standing;
         }
 
+        var parts = standing.Parts.Any(part => SamePart(part, contribution))
+            ? standing.Parts
+            : [.. standing.Parts, contribution];
         var total = standing.Counted + 1;
 
         return total < trigger.Count
-            ? standing with { Counted = total, Side = side }
-            : Fire(standing, journalEvent.Timestamp, journalEvent.Kind) with { Side = null };
+            ? standing with { Counted = total, Side = contribution.Side, Parts = parts }
+            : Fire(standing, journalEvent.Timestamp, journalEvent.Kind) with { Side = null, Parts = parts };
     }
 
+    private static bool SamePart(ConflictPart a, ConflictPart b) =>
+        string.Equals(a.System, b.System, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(a.WarType, b.WarType, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(a.Side, b.Side, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(a.Against, b.Against, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
-    /// The side of a conflict one event contributes to, or null. A kill bond counts for one side of a war or civil war in the system the Commander is
+    /// The conflict one event contributes to, or null. A kill bond counts for one side of a war or civil war in the system the Commander is
     /// in; a mission counts for one side of an election when it marks influence in the election's system.
     /// </summary>
-    private static string? Contribution(AdventureTrigger trigger, JournalEvent journalEvent, AdventureWorld world, string? side)
+    private static ConflictPart? Contribution(AdventureTrigger trigger, JournalEvent journalEvent, AdventureWorld world, string? side)
     {
         var raw = journalEvent.Raw;
 
@@ -936,11 +1058,12 @@ public static class AdventureFold
             && SameFaction(trigger.Faction, faction)
             && SameFaction(side, faction);
 
-        if (journalEvent.Kind is "FactionKillBond" && raw.String("AwardingFaction") is { } awarding && world.System is not null)
+        if (journalEvent.Kind is "FactionKillBond" && raw.String("AwardingFaction") is { } awarding && world.System is { } here)
         {
-            return world.Here().Any(conflict => JournalJson.Symbol(conflict.WarType) is "war" or "civilwar" && Wanted(conflict, awarding))
-                ? awarding.Trim()
-                : null;
+            return world.Here()
+                .Where(conflict => JournalJson.Symbol(conflict.WarType) is "war" or "civilwar" && Wanted(conflict, awarding))
+                .Select(conflict => new ConflictPart(here, conflict.WarType, awarding.Trim(), AdventureWorld.Against(conflict, awarding)))
+                .FirstOrDefault();
         }
 
         if (journalEvent.Kind is "MissionCompleted" && raw.String("Faction") is { } faction)
@@ -954,7 +1077,7 @@ public static class AdventureFold
                         && world.AddressOf(system) is { } address
                         && InfluenceLedger.UpMarksIn(journalEvent, address) > 0)
                     {
-                        return faction.Trim();
+                        return new ConflictPart(system, conflict.WarType, faction.Trim(), AdventureWorld.Against(conflict, faction));
                     }
                 }
             }
@@ -965,5 +1088,5 @@ public static class AdventureFold
 
     /// <summary>A fresh standing: begun or not, nothing fired yet, in <paramref name="systemAddress"/> when it is known.</summary>
     public static AdventureStanding Start(Adventure adventure, long? systemAddress = null, IReadOnlyDictionary<string, string>? seen = null) =>
-        WithoutSteps(new() { Adventure = adventure, SystemAddress = systemAddress, Seen = seen ?? AdventureWatch.Nothing });
+        new() { Adventure = adventure, SystemAddress = systemAddress, Seen = seen ?? AdventureWatch.Nothing };
 }

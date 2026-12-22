@@ -14,6 +14,24 @@ public sealed class ACalloutKeyReadsBackWhatWasWrittenTests
         new("F1", new Adventure { Key = key, Name = "Name" }, beat, Now, Step: step);
 
     [Fact]
+    public void AClueKeyParsesBackAndKeepsADotInTheStoryId()
+    {
+        var key = StoryClueCallout.Key(new StoryClueDue("story.v2", 7));
+
+        Assert.Equal("story.clue.story.v2.7", key);
+        Assert.Equal(new StoryClueDue("story.v2", 7), StoryClueCallout.Parse(key));
+    }
+
+    [Fact]
+    public void AReactionKeyParsesBackWithAndWithoutItsSpeaker()
+    {
+        var due = new StoryReactionDue("story.v2", 3);
+
+        Assert.Equal((due, (string?)null), StoryReactionCallout.Parse(StoryReactionCallout.Key(due)));
+        Assert.Equal((due, (string?)"cast1"), StoryReactionCallout.Parse(StoryReactionCallout.Key(due, "cast1")));
+    }
+
+    [Fact]
     public void ABeatKeyParsesBackThroughReachedAndSpoken()
     {
         var key = Moment("mine.one", 4).Key;
@@ -42,28 +60,31 @@ public sealed class ACalloutKeyReadsBackWhatWasWrittenTests
     }
 
     [Fact]
-    public void AStepKeyIsWrittenAsSaved()
+    public void AStepKeyAndAnOfferKeyAreWrittenAsSaved()
     {
         Assert.Equal("adventure-step.mine.one.4.1", Moment("mine.one", 4, step: 1).Key);
+
+        var offer = AdventureCallout.OfferKey("mine.one", 4);
+
+        Assert.Equal("adventure-offer.mine.one.4", offer);
+        Assert.Equal(("mine.one", 4), AdventureCallout.Offer(offer));
     }
 
     [Fact]
     public void KeysSavedBeforeStillParse()
     {
-        Assert.Equal(("s.1", StoryLineKind.Clue), StoryLines.Parse("story.clue.s.1.0"));
-        Assert.Equal(("s.1", StoryLineKind.Reaction), StoryLines.Parse("story.reaction.s.1.4"));
-        Assert.Equal(("s.1", StoryLineKind.Reaction), StoryLines.Parse("story.reaction.s.1.4/dock.hand.2"));
-        Assert.Equal(("s.1", StoryLineKind.Ending), StoryLines.Parse("story.end.s.1"));
-        Assert.Equal(("s.1", StoryLineKind.Line), StoryLines.Parse(StoryLines.Key("s.1")));
+        Assert.Equal(new StoryClueDue("s.1", 0), StoryClueCallout.Parse("story.clue.s.1.0"));
         Assert.Equal(("a.b", 12), AdventureCallout.Reached("adventure.a.b.12"));
         Assert.Equal(("a.b", 2, 5), AdventureCallout.Spoken("adventure-line.a.b.2.5"));
+        Assert.Equal(("a.b", 2), AdventureCallout.Offer("adventure-offer.a.b.2"));
     }
 
     [Fact]
     public void EachCallerKeepsItsOwnNumberStyle()
     {
-        Assert.Null(StoryLines.Parse("story.clue.s. 3"));
-        Assert.Null(StoryLines.Parse("story.clue.s.-1"));
+        Assert.Null(StoryClueCallout.Parse("story.clue.s. 3"));
+        Assert.Null(StoryClueCallout.Parse("story.clue.s.-1"));
+        Assert.Equal(("s", 3), AdventureCallout.Offer("adventure-offer.s. 3"));
         Assert.Equal(("s", -1), AdventureCallout.Reached("adventure.s.-1"));
     }
 

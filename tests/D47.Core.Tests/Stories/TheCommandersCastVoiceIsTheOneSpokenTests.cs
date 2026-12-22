@@ -9,37 +9,39 @@ using static D47.Core.Tests.Stories.StoryFixtures;
 namespace D47.Core.Tests.Stories;
 
 /// <summary>
-/// A voice the Commander chose for a cast member, keyed by story and character, is the one they speak in, with the member's
-/// own voice on the ship's provider behind it; with no key their own voice speaks (#737).
+/// A voice the Commander chose for a cast member, keyed by story and character, is the one its lines are spoken in, with
+/// the story's pinned voice behind it; with no key the pinned voice speaks. Readiness reads the chosen voice (#737).
 /// </summary>
 public sealed class TheCommandersCastVoiceIsTheOneSpokenTests
 {
-    private const string Ren = $"{Id}.dock-hand";
-
-    private static readonly ShipSpeech Ship = new(
-        TtsProviderCatalog.KokoroId,
-        new Dictionary<string, StoryVoiceChoice> { [Ren] = new StoryVoiceChoice(TtsProviderCatalog.KokoroId, "bm_george") });
-
-    private static readonly PinnedVoice Own = new(TtsProviderCatalog.KokoroId, "bm_george");
+    private const string DockHand = $"{Id}.dock-hand";
 
     private static Dictionary<string, StoryVoiceChoice> Chose(string key, string provider, string voice) =>
         new(StringComparer.Ordinal) { [key] = new StoryVoiceChoice(provider, voice) { Story = Card.Title, Character = "Ren" } };
 
     [Fact]
-    public void AChosenElevenLabsVoiceSpeaksWithTheMembersOwnVoiceBehindIt()
+    public void AChosenElevenLabsVoiceSpeaksWithThePinnedKokoroVoiceBehindIt()
     {
-        var voice = StoryVoices.Voice(
-            StorySpeakerShown.Of(Id, Written.Member(DockHand)!), null, Chose(Ren, TtsProviderCatalog.ElevenLabsId, "JBFqnCBsd6RMkjVDRZzb"), Ship);
+        var voice = StoryVoices.Of("dock-hand", Secret, null, null, Chose(DockHand, TtsProviderCatalog.ElevenLabsId, "JBFqnCBsd6RMkjVDRZzb"));
 
-        Assert.Equal(new PinnedVoice(TtsProviderCatalog.ElevenLabsId, "JBFqnCBsd6RMkjVDRZzb") { Key = Ren, Fallback = Own }, voice);
+        Assert.Equal(new PinnedVoice(TtsProviderCatalog.ElevenLabsId, "JBFqnCBsd6RMkjVDRZzb") { Key = DockHand, Fallback = new PinnedVoice(StorySpeaker.Kokoro, "bm_george") }, voice.Pinned);
     }
 
     [Fact]
-    public void WithNoKeyTheMembersOwnVoiceSpeaks()
+    public void WithNoKeyThePinnedVoiceSpeaks()
     {
-        var voice = StoryVoices.Voice(StorySpeakerShown.Of(Id, Written.Member(DockHand)!), null, new Dictionary<string, StoryVoiceChoice>(), Ship);
+        var voice = StoryVoices.Of("dock-hand", Secret, null, null, new Dictionary<string, StoryVoiceChoice>());
 
-        Assert.Equal(Own, voice);
+        Assert.Equal(new PinnedVoice(StorySpeaker.Kokoro, "bm_george"), voice.Pinned);
+    }
+
+    [Fact]
+    public void AChoiceForOneVersionAppliesToThatVersionOnly()
+    {
+        var choices = Chose($"{Id}.cray.for-man", TtsProviderCatalog.OpenAiId, "onyx");
+
+        Assert.Equal("onyx", StoryVoices.Of("cray", Versioned, CommanderGender.Man, null, choices).Pinned!.VoiceId);
+        Assert.Equal("ellis-sample", StoryVoices.Of("cray", Versioned, CommanderGender.Woman, null, choices).Pinned!.VoiceId);
     }
 
     [Fact]
@@ -49,27 +51,49 @@ public sealed class TheCommandersCastVoiceIsTheOneSpokenTests
 
         new SettingsStore(install.Paths, install.Files, NullLogger<SettingsStore>.Instance).Save(D47Settings.Defaults with
         {
-            StoryVoices = Chose(Ren, TtsProviderCatalog.ElevenLabsId, "JBFqnCBsd6RMkjVDRZzb"),
+            StoryVoices = Chose(DockHand, TtsProviderCatalog.ElevenLabsId, "JBFqnCBsd6RMkjVDRZzb"),
         });
 
         var loaded = new SettingsStore(install.Paths, install.Files, NullLogger<SettingsStore>.Instance).Load();
 
-        Assert.Equal(new StoryVoiceChoice(TtsProviderCatalog.ElevenLabsId, "JBFqnCBsd6RMkjVDRZzb") { Story = Card.Title, Character = "Ren" }, loaded.StoryVoices[Ren]);
+        Assert.Equal(new StoryVoiceChoice(TtsProviderCatalog.ElevenLabsId, "JBFqnCBsd6RMkjVDRZzb") { Story = Card.Title, Character = "Ren" }, loaded.StoryVoices[DockHand]);
     }
 
     [Fact]
-    public void TheDirectorSpeaksTheChoiceAndUseTheDefaultBringsTheMembersOwnVoiceBack()
+    public void AHostedVoiceWithNoKeyIsNamedInThePrerequisites()
     {
-        using var fixtures = new StoryFixtures();
-        fixtures.Director.Ship = () => Ship;
+        var choices = Chose(DockHand, TtsProviderCatalog.ElevenLabsId, "JBFqnCBsd6RMkjVDRZzb");
+        var keyless = new CastVoicesHere(true, true, true) { HasKey = _ => false };
+        var keyed = new CastVoicesHere(true, true, true) { HasKey = _ => true };
 
-        IReadOnlyDictionary<string, StoryVoiceChoice> choices = Chose(Ren, TtsProviderCatalog.ElevenLabsId, "JBFqnCBsd6RMkjVDRZzb");
+        Assert.Equal(["Add your ElevenLabs API key under Settings, Providers, Speech synthesis."], StoryVoices.Missing(Secret, null, keyless, choices));
+        Assert.Empty(StoryVoices.Missing(Secret, null, keyed, choices));
+    }
+
+    [Fact]
+    public void AMemberMovedOffKokoroNoLongerNeedsKokoro()
+    {
+        var choices = Chose(DockHand, TtsProviderCatalog.EdgeId, "en-GB-RyanNeural");
+        var noKokoro = new CastVoicesHere(Kokoro: false, Chatterbox: true, OwnRecording: true);
+
+        Assert.Empty(StoryVoices.Missing(Secret, null, noKokoro, choices));
+        Assert.False(StoryVoices.Uses(Secret, null, TtsProviderCatalog.KokoroId, choices));
+    }
+
+    [Fact]
+    public void TheDirectorSpeaksTheChoiceAndUseTheDefaultBringsThePinnedVoiceBack()
+    {
+        using var fixtures = new StoryFixtures(new Conversation.RoundScriptedLlmProvider(
+            Conversation.RoundScriptedLlmProvider.Saying(Lines()),
+            Conversation.RoundScriptedLlmProvider.Saying(NothingObjected)));
+
+        IReadOnlyDictionary<string, StoryVoiceChoice> choices = Chose(DockHand, TtsProviderCatalog.ElevenLabsId, "JBFqnCBsd6RMkjVDRZzb");
         fixtures.Director.Choices = () => choices;
 
-        Assert.Equal(TtsProviderCatalog.ElevenLabsId, fixtures.Director.CastMember(Ren)!.Speaks.ProviderId);
+        Assert.Equal(TtsProviderCatalog.ElevenLabsId, fixtures.Director.CastMember(DockHand)!.Speaks.ProviderId);
 
         choices = new Dictionary<string, StoryVoiceChoice>();
 
-        Assert.Equal(Own, fixtures.Director.CastMember(Ren)!.Speaks);
+        Assert.Equal(new PinnedVoice(StorySpeaker.Kokoro, "bm_george"), fixtures.Director.CastMember(DockHand)!.Speaks);
     }
 }

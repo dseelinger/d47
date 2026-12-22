@@ -31,21 +31,21 @@ public sealed class TheCommandersNotesFollowACastMembersWhoTests
     [Fact]
     public async Task TheMemberAnsweringCarriesTheNotesKeptForThemInThisStory()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(
+            RoundScriptedLlmProvider.Saying(StoryFixtures.Lines()),
+            RoundScriptedLlmProvider.Saying(StoryFixtures.NothingObjected)));
         fixtures.Director.CastNotes = (fid, storyId, castId) => (fid, storyId, castId) == ("F1", StoryFixtures.Id, "dock-hand") ? Notes : null;
 
         Assert.Null(await fixtures.Director.PickAsync("F1", StoryFixtures.Id, StoryFixtures.Now, CancellationToken.None));
-
-        fixtures.Director.Introduced("F1", StoryFixtures.Id, "dock-hand");
 
         Assert.Equal(Notes, fixtures.Director.Answering("F1", "dock-hand")!.Notes);
     }
 
     private static async Task<string> BriefOf(AdventureSpeaker member)
     {
-        var line = new CastLine(_ => member, _ => []);
+        var line = new CastLine(_ => member, () => null);
 
-        line.Heard(member.Id);
+        line.Heard(member.Id, "Hold the course.");
 
         return Assert.IsType<LineDecision.Taken>(await line.RouteAsync(D47.Core.Tests.Conversation.OnComms.Cast(member.Id, member.Name), "Who are you?", CancellationToken.None)).Speaker.Brief;
     }

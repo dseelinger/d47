@@ -197,12 +197,12 @@ public sealed class DrillView : UserControl, IFilterablePage, IPageChrome, IPage
 
         var start = trail.Count - 1;
 
-        while (start > 0 && !trail[start].Starts && !trail[start - 1].Alone)
+        while (start > 0 && !trail[start].Starts)
         {
             start--;
         }
 
-        var window = trail[^1].Whole || trail[^1].Alone ? 1 : Math.Min(_panes, trail.Count - start);
+        var window = trail[^1].Whole ? 1 : Math.Min(_panes, trail.Count - start);
 
         var first = trail.Count - window;
         var visible = trail.Skip(first).ToList();

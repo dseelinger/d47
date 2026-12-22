@@ -63,8 +63,8 @@ public sealed record StoryRunPlayback(Story Run, IReadOnlyList<StoryRunLine> Lin
 }
 
 /// <summary>
-/// Plays a story run's kept clips and recordings in order, holding the speech channels while it plays. Both are read off the
-/// calling thread through <c>background</c>. A line with no clip, or one that cannot be read, is spoken again through
+/// Plays a story run's kept clips in order, holding the speech channels while it plays. Clips are read off the calling
+/// thread through <c>background</c>. A line with no clip, or one that cannot be read, is spoken again through
 /// <c>speakAgain</c>, and the next line with no clip is made while the line before it plays. A line that cannot be spoken
 /// is held for its <see cref="ReadingTime"/>. Without <c>speakAgain</c> such a line is skipped.
 /// </summary>
@@ -85,7 +85,7 @@ public sealed class StoryRunPlayer
     private long _generation;
     private ITimer? _hold;
 
-    /// <param name="clip">Reads a line's kept clip or its recording in the standard format, or null; called off the UI thread and the tick.</param>
+    /// <param name="clip">Reads a line's kept clip in the standard format, or null; called off the UI thread and the tick.</param>
     /// <param name="background">Runs work off the calling thread; the thread pool when null.</param>
     /// <param name="speakAgain">Makes the clip of a line that has none, reporting progress; called off the UI thread and the tick.</param>
     public StoryRunPlayer(
@@ -376,7 +376,7 @@ public sealed class StoryRunPlayer
         for (var index = from.Index; index < from.Lines.Count; index++)
         {
             var line = from.Lines[index];
-            var clip = KeepsNone(line) ? null : _clip(from.Run, line);
+            var clip = line.Clip is null ? null : _clip(from.Run, line);
 
             if (clip is not null)
             {
@@ -508,7 +508,7 @@ public sealed class StoryRunPlayer
 
         for (var next = index + 1; next < lines.Count; next++)
         {
-            if (KeepsNone(lines[next]))
+            if (lines[next].Clip is null)
             {
                 var line = lines[next];
                 _ = _speakAgain(run, line, share => Progressed(line, share));
@@ -532,16 +532,11 @@ public sealed class StoryRunPlayer
         Changed?.Invoke();
     }
 
-    /// <summary>Whether a line has neither a clip kept with its run nor a recording in its story's media file.</summary>
-    public static bool KeepsNone(StoryRunLine line) => line.Clip is null && line.Recording is null;
-
     /// <summary>The picture a line is shown and spoken with.</summary>
     public static string? PictureOf(StoryRunLine line) =>
         line.Picture ?? (line.From == MessageStore.Narrator ? SpeakerPictures.Narrator : null);
 
-    /// <summary>The core that spoke a line, or null when its speaker is not a core or the line has a picture of its own.</summary>
+    /// <summary>The core that spoke a line with no picture, or null when its speaker is not a core.</summary>
     public static string? CoreOf(StoryRunLine line) =>
-        D47.Core.Persona.PersonaCatalog.Knows(line.From) && (PictureOf(line) is not { } picture || picture == SpeakerPictures.Core(line.From))
-            ? line.From
-            : null;
+        PictureOf(line) is null && D47.Core.Persona.PersonaCatalog.Knows(line.From) ? line.From : null;
 }

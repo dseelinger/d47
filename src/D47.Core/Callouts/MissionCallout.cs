@@ -51,6 +51,9 @@ public sealed class MissionCallout : ICallout
     /// <summary>How far past its mark a warning can be and still be said.</summary>
     private static readonly TimeSpan Grace = TimeSpan.FromMinutes(1);
 
+    /// <summary>The running story's asides, or null when stories are not wired.</summary>
+    public StoryMissionAsides? StoryAsides { get; set; }
+
     /// <summary>The service to ask, or null when there is none.</summary>
     public Func<IGalaxyService?> Galaxy { get; set; } = () => null;
 
@@ -189,8 +192,8 @@ public sealed class MissionCallout : ICallout
     }
 
     /// <summary>
-    /// A mission's cargo against the hold and a collect mission's commodity against the docked market, or null when there is
-    /// nothing to say of either.
+    /// A mission's cargo against the hold and a collect mission's commodity against the docked market, with the running
+    /// story's aside. With an aside and no facts the line has no text, for the model to write.
     /// </summary>
     private Announcement? Accepted(JournalEvent journalEvent, CommanderGameState? state)
     {
@@ -199,7 +202,12 @@ public sealed class MissionCallout : ICallout
             return null;
         }
 
-        return Facts(mission, state) is { } facts ? new Announcement($"{AcceptedKey}.{mission.Id}", facts) : null;
+        var facts = Facts(mission, state);
+        var aside = StoryAsides?.Take(mission);
+
+        return facts is not null || aside is not null
+            ? new Announcement($"{AcceptedKey}.{mission.Id}", facts ?? string.Empty) { StoryAside = aside }
+            : null;
     }
 
     private string? Facts(Mission mission, CommanderGameState? state)

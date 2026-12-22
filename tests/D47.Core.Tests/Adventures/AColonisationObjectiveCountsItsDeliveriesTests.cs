@@ -57,6 +57,8 @@ public class AColonisationObjectiveCountsItsDeliveriesTests
         Assert.True(trigger.IsCounted);
         Assert.Equal("Tons delivered to construction sites: 0 of 40", trigger.Progress(0));
         Assert.Equal("deliver 40 t of any commodity to colonisation construction sites", trigger.Describe());
+        Assert.Equal("deliver cargo to colonisation construction sites", RefusedActivities.Phrase(TriggerKind.Contribute, null));
+        Assert.Equal("claim a system for colonisation", RefusedActivities.Phrase(TriggerKind.Claim, null));
     }
 
     [Fact]

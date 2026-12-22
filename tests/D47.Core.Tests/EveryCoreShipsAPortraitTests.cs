@@ -12,7 +12,7 @@ public sealed class EveryCoreShipsAPortraitTests
 
     private static readonly string[] Fixed =
     [
-        "captain.man", "captain.woman", "tower.man", "tower.woman", SpeakerPictures.Narrator, SpeakerPictures.StoryCommander,
+        "captain.man", "captain.woman", "tower.man", "tower.woman", "narrator",
     ];
 
     [Fact]
@@ -26,7 +26,7 @@ public sealed class EveryCoreShipsAPortraitTests
     [Fact]
     public void TheCaptainAndTheTowerHaveBothVersions()
     {
-        var missing = Fixed.Where(name => name is not (SpeakerPictures.Narrator or SpeakerPictures.StoryCommander) && !File.Exists(Portrait(name))).ToList();
+        var missing = Fixed.Where(name => name != "narrator" && !File.Exists(Portrait(name))).ToList();
 
         Assert.True(missing.Count == 0, $"No portrait in assets/portraits for: {string.Join(", ", missing)}");
     }

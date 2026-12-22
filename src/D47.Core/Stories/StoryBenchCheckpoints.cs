@@ -145,7 +145,7 @@ public sealed partial class StoryBench
             return;
         }
 
-        if (Director is { } director && director.IsWriting(entry.FrontierId))
+        if (Director is { } director && (director.IsWriting(entry.FrontierId) || director.IsRewriting(entry.FrontierId)))
         {
             return;
         }
@@ -174,7 +174,7 @@ public sealed partial class StoryBench
             lock (_gate)
             {
                 if (Current() is not { } entry
-                    || Director is { } director && director.IsWriting(entry.FrontierId))
+                    || Director is { } director && (director.IsWriting(entry.FrontierId) || director.IsRewriting(entry.FrontierId)))
                 {
                     Forget(token);
                     return;
@@ -195,7 +195,7 @@ public sealed partial class StoryBench
                     story.Id,
                     story.PickedAt,
                     story.CurrentChapter!,
-                    StageOf(story, chapter),
+                    StoryClues.StageName(StoryClues.Stage(story)),
                     Director?.Clock() ?? DateTimeOffset.UtcNow);
                 var root = CheckpointRoot();
                 var existing = ReadAll(root);
@@ -229,10 +229,6 @@ public sealed partial class StoryBench
         }
     }
 
-    /// <summary>The name of the beat the story's chapter <paramref name="chapter"/>, from 1, is in; empty when its file is gone.</summary>
-    private string StageOf(Story story, int chapter) =>
-        Director?.Catalog.Written(story.Id)?.Chapters.ElementAtOrDefault(chapter - 1) is { } written ? StoryBeats.NameOf(written.Beat) : string.Empty;
-
     private void Forget(string token)
     {
         lock (_queueGate)
@@ -259,9 +255,15 @@ public sealed partial class StoryBench
             _logger.LogWarning("Could not abandon the restored chapter {Chapter}: {Refusal}", key, refusal);
         }
 
-        var basis = restored.SwitchedOn(meta.At);
+        var basis = restored.IsOff ? restored.SwitchedOn(meta.At) : restored;
+
+        if (basis.State == StoryState.Paused)
+        {
+            basis = basis.Resumed(meta.At);
+        }
+
         var spans = now > meta.At ? [.. basis.OffSpans, new StoryOffSpan(meta.At, now)] : basis.OffSpans;
-        var rewound = (basis with { OffSpans = spans }).Paused();
+        var rewound = (basis with { OffSpans = spans }).Rewound(meta.At, now).Paused(now);
 
         _stories.Update(meta.FrontierId, meta.StoryId, _ => rewound);
     }

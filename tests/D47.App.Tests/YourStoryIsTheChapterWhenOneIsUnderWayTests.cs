@@ -69,12 +69,13 @@ public sealed class YourStoryIsTheChapterWhenOneIsUnderWayTests
     }
 
     [AvaloniaFact]
-    public void AChapterNotBegunKeepsYourStoryAList()
+    public void ADraftKeepsYourStoryAListWithTheDraftCard()
     {
-        var waiting = AdventuresTabTests.Story(null, AdventureSource.Generated) with { Key = "the-next-route", Name = "The Next Route" };
-        var (panel, _, _) = AdventuresTabTests.Open(AdventuresTabTests.Story(Now.AddHours(-1)), waiting);
+        var draft = AdventuresTabTests.Story(null, AdventureSource.Generated) with { Key = "the-draft", Name = "The Draft" };
+        var (panel, _, _) = AdventuresTabTests.Open(AdventuresTabTests.Story(Now.AddHours(-1)), draft);
 
-        Assert.Equal(2, Cards(panel).Count);
+        Assert.Contains("Accept", Buttons(panel));
+        Assert.Single(Cards(panel));
         Assert.DoesNotContain("NEXT", Drawn(panel));
     }
 
@@ -104,10 +105,19 @@ public sealed class YourStoryIsTheChapterWhenOneIsUnderWayTests
         var book = new AdventureBook(adventures, NullLogger<AdventureBook>.Instance);
         adventures.Changed += book.Reconcile;
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), files, NullLogger<StoryStore>.Instance);
-        var director = new StoryDirector(stories, book, () => StoryFixture.Catalog, (_, _) => { }, NullLogger.Instance);
+        var generator = AdventureFixture.Generator();
+
+        var director = new StoryDirector(
+            stories, book, () => StoryFixture.Catalog,
+            (_, _, _) => Task.FromResult(new AdventureOutcome(
+                AdventuresTabTests.Story(null, AdventureSource.Generated) with { Key = "the-first-light", Name = "The First Light" }, null, null, [])),
+            () => null, _ => { }, NullLogger.Instance)
+        {
+            Gender = () => CommanderGender.Woman,
+        };
 
         var surface = new AdventureSurface(
-            book, () => null, () => "F1", () => Now, _ => { },
+            book, generator, () => null, () => "F1", () => Now, _ => { }, () => true, () => null, () => { },
             Stories: director);
 
         var (window, panel) = StoriesPanelHosting.Show(surface);
@@ -128,7 +138,7 @@ public sealed class YourStoryIsTheChapterWhenOneIsUnderWayTests
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(["adventures"], panel.Nav.Trail.Select(crumb => crumb.Key));
-        Assert.Single(Drawn(panel), text => text == "C1");
+        Assert.Single(Drawn(panel), text => text == "THE FIRST LIGHT");
 
         window.Close();
     }

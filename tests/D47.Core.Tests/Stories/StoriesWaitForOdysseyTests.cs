@@ -1,14 +1,22 @@
 using D47.Core.Journal;
 using D47.Core.Stories;
+using D47.Core.Tests.Conversation;
+using D47.Core.Tests.Persona;
 using Xunit;
 using static D47.Core.Tests.Stories.OdysseySupport;
 using static D47.Core.Tests.Stories.StoryFixtures;
 
 namespace D47.Core.Tests.Stories;
 
-/// <summary>After a LoadGame without Odyssey no story is picked and no chapter starts until one with it.</summary>
+/// <summary>After a LoadGame without Odyssey no story is picked, no chapter is written and no clue is owed until one with it.</summary>
 public sealed class StoriesWaitForOdysseyTests
 {
+    private static StoryFixtures Fixtures() => new(new RoundScriptedLlmProvider(
+        RoundScriptedLlmProvider.Saying(Lines()),
+        RoundScriptedLlmProvider.Saying(NothingObjected),
+        RoundScriptedLlmProvider.Saying(NextLines),
+        RoundScriptedLlmProvider.Saying(NothingObjected)));
+
     [Fact]
     public void TheSessionSummaryReadsTheFlagFromLoadGame()
     {
@@ -22,20 +30,21 @@ public sealed class StoriesWaitForOdysseyTests
     [Fact]
     public async Task PickIsRefusedWithTheReasonWithoutOdyssey()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
 
         fixtures.Director.Observe(LoadGame(Now.AddHours(-1), odyssey: false), "F1");
 
         Assert.True(fixtures.Director.WithoutOdyssey("F1"));
         Assert.Equal(StoryDirector.NeedsOdyssey, await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
         Assert.Null(fixtures.Stories.Current("F1"));
+        Assert.Null(fixtures.Backstory);
     }
 
     [Trait("Category", "Integration")]
     [Fact]
     public async Task PickWorksBeforeAnyLoadGameIsSeen()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
 
         Assert.False(fixtures.Director.WithoutOdyssey("F1"));
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
@@ -43,9 +52,9 @@ public sealed class StoriesWaitForOdysseyTests
 
     [Trait("Category", "Integration")]
     [Fact]
-    public async Task ARunningStoryStartsNoChapterUntilOdysseyIsBack()
+    public async Task ARunningStoryWritesNoChapterUntilOdysseyIsBack()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
 
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
 
@@ -55,7 +64,7 @@ public sealed class StoriesWaitForOdysseyTests
         fixtures.Finish("F1", chapter, Now.AddHours(1));
 
         Assert.Null(fixtures.Director.Tick("F1", Now.AddHours(2)));
-        Assert.Equal(StoryDirector.NeedsOdyssey, await fixtures.Director.WriteNextAsync("F1", CancellationToken.None));
+        Assert.Equal(StoryDirector.NeedsOdyssey, await fixtures.Director.WriteNextAsync("F1", Now.AddHours(2), CancellationToken.None));
         Assert.False(fixtures.Director.WriteFailed("F1"));
 
         fixtures.Director.Observe(LoadGame(Now.AddDays(1), odyssey: true), "F1");
@@ -69,9 +78,27 @@ public sealed class StoriesWaitForOdysseyTests
 
     [Trait("Category", "Integration")]
     [Fact]
+    public async Task NoClueIsOwedWithoutOdyssey()
+    {
+        using var fixtures = Fixtures();
+
+        await fixtures.PickAndScanTheBeaconAsync(Now);
+
+        var scan = fixtures.Stories.Current("F1")!.BeaconScanAt!.Value;
+
+        Assert.Equal(new StoryClueDue(Id, 0), fixtures.Director.ClueDue("F1", scan.AddDays(7)));
+
+        fixtures.Director.Observe(LoadGame(scan.AddDays(7), odyssey: false), "F1");
+
+        Assert.Null(fixtures.Director.ClueDue("F1", scan.AddDays(30)));
+        Assert.Null(fixtures.Director.Clue("F1", new StoryClueDue(Id, 0)));
+    }
+
+    [Trait("Category", "Integration")]
+    [Fact]
     public async Task AStorySwitchedOffStaysOffWhenOdysseyReturns()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = Fixtures();
 
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
         Assert.Null(fixtures.Director.SetOn("F1", on: false, Now.AddHours(1)));

@@ -102,6 +102,12 @@ public static class GoalCatalogue
             !string.Equals(arc.Key, Powerplay, StringComparison.Ordinal) || state?.Pledge.IsPledged == true),
     ];
 
+    /// <summary>Looks in <see cref="Every"/>, so a key stays reserved in states that do not offer its arc.</summary>
+    public static GoalArc? Find(string? key) =>
+        key is null
+            ? null
+            : Every.FirstOrDefault(arc => string.Equals(arc.Key, key.Trim(), StringComparison.OrdinalIgnoreCase));
+
     /// <summary>The journal's career key behind a rank arc, or null if it is not one.</summary>
     public static string? CareerOf(string key) =>
         key.StartsWith(RankPrefix, StringComparison.OrdinalIgnoreCase)

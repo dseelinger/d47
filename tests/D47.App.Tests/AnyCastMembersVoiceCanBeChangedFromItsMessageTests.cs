@@ -19,7 +19,8 @@ using Xunit;
 namespace D47.App.Tests;
 
 /// <summary>
-/// The running story's page lists the cast members introduced so far, and no one else, with no voice controls (#2943); a waiting message from any cast member carries Change voice (#737).
+/// The card's reading page lists the story's primary cast, and no one else, each with its voice, Play sample and Change
+/// voice; a waiting message from any cast member, primary or not, carries Change voice (#737).
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
@@ -30,14 +31,15 @@ public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
             Blurb = "Juno and Harrow know a song they should not.",
             CastPictures = [$"{StoryFixture.Story.Id}.juno", $"{StoryFixture.Story.Id}.harrow"],
         }],
+        () =>
         [
-            StoryFixture.Written with
+            StoryFixture.Secret with
             {
                 Cast =
                 [
-                    new WrittenMember { Id = "juno", Name = "Juno", Who = "A stowaway.", Role = "the stowaway aboard" },
-                    new WrittenMember { Id = "harrow", Name = "Harrow", Who = "A broker.", Role = "the broker" },
-                    new WrittenMember { Id = "teller", Name = "Quill", Who = "A bank teller.", Role = "a bank teller" },
+                    new StorySpeaker { Id = "juno", Name = "Juno", Who = "A stowaway.", Provider = StorySpeaker.Kokoro, Voice = "af_river", Primary = true },
+                    new StorySpeaker { Id = "harrow", Name = "Harrow", Who = "A broker.", Provider = StorySpeaker.Kokoro, Voice = "bm_george", Primary = true },
+                    new StorySpeaker { Id = "teller", Name = "Quill", Who = "A bank teller.", Provider = StorySpeaker.Kokoro, Voice = "am_michael" },
                 ],
             },
         ]);
@@ -48,7 +50,7 @@ public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), new DiskFileSystem(), NullLogger<StoryStore>.Instance);
         var choices = new Dictionary<string, StoryVoiceChoice>(StringComparer.Ordinal);
         var director = new StoryDirector(
-            stories, surface.Book, () => Catalog, (_, _) => { }, NullLogger.Instance)
+            stories, surface.Book, () => Catalog, surface.Generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance)
         {
             Choices = () => choices,
         };
@@ -66,7 +68,7 @@ public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
                     choices[key] = new StoryVoiceChoice(provider, voice) { VoiceName = name };
                 }
             },
-            (_, _) => Task.FromResult(VoiceCatalogue.Silent),
+            (_, _, _) => Task.FromResult(VoiceCatalogue.Silent),
             (_, _) => { },
             _ => null);
 
@@ -95,35 +97,11 @@ public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
 
     [AvaloniaFact]
     [Trait("Category", "Integration")]
-    public void TheReadingPageListsTheTwoIntroducedMembersAndNotTheOther()
+    public void TheReadingPageListsTheTwoPrimaryMembersAndNotTheOther()
     {
         var paths = new AppPaths(TempFolders.Create("d47-cast-voices"));
         paths.EnsureCreated();
-        using var look = AppLook.Put(ThemeCatalog.Elite, null);
-        var (opened, director, choices) = Open(paths);
-        director.Stories.Save("F1", new Story
-        {
-            Id = StoryFixture.Story.Id,
-            Title = StoryFixture.Story.Title,
-            PublicLayer = "-",
-            Format = StoryCard.WrittenFormat,
-            Introduced = ["juno", "harrow"],
-        });
-        var pictures = new SpeakerPictures(new MemoryFileSystem(), paths);
-
-        foreach (var who in new[] { "juno", "harrow" })
-        {
-            var square = new Border { Width = 64, Height = 64, Background = Avalonia.Media.Brushes.Goldenrod };
-            square.Measure(new Avalonia.Size(64, 64));
-            square.Arrange(new Avalonia.Rect(0, 0, 64, 64));
-            using var bitmap = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize(64, 64));
-            bitmap.Render(square);
-            using var png = new MemoryStream();
-            bitmap.Save(png, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
-            pictures.Files.WriteBytes(pictures.Default($"{StoryFixture.Story.Id}.{who}"), png.ToArray());
-        }
-
-        var surface = opened with { Pictures = pictures };
+        var (surface, director, choices) = Open(paths);
         choices[$"{StoryFixture.Story.Id}.harrow"] = new StoryVoiceChoice(TtsProviderCatalog.ElevenLabsId, "JBFqnCBsd6RMkjVDRZzb") { VoiceName = "George" };
 
         var view = new StoriesView(surface, director, new PanelNavigator(), new PanelPrompts(new PanelNavigator(), new Avalonia.Controls.Panel()));
@@ -134,14 +112,32 @@ public sealed class AnyCastMembersVoiceCanBeChangedFromItsMessageTests
 
         Assert.Contains("Juno", drawn);
         Assert.Contains("Harrow", drawn);
-        Assert.Contains("The stowaway aboard", drawn);
-        Assert.Contains("The broker", drawn);
         Assert.DoesNotContain(drawn, text => text.Contains("Quill", StringComparison.Ordinal));
-        Assert.DoesNotContain(drawn, text => text.Contains("George", StringComparison.Ordinal) || text.Contains("af_river", StringComparison.Ordinal));
-        Assert.DoesNotContain("Change voice", Buttons(page));
-        Assert.DoesNotContain("Play sample", Buttons(page));
-        Assert.Equal(2, Buttons(page).Count(label => label == "Change picture"));
-        Assert.Equal(2, page.GetVisualDescendants().OfType<Image>().Count(image => image.Bounds.Width == 120 && image.Bounds.Height == 120));
+        Assert.Contains("Kokoro · af_river (the story's voice)", drawn);
+        Assert.Contains("ElevenLabs · George", drawn);
+        Assert.DoesNotContain(drawn, text => text.Contains("JBFqnCBsd6RMkjVDRZzb", StringComparison.Ordinal));
+        Assert.Equal(2, Buttons(page).Count(label => label == "Change voice"));
+        Assert.Equal(2, Buttons(page).Count(label => label == "Play sample"));
+    }
+
+    [AvaloniaFact]
+    [Trait("Category", "Integration")]
+    public void AMessageFromAMemberThatIsNotPrimaryHasChangeVoice()
+    {
+        var paths = new AppPaths(TempFolders.Create("d47-cast-voices"));
+        paths.EnsureCreated();
+        var (surface, _, _) = Open(paths);
+
+        var messages = new MessageStore(Path.Combine(paths.Data, "messages.json"), new MemoryFileSystem(), NullLogger<MessageStore>.Instance);
+        var answers = new[] { new MessageAnswer("stay", "Stay") };
+        messages.Post("Quill", "The Test Story", "Your account is overdrawn.", DateTimeOffset.Now, cast: $"{StoryFixture.Story.Id}.teller", answers: answers);
+        messages.Post("archivist", "The Test Story", "A song.", DateTimeOffset.Now.AddMinutes(1), answers: answers);
+
+        var view = new MessagesView(messages, new PanelNavigator(), surface, new PanelPrompts(new PanelNavigator(), new Avalonia.Controls.Panel()));
+        var waiting = view.Waiting(view.Log())!;
+        using var window = new DisposableWindow(Show(waiting, "message-change-voice.png"));
+
+        Assert.Equal(1, Buttons(waiting).Count(label => label == "Change voice"));
     }
 
     [Trait("Category", "Integration")]

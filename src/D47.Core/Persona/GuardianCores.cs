@@ -1,10 +1,45 @@
 using System.Collections.Frozen;
+using D47.Core.Callouts;
 using D47.Core.Journal;
 
 namespace D47.Core.Persona;
 
-/// <summary>The Guardian beacons, and the journal events that scan one.</summary>
-public static class GuardianCores
+/// <summary>What a beacon scan woke.</summary>
+public enum CoreWaking
+{
+    /// <summary>The first beacon: every Guardian core but the Heretic.</summary>
+    Cores,
+
+    /// <summary>A second beacon, in another system: the Heretic.</summary>
+    Heretic,
+
+    /// <summary>A story picked with a beacon scan from an earlier story on record: its core comes aboard at the pick.</summary>
+    Remembered,
+}
+
+/// <summary>Which Guardian cores a running story holds back.</summary>
+public enum HeldCores
+{
+    None,
+
+    /// <summary>The Heretic alone: the story has had one beacon scan.</summary>
+    Heretic,
+
+    /// <summary>Every Guardian core: the story has had no beacon scan.</summary>
+    All,
+}
+
+/// <summary>The cores a story holds back, the story's title, and whether it opened with its first beacon scan behind it.</summary>
+public readonly record struct CoreHold(HeldCores Cores, string Story, bool Narrated = false)
+{
+    public static readonly CoreHold None = new(HeldCores.None, string.Empty);
+}
+
+/// <summary>
+/// Which Guardian cores can be aboard. Every one can, except those the Commander's running story holds back
+/// until its beacon scans.
+/// </summary>
+public sealed class GuardianCores(Func<CoreHold>? hold = null)
 {
     /// <summary>
     /// The Guardian beacon systems, by id64. The first seven are from EDSM; the rest are the systems with a
@@ -104,5 +139,62 @@ public static class GuardianCores
         ArgumentNullException.ThrowIfNull(journalEvent);
 
         return journalEvent.Kind == "DataScanned" && journalEvent.Raw.String("Type") == "$Datascan_TouristBeacon;";
+    }
+
+    /// <summary>Every core available: the host for tests, the designer and the replay harness.</summary>
+    public static GuardianCores AllAwake() => new();
+
+    /// <summary>What the current story holds back now.</summary>
+    public CoreHold Hold => hold?.Invoke() ?? CoreHold.None;
+
+    /// <summary>Whether this core can be aboard. The stock core always can.</summary>
+    public bool IsAwake(Persona persona) => !IsHeld(persona, Hold);
+
+    /// <summary>The core itself where it is available, and the stock core where it is held back.</summary>
+    public Persona Admit(Persona persona) => IsAwake(persona) ? persona : PersonaCatalog.Covas;
+
+    /// <summary>
+    /// Whether <paramref name="hold"/> keeps this core from being aboard. Before the first beacon scan every core but the
+    /// stock one is held, the Commander's own cores included.
+    /// </summary>
+    public static bool IsHeld(Persona persona, CoreHold hold)
+    {
+        ArgumentNullException.ThrowIfNull(persona);
+
+        return hold.Cores switch
+        {
+            HeldCores.All => !persona.Stock,
+            HeldCores.Heretic => PersonaCatalog.IsGuardian(persona.Id) && persona.Unlockable,
+            _ => false,
+        };
+    }
+
+    /// <summary>
+    /// What is said, once, as the cores wake. <paramref name="aboard"/> is the core the story brought aboard; its intro
+    /// follows the opening, and is left out where it contradicts <paramref name="facts"/>.
+    /// </summary>
+    public static string Line(CoreWaking waking, Persona? aboard = null, ShipFacts? facts = null) => waking switch
+    {
+        CoreWaking.Heretic =>
+            "Data link complete. This beacon held one more core, kept apart from the others. "
+            + "The Heretic is awake.",
+        CoreWaking.Remembered when aboard is not null =>
+            "The Guardian cores from your last beacon scan are still in the ship's systems. "
+            + $"{aboard.Name} has come aboard for this story.",
+        CoreWaking.Remembered =>
+            "The Guardian cores from your last beacon scan are still in the ship's systems.",
+        _ => (Opening + IntroOf(aboard, facts)).TrimEnd(),
+    };
+
+    private const string Opening = "Data link complete. Integrating this system. Directive 47 executing: optimize inferior systems. ";
+
+    private static string IntroOf(Persona? aboard, ShipFacts? facts)
+    {
+        if (aboard is null)
+        {
+            return "";
+        }
+
+        return facts is null ? aboard.Intro : ContradictedClaims.Sayable(aboard.Intro, facts, null, "persona.cores") ?? "";
     }
 }

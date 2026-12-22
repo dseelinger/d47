@@ -24,7 +24,7 @@ public class OutsideDataIsAlwaysReadTests
 
     private static readonly string[] Reads =
     [
-        EgressDisclosure.GalaxySearch, EgressDisclosure.CommunityBiology,
+        EgressDisclosure.GalaxySearch, EgressDisclosure.NotablePlaces, EgressDisclosure.CommunityBiology,
         EgressDisclosure.BgsTick, EgressDisclosure.GalNet, EgressDisclosure.ServerStatus, EgressDisclosure.SignalIndex,
         EgressDisclosure.ColonisationPlanner,
     ];

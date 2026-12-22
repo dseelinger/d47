@@ -30,7 +30,7 @@ public sealed class AFinishedRunCanBeDeletedTests
         var book = new AdventureBook(new AdventureStore(Path.Combine(Data, "adventures.json"), _files, NullLogger<AdventureStore>.Instance), NullLogger<AdventureBook>.Instance);
 
         book.CatchUp([]);
-        _director = new StoryDirector(_stories, book, () => StoryFixtures.Catalog, (_, _) => { }, NullLogger.Instance)
+        _director = new StoryDirector(_stories, book, () => StoryFixtures.Catalog, (_, _, _) => new TaskCompletionSource<AdventureOutcome>().Task, () => null, _ => { }, NullLogger.Instance)
         {
             Archive = _archive,
             Records = _records,

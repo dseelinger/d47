@@ -109,6 +109,12 @@ public sealed record Announcement(string Key, string Text, CalloutUrgency Urgenc
     /// </summary>
     public Stories.PinnedVoice? Pinned { get; init; }
 
+    /// <summary>The language <see cref="Text"/> is in, as a <see cref="SpokenLanguage"/> tag; null for English.</summary>
+    public string? Language { get; init; }
+
+    /// <summary>The English of <see cref="Text"/> when it is in another <see cref="Language"/>; shown beside it, never spoken.</summary>
+    public string? Translation { get; init; }
+
     /// <summary>The id of the running story's cast member who says this, or null.</summary>
     public string? Cast { get; init; }
 
@@ -160,6 +166,9 @@ public sealed record Announcement(string Key, string Text, CalloutUrgency Urgenc
     /// <summary>The beat a scene marker asks an exchange for, or null for anything else.</summary>
     public SceneBeat? Scene { get; init; }
 
+    /// <summary>The running story's aside for a line about a mission, or null. A line with no text is spoken only as the model writes it.</summary>
+    public Stories.MissionAside? StoryAside { get; init; }
+
     /// <summary>The campaign Liaison's line before it is written, or null for anything else.</summary>
     public Campaigns.CampaignLiaisonLine? Liaison { get; init; }
 
@@ -168,18 +177,6 @@ public sealed record Announcement(string Key, string Text, CalloutUrgency Urgenc
 
     /// <summary>A campaign arc's line before it is written, or null for anything else.</summary>
     public Campaigns.CampaignArcLine? Arc { get; init; }
-
-    /// <summary>Whether <see cref="Text"/> is a written story's line: said word for word, and recorded as told even when no voice could say it.</summary>
-    public bool AsWritten { get; init; }
-
-    /// <summary>
-    /// The line with the Commander's name in it, to show in place of <see cref="Text"/>; null when it is shown as its text. Never
-    /// given to a model.
-    /// </summary>
-    public string? Shown { get; init; }
-
-    /// <summary>The recording the line plays in place of a voice provider; null for a line a provider speaks.</summary>
-    public Stories.StoryRecording? Recording { get; init; }
 
     /// <summary>Words said unchanged after <see cref="Text"/>. Never given to a model, so never put in a brief or the conversation feed.</summary>
     public string? Verbatim { get; init; }

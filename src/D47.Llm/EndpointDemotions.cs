@@ -54,6 +54,10 @@ internal static class EndpointDemotions
     public static IReadOnlyCollection<Demotable> RefusedBy(string endpoint, string model = "") =>
         Refused.TryGetValue(new Key(endpoint, model), out var refused) ? [.. refused.Keys] : [];
 
+    /// <summary>Records a context size read from the server, which is not a refusal.</summary>
+    public static void RecordContext(string endpoint, string model, int tokens) =>
+        Contexts[new Key(endpoint, model)] = tokens;
+
     /// <summary>Records the context size a refusal for size named, and the tokens the refused request needed when it said.</summary>
     public static void RecordOverflow(string endpoint, string model, int context, int? promptTokens)
     {

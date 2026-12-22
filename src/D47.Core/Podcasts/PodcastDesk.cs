@@ -71,22 +71,7 @@ public sealed class PodcastDesk(
         return PlayNewest([found], string.Empty, $"Every episode of {found.Show.Title} is finished.");
     }
 
-    /// <summary>Raised after the Commander's pause took effect; a pause d47 makes on the player is not raised.</summary>
-    public event Action? CommanderPaused;
-
-    /// <summary>The Commander's pause, from a phrase or a media key.</summary>
-    public string Pause()
-    {
-        var wasPlaying = Player.State is { Playing: true };
-        var said = Player.Pause();
-
-        if (wasPlaying && !PodcastPlayer.Refused(said))
-        {
-            CommanderPaused?.Invoke();
-        }
-
-        return said;
-    }
+    public string Pause() => Player.Pause();
 
     public string Resume() => Player.Resume();
 

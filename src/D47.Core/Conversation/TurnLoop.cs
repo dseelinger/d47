@@ -74,6 +74,9 @@ public abstract record TurnEvent
 
     public sealed record TextDelta(string Text) : TurnEvent;
 
+    /// <summary>The English of the reply the next <see cref="TextDelta"/> speaks in another language. Emitted before that delta.</summary>
+    public sealed record Translation(string Text) : TurnEvent;
+
     public sealed record ThinkingDelta(string Text) : TurnEvent;
 
     /// <summary>About to try again after a transient failure.</summary>
@@ -426,6 +429,9 @@ public sealed class TurnLoop(
     public string? Scenario { get; set; }
 
     public ScenarioAudience ScenarioAudience { get; set; }
+
+    /// <summary>The running stock story's hidden layer, read once per turn, or null.</summary>
+    public Func<string?>? HiddenStory { get; set; }
 
     /// <summary>
     /// What d47 remembers about the Commander, already bounded and labelled by <see
@@ -1147,7 +1153,37 @@ public sealed class TurnLoop(
         await foreach (var turnEvent in RunModelTurnAsync(taken.Question, activeProvider, speaker, cancellationToken)
                            .ConfigureAwait(false))
         {
-            if (speaker.Screen is { } screen)
+            if (speaker.ScreenReply is { } screenReply)
+            {
+                if (turnEvent is TurnEvent.TextDelta)
+                {
+                    continue;
+                }
+
+                if (turnEvent is TurnEvent.Completed { Result.Outcome: TurnOutcome.Answered or TurnOutcome.Truncated } unscreenedReply)
+                {
+                    var screened = screenReply(unscreenedReply.Result.Text);
+
+                    if (screened.Spoken.Length > 0)
+                    {
+                        if (screened.Translation is { Length: > 0 } translation)
+                        {
+                            yield return new TurnEvent.Translation(translation);
+                        }
+
+                        yield return new TurnEvent.TextDelta(screened.Spoken);
+                    }
+
+                    var english = screened.Translation is { Length: > 0 } ? screened.Translation : screened.Spoken;
+
+                    HoldSpoken(speaker, unscreenedReply.Result, screened.Spoken.Length > 0 ? screened.Spoken : english);
+
+                    result = unscreenedReply.Result with { Text = english };
+                    yield return new TurnEvent.Completed(result);
+                    continue;
+                }
+            }
+            else if (speaker.Screen is { } screen)
             {
                 if (turnEvent is TurnEvent.TextDelta)
                 {
@@ -1208,7 +1244,7 @@ public sealed class TurnLoop(
         // The ship AI overhears what came through.
         if (result is { Outcome: TurnOutcome.Answered })
         {
-            var said = thinner is null ? result.Text : heard.ToString().Trim();
+            var said = thinner is null || speaker.ScreenReply is not null ? result.Text : heard.ToString().Trim();
 
             Record(said, input, speaker.Name);
 
@@ -1941,7 +1977,16 @@ public sealed class TurnLoop(
                 toolCommand.ToolName,
                 toolCommand.Phrase);
 
-            Said(actioned.Spoken, input);
+            // With what was asked for, as above (#415).
+            if (!actioned.IsError && actioned.SpokenBy is { } speaker)
+            {
+                yield return new TurnEvent.Addressed(speaker.Role, speaker.Name, 1);
+                Record(actioned.Spoken, input, speaker.Name);
+            }
+            else
+            {
+                Said(actioned.Spoken, input);
+            }
 
             yield return new TurnEvent.TextDelta(actioned.Spoken);
             yield return new TurnEvent.Completed(new TurnResult(
@@ -2108,6 +2153,7 @@ public sealed class TurnLoop(
         var persona = speaker?.Brief ?? Persona;
         var aboutMe = AboutMe;
         var scenario = ScenarioAudiences.Reaches(ScenarioAudience, speaker?.Role ?? Audio.VoiceRole.ShipAi) ? Scenario : null;
+        var hiddenStory = speaker is null ? HiddenStory?.Invoke() : speaker.HiddenStory?.Invoke();
         var recall = speaker is null ? Recall : null;
         var directions = speaker is null ? Directions : null;
 
@@ -2168,6 +2214,7 @@ public sealed class TurnLoop(
                         CanBeDirected = directed,
                         AboutMe = aboutMe,
                         Scenario = scenario,
+                        HiddenStory = hiddenStory,
                         Recall = recall,
                         Directions = directions,
                         History = trimmed ? [.. pending] : [.. transcript, .. pending],

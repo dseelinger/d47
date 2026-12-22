@@ -93,33 +93,6 @@ public class CommanderScopeTests
     }
 
     [Fact]
-    public void ABackstorySetByIdReachesThatCommanderAndNotTheOneFlying()
-    {
-        var install = new MemoryInstall();
-        var surface = TestSurface.For(install);
-        surface.Settings.UseCommander("F1", "Alice");
-        surface.Settings.Apply(AboutMe, "Alice's story", SettingsCaller.Panel);
-
-        surface.Settings.SetBackstory("F2", "Bob's story");
-        Assert.Equal("Alice's story", surface.Settings.Current.Llm.AboutMe);
-
-        surface.Settings.UseCommander("F2", "Bob");
-        Assert.Equal("Bob's story", surface.Settings.Current.Llm.AboutMe);
-
-        surface.Settings.SetBackstory("F2", "Bob's own");
-        Assert.Equal("Bob's own", surface.Settings.Current.Llm.AboutMe);
-
-        surface.Settings.SetBackstory("", "Nobody's story");
-        Assert.Equal("Bob's own", surface.Settings.Current.Llm.AboutMe);
-
-        var reloaded = TestSurface.For(install).Settings;
-        reloaded.UseCommander("F1");
-        Assert.Equal("Alice's story", reloaded.Current.Llm.AboutMe);
-        reloaded.UseCommander("F2");
-        Assert.Equal("Bob's own", reloaded.Current.Llm.AboutMe);
-    }
-
-    [Fact]
     public void ACommandersWriteLandsInTheirOverlayAndNoOneElseReadsIt()
     {
         var install = new MemoryInstall();
@@ -184,6 +157,35 @@ public class CommanderScopeTests
 
         Assert.Equal("Alice's story", surface.Settings.Current.Llm.AboutMe);
         Assert.Equal("A sheet", surface.Settings.Current.Llm.CharacterSheet);
+    }
+
+    [Fact]
+    public void EachCommanderKeepsTheirOwnStoryGender()
+    {
+        var install = new MemoryInstall();
+        var surface = TestSurface.For(install);
+
+        surface.Settings.UseCommander("F1", "Alice");
+        surface.Settings.Replace("test", current => current with { CommanderGender = CommanderGender.Woman });
+
+        surface.Settings.UseCommander("F2", "Bob");
+        surface.Settings.Replace("test", current => current with { CommanderGender = CommanderGender.Man });
+
+        Assert.Equal(CommanderGender.Man, surface.Settings.Current.CommanderGender);
+
+        surface.Settings.UseCommander("F1", "Alice");
+        Assert.Equal(CommanderGender.Woman, surface.Settings.Current.CommanderGender);
+    }
+
+    [Fact]
+    public void AStoryGenderSetWithNobodyFlyingGoesToTheNextCommander()
+    {
+        var install = new MemoryInstall();
+        var surface = TestSurface.For(install);
+        surface.Settings.Replace("test", current => current with { CommanderGender = CommanderGender.Woman });
+
+        surface.Settings.UseCommander("F1", "Alice");
+        Assert.Equal(CommanderGender.Woman, surface.Settings.Current.CommanderGender);
     }
 
     [Fact]

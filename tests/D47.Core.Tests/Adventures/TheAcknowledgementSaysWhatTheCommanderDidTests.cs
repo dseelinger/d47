@@ -25,7 +25,6 @@ public class TheAcknowledgementSaysWhatTheCommanderDidTests
         Engineer = "Felicity Farseer",
         Stage = "Unlocked",
         SiteName = "Site 7",
-        Activity = StoryActivities.All[0].Name,
         Filter = kind switch
         {
             TriggerKind.Unlock => TechBrokerCatalogue.Joined[0].Name,
@@ -51,7 +50,7 @@ public class TheAcknowledgementSaysWhatTheCommanderDidTests
     {
         var done = Filled(kind).Done();
 
-        if (kind is TriggerKind.Event or TriggerKind.Setting)
+        if (kind is TriggerKind.Choice or TriggerKind.Event)
         {
             Assert.Null(done);
             return;

@@ -5,7 +5,7 @@ using static D47.Core.Tests.Stories.StoryFixtures;
 
 namespace D47.Core.Tests.Stories;
 
-/// <summary>While the story is switched off no line is said and the story stays out of every prompt.</summary>
+/// <summary>While the story is switched off no beat is said, no clue or nudge is owed, and the hidden layer stays out of every prompt.</summary>
 public sealed class APausedStorySaysNothingTests
 {
     [Trait("Category", "Integration")]
@@ -15,17 +15,16 @@ public sealed class APausedStorySaysNothingTests
         using var fixtures = PauseSupport.Picked(out var chapter);
         var callout = new AdventureCallout(fixtures.Book);
 
-        fixtures.Settle("F1", Now);
         Assert.Null(fixtures.Director.SetOn("F1", false, Now));
 
-        var during = PauseSupport.FirstBeat(Now.AddMinutes(1));
+        var during = PauseSupport.FirstBeat(fixtures, chapter, Now.AddMinutes(1));
         Assert.Empty(PauseSupport.Said(callout, Now.AddMinutes(1), during));
         Assert.Empty(fixtures.Book.Standing("F1", chapter)!.Fired);
 
         Assert.Null(fixtures.Director.SetOn("F1", true, Now.AddMinutes(2)));
         Assert.Empty(PauseSupport.Said(callout, Now.AddMinutes(3)));
 
-        var again = PauseSupport.FirstBeat(Now.AddMinutes(4));
+        var again = PauseSupport.FirstBeat(fixtures, chapter, Now.AddMinutes(4));
         var said = PauseSupport.Said(callout, Now.AddMinutes(4), again);
 
         Assert.Contains(said, announcement => announcement.Key == $"adventure.{chapter}.0");
@@ -41,7 +40,7 @@ public sealed class APausedStorySaysNothingTests
         // The opening is said first, leaving only the beat waiting out its settle.
         Assert.Contains(callout.Examine(PauseSupport.At(Now)), announcement => announcement.Key.EndsWith(".opening", StringComparison.Ordinal));
 
-        var reached = PauseSupport.FirstBeat(Now.AddMinutes(1));
+        var reached = PauseSupport.FirstBeat(fixtures, chapter, Now.AddMinutes(1));
         Assert.DoesNotContain(
             callout.Examine(PauseSupport.At(Now.AddMinutes(1), reached)),
             announcement => announcement.Key == $"adventure.{chapter}.0");
@@ -53,24 +52,40 @@ public sealed class APausedStorySaysNothingTests
 
     [Trait("Category", "Integration")]
     [Fact]
-    public void NoStoryBlockWhileOff()
+    public void NoHiddenLayerNoClueAndNoNudgeWhileOff()
     {
         using var fixtures = PauseSupport.Picked(out _);
 
+        Assert.NotNull(fixtures.Director.HiddenBrief("F1"));
+
         fixtures.Director.SetOn("F1", false, Now);
 
+        Assert.Null(fixtures.Director.HiddenBrief("F1"));
+        Assert.Null(fixtures.Director.ClueDue("F1", Now.AddDays(400)));
         Assert.Empty(fixtures.Book.Audible("F1", Now.AddDays(400)));
 
         fixtures.Director.SetOn("F1", true, Now.AddDays(1));
 
+        Assert.NotNull(fixtures.Director.HiddenBrief("F1"));
         Assert.Single(fixtures.Book.Audible("F1", Now.AddDays(1)));
+    }
+
+    [Fact]
+    public void TheClueClockKeepsRunningWhileOff()
+    {
+        var story = new Story { Id = Id, Title = "T", PublicLayer = "P", PickedAt = Now.AddDays(-1), BeaconScanAt = Now }
+            .SwitchedOff(Now.AddDays(2))
+            .SwitchedOn(Now.AddDays(5));
+
+        Assert.Equal(TimeSpan.FromDays(7), story.SinceBeacon(Now.AddDays(7)));
+        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(story, Now.AddDays(7)));
     }
 
     [Trait("Category", "Integration")]
     [Fact]
     public void WithNoStoryThereIsNothingToSwitch()
     {
-        using var fixtures = new StoryFixtures();
+        using var fixtures = new StoryFixtures(new Conversation.RoundScriptedLlmProvider());
 
         Assert.Equal("No story is running.", fixtures.Director.SetOn("F1", false, Now));
     }

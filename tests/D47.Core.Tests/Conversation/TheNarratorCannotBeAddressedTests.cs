@@ -6,7 +6,7 @@ using Xunit;
 
 namespace D47.Core.Tests.Conversation;
 
-/// <summary>"Narrator, ..." on the primary key reaches no addressed speaker, whoever is selected on comms.</summary>
+/// <summary>"Narrator, ..." on the primary key reaches no addressed speaker, with the Narrator selected on comms or not.</summary>
 public class TheNarratorCannotBeAddressedTests
 {
     [Fact]
@@ -28,12 +28,13 @@ public class TheNarratorCannotBeAddressedTests
         {
             Persona = "You are the ship's AI.",
             ShipAiNames = () => ["Warden"],
-            CommsSelected = () => OnComms.Captain,
+            CommsSelected = () => OnComms.Narrator,
         };
 
         loop.Lines.Add(new CaptainLine(() => null, () => "Diaguandri", () => now));
         loop.Lines.Add(new CrewLine(() => null, () => "Vagrant"));
         loop.Lines.Add(new ChatterLine(() => "Diaguandri"));
+        loop.Lines.Add(new NarratorLine(() => null));
 
         var events = await OnComms.AskAsync(loop, "Narrator, what happens next");
 

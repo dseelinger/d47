@@ -151,6 +151,12 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
             var existing = _byCommander.GetValueOrDefault(commander, []);
             var replacing = existing.Any(other => string.Equals(other.Key, adventure.Key, StringComparison.OrdinalIgnoreCase));
 
+            // Story chapters are not counted: a story archives its finished chapters itself.
+            if (!replacing && adventure.StoryId is null && existing.Count(other => other.StoryId is null) >= AdventureLimits.MaxAdventures)
+            {
+                return $"You already have {AdventureLimits.MaxAdventures} stories, which is the most I hold.";
+            }
+
             _byCommander = new Dictionary<string, IReadOnlyList<Adventure>>(_byCommander, StringComparer.Ordinal)
             {
                 [commander] = replacing
@@ -348,15 +354,15 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         foreach (var (beat, index) in (record.Beats ?? []).Select((beat, index) => (beat, index)))
         {
             var steps = new List<BeatStep>();
-            var written = WithoutChoice(
-                beat.Steps ?? [new StepDefRecord { Trigger = beat.Trigger, FailsOn = beat.FailsOn, Reason = beat.Reason }],
-                (record.Choices ?? []).LastOrDefault(choice => choice.Beat == index)?.Option ?? 0);
+            List<StepDefRecord> written = beat.Steps is { Count: > 0 }
+                ? beat.Steps
+                : [new StepDefRecord { Trigger = beat.Trigger, FailsOn = beat.FailsOn, Reason = beat.Reason }];
 
             foreach (var (step, stepIndex) in written.Select((step, stepIndex) => (step, stepIndex)))
             {
                 var at = written.Count > 1 ? $"beat {index + 1} step {stepIndex + 1}" : $"beat {index + 1}";
 
-                if (FromStep(step, at, where, problems) is not { } read)
+                if ((record.Scripted == true ? FromScriptedStep(step) : FromStep(step, at, where, problems)) is not { } read)
                 {
                     return null;
                 }
@@ -412,28 +418,26 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
             RewrittenAt = record.RewrittenAt,
             RewrittenFrom = record.RewrittenFrom,
             RewrittenStep = Math.Max(record.RewrittenStep ?? 0, 0),
+            Previous = record.Previous is { } previous ? FromRecord(previous, problems) : null,
             Follows = string.IsNullOrWhiteSpace(record.Follows) ? null : record.Follows.Trim(),
             StoryId = string.IsNullOrWhiteSpace(record.StoryId) ? null : record.StoryId.Trim(),
             Detour = record.Detour == true,
             Scripted = record.Scripted == true,
-            Said = record.Said is { Beat: >= -1, Line: >= 0 } said ? new AdventureSaid(said.Beat.Value, said.Line.Value) : null,
             Sight = string.IsNullOrWhiteSpace(record.Sight) ? null : record.Sight.Trim(),
             Aboard = record.Aboard is { } aboard ? Ids(aboard) : null,
             OpeningBoards = Ids(record.OpeningBoards),
             OpeningLeaves = Ids(record.OpeningLeaves),
-            Stepped = [.. (record.Stepped ?? []).Where(step => step.Beat is { } beat && beat >= 0 && beat < beats.Count && step.At is not null)
-                .Select(step => new AdventureStep(
-                    step.Beat!.Value,
-                    step.At!.Value,
-                    SteppedBy(step.By?.Trim()),
-                    Math.Max(step.Step ?? 0, 0) - (OpensWithChoice(record.Beats![step.Beat.Value]) ? 1 : 0)))
-                .Where(step => step.Step >= 0 && step.Step < beats[step.Beat].Steps.Count)],
+            Stepped = [.. (record.Stepped ?? []).Where(step => step.Beat is { } beat && beat >= 0 && beat < beats.Count && step.At is not null && Math.Max(step.Step ?? 0, 0) < beats[step.Beat!.Value].MostSteps)
+                .Select(step => new AdventureStep(step.Beat!.Value, step.At!.Value, string.Equals(step.By?.Trim(), CommanderStep, StringComparison.Ordinal) ? AdventureFold.CommanderSource : null, Math.Max(step.Step ?? 0, 0)))],
+            Choices = [.. (record.Choices ?? []).Where(choice => choice is { Beat: >= 0, Option: >= 0, At: not null } && choice.Beat < beats.Count && choice.Option < (beats[choice.Beat!.Value].Steps.FirstOrDefault()?.Options.Count ?? 0))
+                .Select(choice => new AdventureChoice(choice.Beat!.Value, choice.Option!.Value, choice.At!.Value))],
             Events = [.. (record.Events ?? []).Where(made => made is { Name.Length: > 0, At: not null })
                 .Take(AdventureLimits.MaxEvents)
                 .Select(made => new D47Event(
                     made.Name!.Trim(),
                     [.. (made.Fields ?? []).Where(pair => pair.Field is not null && pair.Value is not null).Select(pair => new EventField(pair.Field!.Trim(), pair.Value!.Trim()))],
                     made.At!.Value))],
+            Offered = record.Offered is { Beat: >= 0, At: not null } offered ? new AdventureOffer(offered.Beat!.Value, offered.At.Value) : null,
         };
 
         var refusals = AdventureValidation.Problems(adventure, loading: true);
@@ -447,24 +451,22 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         return adventure;
     }
 
-    /// <summary>The steps of a beat with the retired "choice" step it opens with replaced by the steps of the option chosen; the rest of the beat goes when that option ended the chapter.</summary>
-    private static List<StepDefRecord> WithoutChoice(List<StepDefRecord> steps, int chosen)
+    /// <summary>A step of a <see cref="Adventure.Scripted"/> chapter; one of a kind d47 does not know waits on no event and keeps its task.</summary>
+    private static BeatStep FromScriptedStep(StepDefRecord step) => new()
     {
-        if (!IsChoice(steps.FirstOrDefault()))
-        {
-            return steps;
-        }
+        Trigger = step.Trigger is { } trigger && AdventureValidation.TryKind(trigger.Kind, out var kind)
+            ? FromTrigger(trigger, kind)
+            : new AdventureTrigger { Kind = TriggerKind.Event, Task = step.Trigger?.Task?.Trim() },
+        FailsOn =
+        [
+            .. (step.FailsOn ?? [])
+                .Where(fail => AdventureValidation.TryKind(fail.Kind, out _))
+                .Select(fail => FromTrigger(fail, AdventureValidation.TryKind(fail.Kind, out var kind) ? kind : default)),
+        ],
+        Reason = string.IsNullOrWhiteSpace(step.Reason) ? null : step.Reason.Trim(),
+    };
 
-        var option = steps[0].Options?.ElementAtOrDefault(chosen);
-
-        return [.. option?.Steps ?? [], .. string.IsNullOrWhiteSpace(option?.Ending) ? steps.Skip(1) : []];
-    }
-
-    private static bool OpensWithChoice(BeatRecord beat) => IsChoice(beat.Steps?.FirstOrDefault());
-
-    private static bool IsChoice(StepDefRecord? step) => string.Equals(step?.Trigger?.Kind?.Trim(), "choice", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>One step as written, or null with a problem added when a kind is not one d47 knows.</summary>
+    /// <summary>One step as written, with its options, or null with a problem added when a kind is not one d47 knows.</summary>
     private static BeatStep? FromStep(StepDefRecord step, string at, string where, List<AdventureProblem> problems)
     {
         if (!AdventureValidation.TryKind(step.Trigger?.Kind, out var kind))
@@ -489,11 +491,37 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
             failsOn.Add(FromTrigger(fail, failKind));
         }
 
+        var options = new List<BeatOption>();
+
+        foreach (var (option, optionIndex) in (step.Options ?? []).Select((option, optionIndex) => (option, optionIndex)))
+        {
+            var optionSteps = new List<BeatStep>();
+
+            foreach (var (optionStep, stepIndex) in (option.Steps ?? []).Select((optionStep, stepIndex) => (optionStep, stepIndex)))
+            {
+                if (FromStep(optionStep, $"{at} option {optionIndex + 1} step {stepIndex + 1}", where, problems) is not { } read)
+                {
+                    return null;
+                }
+
+                optionSteps.Add(read);
+            }
+
+            options.Add(new BeatOption
+            {
+                Label = option.Label?.Trim() ?? string.Empty,
+                Steps = optionSteps,
+                Ending = string.IsNullOrWhiteSpace(option.Ending) ? null : option.Ending.Trim(),
+                EndingLine = string.IsNullOrWhiteSpace(option.EndingLine) ? null : option.EndingLine.Trim(),
+            });
+        }
+
         return new BeatStep
         {
             Trigger = FromTrigger(step.Trigger!, kind),
             FailsOn = [.. failsOn],
             Reason = string.IsNullOrWhiteSpace(step.Reason) ? null : step.Reason.Trim(),
+            Options = options,
         };
     }
 
@@ -502,9 +530,12 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         Trigger = ToTrigger(step.Trigger),
         FailsOn = step.FailsOn.Count > 0 ? [.. step.FailsOn.Select(ToTrigger)] : null,
         Reason = step.Reason,
+        Options = step.Options.Count > 0
+            ? [.. step.Options.Select(option => new OptionRecord { Label = option.Label, Steps = option.Steps.Count > 0 ? [.. option.Steps.Select(ToStep)] : null, Ending = option.Ending, EndingLine = option.EndingLine })]
+            : null,
     };
 
-    internal static AdventureTrigger FromTrigger(TriggerRecord record, TriggerKind kind) => new()
+    private static AdventureTrigger FromTrigger(TriggerRecord record, TriggerKind kind) => new()
     {
         Kind = kind,
         SystemAddress = record.SystemAddress,
@@ -513,7 +544,6 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         LargestPad = Enum.TryParse<PadSize>(record.LargestPad, ignoreCase: true, out var pad) ? pad : null,
         Career = Careers.Match(record.Career) ?? record.Career?.Trim(),
         Rank = record.Rank,
-        RankUp = record.RankUp == true,
         ShipType = EliteSpecifications.HullSymbol(record.ShipType) ?? record.ShipType?.Trim(),
         System = record.System?.Trim(),
         Station = record.Station?.Trim(),
@@ -531,17 +561,14 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         Stage = record.Stage?.Trim(),
         JumpRange = record.JumpRange,
         Unarmed = record.Unarmed,
+        Ship = record.Ship?.Trim(),
         Carrier = record.Carrier,
         Event = record.Event?.Trim(),
         Where = new EventFilter((record.Where ?? []).Where(pair => pair.Field is not null && pair.Value is not null).Select(pair => new EventField(pair.Field!.Trim(), pair.Value!.Trim()))),
-        Setting = record.Setting?.Trim(),
-        Value = record.Value?.Trim(),
-        Activity = record.Activity?.Trim(),
-        Name = record.Name?.Trim(),
         Task = record.Task?.Trim(),
     };
 
-    internal static TriggerRecord ToTrigger(AdventureTrigger trigger) => new()
+    private static TriggerRecord ToTrigger(AdventureTrigger trigger) => new()
     {
         Kind = trigger.Kind.ToString().ToLowerInvariant(),
         SystemAddress = trigger.SystemAddress,
@@ -550,7 +577,6 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         LargestPad = trigger.LargestPad?.ToString().ToLowerInvariant(),
         Career = trigger.Career,
         Rank = trigger.Rank,
-        RankUp = trigger.RankUp ? true : null,
         ShipType = trigger.ShipType,
         System = trigger.System,
         Station = trigger.Station,
@@ -568,13 +594,10 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         Stage = trigger.Stage,
         JumpRange = trigger.JumpRange,
         Unarmed = trigger.Unarmed,
+        Ship = trigger.Ship,
         Carrier = trigger.Carrier,
         Event = trigger.Event,
         Where = trigger.Where.Count > 0 ? [.. trigger.Where.Select(pair => new WhereRecord { Field = pair.Field, Value = pair.Value })] : null,
-        Setting = trigger.Setting,
-        Value = trigger.Value,
-        Activity = trigger.Activity,
-        Name = trigger.Name,
         Task = trigger.Task,
     };
 
@@ -623,26 +646,28 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         RewrittenAt = adventure.RewrittenAt,
         RewrittenFrom = adventure.RewrittenFrom,
         RewrittenStep = adventure.RewrittenStep > 0 ? adventure.RewrittenStep : null,
+        Previous = adventure.Previous is { } previous ? ToRecord(previous) : null,
         Follows = adventure.Follows,
         StoryId = adventure.StoryId,
         Detour = adventure.Detour ? true : null,
         Scripted = adventure.Scripted ? true : null,
-        Said = adventure.Said is { } said ? new SaidRecord { Beat = said.Beat, Line = said.Line } : null,
         Sight = adventure.Sight,
         Aboard = adventure.Aboard is { } aboard ? [.. aboard] : null,
         OpeningBoards = adventure.OpeningBoards.Count > 0 ? [.. adventure.OpeningBoards] : null,
         OpeningLeaves = adventure.OpeningLeaves.Count > 0 ? [.. adventure.OpeningLeaves] : null,
-        Stepped = adventure.Stepped.Count > 0 ? [.. adventure.Stepped.Select(step => new StepRecord { Beat = step.Beat, Step = step.Step > 0 ? step.Step : null, At = step.At, By = StepWord(step.By) })] : null,
+        Stepped = adventure.Stepped.Count > 0 ? [.. adventure.Stepped.Select(step => new StepRecord { Beat = step.Beat, Step = step.Step > 0 ? step.Step : null, At = step.At, By = step.By == AdventureFold.CommanderSource ? CommanderStep : null })] : null,
+        Choices = adventure.Choices.Count > 0 ? [.. adventure.Choices.Select(choice => new ChoiceRecord { Beat = choice.Beat, Option = choice.Option, At = choice.At })] : null,
         Events = adventure.Events.Count > 0
             ? [.. adventure.Events.Select(made => new EventRecord { Name = made.Name, Fields = [.. made.Fields.Select(pair => new WhereRecord { Field = pair.Field, Value = pair.Value })], At = made.At })]
             : null,
+        Offered = adventure.Offered is { } offered ? new OfferRecord { Beat = offered.Beat, At = offered.At } : null,
     };
 
+    /// <summary>Whether a beat is written as a list of steps: it has more than one, or one with options.</summary>
     /// <summary>The ids as written, trimmed, without blanks.</summary>
     private static IReadOnlyList<string> Ids(List<string?>? ids) => [.. (ids ?? []).OfType<string>().Where(id => id.Trim().Length > 0).Select(id => id.Trim())];
 
-    /// <summary>Whether a beat is written as a list of steps: it has none, or more than one.</summary>
-    private static bool Listed(AdventureBeat beat) => beat.Steps.Count != 1;
+    private static bool Listed(AdventureBeat beat) => beat.Steps.Count > 1 || beat.Steps.Any(step => step.Options.Count > 0);
 
     private sealed class Document
     {
@@ -691,6 +716,8 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
 
         public int? RewrittenStep { get; set; }
 
+        public AdventureRecord? Previous { get; set; }
+
         public string? Follows { get; set; }
 
         public string? StoryId { get; set; }
@@ -698,8 +725,6 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         public bool? Detour { get; set; }
 
         public bool? Scripted { get; set; }
-
-        public SaidRecord? Said { get; set; }
 
         public string? Sight { get; set; }
 
@@ -711,10 +736,11 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
 
         public List<StepRecord>? Stepped { get; set; }
 
-        /// <summary>Read only, from a chapter written while a step could be a choice.</summary>
         public List<ChoiceRecord>? Choices { get; set; }
 
         public List<EventRecord>? Events { get; set; }
+
+        public OfferRecord? Offered { get; set; }
     }
 
     private sealed class EventRecord
@@ -735,43 +761,26 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         public DateTimeOffset? At { get; set; }
     }
 
-    private sealed class SaidRecord
+    private sealed class OfferRecord
     {
         public int? Beat { get; set; }
 
-        public int? Line { get; set; }
+        public DateTimeOffset? At { get; set; }
     }
 
     private sealed class OptionRecord
     {
+        public string? Label { get; set; }
+
         public List<StepDefRecord>? Steps { get; set; }
 
         public string? Ending { get; set; }
+
+        public string? EndingLine { get; set; }
     }
 
     /// <summary>The <see cref="StepRecord.By"/> written for a step the Commander marked; a step without one is the bench's.</summary>
     private const string CommanderStep = "Commander";
-
-    private const string SettingStep = "Setting";
-
-    private const string AlreadyDoneStep = "AlreadyDone";
-
-    /// <summary>The <see cref="AdventureStep.By"/> a step's word in the file stands for; null, for the bench, for any other word.</summary>
-    private static string? SteppedBy(string? word) => word switch
-    {
-        CommanderStep => AdventureFold.CommanderSource,
-        SettingStep => AdventureFold.SettingSource,
-        AlreadyDoneStep => AdventureFold.AlreadyDoneSource,
-        _ => null,
-    };
-
-    private static string? StepWord(string? by) => by switch
-    {
-        AdventureFold.CommanderSource => CommanderStep,
-        AdventureFold.SettingSource => SettingStep,
-        AdventureFold.AlreadyDoneSource => AlreadyDoneStep,
-        _ => null,
-    };
 
     private sealed class EndingRecord
     {
@@ -818,7 +827,7 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
 
         public List<TriggerRecord>? FailsOn { get; set; }
 
-        /// <summary>Written instead of <see cref="Trigger"/>, <see cref="FailsOn"/> and <see cref="Reason"/> when a beat has no step or more than one.</summary>
+        /// <summary>Written instead of <see cref="Trigger"/>, <see cref="FailsOn"/> and <see cref="Reason"/> when a beat has more than one step, or one with options.</summary>
         public List<StepDefRecord>? Steps { get; set; }
 
         public string? Line { get; set; }
@@ -841,7 +850,6 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
 
         public string? Reason { get; set; }
 
-        /// <summary>Read only: the options of a retired "choice" step.</summary>
         public List<OptionRecord>? Options { get; set; }
     }
 
@@ -854,7 +862,7 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         public string? Introduces { get; set; }
     }
 
-    internal sealed class TriggerRecord
+    private sealed class TriggerRecord
     {
         public string? Kind { get; set; }
 
@@ -869,8 +877,6 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
         public string? Career { get; set; }
 
         public int? Rank { get; set; }
-
-        public bool? RankUp { get; set; }
 
         public string? ShipType { get; set; }
 
@@ -900,6 +906,8 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
 
         public bool? Unarmed { get; set; }
 
+        public string? Ship { get; set; }
+
         public bool? Carrier { get; set; }
 
         public string? Engineer { get; set; }
@@ -912,18 +920,10 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
 
         public List<WhereRecord>? Where { get; set; }
 
-        public string? Setting { get; set; }
-
-        public string? Value { get; set; }
-
-        public string? Activity { get; set; }
-
-        public string? Name { get; set; }
-
         public string? Task { get; set; }
     }
 
-    internal sealed class WhereRecord
+    private sealed class WhereRecord
     {
         public string? Field { get; set; }
 

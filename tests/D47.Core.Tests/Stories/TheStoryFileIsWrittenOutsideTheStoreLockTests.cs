@@ -94,10 +94,10 @@ public sealed class TheStoryFileIsWrittenOutsideTheStoreLockTests : IDisposable
         var store = OpenWithAHeldFirstWrite();
         var minting = StartHeldWrite(() => store.EnsureVoter("F1"));
 
-        var read = Dedicated(() => store.For("F1"));
+        var read = Dedicated(() => store.BeaconForgotten("F1"));
 
         var result = await read.WaitAsync(Patience, TestContext.Current.CancellationToken);
-        Assert.Empty(result);
+        Assert.False(result);
 
         _release.Set();
         await minting;

@@ -8,7 +8,7 @@ using Xunit;
 
 namespace D47.App.Tests.Media;
 
-/// <summary>The place in a film is saved every ten seconds, on a pause and before another title starts, and PLAY resumes there (#2673); the Commander's pause is raised (#2981).</summary>
+/// <summary>The place in a film is saved every ten seconds, on a pause and before another title starts, and PLAY resumes there (#2673).</summary>
 [Trait("Category", "Integration")]
 public sealed class TheWatchHostKeepsThePlaceOfWhatYouWatchTests : IDisposable
 {
@@ -101,25 +101,6 @@ public sealed class TheWatchHostKeepsThePlaceOfWhatYouWatchTests : IDisposable
         Assert.Equal(_clock.GetUtcNow(), kept.LastWatched);
         Assert.InRange(kept.Place, TimeSpan.FromSeconds(2.5), TimeSpan.FromSeconds(8));
         Assert.Equal(title, kept.Video);
-    }
-
-    [Fact]
-    public void TheCommandersPauseIsRaisedEvenOverAPushToTalkPauseWhichAloneIsNot()
-    {
-        var host = Host();
-        var paused = 0;
-        host.CommanderPaused += () => paused++;
-
-        host.Play(host.FileTitle(Clip));
-        Opened(host);
-        host.Video.Pause(VideoPause.PushToTalk);
-        Assert.Equal(0, paused);
-
-        host.Pause();
-        host.Pause();
-
-        Assert.Equal(1, paused);
-        Assert.Equal(VideoPause.Commander, host.Video.PausedFor);
     }
 
     [Fact]

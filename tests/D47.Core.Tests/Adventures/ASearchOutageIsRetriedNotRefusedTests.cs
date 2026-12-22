@@ -7,17 +7,19 @@ namespace D47.Core.Tests.Adventures;
 
 public sealed class ASearchOutageIsRetriedNotRefusedTests
 {
+    private static readonly DateTimeOffset Now = new(2026, 10, 22, 12, 0, 0, TimeSpan.Zero);
+
     [Fact]
     public async Task AFailedLookupIsRetriedAfterTheDelayAndLeavesNoOutage()
     {
         var time = new ManualTime();
-        var galaxy = new StoryGalaxy { SystemOutages = 1 };
+        var galaxy = new AdventureGeneratorTests.Galaxy { StationOutages = 1 };
         var resolver = new AdventureResolver(galaxy) { Time = time };
 
-        var system = await PumpAsync(
-            resolver.SystemAsync("Dyson's Hollow", CancellationToken.None), time);
+        var resolution = await PumpAsync(
+            resolver.ResolveAsync(TriggerKind.Dock, "Dyson's Hollow", "Maren Anchorage", null, "Beat 1", null, CancellationToken.None), time);
 
-        Assert.NotNull(system);
+        Assert.True(resolution.Succeeded);
         Assert.Null(resolver.Outage);
     }
 

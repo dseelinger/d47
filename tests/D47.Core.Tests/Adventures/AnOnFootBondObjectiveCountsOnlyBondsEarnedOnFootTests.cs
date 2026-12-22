@@ -92,5 +92,6 @@ public class AnOnFootBondObjectiveCountsOnlyBondsEarnedOnFootTests
         Assert.True(trigger.IsCounted);
         Assert.Equal("Kill bonds on foot: 0 of 8", trigger.Progress(0));
         Assert.Equal("earn 8 kill bonds on foot", trigger.Describe());
+        Assert.Equal("onfootbond", RefusedActivities.Key(TriggerKind.OnFootBond, null));
     }
 }

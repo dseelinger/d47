@@ -141,6 +141,20 @@ public class AdventureStoreTests : IDisposable
     }
 
     [Fact]
+    public void APreviousDraftRidesAlong()
+    {
+        var store = Store();
+        var draft = LanternRoute() with { Previous = LanternRoute() with { Name = "First draft" } };
+
+        store.Save("F1", draft);
+
+        var reread = Store();
+        reread.Poll();
+
+        Assert.Equal("First draft", Assert.Single(reread.For("F1")).Previous?.Name);
+    }
+
+    [Fact]
     public void PollSeesAHandEdit()
     {
         var store = Store();

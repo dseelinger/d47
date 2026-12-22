@@ -18,7 +18,7 @@ namespace D47.App.Panel;
 /// the front's kind and faction). <paramref name="Toggle"/> is whether the Story and Campaign toggle shows.
 /// </summary>
 internal sealed record ObjectiveStripText(
-    string Label, string Before, string? System, string? CopyValue, string? After, bool InSystem, string Tag,
+    string Label, string Before, string? System, string? CopyValue, string? After, bool InSystem, bool Grey, string Tag,
     NextBarSource Source = NextBarSource.Story, bool Toggle = false);
 
 /// <summary>The next story objective or campaign action on one line, under the title rule of every tab of the full panel.</summary>
@@ -48,7 +48,7 @@ internal sealed class ObjectiveStrip : UserControl
     }
 
     /// <summary>The strip's words for <paramref name="shown"/>, or null when it has nothing to say.</summary>
-    internal static ObjectiveStripText? Describe(ShownObjective? shown, string? here)
+    internal static ObjectiveStripText? Describe(ShownObjective? shown, string? here, bool rewriting)
     {
         if (shown is null || shown.Paused)
         {
@@ -58,6 +58,11 @@ internal sealed class ObjectiveStrip : UserControl
         const string label = "NEXT";
         var name = shown.StoryName.ToUpperInvariant();
 
+        if (rewriting)
+        {
+            return new ObjectiveStripText(label, "Writing a different objective…", null, null, null, false, true, name);
+        }
+
         if (shown.Standing.NextTrigger() is not { } next)
         {
             return null;
@@ -66,11 +71,11 @@ internal sealed class ObjectiveStrip : UserControl
         var sentence = AdventuresPage.Sentence(next);
         sentence = sentence.EndsWith('.') ? sentence[..^1] : sentence;
 
-        var system = shown.Standing.Destination;
+        var system = AdventureNudge.Destination(shown.Standing);
 
         if (AdventuresPage.Naming(sentence, system) is not { } at)
         {
-            return new ObjectiveStripText(label, sentence, null, null, null, false, name);
+            return new ObjectiveStripText(label, sentence, null, null, null, false, false, name);
         }
 
         var end = at + system!.Length;
@@ -83,6 +88,7 @@ internal sealed class ObjectiveStrip : UserControl
             system,
             after,
             string.Equals(system, here, StringComparison.OrdinalIgnoreCase),
+            false,
             name);
     }
 
@@ -111,7 +117,7 @@ internal sealed class ObjectiveStrip : UserControl
 
         if (AdventuresPage.Naming(sentence, system) is not { } at)
         {
-            return new ObjectiveStripText(label, sentence, null, null, null, false, tag, NextBarSource.Campaign);
+            return new ObjectiveStripText(label, sentence, null, null, null, false, false, tag, NextBarSource.Campaign);
         }
 
         var end = at + system.Length;
@@ -123,6 +129,7 @@ internal sealed class ObjectiveStrip : UserControl
             system,
             end < sentence.Length ? sentence[end..] : null,
             string.Equals(system, here, StringComparison.OrdinalIgnoreCase),
+            false,
             tag,
             NextBarSource.Campaign);
     }
@@ -145,8 +152,9 @@ internal sealed class ObjectiveStrip : UserControl
     public bool Refresh()
     {
         var commander = _surface.Commander();
+        var rewriting = _surface.Stories?.IsRewriting(commander) == true;
         var here = _surface.State()?.Location?.StarSystem;
-        var story = Describe(_surface.Stories?.CurrentObjective(commander), here);
+        var story = Describe(_surface.Stories?.CurrentObjective(commander), here, rewriting);
         var campaign = DescribeCampaign(_campaign?.Invoke(), here);
         var text = Choose(story, campaign, _memory?.Source ?? NextBarSource.Story);
 
@@ -214,10 +222,20 @@ internal sealed class ObjectiveStrip : UserControl
     internal Control Build(ObjectiveStripText text)
     {
         var label = Chrome(text.Label, FontWeight.SemiBold, ThemeManager.GreyKey);
-        const string ink = ThemeManager.AKey;
+        var ink = text.Grey ? ThemeManager.GreyKey : ThemeManager.AKey;
 
-        var sentence = Prose(text.Before, ink);
-        sentence.TextTrimming = TextTrimming.CharacterEllipsis;
+        Control sentence;
+
+        if (text.Grey)
+        {
+            sentence = new WaitingState(WaitForm.Line, text.Before);
+        }
+        else
+        {
+            var prose = Prose(text.Before, ink);
+            prose.TextTrimming = TextTrimming.CharacterEllipsis;
+            sentence = prose;
+        }
 
         Control? system = null;
         Control? glyph = null;
@@ -225,7 +243,7 @@ internal sealed class ObjectiveStrip : UserControl
 
         if (text.System is not null)
         {
-            var name = Prose(text.System, text.InSystem ? ThemeManager.CyanKey : ink);
+            var name = Prose(text.System, text.InSystem && !text.Grey ? ThemeManager.CyanKey : ink);
             system = name;
 
             if (text.CopyValue is not null && _copy() is { } copy)

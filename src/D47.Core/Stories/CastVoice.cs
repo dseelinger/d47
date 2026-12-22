@@ -1,5 +1,6 @@
 using D47.Core.Audio;
 using D47.Core.Configuration;
+using VoiceGender = D47.Core.Persona.VoiceGender;
 
 namespace D47.Core.Stories;
 
@@ -14,6 +15,9 @@ public sealed record PinnedVoice(string ProviderId, string VoiceId)
 
     /// <summary>Signal strength, 0 to 1, of the comms link the speaker is heard through; null for none.</summary>
     public double? Link { get; init; }
+
+    /// <summary>Guardian effects the speaker's voice passes through, in order.</summary>
+    public IReadOnlyList<StorySpeakerEffect>? Effects { get; init; }
 
     /// <summary>The <see cref="Configuration.D47Settings.StoryVoices"/> key of the member, when the Commander chose this voice.</summary>
     public string? Key { get; init; }
@@ -98,15 +102,15 @@ public sealed class FallingBackTtsProvider(ITtsProvider chosen, ITtsProvider pin
     }
 }
 
-/// <summary>The comms link a cast member is heard through.</summary>
+/// <summary>The sound a story gives a cast member: Guardian effects, then a comms link.</summary>
 public static class CastVoice
 {
-    /// <summary>The treatment a pinned voice carries, or null when it has no link.</summary>
+    /// <summary>The treatment a pinned voice carries, or null when it has no link and no effects.</summary>
     public static Func<AudioClip, AudioClip>? Treatment(PinnedVoice pinned)
     {
         ArgumentNullException.ThrowIfNull(pinned);
 
-        return pinned.Link is { } strength ? clip => RadioVoice.Apply(clip, strength) : null;
+        return Treatment(pinned.Link, pinned.Effects);
     }
 
     /// <summary><see cref="Treatment(PinnedVoice)"/> as a running filter factory, null in the same cases.</summary>
@@ -114,6 +118,41 @@ public static class CastVoice
     {
         ArgumentNullException.ThrowIfNull(pinned);
 
-        return pinned.Link is { } strength ? () => RadioVoice.Filter(strength, overheard: false) : null;
+        var effects = Ticked(pinned.Effects);
+        var link = pinned.Link;
+
+        if (effects.Count == 0)
+        {
+            return link is { } alone ? () => RadioVoice.Filter(alone, overheard: false) : null;
+        }
+
+        var basePitch = GuardianVoice.BasePitchHz(VoiceGender.Unspecified);
+
+        return () =>
+        {
+            var guardian = GuardianVoice.Filter(effects, basePitch);
+            return link is { } strength ? new SeriesPcmFilter(guardian, RadioVoice.Filter(strength, overheard: false)) : guardian;
+        };
     }
+
+    private static Func<AudioClip, AudioClip>? Treatment(double? link, IReadOnlyList<StorySpeakerEffect>? listed)
+    {
+        var effects = Ticked(listed);
+
+        if (effects.Count == 0 && link is null)
+        {
+            return null;
+        }
+
+        var basePitch = GuardianVoice.BasePitchHz(VoiceGender.Unspecified);
+
+        return clip =>
+        {
+            clip = GuardianVoice.Apply(clip, effects, basePitch);
+            return link is { } strength ? RadioVoice.Apply(clip, strength) : clip;
+        };
+    }
+
+    private static List<GuardianVoiceEffect> Ticked(IReadOnlyList<StorySpeakerEffect>? listed) =>
+        [.. (listed ?? []).Select(effect => new GuardianVoiceEffect { Id = effect.Id, Ticked = true, Level = effect.Level })];
 }

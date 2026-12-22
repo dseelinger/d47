@@ -1,0 +1,155 @@
+﻿using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using D47.App.Controls;
+using D47.App.Panel;
+using D47.Core;
+using D47.Core.Adventures;
+using D47.Core.Conversation;
+using D47.Core.Interface;
+using D47.Core.Knowledge;
+using D47.Core.Storage;
+using D47.Core.Stories;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+using static D47.App.Tests.UiWait;
+
+namespace D47.App.Tests;
+
+/// <summary>
+/// Go on the Short Story page writes up to <see cref="StoryDirector.Drafts"/> drafts, as a story chapter does: an internal
+/// failure is written again and told why, and anything else stops after one draft.
+/// </summary>
+public class AShortStoryIsWrittenAgainAsAChapterIsTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 8, 22, 20, 0, 0, TimeSpan.Zero);
+
+    /// <summary>JSON, so the failure is a draft that came back and could not be read rather than no answer at all.</summary>
+    private const string NotAStory = """{"weather": "fine"}""";
+
+    private const string CutOffLines = """{"name": "The Missing Freight", "opening": "Somebody is paying.", "objectives": [{"objective": 1, "title": "Leg 1" """;
+
+    [AvaloniaFact]
+    public void ADraftThatCannotBeReadIsWrittenAgainAndTheSecondIsOffered()
+    {
+        var model = new RecordingModel(Says(NotAStory), Says(ShortStoryWorld.Lines), Says(AdventuresTabTests.NoObjections), Says(AdventuresTabTests.NoObjections));
+        var (panel, book, said) = Open(model);
+
+        Press(panel);
+        Until(() => book.Store.Find("F1", "the-missing-freight") is not null, 10, 20);
+
+        Assert.True(book.Store.Find("F1", "the-missing-freight")?.IsDraft);
+        Assert.Equal(4, model.Asked.Count);
+        Assert.Equal([StoryDirector.WritingAgainLine(2, told: true), "Here it is."], said);
+
+        var lines = model.Asked[1];
+        Assert.Contains("An earlier draft of this story's words could not be used", lines, StringComparison.Ordinal);
+        Assert.Contains("The model's lines were not something I could read.", lines, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public void TheWritingAgainLineShowsUnderGoWhileTheNextDraftIsWritten()
+    {
+        var hold = new TaskCompletionSource();
+        var model = new RecordingModel(Says(NotAStory), Says(ShortStoryWorld.Lines), Says(AdventuresTabTests.NoObjections), Says(AdventuresTabTests.NoObjections)) { HoldFrom = 1, Hold = hold.Task };
+        var (panel, book, _) = Open(model);
+
+        Press(panel);
+        Until(() => model.Asked.Count == 2, 10, 20);
+
+        Assert.Equal(StoryDirector.WritingAgainLine(2, told: true), Status(panel).Text);
+
+        hold.SetResult();
+        Until(() => book.Store.Find("F1", "the-missing-freight") is not null, 10, 20);
+    }
+
+    [AvaloniaFact]
+    public void AfterTheLastDraftFailsThePageSaysWhatAChapterSays()
+    {
+        var model = new RecordingModel([.. Enumerable.Repeat(Says(NotAStory), StoryDirector.Drafts)]);
+        var (panel, book, said) = Open(model);
+
+        Press(panel);
+        Until(() => Status(panel).Failed, 10, 20);
+
+        Assert.Equal(StoryDirector.Drafts, model.Asked.Count);
+        Assert.Equal(StoryDirector.NoDraftStood, Status(panel).Text);
+        Assert.Equal(
+            [.. Enumerable.Range(2, StoryDirector.Drafts - 1).Select(draft => StoryDirector.WritingAgainLine(draft, told: true)), StoryDirector.NoDraftStood],
+            said);
+        Assert.Empty(book.Store.For("F1"));
+    }
+
+    [AvaloniaFact]
+    public void ARefusalTheCommanderCanActOnIsShownAfterOneDraft()
+    {
+        // The page believes a model is set; the generator finds none when it asks.
+        var (panel, _, said) = Open(null, modelAvailable: true);
+
+        Press(panel);
+        Until(() => Status(panel).Failed, 10, 20);
+
+        Assert.Equal("No language model is configured, and a short story has to be written by one.", Status(panel).Text);
+        Assert.Equal(["No language model is configured, and a short story has to be written by one."], said);
+    }
+
+    [AvaloniaFact]
+    public void AReplyCutOffByTheEndpointsContextIsNotWrittenAgain()
+    {
+        var model = new RecordingModel(
+            [new LlmStreamEvent.TextDelta(CutOffLines), new LlmStreamEvent.Completed(new LlmUsage(6084, 2108, 0, 0), LlmStopReason.MaxTokens)]);
+        var (panel, _, said) = Open(model);
+
+        Press(panel);
+        Until(() => Status(panel).Failed, 10, 20);
+
+        Assert.Single(model.Asked);
+        Assert.StartsWith("The model's context ran out.", Status(panel).Text, StringComparison.Ordinal);
+        Assert.Single(said);
+    }
+
+    private static IReadOnlyList<LlmStreamEvent> Says(string text) =>
+        [new LlmStreamEvent.TextDelta(text), new LlmStreamEvent.Completed(LlmUsage.None, LlmStopReason.Completed)];
+
+    private static (PanelView Panel, AdventureBook Book, List<string> Said) Open(RecordingModel? model, bool modelAvailable = false)
+    {
+        var paths = new AppPaths(TestSurface.MemoryFolder("d47-short-story-drafts"));
+        var store = new AdventureStore(Path.Combine(paths.Data, "adventures.json"), TestSurface.FilesFor(paths), NullLogger<AdventureStore>.Instance);
+        var book = new AdventureBook(store, NullLogger<AdventureBook>.Instance);
+        var state = ShortStoryWorld.State();
+        IGalaxyService galaxy = new ShortStoryWorld.Galaxy();
+        var said = new List<string>();
+
+        var generator = new AdventureGenerator(
+            () => model, () => null, () => null, () => null, () => null, () => state,
+            () => galaxy, () => null, null, null, NullLogger.Instance);
+
+        var surface = new AdventureSurface(
+            book, generator, () => state, () => "F1", () => Now, said.Add, () => modelAvailable || model is not null, () => null, () => { });
+
+        new D47.App.Theming.ThemeManager(Application.Current!, NullLogger<D47.App.Theming.ThemeManager>.Instance)
+            .Apply(TestSurface.Settings().Current.Ui.Theme);
+
+        var panel = new PanelView { DataContext = new PanelViewModel() };
+        panel.EnableAdventures(surface);
+
+        new Window { Content = panel, Width = 900, Height = 700 }.Show();
+
+        panel.Tab = PanelTab.Stories;
+        panel.Nav.SelectRoot(AdventuresPage.AskKey);
+        Dispatcher.UIThread.RunJobs();
+
+        return (panel, book, said);
+    }
+
+    private static Button Go(PanelView panel) =>
+        panel.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Go"));
+
+    private static StatusLine Status(PanelView panel) =>
+        panel.GetVisualDescendants().OfType<StatusLine>().Single();
+
+    private static void Press(PanelView panel) =>
+        Go(panel).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+}

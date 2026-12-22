@@ -10,6 +10,17 @@ public sealed class AMissionBeatSaysWhatTheCommanderDoesTests
     private static readonly DateTimeOffset Now = Accepted.AddHours(1);
 
     [Fact]
+    public void EveryDrawableMissionFamilyHasALine()
+    {
+        var missing = ChapterActivities.All
+            .Where(row => row.Kind == TriggerKind.Mission && MissionHowTo.For(row.Family) is null)
+            .Select(row => row.Family)
+            .ToList();
+
+        Assert.Empty(missing);
+    }
+
+    [Fact]
     public void ALineIsFoundIgnoringCaseAndAFamilyWithNoneGivesNull()
     {
         Assert.NotNull(MissionHowTo.For("mission_collect"));

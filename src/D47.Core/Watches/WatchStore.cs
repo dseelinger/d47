@@ -29,9 +29,6 @@ public sealed class WatchStore(string path, IFileSystem files, ILogger<WatchStor
     /// <summary>Raised when the set changed, whoever wrote it.</summary>
     public event Action? Changed;
 
-    /// <summary>Raised after <see cref="Add"/> writes a watch, with the watch; not by an update or a reload.</summary>
-    public event Action<Watch>? Added;
-
     public IReadOnlyList<Watch> Watches
     {
         get
@@ -107,10 +104,8 @@ public sealed class WatchStore(string path, IFileSystem files, ILogger<WatchStor
             }
 
             Save(next);
+            return null;
         }
-
-        Added?.Invoke(watch);
-        return null;
     }
 
     /// <summary>

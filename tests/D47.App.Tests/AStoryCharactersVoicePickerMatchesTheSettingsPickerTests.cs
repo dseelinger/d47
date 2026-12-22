@@ -27,7 +27,7 @@ public sealed class AStoryCharactersVoicePickerMatchesTheSettingsPickerTests
     private static StoryCastMember Member() => new(
         "story",
         "The Story",
-        new StorySpeakerShown("juno", "Juno", "story.juno"),
+        new StorySpeakerShown("juno", "Juno", TtsProviderCatalog.EdgeId, "x", "story.juno"),
         new PinnedVoice(TtsProviderCatalog.EdgeId, "x"),
         new PinnedVoice(TtsProviderCatalog.EdgeId, "x"));
 
@@ -41,7 +41,7 @@ public sealed class AStoryCharactersVoicePickerMatchesTheSettingsPickerTests
         var surface = new CastVoiceSurface(
             _ => member,
             (_, _, _, _) => { },
-            (_, _) => Task.FromResult(Listed),
+            (_, _, _) => Task.FromResult(Listed),
             (_, _) => { },
             _ => null,
             () => D47Settings.Defaults,

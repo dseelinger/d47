@@ -89,6 +89,25 @@ public sealed class AStepNamesAnEventOnlyIfTheTableHoldsItTests
     }
 
     [Fact]
+    public void ADrawableRowCarriesItsGatesAndCareer()
+    {
+        var drawable = Catalogue.Drawable.ToDictionary(row => row.Event);
+
+        Assert.Equal(["BuggyBay"], drawable["LaunchSRV"].Needs);
+        Assert.Equal("Exobiology", drawable["ScanOrganic"].Career);
+        Assert.Empty(drawable["Docked"].Needs);
+        Assert.False(drawable.ContainsKey("LoadGame"));
+        Assert.False(drawable.ContainsKey("NoSuchAppEvent"));
+    }
+
+    [Fact]
+    public void OnlyToolsMarkedDrawableAreDrawableValues()
+    {
+        Assert.True(Catalogue.IsDrawableValue("ToolRun", "Tool", "add_log_entry"));
+        Assert.False(Catalogue.IsDrawableValue("ToolRun", "Tool", "get_checklist"));
+    }
+
+    [Fact]
     public void TheShippedTablesHoldAnEventRowForEveryActedOnEventWithASchema()
     {
         var shipped = StepEventCatalogue.Default;
@@ -147,7 +166,7 @@ public sealed class AStepNamesAnEventOnlyIfTheTableHoldsItTests
 
         Assert.Empty(stray);
         Assert.True(shipped.AllowsValue("MaterialCollected", "Name", "iron"));
-        Assert.True(shipped.AllowsValue("MaterialCollected", "Name", "adaptiveencryptors"));
+        Assert.True(shipped.IsDrawableValue("MaterialCollected", "Name", "adaptiveencryptors"));
 
         foreach (var cargoOrItem in new[] { "ancientkey", "gold", "aerogel" })
         {

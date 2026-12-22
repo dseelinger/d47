@@ -36,7 +36,7 @@ public sealed class AnAdventureWrittenByHandStillPlaysTests : IDisposable
     [Theory]
     [InlineData("the-lantern-route")]
     [InlineData("the-quiet-dock")]
-    public void ItLoadsAndBegins(string key)
+    public void ItLoadsBeginsAndOffersRemove(string key)
     {
         var book = Book();
 
@@ -45,11 +45,13 @@ public sealed class AnAdventureWrittenByHandStillPlaysTests : IDisposable
         var before = book.Standing("F1", key)!;
 
         Assert.Equal(AdventureSource.Commander, before.Adventure.Source);
+        Assert.Equal(["Begin", "Remove"], before.ReadingButtons());
 
         Assert.Null(book.Begin("F1", key, Now));
 
         var after = book.Standing("F1", key)!;
 
         Assert.True(after.Adventure.IsActive);
+        Assert.Equal(["Remove"], after.ReadingButtons());
     }
 }

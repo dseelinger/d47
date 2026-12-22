@@ -47,23 +47,35 @@ public class ASystemKeepsItsFactionsAndConflictsTests
     }
 
     [Fact]
-    public void InfluenceReadADayApartIsKeptForBothDays()
+    public void InfluenceReadADayApartGivesTheChange()
     {
         var standings = SystemStandings.Empty
             .Apply(Jump("2026-09-01T10:00:00Z", "Havalokul", 0.40))
             .Apply(Jump("2026-09-02T10:00:00Z", "Havalokul", 0.46));
 
-        Assert.Equal([0.40, 0.46], standings.InfluenceRun("Havalokul", "Labour of Havalokul"));
+        Assert.Equal(0.06, standings.InfluenceChange("Havalokul", "Labour of Havalokul")!.Value, 6);
     }
 
     [Fact]
-    public void TwoVisitsOnOneDayLeaveTheLaterReading()
+    public void TwoVisitsOnOneDayAreOneReadingAndGiveNoChange()
     {
         var standings = SystemStandings.Empty
             .Apply(Jump("2026-09-01T10:00:00Z", "Havalokul", 0.40))
             .Apply(Jump("2026-09-01T18:00:00Z", "Havalokul", 0.41));
 
+        Assert.Null(standings.InfluenceChange("Havalokul", "Labour of Havalokul"));
         Assert.Equal(0.41, standings.Latest("Havalokul")!.InfluenceOf("Labour of Havalokul"));
+    }
+
+    [Fact]
+    public void ALaterVisitComparesWithTheDayBeforeItNotTheOldest()
+    {
+        var standings = SystemStandings.Empty
+            .Apply(Jump("2026-09-01T10:00:00Z", "Havalokul", 0.10))
+            .Apply(Jump("2026-09-02T10:00:00Z", "Havalokul", 0.30))
+            .Apply(Jump("2026-09-03T10:00:00Z", "Havalokul", 0.35));
+
+        Assert.Equal(0.05, standings.InfluenceChange("Havalokul", "Labour of Havalokul")!.Value, 6);
     }
 
     [Fact]
@@ -95,7 +107,7 @@ public class ASystemKeepsItsFactionsAndConflictsTests
         var replay = events.Aggregate(SystemStandings.Empty, (s, e) => s.Apply(e));
 
         Assert.Equal(replay.Latest("Havalokul"), live.Standings.Latest("Havalokul"), new ReadingComparer());
-        Assert.Equal([0.40, 0.46], live.Standings.InfluenceRun("Havalokul", "Labour of Havalokul"));
+        Assert.Equal(0.06, live.Standings.InfluenceChange("Havalokul", "Labour of Havalokul")!.Value, 6);
     }
 
     private sealed class ReadingComparer : IEqualityComparer<SystemReading?>

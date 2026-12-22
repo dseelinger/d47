@@ -170,6 +170,13 @@ public class AdventureValidationTests
     }
 
     [Fact]
+    public void KeysAreSlugs()
+    {
+        Assert.Equal("the-lantern-route", AdventureValidation.Key("The Lantern Route!"));
+        Assert.Equal("veyl-3-c", AdventureValidation.Key("  Veyl 3 c  "));
+    }
+
+    [Fact]
     public void TriggersDescribeThemselvesByNameAndFallBackToTheId()
     {
         Assert.Equal("arrive at Ossen's Lantern", new AdventureTrigger { Kind = TriggerKind.Arrive, System = "Ossen's Lantern" }.Describe());

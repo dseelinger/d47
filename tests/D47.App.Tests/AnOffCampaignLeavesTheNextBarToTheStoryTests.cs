@@ -17,7 +17,7 @@ public sealed class AnOffCampaignLeavesTheNextBarToTheStoryTests
     private static readonly DateTimeOffset Now = new(2026, 11, 9, 12, 0, 0, TimeSpan.Zero);
 
     private static readonly ObjectiveStripText Story =
-        new("NEXT", "Scan the beacon in ", "Sol", "Sol", null, false, "THE SALT ROAD");
+        new("NEXT", "Scan the beacon in ", "Sol", "Sol", null, false, false, "THE SALT ROAD");
 
     private readonly CampaignStore _store = new("campaigns.json", new MemoryFileSystem(), NullLogger<CampaignStore>.Instance);
 

@@ -41,12 +41,6 @@ public sealed class ExpeditionBook(
     /// <summary>Raised when an expedition changes, on the caller's thread; for an arrival that is the tick thread.</summary>
     public event Action? Changed;
 
-    /// <summary>Raised after <see cref="Create"/> creates an expedition, with the expedition.</summary>
-    public event Action<Expedition>? Created;
-
-    /// <summary>Raised after <see cref="AddStop"/> adds a stop, with the stop as added.</summary>
-    public event Action<ExpeditionStop>? StopAdded;
-
     /// <summary>The expeditions of a Commander (the shown one by default), in the order they were created.</summary>
     public IReadOnlyList<Expedition> For(string? frontierId = null)
     {
@@ -106,7 +100,6 @@ public sealed class ExpeditionBook(
         }
 
         Save(snapshot, version);
-        Created?.Invoke(created);
 
         return created;
     }
@@ -174,7 +167,7 @@ public sealed class ExpeditionBook(
             Skipped = false,
         };
 
-        var changed = Change(id, frontierId, expedition =>
+        return Change(id, frontierId, expedition =>
         {
             var to = index ?? expedition.Stops.Count;
 
@@ -185,13 +178,6 @@ public sealed class ExpeditionBook(
                     at,
                     current);
         });
-
-        if (changed is not null)
-        {
-            StopAdded?.Invoke(added);
-        }
-
-        return changed;
     }
 
     public Expedition? RemoveStop(string id, int index, string? frontierId = null) =>

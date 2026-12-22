@@ -65,12 +65,14 @@ public class APowerPlayObjectiveWaitsForAPledgeOrARankTests
     }
 
     [Fact]
-    public void BothKindsAreInTheClosedVocabulary()
+    public void BothKindsAreInTheClosedVocabularyAndTheRefusablePhrases()
     {
         Assert.Contains("pledge", AdventureValidation.Kinds);
         Assert.Contains("powerrank", AdventureValidation.Kinds);
         Assert.True(AdventureValidation.TryKind("powerrank", out var kind));
         Assert.Equal(TriggerKind.PowerRank, kind);
+        Assert.Equal("pledge to a Power", RefusedActivities.Phrase(TriggerKind.Pledge, null));
+        Assert.Equal("rise through a Power's ranks", RefusedActivities.Phrase(TriggerKind.PowerRank, null));
     }
 
     [Fact]

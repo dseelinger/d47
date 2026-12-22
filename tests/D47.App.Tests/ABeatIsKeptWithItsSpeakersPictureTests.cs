@@ -21,10 +21,21 @@ public sealed class ABeatIsKeptWithItsSpeakersPictureTests
 
     private const string Chapter = "chapter-one";
 
-    private static readonly WrittenStory Written = StoryFixture.Written with
+    private static readonly StorySecret Secret = StoryFixture.Secret with
     {
-        Core = new PersonaHost().Current.Id,
-        Cast = [new WrittenMember { Id = "ren", Name = "Ren", Who = "A tired dock hand, short words.", Role = "the dock hand who signs the Commander's berth" }],
+        Cast =
+        [
+            new StorySpeaker
+            {
+                Id = "ren",
+                Name = "Ren",
+                Who = "A tired dock hand, short words.",
+                Role = "the dock hand who signs the Commander's berth",
+                Provider = StorySpeaker.Kokoro,
+                Voice = "bm_george",
+                Primary = true,
+            },
+        ],
     };
 
     private static (StoryRecords Records, D47.Core.Adventures.AdventureBook Book, string Ship) Build()
@@ -33,14 +44,13 @@ public sealed class ABeatIsKeptWithItsSpeakersPictureTests
         var surface = AdventureFixture.Surface(paths);
         var files = TestSurface.FilesFor(paths);
         var stories = StoryStore.Open(Path.Combine(paths.Data, "story.json"), files, NullLogger<StoryStore>.Instance);
-        var catalog = new StoryCatalog([StoryFixture.Story], [Written]);
+        var catalog = new StoryCatalog([StoryFixture.Story], () => [Secret]);
 
         stories.Save(null, new Story
         {
             Id = StoryFixture.Story.Id,
             Title = StoryFixture.Story.Title,
-            PublicLayer = "-",
-            Format = StoryCard.WrittenFormat,
+            PublicLayer = StoryFixture.Story.Describe(),
             Chapters = [Chapter],
             PickedAt = Now.AddHours(-1),
             Sessions = 1,
@@ -51,7 +61,6 @@ public sealed class ABeatIsKeptWithItsSpeakersPictureTests
             Key = Chapter,
             Name = "Yard Paint",
             StoryId = StoryFixture.Story.Id,
-            Scripted = true,
             Beats =
             [
                 new AdventureBeat
@@ -61,21 +70,22 @@ public sealed class ABeatIsKeptWithItsSpeakersPictureTests
                     Lines =
                     [
                         new AdventureLine { Text = "Bay four.", Speaker = "ren" },
-                        new AdventureLine { Text = "The yard lights stay on.", Speaker = WrittenStory.Narrator },
-                        new AdventureLine { Text = "Sign here.", Speaker = WrittenStory.CoreSpeaker },
+                        new AdventureLine { Text = "The yard lights stay on.", Speaker = StorySpeaker.Narrator },
+                        new AdventureLine { Text = "Sign here." },
                     ],
                 },
             ],
         }));
 
         var director = new StoryDirector(
-            stories, surface.Book, () => catalog, (_, _) => { }, NullLogger.Instance);
+            stories, surface.Book, () => catalog, surface.Generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
 
         var personas = new PersonaHost();
         var messages = new MessageStore(Path.Combine(paths.Data, "messages.json"), new MemoryFileSystem(), NullLogger<MessageStore>.Instance);
+        var reactions = new StoryReactionCallout(new NearbyFight()) { Window = () => director.ReactionWindow(null) };
 
         var records = new StoryRecords(
-            messages, director, surface.Book, personas, new GameStateStore(), cast => cast is null ? null : $"{cast.Picture}");
+            messages, director, surface.Book, personas, new GameStateStore(), cast => cast is null ? null : $"{cast.Picture}", reactions);
 
         return (records, surface.Book, SpeakerPictures.Core(personas.Current.Id));
     }
@@ -104,7 +114,7 @@ public sealed class ABeatIsKeptWithItsSpeakersPictureTests
     }
 
     [Fact]
-    public void ALineOfTheStorysCoreKeepsThatCoresPicture()
+    public void AShipLineKeepsTheCoresPicture()
     {
         var (records, book, ship) = Build();
 

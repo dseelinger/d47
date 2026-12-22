@@ -45,6 +45,7 @@ internal sealed class AddressedVoices(
         {
             pipeline.Voice = voice;
             pipeline.Pinned = null;
+            pipeline.SpeakingLanguage = null;
             pipeline.Picture = null;
             pipeline.CaptionSpeaker = captionSpeaker;
             pipeline.SpeakingAs = VoiceRole.ShipAi;
@@ -68,6 +69,7 @@ internal sealed class AddressedVoices(
 
             pipeline.Voice = SpeakerAccent.VoiceOf(CastFor(line), line);
             pipeline.Pinned = pinned;
+            pipeline.SpeakingLanguage = cast.Language;
             pipeline.Picture = pictures().For(cast.Cast);
             pipeline.SpeakingAs = VoiceRole.Crew;
             pipeline.CaptionSpeaker = addressed.Name;
@@ -91,6 +93,8 @@ internal sealed class AddressedVoices(
         pipeline.Voice = addressed.Role switch
         {
             VoiceRole.Comms => AddressedVoiceOf(addressed, writer().NpcCast, provider),
+            VoiceRole.Narrator => CastFor(new Announcement(NarratorCallout.KeyPrefix, string.Empty) { Voice = VoiceRole.Narrator })
+                .For(VoiceRole.Narrator),
             _ => AddressedVoiceOf(addressed, speech.Cast, provider),
         };
         pipeline.Picture = AddressedPicture(addressed);
@@ -143,6 +147,7 @@ internal sealed class AddressedVoices(
         VoiceRole.CarrierCaptain or VoiceRole.TowerControl =>
             D47.Core.Interface.SpeakerPictures.ByVoice(addressed.Role, RoleGender(addressed.Role), Flying),
         VoiceRole.Crew => Announcer.CrewPicture(addressed.Name, gameState.Active?.Crew),
+        VoiceRole.Narrator => D47.Core.Interface.SpeakerPictures.Narrator,
         _ => null,
     };
 
@@ -172,18 +177,18 @@ internal sealed class AddressedVoices(
                 Pinned = member.Speaks,
             };
 
-            return new StoryLineSpeech(VoiceRole.Crew, SpeakerAccent.VoiceOf(CastFor(spoken), spoken), member.Speaks);
+            return new StoryLineSpeech(VoiceRole.Crew, SpeakerAccent.VoiceOf(CastFor(spoken), spoken) with { Language = member.Language }, member.Speaks);
         }
 
         var role = line.From == D47.Core.Messages.MessageStore.Narrator ? VoiceRole.Narrator : VoiceRole.ShipAi;
-        var said = new Announcement(string.Empty, string.Empty) { Voice = role };
+        var said = new Announcement(role == VoiceRole.Narrator ? NarratorCallout.KeyPrefix : string.Empty, string.Empty) { Voice = role };
 
         return new StoryLineSpeech(role, CastFor(said).For(role));
     }
 
     /// <summary>The voice of the running story's cast member answering a turn, or null for any other speaker.</summary>
     private StoryLineVoice? CastVoice(TurnEvent.Addressed addressed) =>
-        addressed.Cast is { } castId && stories()?.ReplyVoice(gameState.Active?.Identity.FrontierId, castId) is { Cast: not null } cast
+        addressed.Cast is { } castId && stories()?.LineVoice(gameState.Active?.Identity.FrontierId, castId) is { Cast: not null } cast
             ? cast
             : null;
 }

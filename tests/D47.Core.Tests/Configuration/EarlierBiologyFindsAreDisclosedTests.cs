@@ -15,4 +15,12 @@ public class EarlierBiologyFindsAreDisclosedTests
         Assert.Equal("us-central1-canonn-api-236217.cloudfunctions.net", entry.Destination);
         Assert.Equal("Earlier biology finds", entry.Name);
     }
+
+    [Fact]
+    public void TheEntryFollowsNotablePlacesInTheList()
+    {
+        var ids = EgressDisclosure.Ids.ToList();
+
+        Assert.Equal(ids.IndexOf(EgressDisclosure.NotablePlaces) + 1, ids.IndexOf(EgressDisclosure.CommunityBiology));
+    }
 }

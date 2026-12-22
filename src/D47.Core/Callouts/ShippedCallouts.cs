@@ -68,6 +68,10 @@ public static class ShippedCallouts
 
         public required ExpeditionBook Expeditions { get; init; }
 
+        public required StoryClueCallout StoryClue { get; init; }
+
+        public required StoryReactionCallout StoryReaction { get; init; }
+
         public required JournalReminderStore JournalReminders { get; init; }
 
         public required StandingWarnings StandingWarnings { get; init; }
@@ -77,6 +81,9 @@ public static class ShippedCallouts
         public required MiningTargetStore MiningTargets { get; init; }
 
         public required FriendRoster Friends { get; init; }
+
+        /// <summary>Whether a Commander's reached beats wait behind a story opening that must be said first.</summary>
+        public required Func<string?, bool> StoryOpening { get; init; }
 
         /// <summary>The certain conflicts between d47's bindings and Elite's, or null until both have been read.</summary>
         public Func<IReadOnlyList<D47.Core.Input.BindingConflict>?> BindingConflicts { get; init; } = () => null;
@@ -105,6 +112,10 @@ public static class ShippedCallouts
 
         /// <summary>The surveyed biology already fetched.</summary>
         public SurveyedBiology SurveyedBiology { get; init; } = new();
+
+        public required Func<bool> StoryRunning { get; init; }
+
+        public required StoryMissionAsides StoryAsides { get; init; }
 
         public required Func<bool> StockCoreAboard { get; init; }
 
@@ -340,6 +351,9 @@ public static class ShippedCallouts
             // A beat of the Commander's story, when they reach it (Phase 47).
             .Add(new D47.Core.Adventures.AdventureCallout(sources.Adventures)
             {
+                HasBackstory = () => !string.IsNullOrWhiteSpace(settings.Current.Llm.AboutMe),
+                NudgeBackstory = () => settings.Current.Callouts.BackstoryNudge,
+                Held = sources.StoryOpening,
                 Log = loggers.CreateLogger<D47.Core.Adventures.AdventureCallout>(),
             })
 
@@ -352,6 +366,16 @@ public static class ShippedCallouts
             .Add(sceneCallout)
             .Add(new AmbientCallout())
 
+            // The Commander's story, told during a lull: the marker only, written by the model or not said.
+            .Add(new NarratorCallout(sources.Fight) { Adventures = () => sources.Adventures.Audible(gameState.Active?.Identity.FrontierId, SystemWallClock.Instance.UtcNow)
+                .Where(standing => standing.Adventure.IsActive && !standing.IsDone)
+                .ToList() })
+
+            // A clue the running stock story owes: the marker only, written by the model from the hidden layer or not said.
+            .Add(sources.StoryClue)
+
+            // A cast member's line about what the Commander did, after the clue so a clue owed now is said first.
+            .Add(sources.StoryReaction)
             .Add(new IncomingMessages
             {
                 Enabled = () => settings.Current.Speech.SpeakIncomingMessages,
@@ -412,6 +436,7 @@ public static class ShippedCallouts
             {
                 case MissionCallout missions:
                     missions.Galaxy = () => galaxy;
+                    missions.StoryAsides = services.StoryAsides;
                     break;
 
                 case BgsTickCallout bgs:
@@ -507,6 +532,12 @@ public static class ShippedCallouts
 
                 case D47.Core.Adventures.AdventureCallout adventure:
                     adventure.StockCoreAboard = services.StockCoreAboard;
+                    break;
+
+                case NarratorCallout narrator:
+                    narrator.StoryRunning = services.StoryRunning;
+                    narrator.StoryAsides = services.StoryAsides;
+                    narrator.StockCoreAboard = services.StockCoreAboard;
                     break;
             }
         }
@@ -611,6 +642,7 @@ public static class ShippedCallouts
         engine.SetEnabled("crime-committed", callouts.CrimeCommitted, now);
         engine.SetEnabled("checklist", callouts.Checklist, now);
         engine.SetEnabled("ambient", callouts.Ambient, now);
+        engine.SetEnabled("narrator", callouts.Narrator, now);
         engine.SetEnabled("continuity", callouts.Continuity, now);
         engine.SetEnabled("recap", callouts.Recap, now);
         engine.SetEnabled("adventure", callouts.Adventure, now);
@@ -735,6 +767,20 @@ public static class ShippedCallouts
                 case SceneCallout scene:
                     scene.Enabled = () => settings.Current.Callouts.Scenes && settings.Current.Llm.PersonalityEnabled;
                     scene.Scenario = () => settings.Current.Llm.Scenario;
+                    break;
+
+                case D47.Core.Stories.StoryClueCallout clue:
+                    clue.Enabled = () => settings.Current.Llm.PersonalityEnabled;
+                    break;
+
+                case D47.Core.Stories.StoryReactionCallout reaction:
+                    reaction.Enabled = () => settings.Current.Callouts.CastReactions && settings.Current.Llm.PersonalityEnabled;
+                    break;
+
+                case NarratorCallout narrator:
+                    narrator.Interval = TimeSpan.FromSeconds(callouts.NarratorSeconds);
+                    narrator.Longest = TimeSpan.FromSeconds(callouts.NarratorMaxSeconds);
+                    narrator.Enabled = () => settings.Current.Callouts.Narrator && settings.Current.Llm.PersonalityEnabled;
                     break;
 
                 case SessionLengthCallout length:

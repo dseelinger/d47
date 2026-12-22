@@ -37,7 +37,7 @@ public class ARayPressOnAnArrowStepsTheNumberTests
         settings.Apply(VrCapability.ModeKey, "full", SettingsCaller.Panel);
         settings.Apply(InterfaceCapability.ShowEverySettingKey, "true", SettingsCaller.Panel);
         settings.Apply(CalloutCapability.EnabledKey, "true", SettingsCaller.Panel);
-        settings.Apply(CalloutCapability.AmbientKey, "true", SettingsCaller.Panel);
+        settings.Apply(CalloutCapability.NarratorKey, "true", SettingsCaller.Panel);
         settings.Apply(ConversationCapability.ProviderKey, "anthropic", SettingsCaller.Panel);
 
         new ThemeManager(Application.Current!, NullLogger<ThemeManager>.Instance).Apply(ThemeCatalog.Elite);
@@ -95,8 +95,8 @@ public class ARayPressOnAnArrowStepsTheNumberTests
     }
 
     [AvaloniaTheory]
-    [InlineData(CalloutCapability.AmbientSecondsKey, "The least time between In Ship chatter (seconds)")]
-    [InlineData(CalloutCapability.AmbientMaxSecondsKey, "The most time between In Ship chatter (seconds)")]
+    [InlineData(CalloutCapability.NarratorSecondsKey, "The least time between narrations (seconds)")]
+    [InlineData(CalloutCapability.NarratorMaxSecondsKey, "The most time between narrations (seconds)")]
     public void ARayPressOnEitherArrowOfANumberRowMovesItByOneStep(string key, string label)
     {
         var (surface, view, settings) = Headset();

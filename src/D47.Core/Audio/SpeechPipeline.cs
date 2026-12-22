@@ -83,6 +83,12 @@ public sealed class SpeechPipeline : IAsyncDisposable
     /// </summary>
     private readonly string? _captionSpeaker;
 
+    /// <summary>
+    /// The caption for the whole utterance, carried by the first request in place of each sentence's own
+    /// text; null to caption each sentence.
+    /// </summary>
+    private readonly string? _utteranceCaption;
+
     /// <summary>Whether the speaker ID has already gone out for this utterance.</summary>
     private int _attributed;
 
@@ -155,6 +161,7 @@ public sealed class SpeechPipeline : IAsyncDisposable
         Func<IPcmFilter>? running = null,
         string? voiceRow = null,
         string? picture = null,
+        string? utteranceCaption = null,
         bool queue = true,
         SpeechLevels? levels = null,
         float place = 0f)
@@ -179,6 +186,7 @@ public sealed class SpeechPipeline : IAsyncDisposable
         _picture = picture;
         _levels = levels;
         _place = place;
+        _utteranceCaption = utteranceCaption is { Length: > 0 } ? utteranceCaption : null;
 
         // Shut up has to reach synthesis, not just the queue.
         if (_queue)
@@ -318,12 +326,18 @@ public sealed class SpeechPipeline : IAsyncDisposable
         }
 
         var directed = AudioTags.For(plain, _tts.Performs);
-        var spoken = SpokenRatingA.Rewrite(
-            SpokenUnits.Rewrite(SpokenDesignations.Rewrite(SpokenNumerals.Expand(directed))));
+        var spoken = directed;
 
-        if (_address is not null)
+        // The rewrites write English words.
+        if (SpokenLanguage.IsEnglish(_voice.Language))
         {
-            spoken = _address.Rewrite(spoken);
+            spoken = SpokenRatingA.Rewrite(
+                SpokenUnits.Rewrite(SpokenDesignations.Rewrite(SpokenNumerals.Expand(spoken))));
+
+            if (_address is not null)
+            {
+                spoken = _address.Rewrite(spoken);
+            }
         }
 
         // The address was all there was to say — nothing left to send the provider (#196).
@@ -560,6 +574,7 @@ public sealed class SpeechPipeline : IAsyncDisposable
     private async Task DrainAsync()
     {
         var said = new System.Text.StringBuilder();
+        var firstRequest = true;
 
         try
         {
@@ -574,7 +589,13 @@ public sealed class SpeechPipeline : IAsyncDisposable
                     continue;
                 }
 
-                var caption = _captioned ? Attributed(spoken.Text) : null;
+                var caption = !_captioned
+                    ? null
+                    : _utteranceCaption is null
+                        ? Attributed(spoken.Text)
+                        : firstRequest ? Attributed(_utteranceCaption) : null;
+
+                firstRequest = false;
 
                 if (_queue)
                 {

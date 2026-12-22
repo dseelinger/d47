@@ -33,6 +33,8 @@ internal sealed class LineWriter
 
     private D47.Core.Adventures.AdventureBook Adventures { get; }
 
+    private Func<D47.Core.Knowledge.IGalaxyService?> Galaxy { get; }
+
     private NearbyFight Fight { get; }
 
     private SceneTracker Scenes { get; }
@@ -41,11 +43,15 @@ internal sealed class LineWriter
 
     private Func<VoiceGroup, bool> DirectableIn { get; }
 
+    private Func<string, ITtsProvider?> CastClient { get; }
+
     private Func<Announcement, VoiceCast> CastFor { get; }
 
     private Func<bool> CanSearch { get; }
 
     private Func<D47.Core.Stories.StorySpeakerShown?, string?> PictureOf { get; }
+
+    private D47.Core.Stories.StoryReactionCallout Reactions { get; }
 
     internal LineWriter(
         SettingsService settings,
@@ -56,13 +62,16 @@ internal sealed class LineWriter
         ILogger logger,
         D47.Core.Stories.StoryDirector stories,
         D47.Core.Adventures.AdventureBook adventures,
+        Func<D47.Core.Knowledge.IGalaxyService?> galaxy,
         NearbyFight fight,
         SceneTracker scenes,
         Func<GameStatus> liveStatus,
         Func<VoiceGroup, bool> directableIn,
+        Func<string, ITtsProvider?> castClient,
         Func<Announcement, VoiceCast> castFor,
         Func<bool> canSearch,
-        Func<D47.Core.Stories.StorySpeakerShown?, string?> pictureOf)
+        Func<D47.Core.Stories.StorySpeakerShown?, string?> pictureOf,
+        D47.Core.Stories.StoryReactionCallout reactions)
     {
         Settings = settings;
         Personas = personas;
@@ -72,13 +81,16 @@ internal sealed class LineWriter
         _logger = logger;
         Stories = stories;
         Adventures = adventures;
+        Galaxy = galaxy;
         Fight = fight;
         Scenes = scenes;
         LiveStatus = liveStatus;
         DirectableIn = directableIn;
+        CastClient = castClient;
         CastFor = castFor;
         CanSearch = canSearch;
         PictureOf = pictureOf;
+        Reactions = reactions;
         _rewording = new Rewording(new RewordChance(), logger);
     }
 
@@ -143,7 +155,7 @@ internal sealed class LineWriter
                         : SpeakerAccent.Join(
                             brief.Speaker,
                             SpeakerAccent.For(CastFor(announcement), announcement, _accent, Settings.Current.Speech.AccentPercent)),
-                    StoryFor(brief),
+                    StoryFor(brief, announcement.Voice),
                     ask,
                     brief.NeedsGameState ? Turns.LiveGameState?.Invoke() : null,
                     Spend,
@@ -156,7 +168,10 @@ internal sealed class LineWriter
                         ? HumorFor(group, directed)
                         : null,
                     scenario: ScenarioFor(brief, announcement.Voice),
-                    thinking: false,
+                    hiddenStory: brief.NeedsPersona ? HiddenStory(VoiceRole.ShipAi)
+                        : announcement.Voice == VoiceRole.Narrator ? HiddenStory(VoiceRole.Narrator)
+                        : null,
+                    thinking: Rewording.IsNarration(announcement),
                     recentDelivery: Noted(speaker, directed)));
             },
             stockCoreAboard: () => Personas.Current.Stock,
@@ -275,6 +290,7 @@ internal sealed class LineWriter
                         scenario!,
                         roster,
                         marker.Variant ?? 0,
+                        scene.Place == ScenePlace.Mission ? Stories.MissionAsides.Take(scene.Missions ?? []) : null,
                         location),
                 carrier,
                 Settings.Current.Persona,
@@ -287,6 +303,7 @@ internal sealed class LineWriter
             purpose: SpendPurposes.NpcChatter,
             budget.Token,
             canBeDirected: directed,
+            hiddenStory: scene is null ? null : HiddenStory(VoiceRole.Comms),
             recentDelivery: Noted("group:npc", directed)).ConfigureAwait(false);
 
         Remember("group:npc", directed, script);
@@ -361,28 +378,90 @@ internal sealed class LineWriter
         return heard;
     }
 
-    /// <summary>Whether the picture named for a line has a file to show; false for a line picture of an unpublished story that has none yet.</summary>
-    internal Func<string, bool> HasPicture { get; set; } = _ => true;
+    /// <summary>The running stock story's hidden layer as this speaker reads it, or null.</summary>
+    internal string? HiddenStory(VoiceRole speaker) =>
+        Stories.HiddenBrief(GameState.Active?.Identity.FrontierId, speaker, Personas.Current);
 
-    /// <summary>The check <see cref="HasPicture"/> makes: false for a picture of the unpublished story in <paramref name="catalog"/> that has no file in <paramref name="pictures"/>.</summary>
-    internal static Func<string, bool> HasFileFor(Func<D47.Core.Stories.StoryCatalog?> catalog, D47.Core.Interface.SpeakerPictures pictures) =>
-        picture => catalog()?.UnpublishedPictureFiles(picture) is not { Count: > 0 } || pictures.Find(picture) is not null;
+    /// <summary>A due clue, written by the model as its speaker says it, or null when no line came back.</summary>
+    internal async Task<Announcement?> ComposeClueAsync(Announcement marker, D47.Core.Stories.StoryClueDue due)
+    {
+        var commander = GameState.Active?.Identity.FrontierId;
 
-    /// <summary>A story line as its speaker says it: the role, the name for anyone but the narrator, and a cast member's pinned voice.</summary>
+        if (Stories.Clue(commander, due) is not var (_, clue) || Stories.ClueVoice(commander, due) is not { } voice)
+        {
+            return null;
+        }
+
+        var brief = voice.Cast is { } cast
+            ? D47.Core.Stories.StoryClues.Speaking(clue, cast.Name, voice.Who)
+            : D47.Core.Stories.StoryClues.Speaking(clue, voice.Narrated);
+        var directed = voice.Pinned is { } pinned ? CastClient(pinned.ProviderId)?.ReadsAudioTags == true : (bool?)null;
+
+        if (voice.Cast is not null && !SpokenLanguage.IsEnglish(voice.Language))
+        {
+            return await ComposeBilingualStoryLineAsync(brief, voice.Language!, voice.Role, marker.CommsChannel, marker.Key, directed, voice.Cast.Id).ConfigureAwait(false) is var (spoken, english)
+                ? Voiced(marker with { Text = spoken, Translation = english, Language = voice.Language }, voice)
+                : null;
+        }
+
+        return await ComposeStoryLineAsync(brief, voice.Role, marker.CommsChannel, marker.Key, directed, voice.Cast?.Id).ConfigureAwait(false) is { } said
+            ? Voiced(marker with { Text = said }, voice)
+            : null;
+    }
+
+    /// <summary>
+    /// A cast member's reaction to the newest notable thing the Commander did, written by the model as the member it
+    /// chose, or null when no line came back or it named someone outside the primary cast. The key gains the member's id.
+    /// </summary>
+    internal async Task<Announcement?> ComposeReactionAsync(Announcement marker, D47.Core.Stories.StoryReactionDue due)
+    {
+        var commander = GameState.Active?.Identity.FrontierId;
+
+        if (Reactions.Newest(commander, due) is not { } notable || Stories.ReactionCast(commander, due) is not { Count: > 0 } cast)
+        {
+            return null;
+        }
+
+        var voices = cast.Select(member => Stories.LineVoice(commander, member.Id)).ToList();
+        var directed = voices.All(voice => voice?.Pinned is { } pinned
+            ? CastClient(pinned.ProviderId)?.ReadsAudioTags == true
+            : DirectableIn(VoiceGroups.Of(VoiceRole.Crew, marker.CommsChannel)));
+
+        if (await ComposeStoryLineAsync(D47.Core.Stories.StoryReactions.Asking(notable, cast), VoiceRole.Crew, marker.CommsChannel, marker.Key, directed)
+                .ConfigureAwait(false) is not { } reply
+            || D47.Core.Stories.StoryReactions.Parse(reply, cast) is not var (castId, line)
+            || Stories.LineVoice(commander, castId) is not { Cast: not null } chosen)
+        {
+            return null;
+        }
+
+        var reaction = marker with { Key = D47.Core.Stories.StoryReactionCallout.Key(due, castId), Text = line };
+
+        if (SpokenLanguage.IsEnglish(chosen.Language))
+        {
+            return Voiced(reaction, chosen);
+        }
+
+        var (spoken, english) = BilingualReply.Split(line);
+
+        return spoken.Length > 0 && english is not null
+            ? Voiced(reaction with { Text = spoken, Translation = english, Language = chosen.Language }, chosen)
+            : null;
+    }
+
+    /// <summary>A story line as its speaker says it: the role, and for a cast member the name and the pinned voice.</summary>
     internal Announcement Voiced(Announcement line, D47.Core.Stories.StoryLineVoice voice) => line with
     {
         Voice = voice.Role,
-        Speaker = voice.Name,
+        Speaker = voice.Cast?.Name,
         Cast = voice.Cast?.Id,
         Pinned = voice.Pinned,
-        Picture = voice.Picture is { } own && HasPicture(own) ? own : voice.Portrait ?? PictureOf(voice.Cast),
-        Recording = voice.Recording,
-        Shown = voice.Shown,
+        Picture = PictureOf(voice.Cast),
     };
 
     /// <summary>
     /// A beat of a story chapter whose line is not the ship's own, voiced by its speaker and said as written; null for
-    /// any other announcement, and for a line the core aboard speaks, which is reworded as every beat is unless a person wrote it.
+    /// any other announcement, and for a line the core aboard speaks, which is reworded as every beat is.
     /// </summary>
     internal Announcement? StoryVoiced(Announcement announcement)
     {
@@ -390,8 +469,8 @@ internal sealed class LineWriter
 
         if (D47.Core.Adventures.AdventureCallout.Spoken(announcement.Key) is not var (key, beat, line)
             || Adventures.Store.Find(commander, key) is not { StoryId: not null } chapter
-            || Stories.LineVoice(commander, chapter, beat, line) is not { } voice
-            || (voice.Role == VoiceRole.ShipAi && !announcement.AsWritten))
+            || Stories.LineVoice(commander, chapter.SpeakerOf(beat, line), beat) is not { } voice
+            || voice.Role == VoiceRole.ShipAi)
         {
             return null;
         }
@@ -400,12 +479,164 @@ internal sealed class LineWriter
     }
 
     /// <summary>
-    /// Position 4 for a flavour line, to the depth the brief asked for (Phase 43).
+    /// The narrator's introduction to say before a story line by a cast member not yet introduced; empty for any other line.
+    /// The member is marked introduced once it is said.
     /// </summary>
-    internal string? StoryFor(FlavourBrief brief) =>
+    internal IReadOnlyList<Announcement> Introducing(Announcement line)
+    {
+        var commander = GameState.Active?.Identity.FrontierId;
+
+        if (line.Cast is not { } castId
+            || Stories.CurrentCast(commander) is not var (secret, _)
+            || Stories.Introduction(commander, castId) is not { } introduction
+            || Stories.LineVoice(commander, D47.Core.Stories.StorySpeaker.Narrator) is not { } narrator)
+        {
+            return [];
+        }
+
+        return [Voiced(line with { Key = D47.Core.Stories.StoryIntroductions.Key(secret.Id, castId), Text = introduction, Language = null, Translation = null }, narrator)];
+    }
+
+    /// <summary>
+    /// Whether a chapter line leaves its speaker's introduction to the chapter: the chapter holds one for them, or they
+    /// spoke earlier in the same beat. A chapter written before introductions were stored holds none.
+    /// </summary>
+    private bool IntroducedInChapter(Announcement announcement)
+    {
+        if (D47.Core.Adventures.AdventureCallout.Spoken(announcement.Key) is not var (key, beat, line)
+            || Adventures.Store.Find(GameState.Active?.Identity.FrontierId, key) is not { } chapter
+            || chapter.SpeakerOf(beat, line) is not { } speaker)
+        {
+            return true;
+        }
+
+        var lines = (beat < 0 ? chapter.OpeningLines : chapter.Beats.ElementAtOrDefault(beat)?.Lines) ?? [];
+
+        return chapter.OpeningLines.Concat(chapter.Beats.SelectMany(each => each.Lines)).Any(each => each.Introduces == speaker)
+               || lines.Take(line).Any(each => each.Speaker == speaker);
+    }
+
+    /// <summary>
+    /// A story line the model writes from the brief in the given voice, or null when no line came back. The ship's lines
+    /// are written by the core aboard; every other speaker's by the brief's own speaker.
+    /// </summary>
+    internal async Task<string?> ComposeStoryLineAsync(FlavourBrief brief, VoiceRole voice, string? channel, string key, bool? canBeDirected = null, string? cast = null) =>
+        (await WriteStoryLineAsync(brief, null, voice, channel, key, canBeDirected, cast).ConfigureAwait(false))?.Spoken;
+
+    /// <summary>
+    /// A story line a cast member speaks in <paramref name="language"/>, with its English: the model is asked for both, and
+    /// the claims screen reads the English. Null when no line came back or the English is missing.
+    /// </summary>
+    internal async Task<(string Spoken, string Translation)?> ComposeBilingualStoryLineAsync(
+        FlavourBrief brief, string language, VoiceRole voice, string? channel, string key, bool? canBeDirected, string cast) =>
+        await WriteStoryLineAsync(brief, language, voice, channel, key, canBeDirected, cast).ConfigureAwait(false) is { Translation: { } english } written
+            ? (written.Spoken, english)
+            : null;
+
+    private async Task<(string Spoken, string? Translation)?> WriteStoryLineAsync(
+        FlavourBrief brief, string? language, VoiceRole voice, string? channel, string key, bool? canBeDirected, string? cast)
+    {
+        if (Turns.Provider is null || !Settings.Current.Llm.PersonalityEnabled)
+        {
+            return null;
+        }
+
+        var ship = voice == VoiceRole.ShipAi;
+        var directed = canBeDirected ?? DirectableIn(VoiceGroups.Of(voice, channel));
+
+        using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+
+        var speaker = SpeakerOf(voice, cast);
+
+        async Task<string?> AskAsync(string ask) => Remember(speaker, directed, await FlavourTurn.AskAsync(
+            Turns.Provider,
+            Turns.BackgroundModel,
+            ship ? Personas.RenderBlock(personalityEnabled: true) : brief.Speaker,
+            StoryFor(brief, voice),
+            ask,
+            brief.NeedsGameState ? Turns.LiveGameState?.Invoke() : null,
+            Spend,
+            PriceTable.Default,
+            _logger,
+            purpose: SpendPurposes.StoryLines,
+            budget.Token,
+            canBeDirected: directed,
+            scenario: ScenarioFor(brief, voice),
+            hiddenStory: cast is null ? HiddenStory(voice) : D47.Core.Stories.StoryClues.ForCast(HiddenStory(voice)),
+            recentDelivery: Noted(speaker, directed)).ConfigureAwait(false));
+
+        var facts = ShipFacts.Of(GameState.Active);
+
+        var instruction = language is null ? brief.Instruction : $"{brief.Instruction} {BilingualReply.Shape(SpokenLanguage.NameOf(language))}";
+        string? spoken = null;
+
+        async Task<string?> AskScreenedAsync(string ask)
+        {
+            var reply = await AskAsync(ask).ConfigureAwait(false);
+
+            if (language is null || reply is null)
+            {
+                spoken = reply;
+                return reply;
+            }
+
+            var (said, translation) = BilingualReply.Split(reply);
+
+            spoken = translation is null || said.Length == 0 ? null : said;
+
+            return spoken is null ? null : translation;
+        }
+
+        return await ContradictedClaims.SayableAsync(
+            await AskScreenedAsync(instruction).ConfigureAwait(false),
+            facts,
+            contradiction => AskScreenedAsync($"{instruction} {contradiction.Correction}"),
+            _logger,
+            key,
+            instruction).ConfigureAwait(false) is { } screened && spoken is not null
+            ? (spoken, language is null ? null : screened)
+            : null;
+    }
+
+    /// <summary>The Narrator's recap, written in one model call that carries no hidden layer; null when no line came back.</summary>
+    internal async Task<string?> ComposeRecapAsync(D47.Core.Stories.RecapFacts facts, CancellationToken cancellationToken)
+    {
+        if (Turns.Provider is null || !Settings.Current.Llm.PersonalityEnabled)
+        {
+            return null;
+        }
+
+        var ask = D47.Core.Stories.StoryRecap.Ask(facts, CommanderStory.SheetOrName(Settings.Current.Llm.CharacterSheet, GameState.Active?.Identity.Name));
+
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        budget.CancelAfter(TimeSpan.FromSeconds(15));
+
+        return await FlavourTurn.AskAsync(
+            Turns.Provider,
+            Turns.Model,
+            ask.Speaker,
+            ask.AboutMe,
+            ask.Instruction,
+            null,
+            Spend,
+            PriceTable.Default,
+            _logger,
+            purpose: SpendPurposes.StoryLines,
+            budget.Token,
+            canBeDirected: DirectableIn(VoiceGroups.Of(VoiceRole.Narrator, null)),
+            underway: true).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Position 4 for a flavour line, to the depth the brief asked for (Phase 43). The Narrator, given no
+    /// character sheet, names the Commander from the journal.
+    /// </summary>
+    internal string? StoryFor(FlavourBrief brief, VoiceRole speaker = VoiceRole.ShipAi) =>
         brief.NeedsAboutMe
             ? CommanderStory.Compose(
-                Settings.Current.Llm.CharacterSheet,
+                speaker == VoiceRole.Narrator
+                    ? CommanderStory.SheetOrName(Settings.Current.Llm.CharacterSheet, GameState.Active?.Identity.Name)
+                    : Settings.Current.Llm.CharacterSheet,
                 Settings.Current.Llm.AboutMe,
                 withStory: brief.NeedsStory)
             : null;
@@ -422,11 +653,14 @@ internal sealed class LineWriter
     }
 
     /// <summary>
-    /// Whether <see cref="ComposeAsync"/> hands the line to a model: a chatter marker. A story chapter line said as
-    /// written is not composed.
+    /// Whether <see cref="ComposeAsync"/> hands the line to a model or a galaxy lookup: a chatter marker, a clue, a
+    /// reaction marker or a narrator line. A story chapter line said as written is not composed.
     /// </summary>
     internal static bool IsComposed(Announcement announcement) =>
-        announcement.Key.StartsWith(NpcChatter.KeyPrefix, StringComparison.Ordinal);
+        announcement.Key.StartsWith(NpcChatter.KeyPrefix, StringComparison.Ordinal)
+        || D47.Core.Stories.StoryClueCallout.Parse(announcement.Key) is not null
+        || D47.Core.Stories.StoryReactionCallout.Parse(announcement.Key) is ({ } _, null)
+        || announcement.Key.StartsWith(NarratorCallout.KeyPrefix, StringComparison.Ordinal);
 
     private async Task<IReadOnlyList<Announcement>> ComposeAsync(Announcement announcement)
     {
@@ -437,19 +671,25 @@ internal sealed class LineWriter
             return await ComposeNpcChatterAsync(announcement).ConfigureAwait(false);
         }
 
-        // A written line whose chapter is gone is shown, and played by nothing.
-        if (announcement.AsWritten)
+        // A clue is written from the hidden layer, which never rides on the marker.
+        if (D47.Core.Stories.StoryClueCallout.Parse(announcement.Key) is { } clue)
         {
-            return [StoryVoiced(announcement) ?? announcement with { Recording = new D47.Core.Stories.StoryRecording(string.Empty, string.Empty) }];
+            return await ComposeClueAsync(announcement, clue).ConfigureAwait(false) is { } told ? [.. Introducing(told), told] : [];
+        }
+
+        // A reaction is written from the notable event the callout kept, which the marker never carries.
+        if (D47.Core.Stories.StoryReactionCallout.Parse(announcement.Key) is ({ } reaction, null))
+        {
+            return await ComposeReactionAsync(announcement, reaction).ConfigureAwait(false) is { } said ? [said] : [];
         }
 
         // A story chapter's line for the narrator or a cast member is said as written, in that speaker's voice.
         if (StoryVoiced(announcement) is { } voiced)
         {
-            return [voiced];
+            return IntroducedInChapter(announcement) ? [voiced] : [.. Introducing(voiced), voiced];
         }
 
-        var varied = await VaryAsync(announcement).ConfigureAwait(false);
+        var varied = await VaryAsync(await RoutedAsync(announcement).ConfigureAwait(false)).ConfigureAwait(false);
 
         // Nothing true left to say (#338): the model's line and the authored one both contradicted
         // what the ship knows about itself, and both were logged on the way out.
@@ -458,10 +698,11 @@ internal sealed class LineWriter
             return [];
         }
 
-        // An ambient remark the model did not write is not spoken (#245), nor a line with no text.
+        // An ambient remark or a narration the model did not write is not spoken (#245), nor a line with no text.
         if (string.IsNullOrWhiteSpace(varied.Text)
             || (ReferenceEquals(varied, announcement)
-                && announcement.Key.StartsWith(AmbientCallout.KeyPrefix, StringComparison.Ordinal)))
+                && (announcement.Key.StartsWith(AmbientCallout.KeyPrefix, StringComparison.Ordinal)
+                    || announcement.Key.StartsWith(NarratorCallout.KeyPrefix, StringComparison.Ordinal))))
         {
             return [];
         }
@@ -477,4 +718,34 @@ internal sealed class LineWriter
             ? announcement with { Text = $"{announcement.Text} {LoreLookup.CannotSearch}" }
             : announcement;
 
+    /// <summary>A nudge with the route distance to the adventure's next beat added, when it can be found.</summary>
+    internal async Task<Announcement> RoutedAsync(Announcement announcement)
+    {
+        if (D47.Core.Callouts.NarratorCallout.Nudged(announcement.Key) is not { } key
+            || Adventures.Standing(GameState.Active?.Identity.FrontierId, key) is not { } standing)
+        {
+            return announcement;
+        }
+
+        double? distance = null;
+
+        if (Galaxy() is { } galaxy
+            && GameState.Active?.Location.StarSystem is { Length: > 0 } here
+            && D47.Core.Adventures.AdventureNudge.Destination(standing) is { } there)
+        {
+            try
+            {
+                using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                distance = string.Equals(here, there, StringComparison.OrdinalIgnoreCase)
+                    ? 0
+                    : await galaxy.DistanceAsync(here, there, budget.Token).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogInformation("No route distance for the nudge toward {Name}: {Reason}", standing.Adventure.Name, ex.Message);
+            }
+        }
+
+        return announcement with { Text = D47.Core.Adventures.AdventureNudge.Facts(standing, distance) };
+    }
 }

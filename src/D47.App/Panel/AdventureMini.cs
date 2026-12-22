@@ -86,9 +86,10 @@ public sealed class AdventureMini : UserControl
         var director = _surface.Stories;
         var story = director?.Stories.Current(commander);
 
-        // A stock story's current chapter is shown whether or not it is still under way: while the next chapter is
-        // started, after it was abandoned and once it is done.
-        var standing = story?.CurrentChapter is { } key ? _surface.Book.Standing(commander, key) : null;
+        // A stock story's open detour, else its current chapter, is shown whether or not it is still under way:
+        // while the next chapter is written, after it was abandoned and once it is done.
+        var standing = story?.Detour?.Key is { } detourKey ? _surface.Book.Standing(commander, detourKey) : null;
+        standing ??= story?.CurrentChapter is { } key ? _surface.Book.Standing(commander, key) : null;
         standing ??= _surface.Book.Active(commander).FirstOrDefault();
 
         if (story is null && standing is null)
@@ -141,18 +142,33 @@ public sealed class AdventureMini : UserControl
         return line;
     }
 
-    /// <summary>What to do next, or why there is nothing to do: a chapter being started, that did not start or that is not published, the story off or paused, or the end.</summary>
+    /// <summary>What to do next, or why there is nothing to do: a write in flight or failed, the story off or paused, a choice, or the end.</summary>
     private void AddObjective(D47.Core.Stories.StoryDirector? director, D47.Core.Stories.Story? story, AdventureStanding? standing, string? commander)
     {
         if (director is not null && story is not null)
         {
             var shown = StoriesView.StandingOf(director, story, commander);
 
-            if (shown.Kind != StoryStandingKind.UnderWay)
+            switch (shown.Kind)
             {
-                _body.Children.Add(AdventuresPage.Text(shown.Sentence, TypeScale.Secondary, ThemeManager.GreyKey));
-                return;
+                case StoryStandingKind.Writing when director.Progress(commander) is { } writing:
+                    var progress = new WriteProgressBar("Writing the chapter", () => director.Progress(commander));
+                    progress.Show(writing);
+                    _body.Children.Add(progress);
+                    return;
+
+                case StoryStandingKind.UnderWay:
+                    break;
+
+                default:
+                    _body.Children.Add(AdventuresPage.Text(shown.Sentence, TypeScale.Secondary, ThemeManager.GreyKey));
+                    return;
             }
+        }
+        else if (director?.IsRewriting(commander) == true)
+        {
+            _body.Children.Add(new D47.App.Controls.WaitingState(D47.App.Controls.WaitForm.Body, StoriesView.WritingObjective));
+            return;
         }
 
         if (standing is null)
@@ -165,10 +181,72 @@ public sealed class AdventureMini : UserControl
             _body.Children.Add(Row("Next", next, _surface.State()?.Location?.StarSystem, standing.CurrentTrigger?.System, _copy()));
         }
 
+        AddChoice(standing);
+
         if (standing.IsDone)
         {
             _body.Children.Add(AdventuresPage.Muted(AdventuresPage.EndLine(_surface, standing.Adventure)));
         }
+    }
+
+    /// <summary>The open choice as 44 px tiles with the phrase to say, or once made the option chosen.</summary>
+    private void AddChoice(AdventureStanding standing)
+    {
+        if (standing.OpenChoice is { } choice)
+        {
+            for (var index = 0; index < choice.Options.Count; index++)
+            {
+                _body.Children.Add(OptionTile(index, choice.Options[index].Label));
+            }
+
+            _body.Children.Add(AdventuresPage.Text(BeatOption.Saying(choice.Options), TypeScale.Caption, ThemeManager.GreyKey));
+        }
+        else if (standing.InChoice
+            && standing.Chosen.TryGetValue(standing.Current, out var chosen)
+            && standing.CurrentBeat?.Steps[0].Options.ElementAtOrDefault(chosen) is { } option)
+        {
+            _body.Children.Add(Row("Chosen", $"option {(chosen + 1).ToString(CultureInfo.InvariantCulture)}, {option.Label}", null, null, _copy()));
+        }
+    }
+
+    /// <summary>
+    /// One option: its number and label. A pressed border rather than a button, because an output-only mini surface hides every
+    /// button; the ray presses it in the headset and the desktop mini panel is click-through.
+    /// </summary>
+    private Border OptionTile(int index, string label)
+    {
+        var number = new TextBlock
+        {
+            Text = (index + 1).ToString(CultureInfo.InvariantCulture),
+            FontFamily = new FontFamily(Fonts.MonoFamily),
+            FontSize = TypeScale.Small,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+
+        ThemeInk.Bind(number, TextBlock.ForegroundProperty, ThemeManager.AKey);
+
+        var text = new TextBlock
+        {
+            Text = label,
+            FontSize = TypeScale.Small,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+
+        ThemeInk.Bind(text, TextBlock.ForegroundProperty, ThemeManager.WhiteKey);
+
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("24,*"), ColumnSpacing = 8 };
+
+        Grid.SetColumn(text, 1);
+        grid.Children.Add(number);
+        grid.Children.Add(text);
+
+        var tile = ListRow.Dress(new Border { Child = grid, MinHeight = TypeScale.MinimumTarget, Background = Brushes.Transparent });
+
+        AutomationProperties.SetName(tile, BeatOption.Phrase(index));
+        tile.PointerPressed += (_, _) => _ = AdventuresPage.ChooseOption(_surface, index);
+
+        return tile;
     }
 
     /// <summary>A trigger with its word in front, both in A so the pair reads as one.</summary>

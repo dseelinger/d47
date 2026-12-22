@@ -81,7 +81,7 @@ public sealed class ARunsLinesFallIntoTheirChaptersTests
         var sections = Sections(
             Line("chapter-two", "The second ring", "opening"),
             Line("chapter-two", "A voice", "first voice"),
-            Line("story.reaction.tide.1/ren", "The Long Tide", "reaction"),
+            Line(StoryReactionCallout.Key(new StoryReactionDue("tide", 1), "ren"), "The Long Tide", "reaction"),
             Line("chapter-two", "Silence", "silence"),
             Line("chapter-two", "A voice", "second voice"));
 
@@ -94,8 +94,8 @@ public sealed class ARunsLinesFallIntoTheirChaptersTests
         var sections = Sections(
             Line("chapter-one", "The lights go out", "beat"),
             Line("story.clue.tide.0", "The Long Tide", "clue"),
-            Line("story.reaction.tide.1/ren", "The Long Tide", "reaction"),
-            Line("story.end.tide", "The Long Tide", "ending"),
+            Line(StoryReactionCallout.Key(new StoryReactionDue("tide", 1), "ren"), "The Long Tide", "reaction"),
+            Line(StoryEnding.Key("tide"), "The Long Tide", "ending"),
             Line(StoryLines.Key("tide"), "The Long Tide", "story line"));
 
         Assert.Equal(

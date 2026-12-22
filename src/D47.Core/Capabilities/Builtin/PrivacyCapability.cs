@@ -78,6 +78,7 @@ public static class PrivacyCapability
         // Whether the model in use reads pictures.
         Func<bool>? imagesAvailable = null,
         IFileSystem? files = null,
+        Func<IReadOnlyList<RunningStoryVoice>>? runningStory = null,
         Func<IReadOnlyList<string>>? remoteCharacterSystems = null,
         Func<IReadOnlyList<Modules.InstalledModule>>? installedModules = null,
         Web.WebAppLink? webApp = null,
@@ -86,6 +87,7 @@ public static class PrivacyCapability
     {
         var canSearch = searchAvailable ?? (() => true);
         var readsImages = imagesAvailable ?? (() => true);
+        var storyVoices = runningStory ?? (() => []);
         var remoteSystems = remoteCharacterSystems ?? (() => []);
         var modules = installedModules ?? (() => []);
         var episodeHosts = podcastEpisodeHosts ?? (() => []);
@@ -137,11 +139,11 @@ public static class PrivacyCapability
                         + "and exactly what is sent there.",
                     Handler = (_, _) => Task.FromResult(
                         ToolResult.Ok(EgressDisclosure.Describe(
-                            settings.Current, KeyPresent(), canSearch(), readsImages(), CodexPublishTokenPresent(), remoteSystems(), modules(), episodeHosts(), videoSources()))),
+                            settings.Current, KeyPresent(), canSearch(), readsImages(), storyVoices(), CodexPublishTokenPresent(), remoteSystems(), modules(), episodeHosts(), videoSources()))),
                 },
             ],
             Settings = BuildSettingRows(
-                KeyPresent, canSearch, memories, recording, files is null ? null : donorTokenFile, files, forgetDonations, readsImages, CodexPublishTokenPresent, remoteSystems, webApp, episodeHosts, videoSources),
+                KeyPresent, canSearch, memories, recording, files is null ? null : donorTokenFile, files, forgetDonations, readsImages, storyVoices, CodexPublishTokenPresent, remoteSystems, webApp, episodeHosts, videoSources),
         };
     }
 
@@ -154,6 +156,7 @@ public static class PrivacyCapability
         IFileSystem? files,
         LongPress? forgetDonations,
         Func<bool> imagesAvailable,
+        Func<IReadOnlyList<RunningStoryVoice>> runningStory,
         Func<bool> codexPublishTokenPresent,
         Func<IReadOnlyList<string>> remoteCharacterSystems,
         Web.WebAppLink? webApp,
@@ -426,12 +429,12 @@ public static class PrivacyCapability
                 Read = s =>
                 {
                     var entry = EgressDisclosure.Entry(
-                        id, s, keyPresent(), searchAvailable(), imagesAvailable(), codexPublishTokenPresent(), remoteCharacterSystems(), podcastEpisodeHosts(), heldVideoSources());
+                        id, s, keyPresent(), searchAvailable(), imagesAvailable(), runningStory(), codexPublishTokenPresent(), remoteCharacterSystems(), podcastEpisodeHosts(), heldVideoSources());
                     return entry.Active ? $"{entry.Line}\n{entry.Summary}" : entry.Summary;
                 },
             },
             DetailBinding = s => EgressDisclosure.Entry(
-                id, s, keyPresent(), searchAvailable(), imagesAvailable(), codexPublishTokenPresent(), remoteCharacterSystems(), podcastEpisodeHosts(), heldVideoSources()).What,
+                id, s, keyPresent(), searchAvailable(), imagesAvailable(), runningStory(), codexPublishTokenPresent(), remoteCharacterSystems(), podcastEpisodeHosts(), heldVideoSources()).What,
         }));
 
         return rows;

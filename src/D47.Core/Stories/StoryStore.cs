@@ -22,6 +22,7 @@ public sealed class StoryStore
     private readonly IFileSystem _files;
     private Dictionary<string, IReadOnlyList<Story>> _byCommander;
     private Dictionary<string, string> _voters;
+    private HashSet<string> _forgotten;
     private Dictionary<string, string> _defaults;
 
     private StoryStore(
@@ -29,6 +30,7 @@ public sealed class StoryStore
         ILogger? logger,
         Dictionary<string, IReadOnlyList<Story>> byCommander,
         Dictionary<string, string> voters,
+        HashSet<string> forgotten,
         Dictionary<string, string> defaults,
         IFileSystem files)
     {
@@ -37,14 +39,15 @@ public sealed class StoryStore
         _files = files;
         _byCommander = byCommander;
         _voters = voters;
+        _forgotten = forgotten;
         _defaults = defaults;
     }
 
     public static StoryStore Open(string path, IFileSystem files, ILogger<StoryStore> logger)
     {
-        var (byCommander, voters, defaults) = Read(path, files, logger);
+        var (byCommander, voters, forgotten, defaults) = Read(path, files, logger);
 
-        return new(path, logger, byCommander, voters, defaults, files);
+        return new(path, logger, byCommander, voters, forgotten, defaults, files);
     }
 
     public event Action? Changed;
@@ -56,13 +59,14 @@ public sealed class StoryStore
 
         lock (_writeGate)
         {
-            var (byCommander, voters, defaults) = Read(path, _files, _logger ?? NullLogger.Instance);
+            var (byCommander, voters, forgotten, defaults) = Read(path, _files, _logger ?? NullLogger.Instance);
 
             lock (_gate)
             {
                 _path = path;
                 _byCommander = byCommander;
                 _voters = voters;
+                _forgotten = forgotten;
                 _defaults = defaults;
             }
         }
@@ -113,9 +117,6 @@ public sealed class StoryStore
         }
     }
 
-    /// <summary>Whether any Commander's current story <see cref="Story.IsWaiting"/>.</summary>
-    public bool AnyWaiting => All().Any(entry => entry.Story.IsWaiting);
-
     /// <summary>The Backstory the Commander had before their first story, or null when none is kept.</summary>
     public string? DefaultBackstory(string? frontierId)
     {
@@ -123,6 +124,70 @@ public sealed class StoryStore
         {
             return _defaults.GetValueOrDefault(frontierId ?? AdventureStore.NoCommander);
         }
+    }
+
+    public void SetDefaultBackstory(string? frontierId, string backstory)
+    {
+        ArgumentNullException.ThrowIfNull(backstory);
+
+        var commander = frontierId ?? AdventureStore.NoCommander;
+
+        lock (_writeGate)
+        {
+            lock (_gate)
+            {
+                if (_defaults.TryGetValue(commander, out var existing) && existing == backstory)
+                {
+                    return;
+                }
+
+                _defaults = new Dictionary<string, string>(_defaults, StringComparer.Ordinal) { [commander] = backstory };
+            }
+
+            Write();
+        }
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>Whether the Commander asked to fly to a Guardian beacon again, so no scan counts as on record.</summary>
+    public bool BeaconForgotten(string? frontierId)
+    {
+        lock (_gate)
+        {
+            return _forgotten.Contains(frontierId ?? AdventureStore.NoCommander);
+        }
+    }
+
+    public void SetBeaconForgotten(string? frontierId, bool forgotten)
+    {
+        var commander = frontierId ?? AdventureStore.NoCommander;
+
+        lock (_writeGate)
+        {
+            lock (_gate)
+            {
+                if (_forgotten.Contains(commander) == forgotten)
+                {
+                    return;
+                }
+
+                _forgotten = new HashSet<string>(_forgotten, StringComparer.Ordinal);
+
+                if (forgotten)
+                {
+                    _forgotten.Add(commander);
+                }
+                else
+                {
+                    _forgotten.Remove(commander);
+                }
+            }
+
+            Write();
+        }
+
+        Changed?.Invoke();
     }
 
     /// <summary>The Commander's voter token, minted and saved the first time it is asked for. It is not the donor token.</summary>
@@ -249,8 +314,8 @@ public sealed class StoryStore
     }
 
     /// <summary>
-    /// Deletes the Commander's stories picked at or before <paramref name="at"/>, and with them the Commander's voter, which
-    /// exists only beside a story, and the default Backstory when no story is left. Returns the stories deleted.
+    /// Deletes the Commander's stories picked at or before <paramref name="at"/>, and with them the Commander's voter and
+    /// forgotten beacon, which exist only beside a story, and the default Backstory when no story is left. Returns the stories deleted.
     /// </summary>
     public IReadOnlyList<Story> RemovePickedBy(string? frontierId, DateTimeOffset at)
     {
@@ -277,6 +342,8 @@ public sealed class StoryStore
 
                 _voters = new Dictionary<string, string>(_voters, StringComparer.Ordinal);
                 _voters.Remove(commander);
+                _forgotten = new HashSet<string>(_forgotten, StringComparer.Ordinal);
+                _forgotten.Remove(commander);
 
                 if (_byCommander[commander].Count == 0)
                 {
@@ -306,14 +373,16 @@ public sealed class StoryStore
             [
                 .. _byCommander.Keys
                     .Concat(_voters.Keys)
+                    .Concat(_forgotten)
                     .Concat(_defaults.Keys)
                     .Distinct(StringComparer.Ordinal)
                     .Order(StringComparer.Ordinal)
-                    .Where(key => _byCommander.GetValueOrDefault(key)?.Count > 0 || _voters.ContainsKey(key) || _defaults.ContainsKey(key))
+                    .Where(key => _byCommander.GetValueOrDefault(key)?.Count > 0 || _voters.ContainsKey(key) || _forgotten.Contains(key) || _defaults.ContainsKey(key))
                     .Select(key => new CommanderRecord
                     {
                         FrontierId = key,
                         Voter = _voters.GetValueOrDefault(key),
+                        BeaconForgotten = _forgotten.Contains(key),
                         DefaultBackstory = _defaults.GetValueOrDefault(key),
                         Stories = _byCommander.GetValueOrDefault(key) ?? [],
                     }),
@@ -330,17 +399,18 @@ public sealed class StoryStore
         }
     }
 
-    private static (Dictionary<string, IReadOnlyList<Story>> Stories, Dictionary<string, string> Voters, Dictionary<string, string> Defaults) Read(string path, IFileSystem files, ILogger logger)
+    private static (Dictionary<string, IReadOnlyList<Story>> Stories, Dictionary<string, string> Voters, HashSet<string> Forgotten, Dictionary<string, string> Defaults) Read(string path, IFileSystem files, ILogger logger)
     {
         var loaded = new Dictionary<string, IReadOnlyList<Story>>(StringComparer.Ordinal);
         var voters = new Dictionary<string, string>(StringComparer.Ordinal);
+        var forgotten = new HashSet<string>(StringComparer.Ordinal);
         var defaults = new Dictionary<string, string>(StringComparer.Ordinal);
 
         try
         {
             if (files.ReadText(path) is not { } text)
             {
-                return (loaded, voters, defaults);
+                return (loaded, voters, forgotten, defaults);
             }
 
             foreach (var commander in JsonSerializer.Deserialize<Document>(text, Json)?.Commanders ?? [])
@@ -365,6 +435,10 @@ public sealed class StoryStore
                     voters[key] = commander.Voter!;
                 }
 
+                if (commander.BeaconForgotten)
+                {
+                    forgotten.Add(key);
+                }
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -372,7 +446,7 @@ public sealed class StoryStore
             logger.LogError(ex, "Could not read {Path}; no story is running", path);
         }
 
-        return (loaded, voters, defaults);
+        return (loaded, voters, forgotten, defaults);
     }
 
     private sealed class Document
@@ -385,6 +459,9 @@ public sealed class StoryStore
         public string? FrontierId { get; set; }
 
         public string? Voter { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool BeaconForgotten { get; set; }
 
         public string? DefaultBackstory { get; set; }
 

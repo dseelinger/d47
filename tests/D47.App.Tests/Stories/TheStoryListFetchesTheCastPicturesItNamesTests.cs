@@ -34,43 +34,6 @@ public sealed class TheStoryListFetchesTheCastPicturesItNamesTests
         Assert.DoesNotContain(release.Asked, file => file.Contains("escape", StringComparison.Ordinal));
     }
 
-    [Theory]
-    [InlineData("the-test-story.cover")]
-    [InlineData("the-test-story.ren")]
-    public async Task ACoverOrPortraitPublishedAgainIsFetchedAgain(string picture)
-    {
-        using var release = new StoryRelease();
-        release.ServeIndex(Card with
-        {
-            Cover = "the-test-story.cover",
-            PictureSha256 = new Dictionary<string, string> { [picture] = StoryRelease.Hash([2]) },
-        });
-        release.Serve(picture + ".jpg", [2]);
-        var file = Path.Combine(release.Folder, picture + ".jpg");
-        await File.WriteAllBytesAsync(file, [1], TestContext.Current.CancellationToken);
-
-        await release.Downloader().AskForList();
-        Assert.Equal([2], await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken));
-
-        await release.Downloader().AskForList();
-        Assert.Single(release.Asked, asked => asked == picture + ".jpg");
-    }
-
-    [Fact]
-    public async Task APictureThatDoesNotMatchItsHashIsNotKept()
-    {
-        using var release = new StoryRelease();
-        release.ServeIndex(Card with { PictureSha256 = new Dictionary<string, string> { ["the-test-story.ren"] = StoryRelease.Hash([2]) } });
-        release.Serve("the-test-story.ren.jpg", [3]);
-        var file = Path.Combine(release.Folder, "the-test-story.ren.jpg");
-        await File.WriteAllBytesAsync(file, [1], TestContext.Current.CancellationToken);
-
-        await release.Downloader().AskForList();
-
-        Assert.Equal([1], await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken));
-        Assert.Empty(Directory.GetFiles(release.Folder, "*.part"));
-    }
-
     [Fact]
     public async Task APictureAlreadyOnDiskIsNotAskedForAgain()
     {
@@ -82,5 +45,16 @@ public sealed class TheStoryListFetchesTheCastPicturesItNamesTests
         await release.Downloader().AskForList();
 
         Assert.DoesNotContain("the-test-story.ren.jpg", release.Asked);
+    }
+
+    [Fact]
+    public async Task WithDownloadsOffNothingIsAskedFor()
+    {
+        using var release = new StoryRelease();
+        release.ServeIndex(Card);
+
+        await release.Downloader(allowed: false).AskForList();
+
+        Assert.Empty(release.Asked);
     }
 }

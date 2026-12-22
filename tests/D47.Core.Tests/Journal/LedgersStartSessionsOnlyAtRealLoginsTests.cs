@@ -122,6 +122,31 @@ public class LedgersStartSessionsOnlyAtRealLoginsTests
     }
 
     [Fact]
+    public void AnOperationIsOneSessionToTheAdventureNudgeLive()
+    {
+        var book = Begun();
+
+        foreach (var journalEvent in Live(Journal()))
+        {
+            book.Observe(journalEvent, Fid);
+        }
+
+        Assert.Single(book.Standing(Fid, "the-lantern-route")!.Loads);
+    }
+
+    [Fact]
+    public void AnOperationIsOneSessionToTheAdventureNudgeRebuiltFromFiles()
+    {
+        var path = Write(Journal());
+        var book = Begun();
+
+        book.WalkAgain();
+        book.CatchUp([path]);
+
+        Assert.Single(book.Standing(Fid, "the-lantern-route")!.Loads);
+    }
+
+    [Fact]
     public void TheLastSessionRangeStartsAtTheSessionStart()
     {
         var path = Write(Journal());

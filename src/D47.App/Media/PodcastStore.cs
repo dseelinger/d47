@@ -75,15 +75,6 @@ internal sealed class PodcastStore
         }
     }
 
-    /// <summary>The title of the show last read from <paramref name="feed"/>, added or not; null when it was never read.</summary>
-    internal string? TitleOf(Uri feed)
-    {
-        lock (_gate)
-        {
-            return _shows.TryGetValue(feed.AbsoluteUri, out var show) ? show.Title : null;
-        }
-    }
-
     /// <summary>The distinct hosts the cached shows' episodes are streamed from.</summary>
     internal IReadOnlyList<string> EpisodeHosts =>
         [.. Shows

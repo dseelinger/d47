@@ -67,8 +67,10 @@ public sealed class EveryLateServiceReachesItsCalloutTests
         var services = new ShippedCallouts.Services
         {
             Settings = settings,
-            Galaxy = new StoryGalaxy(),
+            Galaxy = new AdventureGeneratorTests.Galaxy(),
             Trade = new FakeTrade(),
+            StoryRunning = () => true,
+            StoryAsides = new StoryMissionAsides(),
             StockCoreAboard = () => wired!.StockCore,
             BgsLastTick = () => wired!.BgsTick,
             GalNetArrived = () => wired!.GalNetArrived,
@@ -101,7 +103,7 @@ public sealed class EveryLateServiceReachesItsCalloutTests
             .ToList();
 
         Assert.Superset(
-            new HashSet<Type> { typeof(AmbientCallout), typeof(ContinuityCallout), typeof(RecapCallout), typeof(SessionCallout) },
+            new HashSet<Type> { typeof(AmbientCallout), typeof(ContinuityCallout), typeof(RecapCallout), typeof(SessionCallout), typeof(NarratorCallout) },
             asking.Select(pair => pair.Callout.GetType()).ToHashSet());
 
         foreach (var (callout, property) in asking)
@@ -160,6 +162,30 @@ public sealed class EveryLateServiceReachesItsCalloutTests
         wired.WatchesReady = [new D47.Core.Watches.WatchNotice(Guid.NewGuid(), "Gold: 1 in stock.")];
 
         Assert.Single(wired.Shipped<WatchCallout>().Ready());
+    }
+
+    [Fact]
+    public void CastReactionsFollowTheirSwitch()
+    {
+        var wired = Connected();
+        var reaction = wired.Shipped<StoryReactionCallout>();
+
+        Assert.True(reaction.Enabled());
+
+        wired.Settings.Replace("test", current => current with { Callouts = current.Callouts with { CastReactions = false } });
+
+        Assert.False(reaction.Enabled());
+    }
+
+    [Fact]
+    public void TheNarratorAndMissionsAreGivenTheStory()
+    {
+        var wired = Connected();
+        var narrator = wired.Shipped<NarratorCallout>();
+
+        Assert.Same(wired.Services.StoryRunning, narrator.StoryRunning);
+        Assert.Same(wired.Services.StoryAsides, narrator.StoryAsides);
+        Assert.Same(wired.Services.StoryAsides, wired.Shipped<MissionCallout>().StoryAsides);
     }
 
     [Fact]

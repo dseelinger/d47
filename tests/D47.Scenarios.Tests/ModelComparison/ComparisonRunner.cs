@@ -305,6 +305,30 @@ public sealed partial class ComparisonRunner(
                 break;
             }
 
+            case QuietKind.Narration:
+            {
+                var brief = FlavourBriefs.Narration;
+                input = "narrate this moment" + (quiet.Line is null ? string.Empty : $" ({quiet.Line})");
+                var asked = await FlavourTurn.AskForAsync(
+                    meter,
+                    model,
+                    brief.Speaker,
+                    CommanderStory.Compose(NarrationSheet, NarrationStory, withStory: brief.NeedsStory),
+                    quiet.Line is null ? brief.Instruction : $"{brief.Instruction} The moment: {quiet.Line}.",
+                    world.LiveGameState(),
+                    null,
+                    null,
+                    null,
+                    SpendPurposes.StoryLines,
+                    cancellationToken).ConfigureAwait(false);
+                reply = asked.Line ?? string.Empty;
+                failure = asked.Line is null ? $"{asked.Miss}: {asked.Message}" : null;
+                checks["may be spoken"] = FlavourBriefs.MayBeSpoken(asked.Line);
+                checks["third person"] = asked.Line is not null && !NarratorLine.AddressesTheCommander(asked.Line);
+                checks["sayable"] = ContradictedClaims.Sayable(asked.Line, facts, null, "narrator") is not null;
+                break;
+            }
+
             case QuietKind.LoreLookup:
             {
                 input = $"lore lookup: {quiet.System}";
@@ -441,6 +465,12 @@ public sealed partial class ComparisonRunner(
 
     private static List<string> VoiceAccents(IEnumerable<VoiceInfo> voices) =>
         [.. voices.Select(VoicePool.AccentOf).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>A Commander's character sheet for the Narrator, invented for this test and naming nobody real.</summary>
+    private const string NarrationSheet = "Name: John Deparagon.";
+
+    private const string NarrationStory =
+        "Deparagon came to the black late, after years hauling freight for other people, and owns a fleet carrier now.";
 
     private static JournalEntry Selected(string line)
     {
