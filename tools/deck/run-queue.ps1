@@ -278,7 +278,7 @@ try {
             continue
         }
 
-        $model = if ($entry -and $entry.model) { $entry.model } else { 'sonnet' }
+        $model = if ($entry -and $entry.model) { $entry.model } else { 'opus' }
         $effort = if ($entry -and $entry.effort) { $entry.effort } else { 'medium' }
         $sessionArgs = @('-n', $(if ($Lane) { "Lane $Lane #$n" } else { "#$n" }),
                   '--model', $model, '--effort', $effort,
