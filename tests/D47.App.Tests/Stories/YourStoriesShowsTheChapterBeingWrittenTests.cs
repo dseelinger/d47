@@ -91,7 +91,7 @@ public sealed class YourStoriesShowsTheChapterBeingWrittenTests
             Id = StoryFixture.Story.Id,
             Title = StoryFixture.Story.Title,
             PublicLayer = "-",
-            Length = StoryPacing.OneMonth.Key,
+            ClueCount = StoryPacing.OneMonth.Clues,
             PickedAt = Now,
             BeaconScanAt = Now,
         });

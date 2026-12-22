@@ -2,7 +2,7 @@
 
 The second premise reviewer is a fresh `general-purpose` agent on `sonnet` each round. `<dir>` is
 `<scratchpad>/sonnet<round>`. Write `<dir>/phase1-cards.json` first. It holds, per premise, `id`,
-`level`, `length`, `genre`, `core`, `tone`, `title`, `romance`, `beacon`, `situation`, `hook` and
+`length`, `genre`, `core`, `tone`, `title`, `romance`, `beacon`, `situation`, `hook` and
 `stakes`, plus `publishedCards` from `index.json`. Do not put the full premises anywhere the agent
 might read until phase 1 is on disk. Then send phase 2 as a message to the same agent.
 
@@ -22,7 +22,7 @@ might read until phase 1 is on disk. Then send phase 2 as a message to the same 
 > id, write your three most likely guesses at what is really going on, as a genre-savvy player
 > would guess them, each specific enough to be checked. Note per id anything already wrong at card
 > level: a rule risk, a weak hook, too little to fill the length, too close to another id or a
-> published card, or a circumstance repeated within a level. Write
+> published card, or a circumstance repeated within the batch. Write
 > `<dir>\phase1-guesses.json` as `{"guesses": {"<id>": [3 strings]}, "cardNotes": {"<id>": "..."}}`.
 > Reply with one line only, the count of ids written, and no premise content.
 

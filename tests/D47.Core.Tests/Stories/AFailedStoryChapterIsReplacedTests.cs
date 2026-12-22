@@ -122,7 +122,7 @@ public sealed class AFailedStoryChapterIsReplacedTests
     {
         var fixtures = new StoryFixtures(
             new RoundScriptedLlmProvider([.. Enumerable.Range(0, 3).SelectMany(_ => new[] { Lines(), NothingObjected }).Select(round => RoundScriptedLlmProvider.Saying(round))]),
-            card: Card with { Length = opened == Opened.Narrated ? StoryPacing.OneWeek.Key : StoryPacing.OneYear.Key });
+            Paced(opened == Opened.Narrated ? StoryPacing.OneWeek : StoryPacing.OneYear));
 
         if (opened == Opened.Remembered)
         {
@@ -131,7 +131,7 @@ public sealed class AFailedStoryChapterIsReplacedTests
                 Id = Other.Id,
                 Title = Other.Title,
                 PublicLayer = Other.Describe(),
-                Length = StoryPacing.OneYear.Key,
+                ClueCount = StoryPacing.OneYear.Clues,
                 State = StoryState.Finished,
                 PickedAt = Now.AddDays(-200),
                 BeaconScanAt = Now.AddDays(-199),

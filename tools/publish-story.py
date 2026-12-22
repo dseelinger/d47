@@ -12,7 +12,9 @@ Not part of the build. Writes no file in the checkout.
 The script downloads `index.json` from the release (an empty list if the release holds no story), refuses an id
 already in it unless --replace is given, checks the card and hidden entry with `faults` from seal-stories.py and
 requires a picture for every primary cast member (any other member with no picture file is published without one),
-lists the primary members' picture names in the card's `castPictures`, sets the card's `black` from the hidden entry's spans, and builds in the work directory:
+lists the primary members' picture names in the card's `castPictures`, sets the card's `black` from the hidden entry's spans and its `length` from
+the number of clues, sets `level` to `midrange` where the card has none (v1.93.3 lists no story while any card lacks a
+`level`, and paces a story by `length`; later versions read neither), and builds in the work directory:
 `<id>.sealed`, a 1024 px JPEG `<name>.jpg` and the kept `<name>.original.png` for each picture, and `card.json`,
 whose `sealedSha256` is the SHA-256 of `<id>.sealed` and whose `pictureSha256` maps each picture name to the SHA-256
 of its `.jpg`, all in lower-case hex. An install that already holds the story or a picture fetches it again when its
@@ -271,7 +273,10 @@ def main() -> None:
         print("\n".join(problems), file=sys.stderr)
         sys.exit(1)
 
-    card["black"] = sealer.black_amount(entry, sealer.LENGTHS[card["length"]][2])
+    length, _, sheet = sealer.PACINGS[sealer.clue_count(entry)]
+    card["black"] = sealer.black_amount(entry, sheet)
+    card["length"] = length
+    card["level"] = card.get("level") or "midrange"
     card["castPictures"] = [name for name, primary in picture_names(entry) if primary]
     card.pop("number", None)
 

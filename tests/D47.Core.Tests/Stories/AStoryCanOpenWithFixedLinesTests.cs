@@ -58,14 +58,9 @@ public sealed class AStoryCanOpenWithFixedLinesTests
     public async Task AWeekLeavesItsOpeningAndItsScanLine()
     {
         var scan = new StoryLine("The data link completes.", StorySpeaker.Narrator);
-        var week = WithOpening with
-        {
-            Scan = scan,
-            Clues = [.. Secret.Clues.Take(2)],
-            Finale = [.. Secret.Finale.Take(2)],
-        };
+        var week = Paced(StoryPacing.OneWeek, WithOpening) with { Scan = scan };
 
-        using var fixtures = new StoryFixtures(Picks(1), week, Card with { Length = StoryPacing.OneWeek.Key });
+        using var fixtures = new StoryFixtures(Picks(1), week);
 
         await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None);
 

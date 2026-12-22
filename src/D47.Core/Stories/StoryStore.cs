@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using D47.Core.Adventures;
 using D47.Core.Diagnostics.Donation;
 using D47.Core.Storage;
@@ -9,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D47.Core.Stories;
 
 /// <summary>The stories each Commander picked — <c>data/story.json</c>. At most one per Commander is current; any number are shelved.</summary>
-public sealed class StoryStore
+public sealed partial class StoryStore
 {
     private static readonly JsonSerializerOptions Json = StoreJson.OmittingNulls;
 
@@ -428,7 +429,7 @@ public sealed class StoryStore
                     defaults[key] = older.BackstoryBefore!;
                 }
 
-                loaded[key] = [.. stories.Select(story => story.BackstoryBefore is null ? story : story with { BackstoryBefore = null })];
+                loaded[key] = [.. stories.Select(WithoutOlderFields)];
 
                 if (DonorToken.IsWellFormed(commander.Voter))
                 {
@@ -448,6 +449,27 @@ public sealed class StoryStore
 
         return (loaded, voters, forgotten, defaults);
     }
+
+    /// <summary>The story with the fields only older files hold replaced, and the length and level lines cut from its public layer.</summary>
+    private static Story WithoutOlderFields(Story story)
+    {
+        if (story.BackstoryBefore is not null)
+        {
+            story = story with { BackstoryBefore = null };
+        }
+
+        return story.PacingKeyBefore is { } key
+            ? story with
+            {
+                PacingKeyBefore = null,
+                ClueCount = (StoryPacing.Find(key) ?? StoryPacing.OneYear).Clues,
+                PublicLayer = LengthAndLevelLines().Replace(story.PublicLayer, string.Empty),
+            }
+            : story;
+    }
+
+    [GeneratedRegex(@"^(?:Length: [0-9]+ chapters|Written for: For an? [a-z-]+ commander: .+?)\r?\n", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    private static partial Regex LengthAndLevelLines();
 
     private sealed class Document
     {

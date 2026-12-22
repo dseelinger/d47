@@ -22,7 +22,7 @@ using Xunit;
 
 namespace D47.App.Tests;
 
-/// <summary>The Stories page draws each story's average stars, filters and sorts by them, and lets the Commander rate a picked story.</summary>
+/// <summary>The Stories page draws each story's average stars, filters by them, and lets the Commander rate a picked story.</summary>
 [Trait("Category", "Integration")]
 public class TheStoriesPageShowsAndFiltersRatingsTests
 {
@@ -98,7 +98,7 @@ public class TheStoriesPageShowsAndFiltersRatingsTests
     [AvaloniaTheory]
     [InlineData(ThemeCatalog.Elite)]
     [InlineData(ThemeCatalog.Light)]
-    public void EachCardShowsItsStarsAndCountAndTheBarHasRatingAndSort(string theme)
+    public void EachCardShowsItsStarsAndCountAndTheBarHasRating(string theme)
     {
         using var look = AppLook.Put(theme, null);
 
@@ -109,7 +109,6 @@ public class TheStoriesPageShowsAndFiltersRatingsTests
         Assert.Contains("(12)", drawn);
         Assert.Contains(StarRating.Unrated, drawn);
         Assert.True(CatalogueControls.Token(page.Panel, "Rating").IsEffectivelyVisible);
-        Assert.True(CatalogueControls.Token(page.Panel, "Sort").IsEffectivelyVisible);
         Assert.Equal(4.5, page.Panel.GetVisualDescendants().OfType<StarRating>().Select(stars => stars.Value).Max());
         Save(page.Window, $"stories-ratings-cards-{theme}.png");
 
@@ -117,13 +116,13 @@ public class TheStoriesPageShowsAndFiltersRatingsTests
     }
 
     [AvaloniaFact]
-    public void TheRatingAndSortTokensAndTheirOptionsAreAtLeastFortyFourTall()
+    public void TheRatingAndSettingTokensAndTheirOptionsAreAtLeastFortyFourTall()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
         var page = Open();
 
-        foreach (var name in new[] { "Rating", "Sort" })
+        foreach (var name in new[] { "Rating", "Setting" })
         {
             Assert.True(CatalogueControls.Token(page.Panel, name).Bounds.Height >= 44, name);
 
@@ -155,20 +154,6 @@ public class TheStoriesPageShowsAndFiltersRatingsTests
     }
 
     [AvaloniaFact]
-    public void HighestRatedPutsTheBestFirstAndTheUnratedLast()
-    {
-        using var look = AppLook.Put(ThemeCatalog.Elite, null);
-
-        var page = Open();
-
-        CatalogueControls.Choose(page.Panel, "Sort", 1);
-
-        Assert.Equal(["STORY 1", "STORY 2", "STORY 0", "STORY 3"], Titles(page.Panel));
-
-        page.Window.Close();
-    }
-
-    [AvaloniaFact]
     public void WithRatingsOffNoStarOrRatingChoiceIsDrawn()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
@@ -176,7 +161,6 @@ public class TheStoriesPageShowsAndFiltersRatingsTests
         var page = Open(ratingsOn: false);
 
         Assert.Empty(page.Panel.GetVisualDescendants().OfType<StarRating>());
-        Assert.False(CatalogueControls.Token(page.Panel, "Sort").IsEffectivelyVisible);
         Assert.False(CatalogueControls.Token(page.Panel, "Rating").IsEffectivelyVisible);
         Assert.DoesNotContain(StarRating.Unrated, Drawn(page.Panel));
 

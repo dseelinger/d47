@@ -5,7 +5,7 @@ using Xunit;
 namespace D47.App.Tests;
 
 /// <summary>
-/// <c>tools/seal-stories.py</c> refuses a span in the black that names a beat off the length's sheet, ends at or before it
+/// <c>tools/seal-stories.py</c> refuses a span in the black that names a beat off the pacing's sheet, ends at or before it
 /// starts, or overlaps another, as <c>StoryCatalog.Faults</c> does (#1737).
 /// </summary>
 [Trait("Category", "Integration")]
@@ -17,7 +17,7 @@ public sealed class TheSealCheckRefusesBadSpansInTheBlackTests
         seal = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(seal)
         black = json.loads(sys.argv[2])
-        print(json.dumps(seal.black_fault({"black": black}, seal.LENGTHS["1-year"][2], "1-year")))
+        print(json.dumps(seal.black_fault({"black": black}, seal.PACINGS[14][2], 14)))
         """;
 
     private static IReadOnlyList<string> Faults(string black)
@@ -51,7 +51,7 @@ public sealed class TheSealCheckRefusesBadSpansInTheBlackTests
         Assert.Empty(Faults(black));
 
     [Theory]
-    [InlineData("""[{"from": "climax", "to": "midpoint"}]""", "black span 1 has from 'climax', not a beat of a 1-year story")]
+    [InlineData("""[{"from": "climax", "to": "midpoint"}]""", "black span 1 has from 'climax', not a beat of a 19-chapter story")]
     [InlineData("""[{"from": "midpoint", "to": "catalyst"}]""", "black span 1 ends at or before the beat it starts at")]
     [InlineData("""[{"from": "midpoint", "to": "midpoint"}]""", "black span 1 ends at or before the beat it starts at")]
     [InlineData("""[{"from": "catalyst", "to": "midpoint"}, {"from": "bStory", "to": "allIsLost"}]""", "black span 2 overlaps black span 1")]

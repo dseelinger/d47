@@ -17,7 +17,7 @@ public sealed class TheSealCheckReadsAboardAsSpansInStoryOrderTests
         seal = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(seal)
         aboard = json.loads(sys.argv[2])
-        print(json.dumps(seal.aboard_fault("cast 1 (rider)", {"aboard": aboard}, seal.LENGTHS["1-year"][2], "1-year")))
+        print(json.dumps(seal.aboard_fault("cast 1 (rider)", {"aboard": aboard}, seal.PACINGS[14][2], 14)))
         """;
 
     private static IReadOnlyList<string> Faults(string aboard)

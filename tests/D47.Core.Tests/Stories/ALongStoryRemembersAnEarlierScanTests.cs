@@ -16,16 +16,14 @@ public sealed class ALongStoryRemembersAnEarlierScanTests
         "The Commander scanned a Guardian beacon in an earlier story, before this one opened. Where act one's beats lead "
         + "toward a beacon, that trip is already behind them: tell it as the past that brought the core aboard.";
 
-    private static readonly StoryCard ThreeMonths = Card with { Length = StoryPacing.ThreeMonths.Key };
-
     /// <summary>Fixtures whose provider writes chapter one <paramref name="picks"/> times.</summary>
-    private static StoryFixtures Fixtures(int picks = 1, StoryCard? card = null) => new(
+    private static StoryFixtures Fixtures(int picks = 1, StoryPacing? pacing = null) => new(
         new RoundScriptedLlmProvider([.. Enumerable.Range(0, picks).SelectMany(_ => new[]
         {
             RoundScriptedLlmProvider.Saying(Lines()),
             RoundScriptedLlmProvider.Saying(NothingObjected),
         })]),
-        card: card ?? ThreeMonths);
+        Paced(pacing ?? StoryPacing.ThreeMonths));
 
     /// <summary>A stopped run of <see cref="Other"/>, a year long, that scanned a beacon in each of <paramref name="systems"/>.</summary>
     private static Story OnRecord(StoryState state, params long[] systems) => new()
@@ -33,7 +31,7 @@ public sealed class ALongStoryRemembersAnEarlierScanTests
         Id = Other.Id,
         Title = Other.Title,
         PublicLayer = Other.Describe(),
-        Length = StoryPacing.OneYear.Key,
+        ClueCount = StoryPacing.OneYear.Clues,
         State = state,
         PickedAt = Now.AddDays(-200),
         BeaconScanAt = Now.AddDays(-199),
@@ -97,12 +95,12 @@ public sealed class ALongStoryRemembersAnEarlierScanTests
         using var fixtures = Fixtures();
         fixtures.Stories.Save("F1", OnRecord(StoryState.Finished) with
         {
-            Length = StoryPacing.OneWeek.Key,
+            ClueCount = StoryPacing.OneWeek.Clues,
             BeaconNarrated = true,
             BeaconScanAt = Now.AddDays(-200),
         });
 
-        Assert.False(fixtures.Director.Remembers("F1", ThreeMonths));
+        Assert.False(fixtures.Director.Remembers("F1", Card));
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
 
         var story = fixtures.Stories.Current("F1")!;
@@ -203,7 +201,7 @@ public sealed class ALongStoryRemembersAnEarlierScanTests
     [Fact]
     public async Task AShortStoryStillNarratesItsScan()
     {
-        using var fixtures = Fixtures(card: Card with { Length = StoryPacing.OneWeek.Key });
+        using var fixtures = Fixtures(pacing: StoryPacing.OneWeek);
         fixtures.Stories.Save("F1", OnRecord(StoryState.Finished, BeaconAddress));
 
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
@@ -223,7 +221,7 @@ public sealed class ALongStoryRemembersAnEarlierScanTests
         fixtures.Stories.Save("F1", OnRecord(StoryState.Finished, BeaconAddress));
         fixtures.Stories.SetBeaconForgotten("F1", true);
 
-        Assert.False(fixtures.Director.Remembers("F1", ThreeMonths));
+        Assert.False(fixtures.Director.Remembers("F1", Card));
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
 
         var story = fixtures.Stories.Current("F1")!;

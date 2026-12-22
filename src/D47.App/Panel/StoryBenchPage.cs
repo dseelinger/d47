@@ -142,7 +142,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
     internal const string BeatSheetColumns = "*,*,*,*,*";
 
     internal static string BeatSheetNote(Story story) =>
-        $"{story.Title} · {story.Pacing.Name}. A beat is reached once its stage has passed.";
+        $"{story.Title}. A beat is reached once its stage has passed.";
 
     internal static string BeatSheetCount(IReadOnlyList<StoryBeatStanding> sheet) =>
         $"{sheet.Count(beat => beat.State == StoryBeatState.Reached).ToString(CultureInfo.InvariantCulture)} / {sheet.Count.ToString(CultureInfo.InvariantCulture)} reached";
@@ -303,18 +303,18 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
 
     // ---- runs --------------------------------------------------------------------------------
 
-    private const string ColumnSpec = "*,96,84,84,108,150,Auto";
-    private const string CompactColumnSpec = "*,96,84,150,Auto";
+    private const string ColumnSpec = "*,84,84,108,150,Auto";
+    private const string CompactColumnSpec = "*,84,150,Auto";
     private const double StoryColumnMin = 160;
-    private const double FullListWidth = 1130;
+    private const double FullListWidth = 1018;
 
     private bool _compact;
 
     private string Spec => _compact ? CompactColumnSpec : ColumnSpec;
 
-    private int EndColumn => _compact ? 4 : 6;
+    private int EndColumn => _compact ? 3 : 5;
 
-    private T[] Visible<T>(T[] full) => _compact ? [full[0], full[1], full[3], full[5]] : full;
+    private T[] Visible<T>(T[] full) => _compact ? [full[0], full[2], full[4]] : full;
 
     private ColumnDefinitions Columns()
     {
@@ -418,7 +418,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
 
     private Grid ColumnHeads()
     {
-        var heads = Visible(["Story", "Length", "Chapters", "Clues", "Picked", "Last line"]);
+        var heads = Visible(["Story", "Chapters", "Clues", "Picked", "Last line"]);
         var grid = new Grid { ColumnDefinitions = Columns(), ColumnSpacing = 16, Margin = new Thickness(14, 0, 0, 0) };
 
         for (var index = 0; index < heads.Length; index++)
@@ -440,7 +440,6 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
         var cells = Visible(new Control[]
         {
             title,
-            Mono(run.Pacing.Name, ListRow.AsideSize, ThemeManager.AKey),
             Mono(run.Chapters.Count.ToString(CultureInfo.InvariantCulture), ListRow.AsideSize, ThemeManager.AKey),
             Mono($"{run.CluesGiven.ToString(CultureInfo.InvariantCulture)} / {run.Pacing.Clues.ToString(CultureInfo.InvariantCulture)}", ListRow.AsideSize, ThemeManager.AKey),
             Mono(Day(run.PickedAt), ListRow.AsideSize, ThemeManager.AKey),
@@ -794,10 +793,10 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
         holder.Children.Add(StatTile.Grid(
             [
                 StatTile.Build("Story", story.Title, StatInk.Name),
-                StatTile.Build("Length", story.Pacing.Name),
                 StatTile.Build("Clues given", count, StatInk.Number),
                 StatTile.Build("Stage", StoryClues.StageName(StoryClues.Stage(story))),
-            ]));
+            ],
+            maxColumns: 3));
 
         if (JumpChoices(story) is not { Count: > 0 } choices)
         {

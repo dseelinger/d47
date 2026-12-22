@@ -16,14 +16,11 @@ namespace D47.Core.Tests.Stories;
 /// </summary>
 public sealed class AShortStoryOpensAfterANarratedScanTests
 {
-    private static readonly StoryCard WeekCard = Card with { Length = StoryPacing.OneWeek.Key };
-
-    private static readonly StorySecret WithScan = Secret with { Scan = new("The data link completes.", StorySpeaker.Narrator) };
+    private static readonly StorySecret WithScan = Paced(StoryPacing.OneWeek) with { Scan = new("The data link completes.", StorySpeaker.Narrator) };
 
     private static StoryFixtures Week() => new(
         new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying(Lines())),
-        WithScan,
-        WeekCard);
+        WithScan);
 
     [Fact]
     public async Task PickingAWeekStampsTheScanAtThePick()
@@ -121,7 +118,7 @@ public sealed class AShortStoryOpensAfterANarratedScanTests
     {
         using var fixtures = new StoryFixtures(
             new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying(Lines())),
-            card: Card with { Length = StoryPacing.OneMonth.Key })
+            Paced(StoryPacing.OneMonth))
         {
             Here = BeyondTheBeacon(10),
         };

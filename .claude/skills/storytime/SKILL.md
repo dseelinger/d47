@@ -1,6 +1,6 @@
 ---
 name: storytime
-description: Develop one d47 stock story with the maintainer — a pitch of premise, secret and twist to accept or reject, then both layers, or straight to a drafted story with its cast pictures when the argument supplies the length, level, genre, core and premise — on a draft page of its own, revise it until he approves, then publish it to the stories release; or, for surprise stories he does not read, encoded premises reviewed by other AIs and then written and published unseen. Use when the user invokes /storytime, /storytime <premise or title>, or says "storytime", "new story", "write a stock story", "let's work on the next story", "continue the story".
+description: Develop one d47 stock story with the maintainer — a pitch of premise, secret and twist to accept or reject, then both layers, or straight to a drafted story with its cast pictures when the argument supplies the number of chapters, genre, core and premise — on a draft page of its own, revise it until he approves, then publish it to the stories release; or, for surprise stories he does not read, encoded premises reviewed by other AIs and then written and published unseen. Use when the user invokes /storytime, /storytime <premise or title>, or says "storytime", "new story", "write a stock story", "let's work on the next story", "continue the story".
 ---
 
 # New story
@@ -27,12 +27,11 @@ work carries on unchanged.
 
 Every story keeps all twelve. Check the draft against each before showing it.
 
-1. The card names its level, `new`, `midrange` or `endgame` (#739), and the backstory starts there:
-   broke in a stock Sidewinder for `new`, a working ship and some savings for `midrange`, a fleet
-   and a fleet carrier for `endgame`. Every level starts with the `covas` core and no Guardian
-   cores. The ship and the money are fixed by level. Who the Commander is, why they fly and who they
-   have are chosen like the genre: the pitch avoids circumstances that a published card of the same
-   level already uses.
+1. The pitch chooses the ship and the money the Commander starts with, and the backstory starts there. They
+   are the story's own: every Commander can pick the story, and where their real ships, credits or ranks differ,
+   the chapter writer goes by the real ones. Every story starts with the `covas` core and no Guardian
+   cores. Who the Commander is, why they fly and who they have are chosen like the genre: the pitch avoids
+   circumstances that a published card already uses.
 2. Act one ends with a data-link scan of a Guardian beacon. The scan brings the story's Guardian
    core aboard (#716), and the `breakIntoTwo` beat says so without naming the core. Every story
    names its own core on the card, chosen to match the story. From 9 chapters up, a story opens one of
@@ -63,7 +62,7 @@ Every story keeps all twelve. Check the draft against each before showing it.
 7. Hidden text never tells a core that another Guardian mind is alive. Other cores are spoken of
    only as Guardians of the past.
 8. Plain prose, and never "wants" where "needs" is meant.
-9. The story fills its length, and the beat sheet follows that length's stages in `StoryPacing`.
+9. The story fills its chapters, and the beat sheet follows the stages `StoryPacing` gives for its number of clues.
 10. A place the Commander has to go to is a real one, named as the game names it: every system,
     station, settlement, body, beacon site or wreck a beat or a clue sends them to. Check each name
     on spansh.co.uk, the source d47's `AdventureResolver` looks it up in; a name it does not know
@@ -117,9 +116,9 @@ gh release download stories-1 --pattern index.json --output -
 The first thing he sees is one pitch, in chat, before any layer or draft page is written, unless the
 argument supplied everything (Straight to the draft, below).
 
-The maintainer may fix any of the length, level, genre, tone, core or premise, in the argument or in
+The maintainer may fix any of the number of chapters, genre, tone, core or premise, in the argument or in
 reply. Keep what he fixed and choose the rest. Where you choose, favour what the catalog lacks:
-count the cards in the published `index.json` by genre, by level and length together, by core, and by
+count the cards in the published `index.json` by genre, by core, and by
 the opening word of the tone, and favour the one used least. Also count the cards with a romantic lead
 (a `castPictures` name ending `.for-man` or `.for-woman`), and favour a story led by its romance where
 that count is low. Pick a gap unless the story fits something else better. Say in one line which gaps
@@ -129,8 +128,9 @@ The genre is one of the ten Save the Cat genres in `StoryCard.Genres`.
 
 The pitch gives:
 
-- a table of the length, level, genre, tone and core, with the core's tagline;
-- the premise: the situation at the pick, and why it fills its length;
+- a table of the number of chapters with its clue and finale counts, the ship and money at the start, the genre,
+  the tone and the core, with the core's tagline;
+- the premise: the situation at the pick, and why it fills its chapters;
 - the stakes: who or what is lost if the Commander fails, in one sentence;
 - the hook: the question a player needs answered enough to come back for the next clue;
 - the secret and the twist in one sentence, then a short paragraph on each, and the twist's kind
@@ -150,7 +150,7 @@ pitch did not settle.
 
 ### Straight to the draft
 
-When the argument fixes the length, level, genre and core and gives a premise (the situation and the
+When the argument fixes the number of chapters, the genre and the core and gives a premise (the situation and the
 cast it turns on), the data is supplied and there is no pitch in chat and no stop for an accept.
 Choose the tone, title, secret and twist as the pitch would, and do all of its work: the catalog
 counts and the gaps line, the surprise-title check, the three guesses, and the three closest stories.
@@ -162,17 +162,17 @@ step 4, and his notes and approval follow as in steps 5 and 6.
 
 ## The length
 
-The length is one of the seven in `StoryPacing.All` (`src/D47.Core/Stories/StoryPacing.cs`),
-3, 5, 7, 9, 11, 13 or 19 chapters, for a story played straight through. The maintainer may name it;
-otherwise the pitch chooses it. Nothing shorter than 3 chapters is developed; that is an adventure.
+The pitch chooses a number of chapters only to fix how many clues and finale lines the story has. Neither the card nor the
+app shows it. It is one of the seven in `StoryPacing.All` (`src/D47.Core/Stories/StoryPacing.cs`), 3, 5, 7, 9, 11, 13
+or 19 chapters, for a story played straight through. The maintainer may name it; otherwise the pitch chooses it.
+Nothing shorter than 3 chapters is developed; that is an adventure.
 
-`StoryPacing` gives each length's key, chapters, clues, finale chapters, stages and `BeatKeys`. Read the
-counts and beat keys from there; this skill keeps no copy. The keys are `3-days`, `1-week`, `2-weeks`, `1-month`,
-`3-months`, `6-months` and `1-year`, in the order of the chapter counts above. They name no real time: each finished
-chapter after act one gives one clue, on whatever day it is finished. Say the length in chapters in the pitch, on the
-draft page and in the text. No clue, beat or line says how long it has been since an earlier chapter.
+`StoryPacing` gives the clues, finale chapters, stages and `BeatKeys` for each. Read the counts and beat keys from
+there; this skill keeps no copy. d47 finds the pacing from the number of clues in the hidden entry, and no field names
+it. Each finished chapter after act one gives one clue, on whatever day it is finished. No clue, beat or line says how
+long it has been since an earlier chapter.
 
-The premise has to fill its length. Say what keeps the story going that long: one reveal can fill
+The premise has to fill its chapters. Say what keeps the story going that long: one reveal can fill
 3 chapters, and 19 need a long-running situation with several reversals.
 
 ## The format
@@ -182,11 +182,11 @@ from `tools/seal-stories.py`. They win over this list, which also names fields t
 add.
 
 - **The card**, `card.json`: `id`, `format` (always `3`; d47 lists no other card), `number`, `title`, `genre` (one of the ten Save the
-  Cat genres), `tone`, `level` (#739), `blurb`, `inYourWords` (the Commander's
-  backstory in the first person, starting at the level), `length` (the key of a `StoryPacing`), `beacon` (why they go, or went, to scan it; for a story shorter
-  than 9 chapters, the scan the story opens after) and `core` (#716: the Guardian core the story is written for,
-  never `covas` or `heretic`), and optionally `beaconTrip` (`true` for a story of 9 chapters or more whose plot happens at the beacon scan, so it flies to a beacon even when a scan is on record; leave it out otherwise). Until #739 and #716 land, show `level` and `core` on the page and
-  leave them out of the card.
+  Cat genres), `tone`, `blurb`, `inYourWords` (the Commander's
+  backstory in the first person, starting with the ship and the money the pitch chose), `beacon` (why they go, or went, to scan it; for a story shorter
+  than 9 chapters, the scan the story opens after) and `core` (the Guardian core the story is written for,
+  never `covas` or `heretic`), and optionally `beaconTrip` (`true` for a story of 9 chapters or more whose plot happens at the beacon scan, so it flies to a beacon even when a scan is on record; leave it out otherwise). Write no `level` or `length`:
+  `publish-story.py` adds both to the published card, for v1.93.3, which needs them.
 - **The tone** is a feel word or two, then the kind of story, for example "dark, haunted mystery" or
   "desperate survival thriller". A word for how the story is told may follow, but never opens it. It
   does not chain "then turns" clauses.
@@ -195,8 +195,8 @@ add.
   colony, a war, the truth), within rules 3 and 4. It uses no praise words such as brilliant,
   masterful, stunning, unforgettable or original. A primary cast member with one name is
   still named in the `blurb` or `inYourWords`, which `tools/seal-stories.py` checks.
-- **The hidden entry**, `hidden.json`: `id`, `secret`, `beats` (one line for each key in the length's
-  `StoryPacing.BeatKeys`), `clues` and `finale` lines in the counts the length's `StoryPacing`
+- **The hidden entry**, `hidden.json`: `id`, `secret`, `beats` (one line for each key in its
+  `StoryPacing.BeatKeys`), `clues` and `finale` lines in the counts its `StoryPacing`
   gives (`Clues` clues, `FinaleChapters` finale lines), a `scan` line for a story of 3, 5
   or 7 chapters (#758) and none for a longer one, `end`, 1 to 4 `options`, each
   with `id`, `label`, `after` and `add` (persona ids, possibly none), and `cast`.
@@ -241,7 +241,7 @@ add.
   of a member. It states nothing from the hidden layer: no secret, twist or turn of the plot. It is the
   role the card already uses for the member. `tools/seal-stories.py` refuses a member without one.
 - **A cast member who rides in the Commander's ship** carries `aboard`: `{"boards": <beat>, "leaves": <beat>}`,
-  each a beat key of the length's sheet or null for the story's start or end, `boards` before `leaves`. A member
+  each a beat key of the story's sheet or null for the story's start or end, `boards` before `leaves`. A member
   who rides in more than one stretch carries a list of two or more such spans in story order instead: each span
   boards after the beat the one before it leaves at, only the first may board at null and only the last may leave
   at null. One span is written as the object, never a list of one. A story with a list needs the d47 version that
@@ -256,7 +256,7 @@ add.
   no seat, is heard in person while the Commander is docked at the carrier and over comms that fade with distance
   otherwise, and keeps their `link` for a Commander with no carrier.
 - **A story that spends time in the black** carries `black` in the hidden entry: a list of spans
-  `{"from": <beat>, "to": <beat>}`, each a beat key of the length's sheet or null for the story's start or end,
+  `{"from": <beat>, "to": <beat>}`, each a beat key of the story's sheet or null for the story's start or end,
   `from` included and `to` not, as with `aboard`. `[{"from": null, "to": null}]` is the whole story. Spans do not
   overlap. A chapter whose stage hands the writer a beat inside a span is held to neither the Sol band nor the home
   leg, so it may stay far from the bubble. Leave `black` out of a story that never goes far out. A chapter
@@ -285,7 +285,7 @@ writing what comes back to the scratchpad file before editing. Republish the fil
 change, so the page is never behind the draft. Load the `artifact-design` skill before the first
 publish of a session.
 
-The draft page shows the card with its length, the whole hidden layer, any gap found (below), and its
+The draft page shows the card, the number of chapters, the whole hidden layer, any gap found (below), and its
 state: draft, approved or published.
 
 Directly above the `secret` paragraph, the page gives one sentence stating the secret and the
@@ -366,8 +366,8 @@ applies except where this section says otherwise.
 
 - No premise, title, name, secret, twist, cast picture or image prompt appears in chat, in a
   `/voice` sentence, in a report, on an artifact or in the repository. A story is named
-  only by its id: level letter (`N`, `M`, `E`), length (`3D`, `1W`, `2W`, `1M`, `3M`, `6M`, `1Y`)
-  and slot (`A`, `B`), as in `N-3D-A`.
+  only by its id: a letter (`N`, `M`, `E`), a chapter count (`3D`, `1W`, `2W`, `1M`, `3M`, `6M`, `1Y` for 3, 5, 7, 9,
+  11, 13 and 19) and a slot (`A`, `B`), as in `N-3D-A`. The first letter is only part of the name.
 - Plain text exists only in the scratchpad and in the inputs and outputs of tool calls. Tell him
   once per session, in one line, that those calls hold it.
 - A report gives ids, counts, verdicts, scores, rule numbers and issue numbers, nothing more.
@@ -377,7 +377,7 @@ applies except where this section says otherwise.
 1. Write the premises in this session, as JSON lists in `<scratchpad>/premises/`, against the
    twelve rules and the catalog counts the pitch uses. Spread genres and cores across the batch, mix
    the two twist kinds, and keep the two premises in a slot apart in genre and core. Each premise
-   has `id`, `level`, `length`, `genre`, `core`, `romance`, `title`, `tone`, `beacon`, `situation`,
+   has `id`, `length` (the key of a `StoryPacing`), `genre`, `core`, `romance`, `title`, `tone`, `beacon`, `situation`,
    `fills`, `stakes`, `hook`, `secret`, `twist`, `twistKind`, `guesses` (the three of rule 11) and
    `places`. ASCII only.
 2. Encode the round:
@@ -403,7 +403,7 @@ applies except where this section says otherwise.
    A reply that does not decode is reported by reviewer name, and he asks that reviewer again.
    The second reviewer is a Sonnet subagent run in this session. It works from plain files in the scratchpad, in two phases, briefed by
    `sonnet-reviewer.md` beside this file. In the first it sees only what a card would show (title,
-   genre, tone, level, length, beacon, situation, hook and stakes) and records three guesses per
+   genre, tone, beacon, situation, hook and stakes), with the `length`, and records three guesses per
    id. In the second, sent as a message once the guesses are on disk, it gets the full premises
    and reviews them against its guesses, reporting a specific match (it named the secret) apart
    from a shape match (only the kind of reveal). Start a fresh one each round. Convert its JSON to
@@ -412,7 +412,7 @@ applies except where this section says otherwise.
    player could read at the pick: they share no distinctive noun with the premise's own secret or
    twist. Each premise's `guesses` are the three the last Sonnet blind pass recorded for it, and
    its twist is none of them, nor a specific match to any of them. No premise has the same genre,
-   core and length as a published card. Twist kinds stay near half and half at each level.
+   core and length as a published card. Twist kinds stay near half and half across the batch.
 6. Freeze what is settled. A premise kept by at least one reviewer, with no replace, rule
    violation or specific twist match against it, is left untouched and listed in `--settled`.
    Change only the rest.

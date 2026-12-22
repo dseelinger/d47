@@ -129,7 +129,7 @@ public static class DrawnSpans
 
     /// <summary>
     /// The sight span chapter <paramref name="chapter"/> opens toward <paramref name="sight"/> from <paramref name="at"/>, arriving in the sight's system,
-    /// with the chapters at the target from the seeded roll for the story's length.
+    /// with the chapters at the target from the seeded roll for the story's number of clues.
     /// </summary>
     public static DrawnSpan OpenSight(string storyId, int chapter, StoryPacing pacing, NotablePlace sight, StarPosition at)
     {

@@ -25,7 +25,7 @@ public sealed class AFinishedRunIsDeletedFromTheStoryBenchTests
         Id = id,
         Title = title,
         PublicLayer = "-",
-        Length = StoryPacing.OneMonth.Key,
+        ClueCount = StoryPacing.OneMonth.Clues,
         PickedAt = Now.AddDays(-day),
         State = state,
         StoppedAt = state is StoryState.Running or StoryState.Paused or StoryState.Shelved ? null : Now.AddDays(-day + 1),

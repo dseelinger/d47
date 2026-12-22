@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using D47.App.Controls;
 using D47.App.Panel;
+using D47.App.Tests.Stories;
 using D47.App.Theming;
 using D47.Core;
 using D47.Core.Adventures;
@@ -25,28 +26,28 @@ public class TheStoriesPageFiltersItsListTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 2, 20, 0, 0, TimeSpan.Zero);
 
-    private static readonly (string Level, string Length)[] Shapes =
-    [
-        ("new", "3-days"), ("new", "1-week"), ("new", "1-month"), ("new", "1-year"),
-        ("midrange", "1-week"), ("midrange", "2-weeks"), ("midrange", "3-months"), ("midrange", "1-year"),
-        ("endgame", "3-days"), ("endgame", "1-month"), ("endgame", "6-months"),
-    ];
+    /// <summary>The <c>black</c> of each card; four of the eleven are in the black.</summary>
+    private static readonly string?[] Settings = ["none", "part", null, "most", "none", "none", "part", "none", "most", "none", null];
 
     private sealed record Page(Window Window, PanelView Panel, ViewStateStore Store);
 
-    private static (AdventureSurface Surface, ViewStateStore Store) Build(AppPaths paths, IReadOnlyList<(string Level, string Length)>? shapes = null)
+    private static (AdventureSurface Surface, ViewStateStore Store) Build(AppPaths paths, IReadOnlyList<string?>? settings = null, StoryRatingClient? ratings = null)
     {
-        var cards = (shapes ?? Shapes)
-            .Select((shape, i) => StoryFixture.Story with
+        var cards = (settings ?? Settings)
+            .Select((black, i) => StoryFixture.Story with
             {
                 Id = $"story-{i}",
                 Number = i,
                 Title = $"Story {i}",
-                Level = shape.Level,
-                Length = shape.Length,
+                Black = black,
             })
             .ToList();
 
+        return Surface(paths, cards, ratings);
+    }
+
+    private static (AdventureSurface Surface, ViewStateStore Store) Surface(AppPaths paths, IReadOnlyList<StoryCard> cards, StoryRatingClient? ratings = null)
+    {
         var catalog = new StoryCatalog(cards, () => [.. cards.Select(card => StoryFixture.Secret with { Id = card.Id })]);
 
         var book = new AdventureBook(
@@ -60,14 +61,14 @@ public class TheStoriesPageFiltersItsListTests
         var store = new ViewStateStore(paths, new DiskFileSystem(), NullLogger<ViewStateStore>.Instance);
         var surface = new AdventureSurface(
             book, generator, () => null, () => "F1", () => Now, _ => { }, () => true, () => null, () => { },
-            Stories: director, StoryFilters: new StoryFilterMemory(store));
+            Stories: director, StoryFilters: new StoryFilterMemory(store), Ratings: ratings);
 
         return (surface, store);
     }
 
-    private static Page Open(AppPaths paths, IReadOnlyList<(string Level, string Length)>? shapes = null)
+    private static Page Open(AppPaths paths, IReadOnlyList<string?>? settings = null, StoryRatingClient? ratings = null)
     {
-        var (surface, store) = Build(paths, shapes);
+        var (surface, store) = Build(paths, settings, ratings);
         var (window, panel) = StoriesPanelHosting.Show(surface);
 
         return new Page(window, panel, store);
@@ -102,7 +103,7 @@ public class TheStoriesPageFiltersItsListTests
     }
 
     [AvaloniaFact]
-    public void ALevelNarrowsTheListAndTheCountSaysSo()
+    public void TheSettingNarrowsTheListAndTheCountSaysSo()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
@@ -112,116 +113,34 @@ public class TheStoriesPageFiltersItsListTests
         Assert.Contains("11 of 11 stories", Drawn(page.Panel));
         Assert.DoesNotContain(page.Panel.GetVisualDescendants().OfType<Button>(), button => button.Content as string == "Clear filters" && button.IsEffectivelyVisible);
 
-        CatalogueControls.Tick(page.Panel, "Endgame");
+        CatalogueControls.Choose(page.Panel, "Setting", 1);
 
-        Assert.Equal(3, Rows(page.Panel));
-        Assert.Contains("3 of 11 stories", Drawn(page.Panel));
-        Assert.Equal(["endgame"], page.Store.Load().StoryFilter?.Levels);
-        Assert.Equal("ENDGAME", CatalogueControls.TokenText(page.Panel, "Level"));
-        Assert.False(CatalogueControls.Token(page.Panel, "Story length").IsEffectivelyVisible);
-        Save(page.Window, "stories-filter-level.png");
+        Assert.Equal(4, Rows(page.Panel));
+        Assert.Contains("4 of 11 stories", Drawn(page.Panel));
+        Assert.Equal(new StoryFilter(InTheBlack: true), page.Store.Load().StoryFilter);
+        Save(page.Window, "stories-filter-setting.png");
 
         page.Window.Close();
     }
 
     [AvaloniaFact]
-    public void SeveralLevelsListTheCardsOfAnyOfThemAndTheTokenNamesThem()
+    public void PickingAnOptionClosesItsPanelAndPressingTheTokenAgainDoesToo()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
         var page = Open(NewPaths());
 
-        CatalogueControls.Tick(page.Panel, "New commander");
-        CatalogueControls.Tick(page.Panel, "Endgame");
+        CatalogueControls.PressToken(page.Panel, "Setting");
 
-        Assert.Equal(7, Rows(page.Panel));
-        Assert.Equal("NEW COMMANDER AND ENDGAME", CatalogueControls.TokenText(page.Panel, "Level"));
-        Assert.Contains(CatalogueFilters.LevelHint, Drawn(page.Panel));
-
-        CatalogueControls.Tick(page.Panel, "Mid-range");
-
-        Assert.Equal("ALL", CatalogueControls.TokenText(page.Panel, "Level"));
-        Assert.Equal(11, Rows(page.Panel));
-        Assert.Null(page.Store.Load().StoryFilter);
-
-        page.Window.Close();
-    }
-
-    [AvaloniaFact]
-    public void ALengthComparisonShowsTheSevenLengthsAndNarrowsTheList()
-    {
-        using var look = AppLook.Put(ThemeCatalog.Elite, null);
-
-        var page = Open(NewPaths());
-
-        Assert.False(CatalogueControls.Token(page.Panel, "Story length").IsEffectivelyVisible);
-
-        CatalogueControls.Choose(page.Panel, "Length", 1);
-
-        Assert.True(CatalogueControls.Token(page.Panel, "Story length").IsEffectivelyVisible);
-        Assert.Equal("9 CHAPTERS", CatalogueControls.TokenText(page.Panel, "Story length"));
-        Assert.Equal(6, Rows(page.Panel));
-        Assert.Contains("6 of 11 stories", Drawn(page.Panel));
-
-        CatalogueControls.PressToken(page.Panel, "Story length");
-
-        var options = page.Panel.GetVisualDescendants().OfType<Segment>().Single(segment => Avalonia.Automation.AutomationProperties.GetName(segment) == "Story length options");
-        Assert.Equal(7, options.ItemsSource.Count);
-        Assert.Equal("9 chapters", options.SelectedItem);
-
-        CatalogueControls.Tick(page.Panel, "Endgame");
-
-        Assert.Equal(2, Rows(page.Panel));
-        Save(page.Window, "stories-filter-level-and-length.png");
-
-        page.Window.Close();
-    }
-
-    [AvaloniaFact]
-    public void OpeningASecondPanelClosesTheFirstAndPickingAnOptionClosesItsPanel()
-    {
-        using var look = AppLook.Put(ThemeCatalog.Elite, null);
-
-        var page = Open(NewPaths());
-
-        CatalogueControls.PressToken(page.Panel, "Level");
-        Assert.Contains(page.Panel.GetVisualDescendants().OfType<CheckBox>(), box => box.IsEffectivelyVisible);
-
-        CatalogueControls.PressToken(page.Panel, "Length");
-
-        Assert.DoesNotContain(page.Panel.GetVisualDescendants().OfType<CheckBox>(), box => box.IsEffectivelyVisible);
         Assert.Contains(page.Panel.GetVisualDescendants().OfType<Segment>(), segment => segment.IsEffectivelyVisible);
 
-        CatalogueControls.PressToken(page.Panel, "Length");
+        CatalogueControls.PressToken(page.Panel, "Setting");
 
         Assert.DoesNotContain(page.Panel.GetVisualDescendants().OfType<Segment>(), segment => segment.IsEffectivelyVisible);
 
-        CatalogueControls.Choose(page.Panel, "Length", 2);
+        CatalogueControls.Choose(page.Panel, "Setting", 1);
 
         Assert.DoesNotContain(page.Panel.GetVisualDescendants().OfType<Segment>(), segment => segment.IsEffectivelyVisible);
-
-        page.Window.Close();
-    }
-
-    [AvaloniaFact]
-    public void EveryTokenAndOptionAndCheckboxIsAtLeastFortyFourTall()
-    {
-        using var look = AppLook.Put(ThemeCatalog.Elite, null);
-
-        var page = Open(NewPaths());
-
-        CatalogueControls.Choose(page.Panel, "Length", 1);
-
-        foreach (var name in new[] { "Level", "Length", "Story length" })
-        {
-            Assert.True(CatalogueControls.Token(page.Panel, name).Bounds.Height >= 44, name);
-        }
-
-        CatalogueControls.PressToken(page.Panel, "Story length");
-        Assert.All(page.Panel.GetVisualDescendants().OfType<Segment>().SelectMany(segment => segment.GetVisualDescendants().OfType<RadioButton>()).Where(option => option.IsEffectivelyVisible), option => Assert.True(option.Bounds.Height >= 44));
-
-        CatalogueControls.PressToken(page.Panel, "Level");
-        Assert.All(page.Panel.GetVisualDescendants().OfType<CheckBox>().Where(box => box.IsEffectivelyVisible), box => Assert.True(box.Bounds.Height >= 44));
 
         page.Window.Close();
     }
@@ -231,9 +150,9 @@ public class TheStoriesPageFiltersItsListTests
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
-        var page = Open(NewPaths(), [("new", "1-year"), ("midrange", "1-year")]);
+        var page = Open(NewPaths(), ["none", null]);
 
-        CatalogueControls.Tick(page.Panel, "Endgame");
+        CatalogueControls.Choose(page.Panel, "Setting", 1);
 
         Assert.Equal(0, Rows(page.Panel));
         Assert.Contains("No stories match these filters.", Drawn(page.Panel));
@@ -251,67 +170,78 @@ public class TheStoriesPageFiltersItsListTests
     }
 
     [AvaloniaFact]
-    public void TheFilterIsStillSetWhenTheAppOpensAgain()
+    public void AFilterSavedWithALevelALengthAndASortOpensWithItsSetting()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
         var paths = NewPaths();
-        var first = Open(paths);
-
-        CatalogueControls.Tick(first.Panel, "Mid-range");
-        CatalogueControls.Tick(first.Panel, "Endgame");
-        CatalogueControls.Choose(first.Panel, "Length", 3);
-        first.Window.Close();
-
-        var second = Open(paths);
-
-        Assert.Equal(new StoryFilter(["midrange", "endgame"], StoryLengthCompare.AtMost, "1-month"), second.Store.Load().StoryFilter);
-        Assert.Equal("MID-RANGE AND ENDGAME", CatalogueControls.TokenText(second.Panel, "Level"));
-        Assert.Equal(4, Rows(second.Panel));
-        Assert.Contains("4 of 11 stories", Drawn(second.Panel));
-
-        second.Window.Close();
-    }
-
-    [AvaloniaTheory]
-    [InlineData("{\"storyFilter\":{\"level\":\"endgame\"}}")]
-    [InlineData("{\"StoryFilter\":{\"Level\":\"endgame\"}}")]
-    public void AFilterSavedWithASingleLevelLoadsWithThatLevelTicked(string saved)
-    {
-        using var look = AppLook.Put(ThemeCatalog.Elite, null);
-
-        var paths = NewPaths();
-        File.WriteAllText(paths.ViewStateFile, saved);
+        File.WriteAllText(paths.ViewStateFile, """{"storyFilter":{"level":["endgame"],"compare":1,"length":"1-month","sort":1,"inTheBlack":true}}""");
 
         var page = Open(paths);
 
-        Assert.Equal("ENDGAME", CatalogueControls.TokenText(page.Panel, "Level"));
-        Assert.Equal(3, Rows(page.Panel));
-
-        CatalogueControls.Tick(page.Panel, "Endgame", on: false);
-
-        Assert.Null(page.Store.Load().StoryFilter);
+        Assert.Equal("IN THE BLACK", CatalogueControls.TokenText(page.Panel, "Setting"));
+        Assert.Equal(4, Rows(page.Panel));
 
         page.Window.Close();
     }
 
     [AvaloniaFact]
-    public void TheSentenceReadsTheFilterInWords()
+    public void TheSentenceNamesTheSettingAndTheRatingAndNothingElse()
+    {
+        using var look = AppLook.Put(ThemeCatalog.Elite, null);
+
+        var stories = StoryStore.Open(Path.Combine(NewPaths().Data, "story.json"), new DiskFileSystem(), NullLogger<StoryStore>.Instance);
+        var page = Open(NewPaths(), ratings: new RatingsWorker { List = """{"format":1,"stories":{}}""" }.Client(stories, true));
+
+        Assert.Equal(["Show stories set", "ANYWHERE", "with", "ANY RATING"], Sentence(page.Panel));
+        Assert.Contains(CatalogueFilters.TokenHint, Drawn(page.Panel));
+        Assert.Equal(2, page.Panel.GetVisualDescendants().OfType<Button>().Count(button => button.Classes.Contains(CatalogueFilters.TokenClass)));
+
+        CatalogueControls.Choose(page.Panel, "Setting", 1);
+
+        Assert.Equal(["Show stories set", "IN THE BLACK", "with", "ANY RATING"], Sentence(page.Panel));
+
+        page.Window.Close();
+    }
+
+    [AvaloniaFact]
+    public void WithRatingsOffTheSentenceEndsAtTheSetting()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
         var page = Open(NewPaths());
 
-        Assert.Equal(["Show", "ALL", "stories of", "ANY LENGTH", "set", "ANYWHERE"], Sentence(page.Panel));
-        Assert.Contains(CatalogueFilters.TokenHint, Drawn(page.Panel));
+        Assert.Equal(["Show stories set", "ANYWHERE"], Sentence(page.Panel));
 
-        CatalogueControls.Choose(page.Panel, "Length", 2);
+        page.Window.Close();
+    }
 
-        Assert.Equal(["Show", "ALL", "stories of", "EXACTLY", "9 CHAPTERS", "set", "ANYWHERE"], Sentence(page.Panel));
+    [AvaloniaFact]
+    public void StoriesAreListedByTitleAsItIsWrittenIgnoringCase()
+    {
+        using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
-        CatalogueControls.Choose(page.Panel, "Setting", 1);
+        string[] titles = ["the Lifeboat", "Zero Hour", "The Hillside", "A Bad Debt", "Hollow", "good standing"];
+        var cards = titles.Select((title, i) => StoryFixture.Story with { Id = $"story-{i}", Number = i, Title = title }).ToList();
+        var (window, panel) = StoriesPanelHosting.Show(Surface(NewPaths(), cards).Surface);
 
-        Assert.Equal(["Show", "ALL", "stories of", "EXACTLY", "9 CHAPTERS", "set", "IN THE BLACK"], Sentence(page.Panel));
+        Assert.Equal(
+            ["A Bad Debt", "good standing", "Hollow", "The Hillside", "the Lifeboat", "Zero Hour"],
+            Drawn(panel).Select(text => titles.FirstOrDefault(title => string.Equals(title, text, StringComparison.OrdinalIgnoreCase))).OfType<string>());
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ACardsSecondLineIsItsCore()
+    {
+        using var look = AppLook.Put(ThemeCatalog.Elite, null);
+
+        var page = Open(NewPaths());
+        var drawn = Drawn(page.Panel);
+
+        Assert.Equal(11, drawn.Count(text => string.Equals(text, StoryFixture.Story.CoreName, StringComparison.OrdinalIgnoreCase)));
+        Assert.DoesNotContain(drawn, text => text.Contains("chapters", StringComparison.OrdinalIgnoreCase) || text.Contains("commander ·", StringComparison.OrdinalIgnoreCase));
 
         page.Window.Close();
     }
@@ -342,44 +272,6 @@ public class TheStoriesPageFiltersItsListTests
         Assert.All(grid.Children, card => Assert.True(card.Bounds.Right <= grid.Bounds.Width + 0.5));
 
         vr.Board.Render().SaveCapture("stories-catalogue-vr-big-panel.png");
-    }
-
-    [AvaloniaFact]
-    public void TheSevenLengthsAreOneRowOnTheBigPanel()
-    {
-        using var look = AppLook.Put(ThemeCatalog.Elite, null);
-
-        var paths = NewPaths();
-        File.WriteAllText(paths.ViewStateFile, "{\"storyFilter\":{\"compare\":1,\"length\":\"1-month\"}}");
-
-        var (surface, _) = Build(paths);
-        var (settings, _, _) = TestSurface.Create();
-        settings.Apply(D47.Core.Capabilities.Builtin.VrCapability.ModeKey, "full", SettingsCaller.Panel);
-
-        using var vr = new D47.App.Headset.VrPanelSurface(new PanelViewModel(), settings, _ => null, gameState: () => null, adventures: surface);
-
-        vr.Nav.Select(PanelTab.Stories);
-        vr.Nav.SelectRoot(StoriesView.RootKey);
-        Dispatcher.UIThread.RunJobs();
-        vr.Board.Render();
-
-        vr.Board.View.GetVisualDescendants().OfType<Button>()
-            .Single(button => button.Classes.Contains(CatalogueFilters.TokenClass) && Avalonia.Automation.AutomationProperties.GetName(button) == "Story length")
-            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Dispatcher.UIThread.RunJobs();
-        vr.Board.Render();
-        Dispatcher.UIThread.RunJobs();
-        vr.Board.Render();
-
-        var options = vr.Board.View.GetVisualDescendants().OfType<Segment>()
-            .Single(segment => Avalonia.Automation.AutomationProperties.GetName(segment) == "Story length options")
-            .GetVisualDescendants().OfType<RadioButton>().ToList();
-
-        Assert.Equal(7, options.Count);
-        Assert.Single(options.Select(option => option.Bounds.Top).Distinct());
-        Assert.All(options, option => Assert.True(option.Bounds.Height >= 44));
-
-        vr.Board.Render().SaveCapture("stories-catalogue-vr-lengths.png");
     }
 
     [AvaloniaFact]

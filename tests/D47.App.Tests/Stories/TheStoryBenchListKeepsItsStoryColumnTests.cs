@@ -14,7 +14,7 @@ using Xunit;
 
 namespace D47.App.Tests.Stories;
 
-/// <summary>In a narrow pane the Story bench list keeps its Story column and drops Picked and Chapters; at full width all six heads show.</summary>
+/// <summary>In a narrow pane the Story bench list keeps its Story column and drops Picked and Chapters; at full width all five heads show.</summary>
 [Trait("Category", "Integration")]
 public sealed class TheStoryBenchListKeepsItsStoryColumnTests
 {
@@ -25,7 +25,7 @@ public sealed class TheStoryBenchListKeepsItsStoryColumnTests
         Id = id,
         Title = title,
         PublicLayer = "-",
-        Length = StoryPacing.OneMonth.Key,
+        ClueCount = StoryPacing.OneMonth.Clues,
         PickedAt = Now.AddDays(-day),
         State = state,
         StoppedAt = state is StoryState.Running or StoryState.Paused or StoryState.Shelved ? null : Now.AddDays(-day + 1),
@@ -92,13 +92,15 @@ public sealed class TheStoryBenchListKeepsItsStoryColumnTests
     }
 
     [AvaloniaFact]
-    public void TheFullWidthShowsAllSixHeads()
+    public void TheFullWidthShowsAllFiveHeads()
     {
         var texts = Texts(Build(1400));
 
-        foreach (var head in new[] { "STORY", "LENGTH", "CHAPTERS", "CLUES", "PICKED", "LAST LINE" })
+        foreach (var head in new[] { "STORY", "CHAPTERS", "CLUES", "PICKED", "LAST LINE" })
         {
             Assert.Contains(head, texts);
         }
+
+        Assert.DoesNotContain("LENGTH", texts);
     }
 }

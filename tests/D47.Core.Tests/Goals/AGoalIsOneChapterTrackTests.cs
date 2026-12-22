@@ -77,7 +77,7 @@ public class AGoalIsOneChapterTrackTests
             Title = "S",
             PublicLayer = "p",
             Chapters = [],
-            Length = StoryPacing.OneMonth.Key,
+            ClueCount = StoryPacing.OneMonth.Clues,
             CluesGiven = 4,
         };
 

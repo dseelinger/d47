@@ -4,7 +4,7 @@ using static D47.Core.Stories.StoryStage;
 namespace D47.Core.Stories;
 
 /// <summary>
-/// How one story length is paced: how many clues and finale chapters it has, the stage after each number of clues given,
+/// How a story is paced, identified by its number of clues: how many finale chapters it has, the stage after each number of clues given,
 /// whether the chapter writer gets the full fifteen-beat sheet or the short one, and whether the beacon scan is narrated
 /// at the pick.
 /// </summary>
@@ -32,7 +32,7 @@ public sealed record StoryPacing
         "1-year", 14, 4, true, false,
         [(BreakIntoTwo, 1), (FunAndGames, 8), (Midpoint, 1), (BadGuysCloseIn, 3), (AllIsLost, 1), (DarkNightOfTheSoul, 1)]);
 
-    /// <summary>Every length, shortest first.</summary>
+    /// <summary>Every pacing, fewest clues first; no two have the same number of clues.</summary>
     public static readonly IReadOnlyList<StoryPacing> All = [ThreeDays, OneWeek, TwoWeeks, OneMonth, ThreeMonths, SixMonths, OneYear];
 
     private StoryPacing(
@@ -47,13 +47,13 @@ public sealed record StoryPacing
         Stages = [.. stages.SelectMany(run => Enumerable.Repeat(run.Stage, run.Clues))];
     }
 
-    /// <summary>The key a card's <c>length</c> and a saved run hold.</summary>
+    /// <summary>The key a run saved by v1.93.3 holds as its <c>length</c>.</summary>
     public string Key { get; }
 
-    /// <summary>The length as the Commander reads it.</summary>
+    /// <summary>The chapters in words, as the chapter writer is told them.</summary>
     public string Name => $"{Chapters.ToString(CultureInfo.InvariantCulture)} chapters";
 
-    /// <summary>The length before a noun, as in "a 3-chapter story".</summary>
+    /// <summary>The chapters before a noun, as in "a 3-chapter story".</summary>
     public string Adjective => $"{Chapters.ToString(CultureInfo.InvariantCulture)}-chapter";
 
     /// <summary>The chapters of an uninterrupted run: the one that ends act one, one for each clue, and the finale's.</summary>
@@ -77,10 +77,13 @@ public sealed record StoryPacing
     /// <summary>Every clue and finale line.</summary>
     public int Lines => Clues + FinaleChapters;
 
-    /// <summary>The length with this key, or null.</summary>
+    /// <summary>The pacing of a story with this many clues before the finale, or null when none has that many.</summary>
+    public static StoryPacing? ForClues(int clues) => All.FirstOrDefault(pacing => pacing.Clues == clues);
+
+    /// <summary>The pacing with this key, or null.</summary>
     public static StoryPacing? Find(string? key) => All.FirstOrDefault(pacing => string.Equals(pacing.Key, key, StringComparison.Ordinal));
 
-    /// <summary>The beat keys a hidden entry of this length has, exactly.</summary>
+    /// <summary>The beat keys a hidden entry with this pacing has, exactly.</summary>
     public IReadOnlyList<string> BeatKeys =>
     [
         .. new[] { StoryClues.BeatKeys(this, ActOne, true, null), StoryClues.BeatKeys(this, Finale, true, FinaleChapters) }

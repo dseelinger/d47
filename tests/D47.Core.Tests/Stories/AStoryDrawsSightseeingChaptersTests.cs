@@ -51,8 +51,8 @@ public sealed class AStoryDrawsSightseeingChaptersTests
             new RoundScriptedLlmProvider(
                 RoundScriptedLlmProvider.Saying(Lines()), RoundScriptedLlmProvider.Saying(NothingObjected),
                 RoundScriptedLlmProvider.Saying(NextLines), RoundScriptedLlmProvider.Saying(NothingObjected)),
-            secret: Secret with { Id = id },
-            card: Card with { Id = id, Length = StoryPacing.ThreeMonths.Key },
+            secret: Paced(StoryPacing.ThreeMonths) with { Id = id },
+            card: Card with { Id = id },
             stations: stations);
 
         if (scanned)
@@ -62,7 +62,7 @@ public sealed class AStoryDrawsSightseeingChaptersTests
                 Id = Other.Id,
                 Title = Other.Title,
                 PublicLayer = Other.Describe(),
-                Length = StoryPacing.OneYear.Key,
+                ClueCount = StoryPacing.OneYear.Clues,
                 State = StoryState.Finished,
                 PickedAt = Now.AddDays(-200),
                 BeaconScanAt = Now.AddDays(-199),
@@ -275,7 +275,7 @@ public sealed class AStoryDrawsSightseeingChaptersTests
             Id = id,
             Title = Card.Title,
             PublicLayer = Card.Describe(),
-            Length = StoryPacing.ThreeMonths.Key,
+            ClueCount = StoryPacing.ThreeMonths.Clues,
             PickedAt = Now.AddDays(-30),
             BeaconScanAt = Now.AddDays(-20),
             DrawnSpan = span,

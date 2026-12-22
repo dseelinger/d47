@@ -12,8 +12,6 @@ internal static class StoryFixture
         Number = 1,
         Title = "The Test Story",
         Genre = "Whydunit",
-        Level = "new",
-        Length = "1-year",
         Tone = "Quiet test",
         Core = "archivist",
         Blurb = "A voice in the cockpit knows a song it should not.",
@@ -41,6 +39,7 @@ internal static class StoryFixture
         [
             new("She hums a song from home.", StorySpeaker.Ship),
             new("She knows the old address.", StorySpeaker.Narrator),
+            .. Enumerable.Range(3, 12).Select(at => new StoryLine($"She hums bar {at} of the song.", StorySpeaker.Ship)),
         ],
         Finale = [new("She says the name.", StorySpeaker.Ship)],
         Options = [new StoryOption { Id = "keep", Label = "Keep her", After = "She stays aboard for good." }],

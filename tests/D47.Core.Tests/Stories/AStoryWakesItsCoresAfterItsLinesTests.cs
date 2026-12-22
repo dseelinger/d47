@@ -16,7 +16,7 @@ public sealed class AStoryWakesItsCoresAfterItsLinesTests
 {
     private static readonly IReadOnlyList<StoryLine> Opening = [new("The comms crackle.", StorySpeaker.Narrator)];
 
-    private static readonly StorySecret OpensAndScans = Secret with
+    private static readonly StorySecret OpensAndScans = Paced(StoryPacing.OneWeek) with
     {
         Opening = Opening,
         Scan = new("The data link completes.", StorySpeaker.Narrator),
@@ -24,8 +24,7 @@ public sealed class AStoryWakesItsCoresAfterItsLinesTests
 
     private static StoryFixtures Week() => new(
         new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying(Lines())),
-        OpensAndScans,
-        Card with { Length = StoryPacing.OneWeek.Key });
+        OpensAndScans);
 
     private static StoryFixtures ThreeMonthsRemembered()
     {
@@ -33,15 +32,14 @@ public sealed class AStoryWakesItsCoresAfterItsLinesTests
             new RoundScriptedLlmProvider(
                 RoundScriptedLlmProvider.Saying(Lines()),
                 RoundScriptedLlmProvider.Saying(NothingObjected)),
-            Secret with { Opening = Opening },
-            Card with { Length = StoryPacing.ThreeMonths.Key });
+            Paced(StoryPacing.ThreeMonths) with { Opening = Opening });
 
         fixtures.Stories.Save("F1", new Story
         {
             Id = Other.Id,
             Title = Other.Title,
             PublicLayer = Other.Describe(),
-            Length = StoryPacing.OneYear.Key,
+            ClueCount = StoryPacing.OneYear.Clues,
             State = StoryState.Finished,
             PickedAt = Now.AddDays(-200),
             BeaconScanAt = Now.AddDays(-199),

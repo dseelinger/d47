@@ -434,7 +434,7 @@ when you abandon it.
 
 Open **Story bench** on the Stories tab, after Short Story. It lists your stock-story runs in four groups:
 **Active**, **Shelved**, **Finished** and **Stopped**, the last naming whether the run was abandoned or ended.
-Short Stories are not listed. Each row shows the title and its state, then Length, Chapters, Clues (given out of
+Short Stories are not listed. Each row shows the title and its state, then Chapters, Clues (given out of
 total), Picked and Last line, the time of the newest line in the run's record, or a dash when the run has none.
 
 A shelved run has **Switch to**, and so does the **No story** row below the shelved runs. Either opens a
@@ -442,7 +442,7 @@ confirmation naming the story to be shelved and what comes back. **Switch** shel
 the chosen one active again, paused; on **No story** the active story is shelved and none is active. A chapter
 being written refuses the switch.
 
-Under the run list, whenever a story is active, the **Beat sheet** section lists every beat the story's length has, in
+Under the run list, whenever a story is active, the **Beat sheet** section lists every beat the story has, in
 story order, five to a row, by number and name: Opening Image, Theme Stated, Set-Up, Catalyst, Debate, Break into Two,
 B Story, Fun and Games, Midpoint, Bad Guys Close In, All Is Lost, Dark Night of the Soul, Break into Three, Finale and
 Final Image. A shorter story has fewer: a 5-chapter story runs from 01 Opening Image to 07 Final Image. Each beat reads **✓ Reached**
@@ -451,7 +451,7 @@ Later until the last finale chapter begins. The count at the right reads, for ex
 shown, never a beat's line. With no active story the section is not shown.
 
 **Open** on any run shows that run's page one level below the Story bench, named by the story's title. A strip gives its state,
-length, chapters so far, clues given, and the days it was picked and last spoke. Below it are every line the run's
+chapters so far, clues given, and the days it was picked and last spoke. Below it are every line the run's
 record holds, in order, in one section per chapter with the chapter's name and the day of its first line. A clue,
 reaction, ending or other story line said between chapters is listed under the chapter before it. Each line shows
 the speaker's picture and name, its kind (Objective, Clue, Reaction, Ending or Story line), the time and the
@@ -518,17 +518,16 @@ time D47 runs.
 
 ### Stock stories
 
-Open **Catalogue** on the Stories tab for the stock stories, each written to run for the number of chapters on its
-card, from 3 to 19, one at a time and at your own pace. The older stories are being converted and are added as each one is ready; until the first is, the page says "No stories yet." A sentence
-at the top narrows the list: "Show All stories of Any length". Press a word in it to open its choices under
-the sentence. The level takes any number of ticks, and with none ticked every level shows. Each story is a
-card with its pictures, its title, its length, the level of Commander it was written for, the Guardian core
-the story is written for, and a blurb saying why you might pick it. The level is `new` (no engineering done yet), `midrange` (some
-ship engineering done) or `endgame` (most ship and on-foot engineers unlocked, and at least one ship, suit
-and weapon fully engineered). It is a guide to choosing, not a limit: every story can be picked at any
-level, D47 does not work out your level, and where the story's backstory disagrees with your real ships,
-credits or ranks, the chapter writer goes by what is true now. A story's page adds the length
-beside the level's guideline, the tone, the story in your words and why it sends you to a Guardian beacon.
+Open **Catalogue** on the Stories tab for the stock stories, told one chapter at a time, one story at a time and at
+your own pace. The older stories are being converted and are added as each one is ready; until the first is, the page
+says "No stories yet." The story you have picked is at the top. The others are listed by title as it is written, so
+"The Hillside" is under T. A sentence above them narrows the list: "Show stories set Anywhere with Any rating". Press
+a word in orange to open its choices under the sentence: Anywhere or In the black, and the least star rating. With
+**Story ratings** off, the rating is left out. Each story is a card with its pictures, its title, the Guardian core
+the story is written for, **Finished** once you have finished it, and a blurb saying why you might pick it. Every story
+can be picked whatever you own: where the story's backstory disagrees with your real ships, credits or ranks, the
+chapter writer goes by what is true now. A story's page adds the tone, the story in your words and why it sends you to
+a Guardian beacon.
 
 Each story also has a hidden layer: its secret, a beat sheet of Save the Cat beats, a clue for each
 chapter between act one and the finale, a line for each finale chapter, one to four ways it can end, and up to four
@@ -656,8 +655,7 @@ D47 can show every stock story's average rating, from 1 to 5 stars, and send you
 a Worker at `https://d47-ratings.dseelinger.workers.dev`, not on GitHub. The first time the Stories page
 opens in a session, D47 fetches every story's average and vote count. A story's stars are the average
 rounded to the nearest half, so 3.74 is 3.5 and 3.75 is 4. The Stories page can keep only stories of a
-least star rating, 4, 3, 2 or 1 stars and up, and can sort by highest rated: more stars first, then more
-votes, then catalogue order. A story with no votes fails every star filter and sorts last.
+least star rating, 4, 3, 2 or 1 stars and up. A story with no votes fails every star filter.
 
 Only a story you have picked can be rated, in any state. Your vote is kept on the story in
 `data\story.json`, with a flag while it, or taking it back, has not reached the Worker. A vote carries
@@ -666,9 +664,8 @@ kept in `data\story.json` with that Commander's stories. It is not your donation
 Frontier ID is never sent. Reinstalling without `data\` makes a new number, so one person can then vote
 twice. No voice command or model tool rates a story.
 
-Each card on the Stories page shows its stars and vote count, or five empty stars and "(No ratings yet)". The **Rating** and **Sort** words
-in the Catalogue's filter sentence set the least star rating and the order, and **Clear filters** resets
-them. A story's page shows its average under the title. For a story you have picked it also shows
+Each card on the Stories page shows its stars and vote count, or five empty stars and "(No ratings yet)". The rating in the
+Catalogue's filter sentence sets the least star rating, and **Clear filters** resets it. A story's page shows its average under the title. For a story you have picked it also shows
 **Your rating**: click a star to rate, click your current rating again to take it back, or use Left,
 Right and Delete once the stars have focus. A vote that could not be sent says so, and is sent again
 the next time the Stories page opens. When the averages cannot be fetched, every story shows as unrated,
@@ -979,10 +976,10 @@ A span may name a destination with `"toward"`: Sol, Colonia, Sagittarius A* or B
 
 The trip takes one chapter out and one back. Between them the span plays S chapters at the target, seeded with the roll.
 
-| Story length | S |
+| Clues in the hidden entry | S |
 | --- | --- |
-| 3, 5 or 7 chapters | 0 |
-| 9, 11, 13 or 19 chapters | 0 (50%), 1 (35%), 2 (15%) |
+| 1, 2 or 4 | 0 |
+| 5, 7, 8 or 14 | 0 (50%), 1 (35%), 2 (15%) |
 
 The target is a point, not a catalogued place: 0.75 × R light years from where you are, at your height, heading away from the nearer of Sol and Colonia and turned by a seeded angle from -60° to +60° in the galactic plane. Within 1 light year of either in the plane, the heading is the angle alone, measured from the +Z axis. You have arrived within 0.25 × R of it. The target is not a galaxy search, but the span opens only when the galaxy search lists a station or landable body near it for the chapter out to end at (below); when the search is off or cannot be made, the span opens without that check.
 
@@ -1492,23 +1489,23 @@ Answer the ending of a finished story with one of its options, numbered from one
 
 ### Clues
 
-Each story card has one of seven lengths, and the story is paced to it by its chapters. No date or play session
-moves it on: a story you put down for months goes on from the chapter you left.
+The number of clues in a story's hidden entry decides how the story is paced. No date or play session moves it on: a
+story you put down for months goes on from the chapter you left.
 
-| Length | Chapters that end in a clue | Finale chapters | Clues in all | Objective sheet |
+| Clues | Finale chapters | Lines in all | Chapters | Objective sheet |
 | --- | --- | --- | --- | --- |
-| 3 chapters | 1 | 1 | 2 | short |
-| 5 chapters | 2 | 2 | 4 | short |
-| 7 chapters | 4 | 2 | 6 | short |
-| 9 chapters | 5 | 3 | 8 | short |
-| 11 chapters | 7 | 3 | 10 | full |
-| 13 chapters | 8 | 4 | 12 | full |
-| 19 chapters | 14 | 4 | 18 | full |
+| 1 | 1 | 2 | 3 | short |
+| 2 | 2 | 4 | 5 | short |
+| 4 | 2 | 6 | 7 | short |
+| 5 | 3 | 8 | 9 | short |
+| 7 | 3 | 10 | 11 | full |
+| 8 | 4 | 12 | 13 | full |
+| 14 | 4 | 18 | 19 | full |
 
-The length counts one chapter for act one, one for each clue, and the finale's. A story runs longer when act one
-takes more than one chapter to reach the beacon, or when a trip into the black is still open after the last clue. A
-story card's own file names its length by a key: `3-days`, `1-week`, `2-weeks`, `1-month`, `3-months`, `6-months` or
-`1-year`, in the order of the table.
+An entry with any other number of clues is a format fault, and its story cannot be picked. Each clue ends one chapter, and
+each finale chapter has a line of its own, which the clue count on the Story bench includes. Chapters counts one for
+act one, one for each clue, and the finale's. A story runs longer when act one takes more than one chapter to reach the
+beacon, or when a trip into the black is still open after the last clue.
 
 The chapter that ends act one gives no clue. It is the one with the beacon scan, or chapter one when the scan is
 narrated or remembered. After it, each finished chapter makes one clue due, and the next chapter is not started until that
@@ -1518,31 +1515,31 @@ said during a fight or an Operation.
 The story's stage follows the clues you have had. It is act one before the beacon scan,
 and for chapter one after a narrated scan, and Break into Two with no clue yet; after that, by the number of clues you have had:
 
-| Length | Fun and Games | Midpoint | Bad Guys Close In | All Is Lost | Dark Night of the Soul |
+| Clues | Fun and Games | Midpoint | Bad Guys Close In | All Is Lost | Dark Night of the Soul |
 | --- | --- | --- | --- | --- | --- |
-| 3 chapters | – | 1 | – | – | – |
-| 5 chapters | – | 1 | – | 2 | – |
-| 7 chapters | 1 | 2 | – | 3–4 | – |
-| 9 chapters | 1–2 | 3 | – | 4–5 | – |
-| 11 chapters | 1–3 | 4 | 5 | 6 | 7 |
-| 13 chapters | 1–4 | 5 | 6 | 7 | 8 |
-| 19 chapters | 1–8 | 9 | 10–12 | 13 | 14 |
+| 1 | – | 1 | – | – | – |
+| 2 | – | 1 | – | 2 | – |
+| 4 | 1 | 2 | – | 3–4 | – |
+| 5 | 1–2 | 3 | – | 4–5 | – |
+| 7 | 1–3 | 4 | 5 | 6 | 7 |
+| 8 | 1–4 | 5 | 6 | 7 | 8 |
+| 14 | 1–8 | 9 | 10–12 | 13 | 14 |
 
 Each chapter's writer is told the stage and given that stage's lines from the objective sheet, and nothing from
 later stages. A second or later act-one chapter is not given the act-one lines an earlier chapter already had: it gets the lines
 after Catalyst (Debate, and Break into Two once the beacon is in reach), or the last act-one line when none follow.
 The last clue leads straight into the finale, so finale chapter 1 is given the lines of the stage that clue led to as
 well as the finale's. The writer of any next chapter is also told how the previous chapter's spine said it ends. It is not
-told how many days have passed, and it is told that no line may say how long it has been since an earlier chapter. The full sheet has all fifteen objectives. The short sheet has only the objectives of the stages its
-length reaches: Opening Image and Catalyst in act one, Break into Two once the beacon is in reach, then
-Fun and Games, Midpoint and All Is Lost where the length has them, the Finale, and the Final Image in the
-last finale chapter. A 3-chapter story's objectives are Opening Image, Catalyst, Break into Two, Midpoint, Finale
+told how many days have passed, and it is told that no line may say how long it has been since an earlier chapter. The full sheet has all fifteen objectives. The short sheet has only the objectives of the stages the
+story reaches: Opening Image and Catalyst in act one, Break into Two once the beacon is in reach, then
+Fun and Games, Midpoint and All Is Lost where the story has them, the Finale, and the Final Image in the
+last finale chapter. The objectives of a story with one clue are Opening Image, Catalyst, Break into Two, Midpoint, Finale
 and Final Image.
 
 The finale begins with the first chapter after the last of those clues, unless a trip into the black is still open.
 Each finale chapter's clue comes due as the chapter begins, and waits for supercruise to end and for two quiet minutes. When the last finale chapter is done and its clue given, no further chapter is written: the
 story is finished, the Stories page shows it as **Finished**, and it no longer holds back any Guardian
-core. A story keeps the length it was picked with.
+core. A story keeps the number of clues it was picked with.
 
 A clue is spoken by the speaker the story names for it, as [Who speaks a story line](#story-speakers)
 describes: a `ship` clue by the core aboard in its own words, or by the Narrator while stock COVAS is

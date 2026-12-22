@@ -617,6 +617,11 @@ public sealed class StoryDirector(
             return Task.FromResult<string?>(null);
         }
 
+        if (catalog().Secret(card.Id)?.Pacing is not { } pacing)
+        {
+            return Task.FromResult<string?>(NoHiddenLayer(card.Title));
+        }
+
         if (!switching)
         {
             stories.SetDefaultBackstory(frontierId, BackstoryBeforePick());
@@ -624,7 +629,7 @@ public sealed class StoryDirector(
 
         setBackstory(card.InYourWords);
 
-        var narrated = card.Pacing.NarratedScan;
+        var narrated = pacing.NarratedScan;
         var remembered = narrated ? 0 : BeaconsOnRecord(frontierId, card);
         var story = new Story
         {
@@ -632,7 +637,7 @@ public sealed class StoryDirector(
             Format = Story.CurrentFormat,
             Title = card.Title,
             PublicLayer = card.Describe(withBeacon: remembered == 0),
-            Length = card.Pacing.Key,
+            ClueCount = pacing.Clues,
             PickedAt = now,
             BeaconScanAt = narrated || remembered > 0 ? now : null,
             BeaconNarrated = narrated,
@@ -700,12 +705,15 @@ public sealed class StoryDirector(
         return most == 0 ? 0 : Math.Clamp(most, 1, 2);
     }
 
-    /// <summary>Whether picking this card now opens with the beacon scan behind the Commander, without a narrated scan line.</summary>
+    /// <summary>
+    /// Whether picking this card now opens with the beacon scan behind the Commander, without a narrated scan line; false
+    /// while the story's hidden entry is not on disk.
+    /// </summary>
     public bool Remembers(string? frontierId, StoryCard card)
     {
         ArgumentNullException.ThrowIfNull(card);
 
-        return !card.Pacing.NarratedScan && BeaconsOnRecord(frontierId, card) > 0;
+        return catalog().Secret(card.Id)?.Pacing is { NarratedScan: false } && BeaconsOnRecord(frontierId, card) > 0;
     }
 
     /// <summary>Shelves the current story and picks another, or makes the other's shelved run active again.</summary>
@@ -735,7 +743,7 @@ public sealed class StoryDirector(
                 return Task.FromResult<string?>("There is no story by that name.");
             }
 
-            if ((Unready(card.Id, card.Title) ?? ShelveRefusal(frontierId)) is { } refusal)
+            if ((Unready(card.Id, card.Title) ?? Unpaced(frontierId, card) ?? ShelveRefusal(frontierId)) is { } refusal)
             {
                 return Task.FromResult<string?>(refusal);
             }
@@ -3511,7 +3519,7 @@ public sealed class StoryDirector(
 
         if (Hidden(story.Id) is not { } secret)
         {
-            return new($"The hidden layer of {story.Title} is missing from this build.");
+            return new(NoHiddenLayer(story.Title));
         }
 
         if (story.Detour is not null && !DetourOver(frontierId, story))
@@ -3897,7 +3905,6 @@ public sealed class StoryDirector(
             number,
             story.BeaconScanAt is not null,
             beacon,
-            card?.Level,
             StoryClues.StageName(stage),
             StoryClues.Beats(secret.Beats, handed),
             finaleChapter,
@@ -3970,6 +3977,12 @@ public sealed class StoryDirector(
         VoicesNotReady?.Invoke(title, message);
         return message;
     }
+
+    private static string NoHiddenLayer(string title) => $"The hidden layer of {title} is missing from this build.";
+
+    /// <summary>The refusal for a new run of a story whose hidden entry, which gives its pacing, is not on disk; null for a shelved run.</summary>
+    private string? Unpaced(string? frontierId, StoryCard card) =>
+        catalog().Secret(card.Id)?.Pacing is null && stories.Find(frontierId, card.Id) is not { State: StoryState.Shelved } ? NoHiddenLayer(card.Title) : null;
 
     /// <summary>
     /// Whether the running story's cast has lost a voice, raising <see cref="VoicesNotReady"/> when it has. Checked at

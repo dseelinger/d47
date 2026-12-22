@@ -148,7 +148,7 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         var panel = surface.Panel;
         Assert.True(Shows(panel, "The Test Story"));
         Assert.True(Shows(panel, "The Other Story"));
-        Assert.True(Shows(panel, "19 chapters · New commander · Archivist"));
+        Assert.True(Shows(panel, "Archivist"));
         Assert.False(Shows(panel, "Whydunit"));
         Assert.True(Shows(panel, StoryFixture.Story.Blurb));
         Assert.False(Shows(panel, StoryFixture.Story.InYourWords));
@@ -159,7 +159,7 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         Dispatcher.UIThread.RunJobs();
 
         Assert.Contains("Begin story", Buttons(panel));
-        Assert.True(Shows(panel, "19 chapters · For a new commander: no engineering done yet."));
+        Assert.DoesNotContain(panel.GetVisualDescendants().OfType<TextBlock>(), block => block.Text?.Contains("19 chapters", StringComparison.Ordinal) == true || block.Text?.Contains("new commander", StringComparison.OrdinalIgnoreCase) == true);
         Assert.False(Shows(panel, "Buddy Love"));
         Assert.True(Shows(panel, "Core: Archivist"));
         Assert.True(Shows(panel, StoryFixture.Other.Blurb));
@@ -512,9 +512,9 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
-        var week = StoryFixture.Story with { Length = StoryPacing.OneWeek.Key };
-        var catalog = new StoryCatalog([StoryFixture.Story, week with { Id = "the-short-story", Title = "The Short Story" }, StoryFixture.Other], () =>
-            [StoryFixture.Secret, StoryFixture.Secret with { Id = "the-short-story" }, StoryFixture.Secret with { Id = StoryFixture.Other.Id }]);
+        var week = StoryFixture.Secret with { Id = "the-short-story", Clues = [.. StoryFixture.Secret.Clues.Take(StoryPacing.OneWeek.Clues)] };
+        var catalog = new StoryCatalog([StoryFixture.Story, StoryFixture.Story with { Id = "the-short-story", Title = "The Short Story" }, StoryFixture.Other], () =>
+            [StoryFixture.Secret, week, StoryFixture.Secret with { Id = StoryFixture.Other.Id }]);
         var surface = Open(running: false, catalog, onRecord: new Story
         {
             Id = StoryFixture.Other.Id,

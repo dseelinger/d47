@@ -473,7 +473,6 @@ public partial class StoryComparisonTests
                 + "parent yet. The voice must never say outright what it knows; it remembers in fragments.",
             Chapter: 2,
             BeaconScanned: false,
-            Level: "midrange",
             Stage: "setup",
             StageBeats:
             [

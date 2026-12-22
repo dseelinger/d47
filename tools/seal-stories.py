@@ -6,16 +6,17 @@ Not part of the build. `faults` checks one hidden entry and its card; the hidden
 
 The card's "format" is 3 (FORMAT); d47 lists no other card.
 Each entry: {"id", "secret", "end", "beats", "opening", "scan", "clues", "finale", "options", "cast"}, paced by
-the "length" on its card, one of the keys of LENGTHS. The card's "beaconTrip", where present, is true or false.
-  opening  optional, a story of any length: one or more lines said word for word, in order, at the pick, before
+its number of clues, one of the keys of PACINGS. A "length" or "level" on the card is not read. The card's
+"beaconTrip", where present, is true or false.
+  opening  optional, a story of any pacing: one or more lines said word for word, in order, at the pick, before
            the scan line and chapter one. Left out when the story has none; never an empty list.
            An opening line may carry {commander} ("Commander" and the Commander's name), {their} (his, her or
            their) and {they} (he, she or they), resolved as the line is spoken, {name:<cast-id>}, {parent} and {parent:<cast-id>}; no other token.
-  scan     a story of NARRATED lengths only: one line, the Commander's beacon scan before the story opens,
+  scan     a story with a NARRATED number of clues only: one line, the Commander's beacon scan before the story opens,
            narrated word for word at the pick. A longer story has none and flies to a real beacon.
-  beats    one non-empty line for each beat of the length's sheet, keyed as in BEATS, and no other.
-  clues    exactly one line for each chapter between act one and the finale.
-  finale   exactly one line for each of the length's finale chapters.
+  beats    one non-empty line for each beat of the pacing's sheet, keyed as in BEATS, and no other.
+  clues    one line for each chapter between act one and the finale: 1, 2, 4, 5, 7, 8 or 14 of them.
+  finale   exactly one line for each of the pacing's finale chapters.
   options  1 to 4 endings, each {"id", "label", "after", "add"}; "add" is a list of persona ids.
   cast     any number of speakers, each {"id", "name", "who", "role", "provider", "voice"}; provider is a free speaking id in
            PROVIDERS (edge, kokoro or chatterbox), and voice "own" is chatterbox only. A billed provider
@@ -34,7 +35,7 @@ the "length" on its card, one of the keys of LENGTHS. The card's "beaconTrip", w
            through. It may carry "effects", a list of {"id", "level"}: Guardian effect ids (GuardianVoice.Table),
            each at a level from 1 to 20, applied in order before the link. An id may be listed once.
            A speaker may carry "aboard": {"boards", "leaves"}, when it rides in the Commander's ship and is heard
-           in the cockpit rather than through its link. Each is a beat of the length's sheet, or null for the
+           in the cockpit rather than through its link. Each is a beat of the pacing's sheet, or null for the
            story's start or end; boards comes before leaves. The member is aboard for every chapter whose stage
            hands the writer a beat from boards up to, not including, leaves. A speaker that rides more than once
            carries a list of two or more such spans in story order: each boards after the beat the one before it
@@ -53,7 +54,7 @@ the "length" on its card, one of the keys of LENGTHS. The card's "beaconTrip", w
            a primary speaker must have a picture when the story is published, is named in the card's blurb
            or inYourWords unless it has versions, and never speaks in the voice "own".
   black    optional: a list of spans {"from", "to"} of the story that take place in the black, where chapters are held
-           to neither the Sol band nor the home leg. Each is a beat of the length's sheet, or null for the story's start
+           to neither the Sol band nor the home leg. Each is a beat of the pacing's sheet, or null for the story's start
            or end; from is included and to is not, so from comes before to. Spans do not overlap.
            A span with "toward" (a system in StoryDestinations.cs) that covers the last stage before the finale holds the
            finale until the Commander arrives; a finale that needs the Commander home runs its way home with
@@ -74,18 +75,18 @@ BEATS = (
     "midpoint", "badGuysCloseIn", "allIsLost", "darkNightOfTheSoul", "breakIntoThree", "finale", "finalImage",
 )
 SHORT = ("openingImage", "catalyst", "breakIntoTwo", "midpoint", "finale", "finalImage")
-# length: (clues, finale chapters, beats), as StoryPacing in src/D47.Core/Stories/StoryPacing.cs.
-LENGTHS = {
-    "3-days": (1, 1, SHORT),
-    "1-week": (2, 2, SHORT + ("allIsLost",)),
-    "2-weeks": (4, 2, SHORT + ("funAndGames", "allIsLost")),
-    "1-month": (5, 3, SHORT + ("funAndGames", "allIsLost")),
-    "3-months": (7, 3, BEATS),
-    "6-months": (8, 4, BEATS),
-    "1-year": (14, 4, BEATS),
+# clues: (StoryPacing.Key, finale chapters, beats), as src/D47.Core/Stories/StoryPacing.cs.
+PACINGS = {
+    1: ("3-days", 1, SHORT),
+    2: ("1-week", 2, SHORT + ("allIsLost",)),
+    4: ("2-weeks", 2, SHORT + ("funAndGames", "allIsLost")),
+    5: ("1-month", 3, SHORT + ("funAndGames", "allIsLost")),
+    7: ("3-months", 3, BEATS),
+    8: ("6-months", 4, BEATS),
+    14: ("1-year", 4, BEATS),
 }
-# The lengths whose beacon scan is narrated at the pick, as StoryPacing.NarratedScan.
-NARRATED = ("3-days", "1-week", "2-weeks")
+# The clue counts whose beacon scan is narrated at the pick, as StoryPacing.NarratedScan.
+NARRATED = (1, 2, 4)
 # Speaking ids in TtsProviderCatalog whose Billed is false.
 PROVIDERS = ("edge", "kokoro", "chatterbox")
 LANGUAGES = ("ja",)
@@ -101,6 +102,15 @@ OPENING_TOKEN = re.compile(r"\{(?:commander|their|they|parent|name:[^{}\s]+|pare
 
 def text(value) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def clue_count(entry: dict) -> int:
+    return len(entry.get("clues") or [])
+
+
+def kind(count: int) -> str:
+    """The chapters of a story with this many clues before a noun, as StoryPacing.Adjective."""
+    return f"{1 + count + PACINGS[count][1]}-chapter"
 
 
 def guardian_ids() -> set:
@@ -131,7 +141,7 @@ def sound_fault(who: str, speaker: dict) -> list:
     return found
 
 
-def aboard_fault(who: str, speaker: dict, sheet: tuple, length) -> list:
+def aboard_fault(who: str, speaker: dict, sheet: tuple, count: int) -> list:
     if "aboard" not in speaker:
         return []
     aboard = speaker["aboard"]
@@ -156,7 +166,7 @@ def aboard_fault(who: str, speaker: dict, sheet: tuple, length) -> list:
             beat = span.get(field)
             if beat is not None and beat not in sheet:
                 known = False
-                found.append(f"{name} has aboard {field} {beat!r}, not a beat of a {length} story")
+                found.append(f"{name} has aboard {field} {beat!r}, not a beat of a {kind(count)} story")
         boards, leaves = span.get("boards"), span.get("leaves")
         if at > 0 and boards is None:
             found.append(f"{name} boards at null; only the first span boards at the start")
@@ -175,10 +185,10 @@ def destination_names() -> list:
     return re.findall(r'\["([^"]+)"\] =', source)
 
 
-def black_fault(entry: dict, sheet: tuple, length) -> list:
+def black_fault(entry: dict, sheet: tuple, count: int) -> list:
     """Spans of the story in the black: {"from", "to"} beats, and optionally "toward", a system named in StoryDestinations.cs.
 
-    A toward is refused on a span that reaches breakIntoThree and on a span that starts before breakIntoTwo in a length that flies to a real beacon."""
+    A toward is refused on a span that reaches breakIntoThree and on a span that starts before breakIntoTwo in a story that flies to a real beacon."""
     black = entry.get("black")
     if black is None:
         return []
@@ -193,7 +203,7 @@ def black_fault(entry: dict, sheet: tuple, length) -> list:
             beat = span.get(field)
             if beat is not None and beat not in sheet:
                 in_sheet = False
-                found.append(f"{name} has {field} {beat!r}, not a beat of a {length} story")
+                found.append(f"{name} has {field} {beat!r}, not a beat of a {kind(count)} story")
         if not in_sheet:
             continue
         start = 0 if span.get("from") is None else BEATS.index(span["from"])
@@ -208,8 +218,8 @@ def black_fault(entry: dict, sheet: tuple, length) -> list:
                 found.append(f"{name} has toward {span['toward']!r}, which is not one of {', '.join(names)}")
             if end > BEATS.index("breakIntoThree"):
                 found.append(f"{name} has toward on a span that reaches the finale, which has its own destination")
-            if length not in NARRATED and start < BEATS.index("breakIntoTwo"):
-                found.append(f"{name} has toward on a span that starts before breakIntoTwo, in a {length} story that flies to a real beacon")
+            if count not in NARRATED and start < BEATS.index("breakIntoTwo"):
+                found.append(f"{name} has toward on a span that starts before breakIntoTwo, in a {kind(count)} story that flies to a real beacon")
         found += [f"{name} overlaps {other}" for other_start, other_end, other in known if start < other_end and other_start < end]
         known.append((start, end, name))
     return found
@@ -334,21 +344,21 @@ def faults(entry: dict, personas: set, card: dict | None = None) -> list:
     found = [f"no {field}" for field in FIELDS if not text(entry.get(field))]
 
     found += format_fault(card or {})
-    length = (card or {}).get("length")
-    if length not in LENGTHS:
-        found.append(f"the card's length is {length}, not one of {', '.join(LENGTHS)}")
-    clue_count, finale_count, sheet = LENGTHS.get(length, LENGTHS["1-year"])
+    count = clue_count(entry)
+    if count not in PACINGS:
+        return found + [f"{count} clues, not one of {', '.join(map(str, PACINGS))}"]
+    _, finale_count, sheet = PACINGS[count]
     if "beaconTrip" in (card or {}):
         if not isinstance(card["beaconTrip"], bool):
             found.append(f"the card's beaconTrip is {card['beaconTrip']!r}, not true or false")
-        elif card["beaconTrip"] and length in NARRATED:
-            found.append(f"the card's beaconTrip is set on a {length} story, shorter than 9 chapters")
+        elif card["beaconTrip"] and count in NARRATED:
+            found.append(f"the card's beaconTrip is set on a {kind(count)} story, shorter than 9 chapters")
 
     beats = entry.get("beats") or {}
     found += [f"no beat {beat}" for beat in sheet if not text(beats.get(beat))]
-    found += [f"beat {beat} is not a beat of a {length} story" for beat in BEATS if beat not in sheet and text(beats.get(beat))]
+    found += [f"beat {beat} is not a beat of a {kind(count)} story" for beat in BEATS if beat not in sheet and text(beats.get(beat))]
 
-    found += black_fault(entry, sheet, length)
+    found += black_fault(entry, sheet, count)
     if "black" in (card or {}):
         if card["black"] not in ("none", "part", "most"):
             found.append(f"the card's black is {card['black']!r}, not none, part or most")
@@ -356,18 +366,15 @@ def faults(entry: dict, personas: set, card: dict | None = None) -> list:
             found.append(f"the card's black is {card['black']}, but the hidden entry's spans put {black_amount(entry, sheet)} of the story in the black")
 
     scan = entry.get("scan")
-    if length in NARRATED and not isinstance(scan, dict):
-        found.append(f"no scan line; a {length} story opens after a narrated beacon scan")
-    elif length not in NARRATED and scan is not None:
-        found.append(f"a scan line; a {length} story flies to a real beacon")
+    if count in NARRATED and not isinstance(scan, dict):
+        found.append(f"no scan line; a {kind(count)} story opens after a narrated beacon scan")
+    elif count not in NARRATED and scan is not None:
+        found.append(f"a scan line; a {kind(count)} story flies to a real beacon")
 
     clues = entry.get("clues") or []
-    if len(clues) != clue_count:
-        found.append(f"{len(clues)} clues, not {clue_count}")
-
     finale = entry.get("finale") or []
     if len(finale) != finale_count:
-        found.append(f"{len(finale)} finale lines, not {finale_count}")
+        found.append(f"{len(finale)} finale lines, not {finale_count} for {count} clues")
 
     options = entry.get("options") or []
     if not 1 <= len(options) <= 4:
@@ -393,7 +400,7 @@ def faults(entry: dict, personas: set, card: dict | None = None) -> list:
         speakers.add(sid)
         found += language_fault(f"cast {at + 1} ({sid})", speaker)
         found += sound_fault(f"cast {at + 1} ({sid})", speaker)
-        found += aboard_fault(f"cast {at + 1} ({sid})", speaker, sheet, length)
+        found += aboard_fault(f"cast {at + 1} ({sid})", speaker, sheet, count)
         found += role_fault(sid, speaker)
         if "primary" in speaker and not isinstance(speaker["primary"], bool):
             found.append(f"cast {at + 1} ({sid}) has a primary that is not true or false")

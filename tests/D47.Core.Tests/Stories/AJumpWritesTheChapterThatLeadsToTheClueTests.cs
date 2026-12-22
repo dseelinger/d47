@@ -13,7 +13,7 @@ public sealed class AJumpWritesTheChapterThatLeadsToTheClueTests
         Id = Id,
         Title = Card.Title,
         PublicLayer = Card.Describe(),
-        Length = pacing.Key,
+        ClueCount = pacing.Clues,
         PickedAt = Now,
         BeaconScanAt = Now,
         ClueChapter = 1,

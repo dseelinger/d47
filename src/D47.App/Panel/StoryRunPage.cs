@@ -298,12 +298,11 @@ public sealed class StoryRunPage : UserControl, IPageSummary
         return StatTile.Grid(
             [
                 StatTile.Build("State", StateName(run).ToUpperInvariant()),
-                StatTile.Build("Length", run.Pacing.Name),
                 StatTile.Build("Chapters so far", run.Chapters.Count.ToString(CultureInfo.InvariantCulture), StatInk.Number),
                 StatTile.Build("Clues given", clues, StatInk.Number),
                 StatTile.Build("Picked · last line", $"{StoryBenchPage.Day(run.PickedAt)} · {last}", StatInk.Number),
             ],
-            maxColumns: 5);
+            maxColumns: 4);
     }
 
     private Button DeleteRow(Story run)

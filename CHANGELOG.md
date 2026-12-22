@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: the Catalogue lists stock stories by title, and no story has a level or a length any more. The sentence above the list reads "Show stories set Anywhere with Any rating"; the choices of level, length and order are gone, and the setting and rating you had chosen are kept. A card gives the Guardian core the story is written for, and says Finished once you have finished it. The Length figure is also gone from a story's page, the Story bench and a run's page, where the count of clues stays. A story already running goes on from the same chapter.
+
 Fixed: when a stock story is published again with new pictures, the new ones replace the old ones on your PC. D47 checks when it fetches the story list, the first time you open Stories in a session, and the Catalogue and the story's page show the new picture without a restart. Before, a picture already on your PC was never fetched again, so Alt Commander could show four of its old pictures. A picture you chose yourself is not changed.
 
 Fixed: when chapter one of a stock story fails, or is set aside by a detour or a rewrite, the chapter written in its place still opens the story. In a story that began with the beacon scan already done, the new chapter was written as if act one were over, so the story's opening was missing.

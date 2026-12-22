@@ -10,7 +10,7 @@ public sealed class TheBeatSheetMarksEachBeatTests
         Id = "s",
         Title = "T",
         PublicLayer = "p",
-        Length = pacing.Key,
+        ClueCount = pacing.Clues,
         State = StoryState.Running,
         PickedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
         BeaconScanAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),

@@ -49,8 +49,8 @@ voiced characters. A stock story is a fixed set of spoken lines, released a chap
   next chapter starts once it is said. The Commander sets the pace, so no line says how long it has
   been since an earlier chapter.
 - A finale of one to four chapters ends the story.
-- The card is public: title, genre, tone, level, blurb, the Commander's backstory in the first
-  person, length and core. The secret, the twist, the beats and the clues are hidden until they
+- The card is public: title, genre, tone, blurb, the Commander's backstory in the first
+  person, and core. The secret, the twist, the beats and the clues are hidden until they
   play.
 
 Lengths, in the chapters a story takes when played straight through, the key each `length` field gives, and how
@@ -71,12 +71,6 @@ All Is Lost, Dark Night of the Soul, Finale), with the stages a length reaches. 
 one of the ten Save the Cat genres: Monster in the House, Golden Fleece, Dude with a Problem,
 Whydunit, Buddy Love, Rites of Passage, Fool Triumphant, Institutionalized, Out of the Bottle,
 Superhero.
-
-Levels fix the Commander's starting means:
-
-- `new`: broke, in a stock Sidewinder, a few hundred credits.
-- `midrange`: a working ship with some engineering and some savings.
-- `endgame`: a fleet of engineered ships, a fleet carrier and more credits than they can spend.
 
 ### Guardian cores
 
@@ -99,10 +93,10 @@ Each premise names the core it is written for:
 
 ## The rules every story keeps
 
-1. The level fixes the ship and the money at the start. Every level starts with COVAS and no
-   Guardian core. Who the Commander is, why they fly and who they have must not repeat a
-   circumstance already used by a published card of the same level, or by another premise in this
-   batch.
+1. The premise chooses the ship and the money the Commander starts with. Any player can pick any
+   story, and where the player's real ships, credits or ranks differ, the real ones win. Every story
+   starts with COVAS and no Guardian core. Who the Commander is, why they fly and who they have must
+   not repeat a circumstance already used by a published card, or by another premise in this batch.
 2. Act one ends with a data-link scan of a Guardian beacon, which brings the story's core aboard.
    In stories of 3, 5 and 7 chapters the scan has already happened when the story opens, and
    the premise's `beacon` field says why the Commander made it. In a story of 9 chapters or more,
@@ -153,14 +147,14 @@ present-day sense.
 
 For each premise:
 
-1. Read only the card fields first (`title`, `genre`, `tone`, `level`, `length`, `situation`,
+1. Read only the card fields first (`title`, `genre`, `tone`, `situation`,
    `hook`). Write down your own first guess at what is really going on. Then read `secret`,
    `twist` and `guesses`, and record whether your guess matched the twist.
 2. Judge it on:
    - **Twist**: surprising, fair on a second reading, and not a stock reveal.
    - **Length**: does the premise carry its length, no more and no less?
    - **Hook**: does the open question make a player come back for the next clue?
-   - **Fit**: level, genre, core and the Elite setting. Can it be told through the beats in rule
+   - **Fit**: genre, core and the Elite setting. Can it be told through the beats in rule
      5?
    - **Rules**: name any rule the premise breaks or risks breaking, by number.
    - **Variety**: name any premise in the batch, or published card, that it is too close to.
@@ -170,8 +164,8 @@ For each premise:
    - `replace`: drop it and write a new premise for the slot.
 
 Across the batch, also say which premises repeat each other's shape: the same kind of reveal, the
-same relationship turned over, or the same reason behind the strange events. Name the best two and
-the weakest two at each level.
+same relationship turned over, or the same reason behind the strange events. Name the best four and
+the weakest four.
 
 A premise is settled when at least one editor says `keep` and neither says `replace`.
 The rounds end when every premise is settled, or after round 4, whichever comes first.
@@ -204,11 +198,7 @@ The `BATCH` line encodes:
   "reviewer": "<your name, such as ChatGPT>",
   "round": 1,
   "batchNotes": "patterns and repetition across the batch, by id, at most 250 words",
-  "bestAndWeakest": {
-    "new": {"best": ["id", "id"], "weakest": ["id", "id"]},
-    "midrange": {"best": [], "weakest": []},
-    "endgame": {"best": [], "weakest": []}
-  }
+  "bestAndWeakest": {"best": ["id", "id", "id", "id"], "weakest": ["id", "id", "id", "id"]}
 }
 ```
 

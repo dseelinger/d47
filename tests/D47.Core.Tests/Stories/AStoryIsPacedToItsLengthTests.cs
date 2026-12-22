@@ -7,7 +7,7 @@ using static D47.Core.Tests.Stories.StoryFixtures;
 
 namespace D47.Core.Tests.Stories;
 
-/// <summary>A story's clues, finale, stages and beats follow the length it was picked with.</summary>
+/// <summary>A story's clues, finale, stages and beats follow the number of clues in its hidden entry when it was picked.</summary>
 public sealed class AStoryIsPacedToItsLengthTests
 {
     private static readonly Story Week = new()
@@ -15,14 +15,14 @@ public sealed class AStoryIsPacedToItsLengthTests
         Id = Id,
         Title = Card.Title,
         PublicLayer = Card.Describe(),
-        Length = StoryPacing.OneWeek.Key,
+        ClueCount = StoryPacing.OneWeek.Clues,
         PickedAt = Now,
         BeaconScanAt = Now,
         Chapters = ["one"],
         ClueChapter = 1,
     };
 
-    private static readonly Story ThreeDays = Week with { Length = StoryPacing.ThreeDays.Key };
+    private static readonly Story ThreeDays = Week with { ClueCount = StoryPacing.ThreeDays.Clues };
 
     [Fact]
     public void AFiveChapterStorysCluesComeWithItsSecondAndThirdChapters()
@@ -65,7 +65,7 @@ public sealed class AStoryIsPacedToItsLengthTests
 
         fixtures.Stories.Update("F1", Id, story => story with
         {
-            Length = StoryPacing.OneWeek.Key,
+            ClueCount = StoryPacing.OneWeek.Clues,
             Chapters = ["one", "two", last],
             FinaleFrom = 2,
             CluesGiven = 4,
@@ -93,36 +93,36 @@ public sealed class AStoryIsPacedToItsLengthTests
     }
 
     [Theory]
-    [InlineData("3-days", 0, StoryStage.BreakIntoTwo)]
-    [InlineData("3-days", 1, StoryStage.Midpoint)]
-    [InlineData("1-week", 2, StoryStage.AllIsLost)]
-    [InlineData("2-weeks", 1, StoryStage.FunAndGames)]
-    [InlineData("2-weeks", 4, StoryStage.AllIsLost)]
-    [InlineData("1-month", 3, StoryStage.Midpoint)]
-    [InlineData("1-month", 5, StoryStage.AllIsLost)]
-    [InlineData("3-months", 3, StoryStage.FunAndGames)]
-    [InlineData("3-months", 5, StoryStage.BadGuysCloseIn)]
-    [InlineData("3-months", 7, StoryStage.DarkNightOfTheSoul)]
-    [InlineData("6-months", 4, StoryStage.FunAndGames)]
-    [InlineData("6-months", 8, StoryStage.DarkNightOfTheSoul)]
-    public void EachLengthHasItsOwnStages(string length, int given, StoryStage stage) =>
-        Assert.Equal(stage, StoryClues.Stage(Week with { Length = length, CluesGiven = given }));
+    [InlineData(1, 0, StoryStage.BreakIntoTwo)]
+    [InlineData(1, 1, StoryStage.Midpoint)]
+    [InlineData(2, 2, StoryStage.AllIsLost)]
+    [InlineData(4, 1, StoryStage.FunAndGames)]
+    [InlineData(4, 4, StoryStage.AllIsLost)]
+    [InlineData(5, 3, StoryStage.Midpoint)]
+    [InlineData(5, 5, StoryStage.AllIsLost)]
+    [InlineData(7, 3, StoryStage.FunAndGames)]
+    [InlineData(7, 5, StoryStage.BadGuysCloseIn)]
+    [InlineData(7, 7, StoryStage.DarkNightOfTheSoul)]
+    [InlineData(8, 4, StoryStage.FunAndGames)]
+    [InlineData(8, 8, StoryStage.DarkNightOfTheSoul)]
+    public void EachClueCountHasItsOwnStages(int clues, int given, StoryStage stage) =>
+        Assert.Equal(stage, StoryClues.Stage(Week with { ClueCount = clues, CluesGiven = given }));
 
     [Fact]
-    public void EveryLengthHasAStageForEachNumberOfCluesGiven() =>
+    public void EveryPacingHasAStageForEachNumberOfCluesGiven() =>
         Assert.All(StoryPacing.All, pacing => Assert.Equal(pacing.Clues + 1, pacing.Stages.Count));
 
     [Theory]
-    [InlineData("3-days", 2, 1, "3 chapters")]
-    [InlineData("1-week", 4, 2, "5 chapters")]
-    [InlineData("2-weeks", 6, 2, "7 chapters")]
-    [InlineData("1-month", 8, 3, "9 chapters")]
-    [InlineData("3-months", 10, 3, "11 chapters")]
-    [InlineData("6-months", 12, 4, "13 chapters")]
-    [InlineData("1-year", 18, 4, "19 chapters")]
-    public void EachLengthHasItsLinesFinaleAndName(string length, int lines, int finaleChapters, string name)
+    [InlineData(1, 2, 1, "3 chapters")]
+    [InlineData(2, 4, 2, "5 chapters")]
+    [InlineData(4, 6, 2, "7 chapters")]
+    [InlineData(5, 8, 3, "9 chapters")]
+    [InlineData(7, 10, 3, "11 chapters")]
+    [InlineData(8, 12, 4, "13 chapters")]
+    [InlineData(14, 18, 4, "19 chapters")]
+    public void EachClueCountHasItsLinesFinaleAndName(int clues, int lines, int finaleChapters, string name)
     {
-        var pacing = StoryPacing.Find(length)!;
+        var pacing = StoryPacing.ForClues(clues)!;
 
         Assert.Equal(lines, pacing.Lines);
         Assert.Equal(name, pacing.Name);
@@ -130,11 +130,11 @@ public sealed class AStoryIsPacedToItsLengthTests
     }
 
     [Theory]
-    [InlineData("2-weeks", "one play session")]
-    [InlineData("1-month", "one play session")]
-    [InlineData("3-months", "one to three play sessions")]
-    public void AChapterOfAStoryShorterThanElevenChaptersIsOnePlaySession(string length, string size) =>
-        Assert.Equal(size, ChapterFit.Size(StoryPacing.Find(length)!));
+    [InlineData(4, "one play session")]
+    [InlineData(5, "one play session")]
+    [InlineData(7, "one to three play sessions")]
+    public void AChapterOfAStoryShorterThanElevenChaptersIsOnePlaySession(int clues, string size) =>
+        Assert.Equal(size, ChapterFit.Size(StoryPacing.ForClues(clues)!));
 
     [Fact]
     public void TheFullSheetHasAllFifteenBeats() =>
@@ -142,20 +142,28 @@ public sealed class AStoryIsPacedToItsLengthTests
 
     [Trait("Category", "Integration")]
     [Fact]
-    public async Task APickedStoryKeepsItsCardsLength()
+    public async Task APickedStorySavesTheClueCountOfItsHiddenEntry()
     {
-        using var fixtures = StoryFixtures.ScriptedWith(Lines());
+        using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying(Lines())), Paced(StoryPacing.TwoWeeks));
 
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
 
         var story = fixtures.Stories.Current("F1")!;
 
-        Assert.Equal(StoryPacing.OneYear.Key, story.Length);
-        Assert.Contains("Length: 19 chapters", story.PublicLayer, StringComparison.Ordinal);
+        Assert.Equal(4, story.ClueCount);
+        Assert.Same(StoryPacing.TwoWeeks, story.Pacing);
+        Assert.DoesNotContain("Length", story.PublicLayer, StringComparison.Ordinal);
+        Assert.DoesNotContain("Written for", story.PublicLayer, StringComparison.Ordinal);
+
+        var saved = fixtures.Files.ReadText(fixtures.StoryPath)!;
+
+        Assert.Contains("\"clueCount\": 4", saved, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"length\"", saved, StringComparison.Ordinal);
+        Assert.Same(StoryPacing.TwoWeeks, StoryStore.Open(fixtures.StoryPath, fixtures.Files, NullLogger<StoryStore>.Instance).Current("F1")!.Pacing);
     }
 
     [Fact]
-    public void AStorySavedWithoutALengthIsAYear()
+    public void AStorySavedWithoutALengthOrAClueCountHasFourteenClues()
     {
         var files = new MemoryFileSystem();
         var path = Path.Combine(@"C:\d47-test", "story.json");
@@ -166,8 +174,77 @@ public sealed class AStoryIsPacedToItsLengthTests
 
         var story = StoryStore.Open(path, files, NullLogger<StoryStore>.Instance).Current("F1")!;
 
-        Assert.Equal(StoryPacing.OneYear.Key, story.Length);
+        Assert.Equal(14, story.ClueCount);
         Assert.Same(StoryPacing.OneYear, story.Pacing);
+    }
+
+    /// <summary>A format 3 run as v1.93.3 saved it.</summary>
+    [Theory]
+    [InlineData("3-days", 1)]
+    [InlineData("1-week", 2)]
+    [InlineData("2-weeks", 4)]
+    [InlineData("1-month", 5)]
+    [InlineData("3-months", 7)]
+    [InlineData("6-months", 8)]
+    [InlineData("1-year", 14)]
+    public void ARunSavedWithALengthKeepsItsChapterAndItsPacing(string length, int clues)
+    {
+        var files = new MemoryFileSystem();
+        var path = Path.Combine(@"C:\d47-test", "story.json");
+        var layer = "The Test Story \u2014 Quiet test.\\r\\nGenre: Whydunit\\r\\nLength: 9 chapters\\r\\nWritten for: For a mid-range commander: some ship engineering done.\\r\\n"
+            + "The core aboard once the beacon is scanned: Archivist\\r\\nIn the Commander's words: \\\"Length: 9 chapters of my life.\\\"";
+
+        files.WriteText(
+            path,
+            $$"""{"commanders":[{"frontierId":"F1","stories":[{"id":"old","format":3,"title":"Old","publicLayer":"{{layer}}","length":"{{length}}","chapters":["one","two"],"cluesGiven":1,"clueChapter":1,"beaconScanAt":"2026-09-30T12:00:00+00:00","pickedAt":"2026-09-30T12:00:00+00:00"}]}]}""");
+
+        var store = StoryStore.Open(path, files, NullLogger<StoryStore>.Instance);
+        var story = store.Current("F1")!;
+
+        Assert.Equal(clues, story.ClueCount);
+        Assert.Same(StoryPacing.Find(length), story.Pacing);
+        Assert.Equal("two", story.CurrentChapter);
+        Assert.Equal(1, story.CluesGiven);
+        Assert.Equal(
+            "The Test Story \u2014 Quiet test.\r\nGenre: Whydunit\r\nThe core aboard once the beacon is scanned: Archivist\r\nIn the Commander's words: \"Length: 9 chapters of my life.\"",
+            story.PublicLayer);
+
+        store.Update("F1", "old", saved => saved with { Sessions = 2 });
+
+        Assert.DoesNotContain("\"length\"", files.ReadText(path)!, StringComparison.Ordinal);
+        Assert.Same(StoryPacing.Find(length), StoryStore.Open(path, files, NullLogger<StoryStore>.Instance).Current("F1")!.Pacing);
+    }
+
+    [Trait("Category", "Integration")]
+    [Fact]
+    public async Task TheChapterWriterIsToldNoLevelAndThatWhatIsTrueNowWins()
+    {
+        using var fixtures = StoryFixtures.ScriptedWith(Lines());
+
+        Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
+
+        var prompt = fixtures.Provider.Requests[0].Prompt.History[0].Text;
+
+        Assert.Contains("about ships, credits or ranks, what is true right now wins", prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("The story was written for", prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("Written for:", prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("Length:", prompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task APickIsRefusedWhileTheHiddenEntryIsNotOnDisk()
+    {
+        using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(), Secret with { Id = "another-story" });
+
+        Assert.False(fixtures.Director.Remembers("F1", Card));
+        Assert.Equal("The hidden layer of The Test Story is missing from this build.", await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
+        Assert.Null(fixtures.Stories.Current("F1"));
+        Assert.Null(fixtures.Backstory);
+
+        fixtures.Stories.Save("F1", Week with { Id = Other.Id, Title = Other.Title });
+
+        Assert.Equal("The hidden layer of The Test Story is missing from this build.", await fixtures.Director.SwitchAsync("F1", Id, Now, CancellationToken.None));
+        Assert.Equal(Other.Id, fixtures.Stories.Current("F1")!.Id);
     }
 
     private static string[] Keys(StoryStage stage, int? finale = null) =>

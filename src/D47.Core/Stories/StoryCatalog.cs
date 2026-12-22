@@ -32,9 +32,6 @@ public sealed record StoryCard
         "Superhero",
     ];
 
-    /// <summary>The Commander levels a card's <see cref="Level"/> is one of; a guide to choosing, not a limit.</summary>
-    public static readonly IReadOnlyList<string> Levels = ["new", "midrange", "endgame"];
-
     public required string Id { get; init; }
 
     /// <summary>The story format the card is written in; 0 for a card without one. Only <see cref="Story.CurrentFormat"/> is listed.</summary>
@@ -47,13 +44,7 @@ public sealed record StoryCard
     /// <summary>One of <see cref="Genres"/>.</summary>
     public required string Genre { get; init; }
 
-    /// <summary>One of <see cref="Levels"/>: the Commander the story was written for.</summary>
-    public required string Level { get; init; }
-
     public string? Tone { get; init; }
-
-    /// <summary>The key of one of <see cref="StoryPacing.All"/>: how long the story runs.</summary>
-    public string? Length { get; init; }
 
     /// <summary>One of <see cref="StoryBlack.Values"/>: how much of the story is in the black; null on a card published without it.</summary>
     public string? Black { get; init; }
@@ -64,29 +55,8 @@ public sealed record StoryCard
     /// <summary>The SHA-256 of the story's <c>.sealed</c> file in lower-case hex; null on a card published without it.</summary>
     public string? SealedSha256 { get; init; }
 
-    /// <summary>How the story is paced: by its <see cref="Length"/>, or as a year for a missing or unknown key.</summary>
-    public StoryPacing Pacing => StoryPacing.Find(Length) ?? StoryPacing.OneYear;
-
     /// <summary>The id of the Guardian core the story is written for; it comes aboard at the beacon scan.</summary>
     public required string Core { get; init; }
-
-    /// <summary>The level as the list row names it.</summary>
-    public string LevelName => Level switch
-    {
-        "new" => "New commander",
-        "midrange" => "Mid-range commander",
-        "endgame" => "Endgame commander",
-        _ => Level,
-    };
-
-    /// <summary>What the level means, as the story's page shows it.</summary>
-    public string LevelGuideline => Level switch
-    {
-        "new" => "For a new commander: no engineering done yet.",
-        "midrange" => "For a mid-range commander: some ship engineering done.",
-        "endgame" => "For an endgame commander: most ship and on-foot engineers unlocked, and at least one ship, suit and weapon fully engineered.",
-        _ => Level,
-    };
 
     /// <summary>The name of <see cref="Core"/>.</summary>
     public string CoreName => PersonaCatalog.Resolve(Core).Name;
@@ -179,8 +149,6 @@ public sealed record StoryCard
         var text = new StringBuilder();
         text.AppendLine(Tone is { Length: > 0 } tone ? $"{Title} — {tone}." : $"{Title}.");
         Line(text, "Genre", Genre);
-        Line(text, "Length", Pacing.Name);
-        Line(text, "Written for", LevelGuideline);
         Line(text, "The core aboard once the beacon is scanned", CoreName);
         text.AppendLine($"In the Commander's words: \"{InYourWords}\"");
         if (withBeacon)
@@ -395,7 +363,7 @@ public sealed record StorySpeakerVersion
 
 /// <summary>
 /// A cast member's time aboard: from the <see cref="Boards"/> beat up to, not including, the <see cref="Leaves"/> beat,
-/// each a key of the story length's <see cref="StoryPacing.BeatKeys"/>. Null boards at the story's start; null leaves at its end.
+/// each a key of the story's <see cref="StoryPacing.BeatKeys"/>. Null boards at the story's start; null leaves at its end.
 /// <paramref name="Place"/> is <see cref="Ship"/> or <see cref="Carrier"/>; null is the ship.
 /// </summary>
 public sealed record StorySpeakerAboard(
@@ -412,7 +380,7 @@ public sealed record StorySpeakerAboard(
 
 /// <summary>
 /// A span of a story in the black: from the <see cref="From"/> beat up to, not including, the <see cref="To"/> beat, each a key of
-/// the story length's <see cref="StoryPacing.BeatKeys"/>. Null from is the story's start; null to is its end. Toward, when set,
+/// the story's <see cref="StoryPacing.BeatKeys"/>. Null from is the story's start; null to is its end. Toward, when set,
 /// names the systems the chapters in the span travel toward, in order.
 /// </summary>
 public sealed record StoryBlackSpan(string? From, string? To, StoryToward? Toward = null);
@@ -557,11 +525,15 @@ public sealed partial record StorySecret
     /// <summary>Fixed lines said in order at the pick, before the scan line and chapter one; null when the story has none.</summary>
     public IReadOnlyList<StoryLine>? Opening { get; init; }
 
-    /// <summary>The Commander's beacon scan before the story opens, narrated at the pick; only a story whose length narrates the scan has one.</summary>
+    /// <summary>The Commander's beacon scan before the story opens, narrated at the pick; only a story whose <see cref="Pacing"/> narrates the scan has one.</summary>
     public StoryLine? Scan { get; init; }
 
-    /// <summary>One line for each clue of the card's length.</summary>
+    /// <summary>One line for each clue before the finale; how many there are decides <see cref="Pacing"/>.</summary>
     public IReadOnlyList<StoryLine> Clues { get; init; } = [];
+
+    /// <summary>How the story is paced: by the number of <see cref="Clues"/>; null for a number that matches no pacing.</summary>
+    [JsonIgnore]
+    public StoryPacing? Pacing => StoryPacing.ForClues(Clues.Count);
 
     /// <summary>One line for each finale chapter.</summary>
     public IReadOnlyList<StoryLine> Finale { get; init; } = [];
@@ -840,20 +812,13 @@ public sealed class StoryCatalog
         {
             faults.AddRange(CardRuleFaults(card));
 
-            var pacing = StoryPacing.Find(card.Length);
-
             if (Secret(card.Id) is not { } hidden)
             {
                 faults.Add($"{card.Id}: there is no hidden entry.");
             }
             else
             {
-                faults.AddRange(CardFaults(card, hidden).Select(fault => $"{card.Id}: {fault}"));
-
-                if (pacing is not null)
-                {
-                    faults.AddRange(PacingFaults(hidden, pacing).Select(fault => $"{card.Id}: {fault}"));
-                }
+                faults.AddRange(CardFaults(card, hidden).Concat(PacingFaults(hidden)).Select(fault => $"{card.Id}: {fault}"));
             }
         }
 
@@ -877,13 +842,7 @@ public sealed class StoryCatalog
         ArgumentNullException.ThrowIfNull(secret);
 
         var faults = new List<string>(CardRuleFaults(card));
-        faults.AddRange(CardFaults(card, secret).Select(fault => $"{card.Id}: {fault}"));
-
-        if (StoryPacing.Find(card.Length) is { } pacing)
-        {
-            faults.AddRange(PacingFaults(secret, pacing).Select(fault => $"{card.Id}: {fault}"));
-        }
-
+        faults.AddRange(CardFaults(card, secret).Concat(PacingFaults(secret)).Select(fault => $"{card.Id}: {fault}"));
         faults.AddRange(Faults(secret, Personas()).Select(fault => $"{card.Id}: {fault}"));
         return faults;
     }
@@ -898,11 +857,6 @@ public sealed class StoryCatalog
             yield return $"{card.Id}: the genre is not one of the ten Save the Cat genres.";
         }
 
-        if (!StoryCard.Levels.Contains(card.Level, StringComparer.Ordinal))
-        {
-            yield return $"{card.Id}: the level is missing or is not new, midrange or endgame.";
-        }
-
         if (!PersonaCatalog.IsGuardian(card.Core) || card.Core == PersonaCatalog.Heretic.Id)
         {
             yield return $"{card.Id}: the core is missing, is not a Guardian core, or is the Heretic.";
@@ -911,16 +865,6 @@ public sealed class StoryCatalog
         if (string.IsNullOrWhiteSpace(card.Blurb))
         {
             yield return $"{card.Id}: the blurb is empty.";
-        }
-
-        if (StoryPacing.Find(card.Length) is null)
-        {
-            yield return $"{card.Id}: the length is missing or is not one of {string.Join(", ", StoryPacing.All.Select(length => length.Key))}.";
-        }
-
-        if (card.BeaconTrip && card.Pacing.NarratedScan)
-        {
-            yield return $"{card.Id}: beaconTrip is set on a story shorter than 9 chapters.";
         }
 
         if (card.Black is not null && !StoryBlack.Values.Contains(card.Black, StringComparer.Ordinal))
@@ -1192,9 +1136,18 @@ public sealed class StoryCatalog
         }
     }
 
-    /// <summary>Where a hidden entry does not fit its card's length: the scan line, the clue and finale counts, and exactly the length's beats.</summary>
-    private static IEnumerable<string> PacingFaults(StorySecret secret, StoryPacing pacing)
+    /// <summary>
+    /// Where a hidden entry does not fit the pacing its clue count gives: the scan line, the finale count, and exactly the
+    /// pacing's beats. A clue count that matches no pacing is the only fault named.
+    /// </summary>
+    private static IEnumerable<string> PacingFaults(StorySecret secret)
     {
+        if (secret.Pacing is not { } pacing)
+        {
+            yield return $"clues has {secret.Clues.Count.ToString(CultureInfo.InvariantCulture)} lines, not one of {string.Join(", ", StoryPacing.All.Select(each => each.Clues.ToString(CultureInfo.InvariantCulture)))}.";
+            yield break;
+        }
+
         var keys = pacing.BeatKeys;
 
         foreach (var (key, line) in secret.Beats.All)
@@ -1220,14 +1173,9 @@ public sealed class StoryCatalog
             yield return $"scan is set; a {pacing.Adjective} story flies to a real beacon.";
         }
 
-        if (secret.Clues.Count != pacing.Clues)
-        {
-            yield return $"clues has {secret.Clues.Count.ToString(CultureInfo.InvariantCulture)} lines, not {pacing.Clues.ToString(CultureInfo.InvariantCulture)} for {pacing.Name}.";
-        }
-
         if (secret.Finale.Count != pacing.FinaleChapters)
         {
-            yield return $"finale has {secret.Finale.Count.ToString(CultureInfo.InvariantCulture)} lines, not {pacing.FinaleChapters.ToString(CultureInfo.InvariantCulture)} for {pacing.Name}.";
+            yield return $"finale has {secret.Finale.Count.ToString(CultureInfo.InvariantCulture)} lines, not {pacing.FinaleChapters.ToString(CultureInfo.InvariantCulture)} for {pacing.Clues.ToString(CultureInfo.InvariantCulture)} clues.";
         }
 
         foreach (var fault in BlackFaults(secret, keys, pacing))
@@ -1305,7 +1253,7 @@ public sealed class StoryCatalog
         }
     }
 
-    /// <summary>Where the spans in the black name a beat outside the length's sheet, end at or before they start, or overlap.</summary>
+    /// <summary>Where the spans in the black name a beat outside the pacing's sheet, end at or before they start, or overlap.</summary>
     private static IEnumerable<string> TowardFaults(string name, StoryToward toward)
     {
         if (toward.Stops.Count == 0)
@@ -1422,13 +1370,22 @@ public sealed class StoryCatalog
         return voiceFits ? null : $"{name} has a voice that {provider} does not have.";
     }
 
-    /// <summary>Where a card names a member that has versions: by token, or by either version's name.</summary>
+    /// <summary>
+    /// Where a card does not fit its hidden entry: the beacon trip, the amount in the black, the cast pictures, and a member
+    /// with versions named by token or by either version's name.
+    /// </summary>
     private static IEnumerable<string> CardFaults(StoryCard card, StorySecret secret)
     {
-        if (card.Black is not null && StoryBlack.Values.Contains(card.Black, StringComparer.Ordinal)
-            && StoryBlack.Parse(card.Black) != StoryBlack.Amount(secret, card.Pacing))
+        if (card.BeaconTrip && secret.Pacing is { NarratedScan: true })
         {
-            yield return $"black is {card.Black}, but the hidden entry's spans put {StoryBlack.Values[(int)StoryBlack.Amount(secret, card.Pacing)]} of the story in the black.";
+            yield return "beaconTrip is set on a story shorter than 9 chapters.";
+        }
+
+        if (card.Black is not null && StoryBlack.Values.Contains(card.Black, StringComparer.Ordinal)
+            && secret.Pacing is { } pacing
+            && StoryBlack.Parse(card.Black) != StoryBlack.Amount(secret, pacing))
+        {
+            yield return $"black is {card.Black}, but the hidden entry's spans put {StoryBlack.Values[(int)StoryBlack.Amount(secret, pacing)]} of the story in the black.";
         }
 
         var expected = secret.Cast

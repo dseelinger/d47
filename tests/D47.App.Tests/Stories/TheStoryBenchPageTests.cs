@@ -48,7 +48,7 @@ public sealed class TheStoryBenchPageTests
             Id = StoryFixture.Story.Id,
             Title = StoryFixture.Story.Title,
             PublicLayer = "-",
-            Length = StoryPacing.OneMonth.Key,
+            ClueCount = StoryPacing.OneMonth.Clues,
             PickedAt = Now,
             BeaconScanAt = Now,
             Chapters = ["one"],
@@ -329,7 +329,7 @@ public sealed class TheStoryBenchPageTests
     }
 
     [AvaloniaFact]
-    public void TheJumpSectionShowsTheStoryInFourTiles()
+    public void TheJumpSectionShowsTheStoryInThreeTiles()
     {
         var rig = Build(benchOn: true);
 
@@ -338,11 +338,13 @@ public sealed class TheStoryBenchPageTests
 
         var drawn = Drawn(rig.Panel);
 
-        foreach (var label in new[] { "Story", "Length", "Clues given", "Stage" })
+        foreach (var label in new[] { "Story", "Clues given", "Stage" })
         {
             Assert.Contains(drawn, text => string.Equals(text, label, StringComparison.OrdinalIgnoreCase));
         }
 
+        Assert.DoesNotContain(drawn, text => string.Equals(text, "Length", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(drawn, text => text.Contains(StoryPacing.OneMonth.Name, StringComparison.OrdinalIgnoreCase));
         Assert.Contains($"0 / {StoryPacing.OneMonth.Clues}", drawn);
         Assert.Contains(StoryClues.StageName(StoryClues.Stage(rig.Stories.Current("F1")!)), drawn);
     }
@@ -387,7 +389,7 @@ public sealed class TheStoryBenchPageTests
             Id = "s",
             Title = "S",
             PublicLayer = "-",
-            Length = StoryPacing.OneMonth.Key,
+            ClueCount = StoryPacing.OneMonth.Clues,
             CluesGiven = 2,
         };
 

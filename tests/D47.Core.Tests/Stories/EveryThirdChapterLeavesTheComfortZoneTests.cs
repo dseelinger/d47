@@ -46,11 +46,11 @@ public sealed class EveryThirdChapterLeavesTheComfortZoneTests
                 RoundScriptedLlmProvider.Saying(NextLines), RoundScriptedLlmProvider.Saying(NothingObjected),
                 RoundScriptedLlmProvider.Saying(NextLines), RoundScriptedLlmProvider.Saying(NothingObjected),
                 RoundScriptedLlmProvider.Saying(NextLines), RoundScriptedLlmProvider.Saying(NothingObjected)),
-            card: Card with { Length = "2-weeks" });
+            Paced(StoryPacing.TwoWeeks));
         CommanderGameState? game = null;
         fixtures.Director.Game = () => game;
 
-        // A two-week story's beacon scan is narrated at the pick, so chapter one is the first after it.
+        // A seven-chapter story's beacon scan is narrated at the pick, so chapter one is the first after it.
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
         fixtures.Finish("F1", fixtures.Stories.Current("F1")!.Chapters[^1], Now);
         Assert.Null(await fixtures.Director.WriteNextAsync("F1", Now.AddDays(1), CancellationToken.None));

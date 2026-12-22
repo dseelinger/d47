@@ -24,7 +24,7 @@ public sealed class StoriesView : UserControl, IPageSummary
 
     public const string ReadPrefix = "story.read.";
 
-    public string Summary => "Stock stories of 3 to 19 chapters, told one at a time.";
+    public string Summary => "Stock stories, told one chapter at a time.";
 
     event EventHandler? IPageSummary.SummaryChanged
     {
@@ -242,8 +242,10 @@ public sealed class StoriesView : UserControl, IPageSummary
 
         var others = offered.Where(card => !string.Equals(card.Id, current?.Id, StringComparison.OrdinalIgnoreCase)).ToList();
         var ratings = Ratings;
-        var filter = ratings is null ? _filter with { MinStars = null, Sort = StorySort.Catalogue } : _filter;
-        var shown = filter.Order(others.Where(card => filter.Matches(card, ratings ?? StoryRatings.Empty)), ratings ?? StoryRatings.Empty).ToList();
+        var filter = ratings is null ? _filter with { MinStars = null } : _filter;
+        var shown = others.Where(card => filter.Matches(card, ratings ?? StoryRatings.Empty))
+            .OrderBy(card => card.Title, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         _filters.IsVisible = offered.Count > 0;
         _filters.RatingsShown = ratings is not null;
@@ -281,7 +283,7 @@ public sealed class StoriesView : UserControl, IPageSummary
         name.FontSize = TypeScale.Subheading;
         name.LetterSpacing = TypeScale.Subheading * 0.03;
         parts.Add(name);
-        parts.Add(AdventuresPage.RowSecondary($"{card.Pacing.Name} · {card.LevelName} · {card.CoreName}{(finished ? " · Finished" : string.Empty)}"));
+        parts.Add(AdventuresPage.RowSecondary($"{card.CoreName}{(finished ? " · Finished" : string.Empty)}"));
 
         var blurb = new ClampedText { FullText = card.Blurb, TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = TypeScale.Tip };
         ThemeInk.Bind(blurb, TextBlock.ForegroundProperty, ThemeManager.GreyKey);
@@ -953,8 +955,6 @@ public sealed class StoriesView : UserControl, IPageSummary
         {
             page.Children.Add(RatingSection(client, card.Id, status, commander));
         }
-
-        page.Children.Add(AdventuresPage.Muted($"{card.Pacing.Name} · {card.LevelGuideline}"));
 
         if (card.InTheBlack != StoryBlackAmount.None)
         {

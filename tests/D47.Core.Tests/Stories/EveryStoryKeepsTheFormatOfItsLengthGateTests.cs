@@ -4,8 +4,8 @@ using Xunit;
 namespace D47.Core.Tests.Stories;
 
 /// <summary>
-/// Every stock story keeps the format of its length: a Save the Cat genre, a length and a blurb on the card, and a
-/// hidden entry with the length's beats, clues and finale lines, one to four options and a cast of local voices.
+/// Every stock story keeps the format its number of clues gives: a Save the Cat genre and a blurb on the card, and a
+/// hidden entry with that pacing's beats and finale lines, one to four options and a cast of local voices.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class EveryStoryKeepsTheFormatOfItsLengthGateTests
@@ -13,8 +13,6 @@ public sealed class EveryStoryKeepsTheFormatOfItsLengthGateTests
     private static readonly StoryCard Card = StoryFixtures.Card;
 
     private static readonly StorySecret Secret = StoryFixtures.Secret;
-
-    private static readonly StoryCard WeekCard = Card with { Length = StoryPacing.OneWeek.Key };
 
     /// <summary>A hidden entry that fits a week: a scan line, two clues, two finale lines and the short sheet's seven beats.</summary>
     private static readonly StorySecret Week = Secret with
@@ -63,16 +61,14 @@ public sealed class EveryStoryKeepsTheFormatOfItsLengthGateTests
     private static (string Named, StoryCard Card, StorySecret? Secret) Broken(string rule) => rule switch
     {
         "genre" => ("genre", Card with { Genre = "Western" }, Secret),
-        "no-level" => ("the level", Card with { Level = "" }, Secret),
-        "veteran-level" => ("the level", Card with { Level = "veteran" }, Secret),
-        "no-length" => ("the length", Card with { Length = null }, Secret),
-        "two-day-length" => ("the length", Card with { Length = "2-days" }, Secret),
-        "week-with-fourteen-clues" => ("clues has 14 lines, not 2", WeekCard, Week with { Clues = Secret.Clues }),
-        "week-with-a-b-story" => ("beats.bStory is not a beat", WeekCard, Week with { Beats = Week.Beats with { BStory = "A dock worker." } }),
-        "week-without-a-scan" => ("scan is missing", WeekCard, Week with { Scan = null }),
-        "month-with-a-scan" => ("scan is set", Card with { Length = StoryPacing.OneMonth.Key }, Week),
-        "scan-by-a-stranger" => ("scan is spoken by stranger", WeekCard, Week with { Scan = Week.Scan! with { Speaker = "stranger" } }),
-        "week-without-its-midpoint" => ("beats.midpoint is missing", WeekCard, Week with { Beats = Week.Beats with { Midpoint = null } }),
+        "no-clues" => ("clues has 0 lines, not one of 1, 2, 4, 5, 7, 8, 14", Card, Secret with { Clues = [] }),
+        "week-with-three-clues" => ("clues has 3 lines, not one of 1, 2, 4, 5, 7, 8, 14", Card, Week with { Clues = [.. Secret.Clues.Take(3)] }),
+        "week-with-one-clue" => ("finale has 2 lines, not 1 for 1 clues", Card, Week with { Clues = [.. Secret.Clues.Take(1)] }),
+        "week-with-a-b-story" => ("beats.bStory is not a beat", Card, Week with { Beats = Week.Beats with { BStory = "A dock worker." } }),
+        "week-without-a-scan" => ("scan is missing", Card, Week with { Scan = null }),
+        "month-with-a-scan" => ("scan is set", Card, Week with { Clues = [.. Secret.Clues.Take(5)] }),
+        "scan-by-a-stranger" => ("scan is spoken by stranger", Card, Week with { Scan = Week.Scan! with { Speaker = "stranger" } }),
+        "week-without-its-midpoint" => ("beats.midpoint is missing", Card, Week with { Beats = Week.Beats with { Midpoint = null } }),
         "no-core" => ("the core is missing", Card with { Core = "" }, Secret),
         "unknown-core" => ("the core is missing", Card with { Core = "nobody" }, Secret),
         "stock-core" => ("the core is missing", Card with { Core = "covas" }, Secret),
@@ -100,7 +96,7 @@ public sealed class EveryStoryKeepsTheFormatOfItsLengthGateTests
         "effect-level-zero" => ("cast[0]", Card, Secret with { Cast = [Speaker with { Effects = [new("glitch", 0)] }] }),
         "effect-level-twenty-one" => ("cast[0]", Card, Secret with { Cast = [Speaker with { Effects = [new("glitch", 21)] }] }),
         "effect-listed-twice" => ("twice", Card, Secret with { Cast = [Speaker with { Effects = [new("glitch", 5), new("glitch", 9)] }] }),
-        "week-boarding-at-set-up" => ("cast[0].aboard.boards is setUp, which is not a beat of a 5-chapter story", WeekCard, Week with { Cast = [Speaker with { Aboard = [new("setUp", null)] }] }),
+        "week-boarding-at-set-up" => ("cast[0].aboard.boards is setUp, which is not a beat of a 5-chapter story", Card, Week with { Cast = [Speaker with { Aboard = [new("setUp", null)] }] }),
         "leaving-at-no-beat" => ("cast[0].aboard.leaves is climax", Card, Secret with { Cast = [Speaker with { Aboard = [new(null, "climax")] }] }),
         "leaving-before-boarding" => ("cast[0].aboard leaves at or before", Card, Secret with { Cast = [Speaker with { Aboard = [new("midpoint", "catalyst")] }] }),
         "leaving-where-it-boards" => ("cast[0].aboard leaves at or before", Card, Secret with { Cast = [Speaker with { Aboard = [new("midpoint", "midpoint")] }] }),
@@ -142,18 +138,18 @@ public sealed class EveryStoryKeepsTheFormatOfItsLengthGateTests
 
     [Fact]
     public void AWeekLongStoryWithAWeeksLinesAndBeatsKeepsTheFormat() =>
-        Assert.Empty(new StoryCatalog([WeekCard], () => [Week]).Faults());
+        Assert.Empty(new StoryCatalog([Card], () => [Week]).Faults());
 
     [Fact]
     public void AStoryOfAnyLengthMayOpenWithFixedLines()
     {
         Assert.Empty(new StoryCatalog([Card], () => [Secret with { Opening = Opening }]).Faults());
-        Assert.Empty(new StoryCatalog([WeekCard], () => [Week with { Opening = Opening }]).Faults());
+        Assert.Empty(new StoryCatalog([Card], () => [Week with { Opening = Opening }]).Faults());
     }
 
     [Fact]
-    public void EveryCardNamesALength() =>
-        Assert.All(StoryFixtures.Catalog.Cards, card => Assert.NotNull(StoryPacing.Find(card.Length)));
+    public void NoTwoPacingsHaveTheSameNumberOfClues() =>
+        Assert.Equal(StoryPacing.All.Count, StoryPacing.All.Select(pacing => pacing.Clues).Distinct().Count());
 
     [Fact]
     public void ASpeakerWithALinkAndEffectsKeepsTheFormat() =>
@@ -163,7 +159,7 @@ public sealed class EveryStoryKeepsTheFormatOfItsLengthGateTests
     public void ASpeakerAboardBetweenTwoOfItsLengthsBeatsKeepsTheFormat()
     {
         Assert.Empty(new StoryCatalog([Card], () => [Secret with { Cast = [Speaker with { Aboard = [new("midpoint", "allIsLost")] }] }]).Faults());
-        Assert.Empty(new StoryCatalog([WeekCard], () => [Week with { Cast = [Speaker with { Aboard = [new("breakIntoTwo", null)] }] }]).Faults());
+        Assert.Empty(new StoryCatalog([Card], () => [Week with { Cast = [Speaker with { Aboard = [new("breakIntoTwo", null)] }] }]).Faults());
         Assert.Empty(new StoryCatalog([Card], () => [Secret with { Cast = [Speaker with { Aboard = [new(null, null)] }] }]).Faults());
     }
 
@@ -171,7 +167,7 @@ public sealed class EveryStoryKeepsTheFormatOfItsLengthGateTests
     public void ASpeakerAboardInSpansInStoryOrderKeepsTheFormat()
     {
         Assert.Empty(new StoryCatalog([Card], () => [Secret with { Cast = [Speaker with { Aboard = [new(null, "catalyst"), new("midpoint", "allIsLost"), new("finale", null)] }] }]).Faults());
-        Assert.Empty(new StoryCatalog([WeekCard], () => [Week with { Cast = [Speaker with { Aboard = [new("catalyst", "breakIntoTwo"), new("midpoint", "allIsLost")] }] }]).Faults());
+        Assert.Empty(new StoryCatalog([Card], () => [Week with { Cast = [Speaker with { Aboard = [new("catalyst", "breakIntoTwo"), new("midpoint", "allIsLost")] }] }]).Faults());
     }
 
     [Fact]
@@ -211,11 +207,9 @@ public sealed class EveryStoryKeepsTheFormatOfItsLengthGateTests
 
     [Theory]
     [InlineData("genre")]
-    [InlineData("no-level")]
-    [InlineData("veteran-level")]
-    [InlineData("no-length")]
-    [InlineData("two-day-length")]
-    [InlineData("week-with-fourteen-clues")]
+    [InlineData("no-clues")]
+    [InlineData("week-with-three-clues")]
+    [InlineData("week-with-one-clue")]
     [InlineData("week-with-a-b-story")]
     [InlineData("week-without-a-scan")]
     [InlineData("month-with-a-scan")]

@@ -13,7 +13,7 @@ public sealed class ABeaconTripCardAlwaysFliesToTheBeaconTests
         Id = Other.Id,
         Title = Other.Title,
         PublicLayer = Other.Describe(),
-        Length = StoryPacing.OneYear.Key,
+        ClueCount = StoryPacing.OneYear.Clues,
         State = StoryState.Finished,
         PickedAt = Now.AddDays(-200),
         BeaconScanAt = Now.AddDays(-199),
@@ -27,12 +27,13 @@ public sealed class ABeaconTripCardAlwaysFliesToTheBeaconTests
             RoundScriptedLlmProvider.Saying(Lines()),
             RoundScriptedLlmProvider.Saying(NothingObjected),
         ]),
-        card: card);
+        Paced(StoryPacing.ThreeMonths),
+        card);
 
     [Fact]
     public async Task TheFlagMakesTheStoryFlyWithAScanOnRecord()
     {
-        var card = Card with { Length = StoryPacing.ThreeMonths.Key, BeaconTrip = true };
+        var card = Card with { BeaconTrip = true };
         using var fixtures = Fixtures(card);
         fixtures.Stories.Save("F1", OnRecord());
 
@@ -50,11 +51,10 @@ public sealed class ABeaconTripCardAlwaysFliesToTheBeaconTests
     [Fact]
     public async Task TheSameStoryWithoutTheFlagOpensRemembered()
     {
-        var card = Card with { Length = StoryPacing.ThreeMonths.Key };
-        using var fixtures = Fixtures(card);
+        using var fixtures = Fixtures(Card);
         fixtures.Stories.Save("F1", OnRecord());
 
-        Assert.True(fixtures.Director.Remembers("F1", card));
+        Assert.True(fixtures.Director.Remembers("F1", Card));
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
 
         Assert.Equal(Now, fixtures.Stories.Current("F1")!.BeaconScanAt);
@@ -69,11 +69,13 @@ public sealed class ABeaconTripCardAlwaysFliesToTheBeaconTests
     [Fact]
     public void ABeaconTripOnAShortStoryIsAFault()
     {
-        var card = Card with { Length = StoryPacing.TwoWeeks.Key, BeaconTrip = true };
+        var card = Card with { BeaconTrip = true };
+        var secret = Paced(StoryPacing.TwoWeeks);
 
-        Assert.Contains(StoryCatalog.Faults(card, Secret), fault => fault.Contains("beaconTrip", StringComparison.Ordinal));
+        Assert.DoesNotContain(StoryCatalog.Faults(card, Secret), fault => fault.Contains("beaconTrip", StringComparison.Ordinal));
+        Assert.Contains(StoryCatalog.Faults(card, secret), fault => fault.Contains("beaconTrip", StringComparison.Ordinal));
         Assert.DoesNotContain(
-            StoryCatalog.Faults(card with { BeaconTrip = false }, Secret),
+            StoryCatalog.Faults(card with { BeaconTrip = false }, secret),
             fault => fault.Contains("beaconTrip", StringComparison.Ordinal));
     }
 }

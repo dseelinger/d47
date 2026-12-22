@@ -9,23 +9,23 @@ namespace D47.Core.Tests.Stories;
 
 /// <summary>
 /// A story played straight through, every clue given as it falls due, takes one chapter for act one, one for each clue and
-/// the finale's, and every stage its length has hands its beats to a chapter.
+/// the finale's, and every stage its pacing has hands its beats to a chapter.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class AnUninterruptedRunTakesItsLengthInChaptersTests
 {
     [Theory]
-    [InlineData("3-days", 3)]
-    [InlineData("1-week", 5)]
-    [InlineData("2-weeks", 7)]
-    [InlineData("1-month", 9)]
-    [InlineData("3-months", 11)]
-    [InlineData("6-months", 13)]
-    [InlineData("1-year", 19)]
-    public async Task EachLengthTakesItsCount(string length, int chapters)
+    [InlineData(1, 3)]
+    [InlineData(2, 5)]
+    [InlineData(4, 7)]
+    [InlineData(5, 9)]
+    [InlineData(7, 11)]
+    [InlineData(8, 13)]
+    [InlineData(14, 19)]
+    public async Task EachClueCountTakesItsChapters(int clues, int chapters)
     {
-        var pacing = StoryPacing.Find(length)!;
-        using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(), card: Card with { Length = length })
+        var pacing = StoryPacing.ForClues(clues)!;
+        using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(), Paced(pacing))
         {
             Answers = ask => new AdventureOutcome(
                 GeneratedChapter(

@@ -28,7 +28,7 @@ public sealed class TheStoryBenchListsEveryStoryRunTests
         Id = id,
         Title = title,
         PublicLayer = "-",
-        Length = StoryPacing.OneMonth.Key,
+        ClueCount = StoryPacing.OneMonth.Clues,
         PickedAt = Now.AddDays(-day),
         State = state,
         StoppedAt = stopped,

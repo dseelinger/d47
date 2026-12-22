@@ -62,12 +62,16 @@ public sealed record Story
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int Format { get; init; }
 
-    /// <summary>The card's length key when the story was picked; a story saved without one is a year.</summary>
-    public string Length { get; init; } = StoryPacing.OneYear.Key;
+    /// <summary>The number of clues in the hidden entry when the story was picked; a story saved without one has fourteen.</summary>
+    public int ClueCount { get; init; } = StoryPacing.OneYear.Clues;
 
-    /// <summary>How the story is paced: by its <see cref="Length"/>, or as a year for a key this build does not know.</summary>
+    /// <summary>Read from older files only: the <see cref="StoryPacing.Key"/> that <see cref="StoryStore"/> replaces with <see cref="ClueCount"/> on load.</summary>
+    [JsonPropertyName("length")]
+    public string? PacingKeyBefore { get; init; }
+
+    /// <summary>How the story is paced: by its <see cref="ClueCount"/>, or as fourteen clues for a count this build does not know.</summary>
     [JsonIgnore]
-    public StoryPacing Pacing => StoryPacing.Find(Length) ?? StoryPacing.OneYear;
+    public StoryPacing Pacing => StoryPacing.ForClues(ClueCount) ?? StoryPacing.OneYear;
 
     /// <summary>The chapters' adventure keys, oldest first.</summary>
     public IReadOnlyList<string> Chapters { get; init; } = [];

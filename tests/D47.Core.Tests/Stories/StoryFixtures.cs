@@ -32,8 +32,6 @@ internal sealed class StoryFixtures : IDisposable
         Number = 1,
         Title = "The Test Story",
         Genre = "Whydunit",
-        Level = "new",
-        Length = "1-year",
         Tone = "Quiet test",
         Core = "archivist",
         Blurb = "A voice in the cockpit knows a song it should not.",
@@ -81,6 +79,14 @@ internal sealed class StoryFixtures : IDisposable
         Options = [new StoryOption { Id = "keep", Label = "Keep her", After = "She stays.", Add = ["warden"] }],
         Cast = [new StorySpeaker { Id = "dock-hand", Name = "Ren", Who = "A tired dock hand, short words.", Provider = StorySpeaker.Kokoro, Voice = "bm_george" }],
     };
+
+    /// <summary><paramref name="secret"/>, or <see cref="Secret"/> without one, cut to the clues and finale lines of <paramref name="pacing"/>.</summary>
+    public static StorySecret Paced(StoryPacing pacing, StorySecret? secret = null)
+    {
+        secret ??= Secret;
+
+        return secret with { Clues = [.. secret.Clues.Take(pacing.Clues)], Finale = [.. secret.Finale.Take(pacing.FinaleChapters)] };
+    }
 
     /// <summary>
     /// <see cref="Secret"/> with a cast member, cray, in two versions: Ellie for a Commander who is a man, Ellis for one

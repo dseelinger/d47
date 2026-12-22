@@ -177,7 +177,7 @@ public static class StoryClues
     };
 
     /// <summary>
-    /// Every beat the story's length has, in story order, each reached, current or later. A beat belongs to the first
+    /// Every beat the story has, in story order, each reached, current or later. A beat belongs to the first
     /// stage that hands it out; <c>finalImage</c> belongs to the last finale chapter. Names only, never the beat's line.
     /// </summary>
     public static IReadOnlyList<StoryBeatStanding> BeatSheet(Story story)
@@ -231,7 +231,7 @@ public static class StoryClues
     /// <summary>
     /// The sealed keys of the beats of a stage. Act one stops before <c>breakIntoTwo</c> while the
     /// beacon is out of reach; the last finale chapter adds <c>finalImage</c>. A short sheet has only the beats of
-    /// the stages its length reaches. A <paramref name="laterActOne"/> chapter skips the act-one beats an earlier
+    /// the stages the story reaches. A <paramref name="laterActOne"/> chapter skips the act-one beats an earlier
     /// chapter had, down to the last one when none follow.
     /// </summary>
     public static IReadOnlyList<string> BeatKeys(StoryPacing pacing, StoryStage stage, bool beaconInReach, int? finaleChapter, bool laterActOne = false)

@@ -24,7 +24,7 @@ import unicodedata
 SKILL = pathlib.Path(__file__).with_name("SKILL.md")
 RELEASE = "stories-3"
 OLDER = "stories-1"
-LEVEL_ORDER = {"N": 0, "M": 1, "E": 2}
+LETTER_ORDER = {"N": 0, "M": 1, "E": 2}
 LENGTH_ORDER = {"3D": 0, "1W": 1, "2W": 2, "1M": 3, "3M": 4, "6M": 5, "1Y": 6}
 
 
@@ -35,8 +35,8 @@ def ascii_text(text):
 
 
 def sort_key(premise_id):
-    level, length, slot = premise_id.split("-")
-    return LEVEL_ORDER[level], LENGTH_ORDER[length], slot
+    letter, length, slot = premise_id.split("-")
+    return LETTER_ORDER[letter], LENGTH_ORDER[length], slot
 
 
 def published_index(release=RELEASE):
@@ -66,7 +66,7 @@ def encode(args):
         "premiseCount": len(premises),
         "ids": [p["id"] for p in premises],
         "publishedCards": [
-            {k: ascii_text(str(c.get(k, ""))) for k in ("title", "level", "length", "genre", "core", "tone", "blurb")} for c in cards],
+            {k: ascii_text(str(c.get(k, ""))) for k in ("title", "length", "genre", "core", "tone", "blurb")} for c in cards],
         "titlesAlreadyUsed": used_titles(cards),
     }
     if args.changes:
@@ -129,15 +129,13 @@ def lint(args):
         faults.append("batch: a title repeats")
     slots = {}
     for p in premises:
-        slots.setdefault((p["level"], p["length"]), []).append(p)
-    for key, pair in slots.items():
+        slots.setdefault(p["id"].rsplit("-", 1)[0], []).append(p)
+    for pair in slots.values():
         if len(pair) == 2 and (pair[0]["genre"] == pair[1]["genre"] or pair[0]["core"] == pair[1]["core"]):
             faults.append(f"{pair[0]['id']}/{pair[1]['id']}: slot pair shares a genre or core")
-    for level in ("new", "midrange", "endgame"):
-        group = [p for p in premises if p["level"] == level]
-        kinds = [p.get("twistKind") for p in group]
-        if group and abs(kinds.count("hidden deception") - kinds.count("reversal of the goal")) > 4:
-            faults.append(f"{level}: twist kinds {kinds.count('hidden deception')} deception, {kinds.count('reversal of the goal')} reversal")
+    kinds = [p.get("twistKind") for p in premises]
+    if abs(kinds.count("hidden deception") - kinds.count("reversal of the goal")) > 4:
+        faults.append(f"batch: twist kinds {kinds.count('hidden deception')} deception, {kinds.count('reversal of the goal')} reversal")
     for fault in faults:
         print(fault)
     print(f"{len(premises)} premises, {len(faults)} faults")

@@ -16,6 +16,8 @@ Public
 
 Hidden
 
+Where the public layer disagrees with what is true right now about ships, credits or ranks, what is true right now wins, and the story's people and events stay.
+
 No line may say how long it has been since an earlier chapter, or since anything that happened in one: the Commander plays the chapters at their own pace.
 The Commander has not yet scanned a Guardian beacon.
 Never write a line that states the hidden story. A chapter may echo a clue the Commander has had.
