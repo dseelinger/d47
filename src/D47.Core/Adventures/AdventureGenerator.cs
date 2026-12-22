@@ -147,8 +147,8 @@ public sealed record AdventureBeaconAway(string System, double LightYears, strin
 public sealed record AdventureActivity(string Name, TriggerKind Kind, string? MissionFamily = null);
 
 /// <summary>
-/// The stock story a chapter belongs to: both layers, how long it has run, where it stands in its beat sheet,
-/// and the beacon act one works toward.
+/// The stock story a chapter belongs to: both layers, whether its Guardian beacon has been scanned, where it stands in its
+/// beat sheet, and the beacon act one works toward.
 /// </summary>
 public sealed record AdventureStory(
     string Id,
@@ -156,15 +156,14 @@ public sealed record AdventureStory(
     string Public,
     string Hidden,
     int Chapter,
-    int DaysRunning,
-    int? DaysSinceBeacon,
+    bool BeaconScanned,
     AdventureBeacon? Beacon = null,
     string? Level = null,
     string? Stage = null,
     IReadOnlyList<(string Key, string Line)>? StageBeats = null,
     int? FinaleChapter = null,
     AdventureBeaconAway? BeaconAway = null,
-    string Length = "1 year",
+    string Length = "19 chapters",
     int FinaleChapters = 4,
     string? Genre = null,
     IReadOnlyList<string>? GenreElements = null,
@@ -2867,8 +2866,8 @@ public sealed partial class AdventureGenerator(
         {
             text.AppendLine();
             text.AppendLine(
-                $"The story was written for a {level} Commander. A Commander may pick it at any level and advance during the "
-                + "year. Where the public layer disagrees with what is true right now about ships, credits or ranks, what is "
+                $"The story was written for a {level} Commander. A Commander may pick it at any level and advance while "
+                + "it runs. Where the public layer disagrees with what is true right now about ships, credits or ranks, what is "
                 + "true right now wins, and the story's people and events stay.");
         }
 
@@ -2876,12 +2875,15 @@ public sealed partial class AdventureGenerator(
         AppendGoals(text, story);
 
         text.AppendLine();
-        text.Append($"The story has been running for {story.DaysRunning.ToString(CultureInfo.InvariantCulture)} days");
-        text.AppendLine(story.DaysSinceBeacon is { } scanned
-            ? $", and {scanned.ToString(CultureInfo.InvariantCulture)} days have run since the Commander scanned the Guardian beacon, not counting days it was paused."
-            : ", and the Commander has not yet scanned a Guardian beacon.");
+        text.AppendLine(
+            "No line may say how long it has been since an earlier chapter, or since anything that happened in one: the Commander "
+            + "plays the chapters at their own pace.");
 
-        if (story.DaysSinceBeacon is not null)
+        if (!story.BeaconScanned)
+        {
+            text.AppendLine("The Commander has not yet scanned a Guardian beacon.");
+        }
+        else
         {
             text.AppendLine(
                 "The Guardian beacon scan has already happened, and the Guardian cores came aboard with it. This chapter begins after "

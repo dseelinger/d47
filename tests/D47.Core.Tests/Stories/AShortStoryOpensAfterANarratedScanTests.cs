@@ -11,8 +11,8 @@ using static D47.Core.Tests.Stories.StoryFixtures;
 namespace D47.Core.Tests.Stories;
 
 /// <summary>
-/// A story shorter than a month opens after a beacon scan narrated at the pick: the clock starts at the pick, the cores
-/// wake, chapter one is act one with no beacon, and one real scan wakes the Heretic. From a month up the scan is real.
+/// A story shorter than 9 chapters opens after a beacon scan narrated at the pick: the cores
+/// wake, chapter one is act one with no beacon, and one real scan wakes the Heretic. From 9 chapters up the scan is real.
 /// </summary>
 public sealed class AShortStoryOpensAfterANarratedScanTests
 {
@@ -36,8 +36,8 @@ public sealed class AShortStoryOpensAfterANarratedScanTests
 
         Assert.Equal(Now, story.BeaconScanAt);
         Assert.True(story.BeaconNarrated);
-        Assert.Null(StoryClues.Due(story, Now.AddDays(1).AddMinutes(-1)));
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(story, Now.AddDays(1)));
+        Assert.Null(StoryClues.Due(story, chapterDone: true));
+        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(story with { Chapters = [.. story.Chapters, "two"] }, chapterDone: true));
     }
 
     [Fact]

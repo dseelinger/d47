@@ -41,27 +41,30 @@ The attached file is base64 of a UTF-8 JSON object:
 
 The player is "the Commander", flying their own ship in Elite Dangerous in the 34th century. d47
 reads the game's journal and speaks to the Commander through the ship's AI and a small cast of
-voiced characters. A stock story is a fixed set of spoken lines, released over real days:
+voiced characters. A stock story is a fixed set of spoken lines, released a chapter at a time:
 
-- Each clue is a short spoken scene. A clue becomes due on a set day, and it plays when the
-  Commander does something in the game that the chapter calls for (a "beat"): jumping to a
-  system, docking, scanning a body, handing in a mission, and so on.
+- A chapter is finished when the Commander has done the things in the game that it calls for (its
+  "beats"): jumping to a system, docking, scanning a body, handing in a mission, and so on.
+- Each clue is a short spoken scene. After act one, each finished chapter gives one clue, and the
+  next chapter starts once it is said. The Commander sets the pace, so no line says how long it has
+  been since an earlier chapter.
 - A finale of one to four chapters ends the story.
 - The card is public: title, genre, tone, level, blurb, the Commander's backstory in the first
   person, length and core. The secret, the twist, the beats and the clues are hidden until they
   play.
 
-Lengths, in days counted from the Guardian beacon scan, and how many clue lines each has:
+Lengths, in the chapters a story takes when played straight through, the key each `length` field gives, and how
+many clue lines each has:
 
-| Length | Clues | Finale chapters | Scan |
-| --- | --- | --- | --- |
-| 3 days | 1 | 1 | narrated before the story opens |
-| 1 week | 2 | 2 | narrated before the story opens |
-| 2 weeks | 4 | 2 | narrated before the story opens |
-| 1 month | 5 | 3 | flown, unless the Commander's scan is on record: chapter one ends at a real beacon |
-| 3 months | 7 | 3 | flown, unless the Commander's scan is on record |
-| 6 months | 8 | 4 | flown, unless the Commander's scan is on record |
-| 1 year | 14 | 4 | flown, unless the Commander's scan is on record |
+| Length | Key | Clues | Finale chapters | Scan |
+| --- | --- | --- | --- | --- |
+| 3 chapters | `3-days` | 1 | 1 | narrated before the story opens |
+| 5 chapters | `1-week` | 2 | 2 | narrated before the story opens |
+| 7 chapters | `2-weeks` | 4 | 2 | narrated before the story opens |
+| 9 chapters | `1-month` | 5 | 3 | flown, unless the Commander's scan is on record: chapter one ends at a real beacon |
+| 11 chapters | `3-months` | 7 | 3 | flown, unless the Commander's scan is on record |
+| 13 chapters | `6-months` | 8 | 4 | flown, unless the Commander's scan is on record |
+| 19 chapters | `1-year` | 14 | 4 | flown, unless the Commander's scan is on record |
 
 The beat sheet follows Save the Cat (Break into Two, Fun and Games, Midpoint, Bad Guys Close In,
 All Is Lost, Dark Night of the Soul, Finale), with the stages a length reaches. Each premise names
@@ -101,8 +104,8 @@ Each premise names the core it is written for:
    circumstance already used by a published card of the same level, or by another premise in this
    batch.
 2. Act one ends with a data-link scan of a Guardian beacon, which brings the story's core aboard.
-   In 3-day, 1-week and 2-week stories the scan has already happened when the story opens, and
-   the premise's `beacon` field says why the Commander made it. In a story of 1 month or more,
+   In stories of 3, 5 and 7 chapters the scan has already happened when the story opens, and
+   the premise's `beacon` field says why the Commander made it. In a story of 9 chapters or more,
    chapter one ends on a `beacon` beat, or, when the Commander scanned a beacon in an earlier story,
    has none. Check that act one reads either way: `setUp`, `catalyst` and `debate` do not depend on
    the trip still being ahead, and `breakIntoTwo` does not say the core comes aboard at this beacon.
@@ -127,7 +130,7 @@ Each premise names the core it is written for:
 7. Hidden text never tells a core that another Guardian mind is alive. Other cores are spoken of
    only as Guardians of the past.
 8. Plain prose.
-9. The story fills its length. One reveal can fill 3 days; a year needs a long-running situation
+9. The story fills its length. One reveal can fill 3 chapters; 19 need a long-running situation
    with several reversals.
 10. Any place a beat sends the Commander to is a real place in the game, and none needs a
     permit. Where any place of a kind will do, the premise names the kind. Places mentioned only as

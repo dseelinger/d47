@@ -61,7 +61,7 @@ public sealed class APausedStorySaysNothingTests
         fixtures.Director.SetOn("F1", false, Now);
 
         Assert.Null(fixtures.Director.HiddenBrief("F1"));
-        Assert.Null(fixtures.Director.ClueDue("F1", Now.AddDays(400)));
+        Assert.Null(fixtures.Director.ClueDue("F1"));
         Assert.Empty(fixtures.Book.Audible("F1", Now.AddDays(400)));
 
         fixtures.Director.SetOn("F1", true, Now.AddDays(1));
@@ -70,15 +70,22 @@ public sealed class APausedStorySaysNothingTests
         Assert.Single(fixtures.Book.Audible("F1", Now.AddDays(1)));
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
-    public void TheClueClockKeepsRunningWhileOff()
+    public void AClueOwedWhenTheStoryIsSwitchedOffWaitsAndHoldsTheNextChapter()
     {
-        var story = new Story { Id = Id, Title = "T", PublicLayer = "P", PickedAt = Now.AddDays(-1), BeaconScanAt = Now }
-            .SwitchedOff(Now.AddDays(2))
-            .SwitchedOn(Now.AddDays(5));
+        using var fixtures = PauseSupport.Picked(out var chapter);
 
-        Assert.Equal(TimeSpan.FromDays(7), story.SinceBeacon(Now.AddDays(7)));
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(story, Now.AddDays(7)));
+        fixtures.Stories.Update("F1", Id, story => story with { BeaconScanAt = Now, ClueChapter = 0 });
+        fixtures.Finish("F1", chapter, Now);
+        fixtures.Director.SetOn("F1", false, Now.AddHours(1));
+
+        Assert.Null(fixtures.Director.ClueDue("F1"));
+        Assert.Null(fixtures.Director.Tick("F1", Now.AddDays(400)));
+
+        fixtures.Director.SetOn("F1", true, Now.AddDays(400));
+
+        Assert.Equal(new StoryClueDue(Id, 0), fixtures.Director.ClueDue("F1"));
     }
 
     [Trait("Category", "Integration")]

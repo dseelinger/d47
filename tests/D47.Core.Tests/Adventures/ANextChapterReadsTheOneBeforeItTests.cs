@@ -153,7 +153,7 @@ public sealed class ANextChapterReadsTheOneBeforeItTests : IDisposable
     public async Task AStockStoryChapterIsToldToFollowTheStoryLayersAndStageBeats()
     {
         var chapter = AdventureChapter.Of([Third()], "third");
-        var story = new AdventureStory("s", "S", "public layer text", "hidden layer text", 2, 10, 3, Slots: [PlannedChapterWorld.Bounty]);
+        var story = new AdventureStory("s", "S", "public layer text", "hidden layer text", 2, true, Slots: [PlannedChapterWorld.Bounty]);
         var provider = Provider();
 
         var outcome = await PlannedChapterWorld.Generator(provider).GenerateAsync(PlannedChapterWorld.Ask(story) with { Chapter = chapter }, Now, CancellationToken.None);

@@ -94,6 +94,9 @@ public sealed record Announcement(string Key, string Text, CalloutUrgency Urgenc
     /// </summary>
     public TimeSpan? Chatter { get; init; }
 
+    /// <summary>Whether a <see cref="Chatter"/> line waits for quiet after the last one. Either way the next one waits for quiet after it.</summary>
+    public bool WaitsForQuiet { get; init; } = true;
+
     /// <summary>Who says it.</summary>
     public Audio.VoiceRole Voice { get; init; } = Audio.VoiceRole.ShipAi;
 

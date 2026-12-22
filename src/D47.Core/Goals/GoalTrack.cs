@@ -114,7 +114,7 @@ public sealed record GoalTrack
     {
         ArgumentNullException.ThrowIfNull(pacing);
 
-        var clues = pacing.ClueDays.Count;
+        var clues = pacing.Clues;
         var segments = new List<GoalSegment>();
         var chapters = new List<GoalChapter>();
         StoryStage? previous = null;

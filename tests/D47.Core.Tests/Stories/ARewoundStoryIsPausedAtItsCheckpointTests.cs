@@ -133,6 +133,11 @@ public sealed class ARewoundStoryIsPausedAtItsCheckpointTests
         Assert.Null(_bench.Step("F1", Key(1), Now.AddHours(2)));
         Assert.True(_director.Book.Standing("F1", Key(1))!.IsDone);
 
+        if (_director.ClueDue("F1") is { } due)
+        {
+            _director.ClueGiven("F1", due);
+        }
+
         var writing = _director.Tick("F1", Now.AddHours(3));
 
         Assert.NotNull(writing);
@@ -167,7 +172,7 @@ public sealed class ARewoundStoryIsPausedAtItsCheckpointTests
         Assert.Equal(Now.AddHours(2), story.BeaconScanAt);
         Assert.Equal([StoryFixtures.BeaconAddress], story.BeaconSystems);
         Assert.True(_director.Book.Standing("F1", Key(1))!.IsDone);
-        Assert.Equal(TimeSpan.Zero, story.SinceBeacon(Now.AddHours(2)));
+        Assert.Equal(1, story.ClueChapter);
     }
 
     [Fact]
@@ -249,25 +254,6 @@ public sealed class ARewoundStoryIsPausedAtItsCheckpointTests
     }
 
     [Fact]
-    public async Task TheBeaconClockReadsAsItDidAtTheCheckpoint()
-    {
-        var picked = new Story { Id = Id, Title = Card.Title, PublicLayer = "-", PickedAt = Now, BeaconScanAt = Now };
-
-        _stories.Save("F1", picked with { PausedFor = TimeSpan.FromMinutes(7) });
-        await WriteChapter(1, Now.AddHours(1));
-        await WriteChapter(2, Now.AddHours(2));
-        await WriteChapter(3, Now.AddHours(3));
-
-        var expected = _stories.Current("F1")!.SinceBeacon(Now.AddHours(2));
-        var rewoundAt = Now.AddHours(9);
-
-        Assert.Null(_bench.Rewind(2, rewoundAt));
-
-        Assert.Equal(expected, _stories.Current("F1")!.SinceBeacon(rewoundAt));
-        Assert.Equal(expected, _stories.Current("F1")!.SinceBeacon(rewoundAt.AddHours(4)));
-    }
-
-    [Fact]
     public async Task ARewindWhileAChapterIsWrittenIsRefusedAndChangesNothing()
     {
         await WriteChapter(1, Now.AddHours(1));
@@ -295,7 +281,7 @@ public sealed class ARewoundStoryIsPausedAtItsCheckpointTests
         Assert.Null(_bench.Rewind(1, Now.AddHours(5)));
         Assert.Equal([1, 2, 3], _bench.Checkpoints("F1").Select(checkpoint => checkpoint.Chapter));
 
-        _stories.Update("F1", Id, story => story.Resumed(Now.AddHours(6)));
+        _stories.Update("F1", Id, story => story.Resumed());
         _adventures.Save("F1", AdventureFixtures.LanternRoute(Now.AddHours(6)) with { Key = "alternative-2", StoryId = Id });
         _stories.Update("F1", Id, story => story with { Chapters = [Key(1), "alternative-2"] });
         await Wait.Until(() => _bench.Checkpoints("F1").Select(checkpoint => checkpoint.Chapter).SequenceEqual([1, 2]), "the later checkpoints were never replaced");

@@ -641,6 +641,7 @@ public sealed class StoryDirector(
             BeaconScanAt = narrated || remembered > 0 ? now : null,
             BeaconNarrated = narrated,
             BeaconsRemembered = remembered,
+            ClueChapter = narrated || remembered > 0 ? 1 : null,
             GoalsAtPick = card.Goals ? GoalClimb.Overall(GoalClimb.Listed(Goals(), card.GoalArcs)) : null,
         };
 
@@ -960,7 +961,7 @@ public sealed class StoryDirector(
 
         if (paused.Rewrite is not null)
         {
-            stories.Save(frontierId, paused.Resumed(now));
+            stories.Save(frontierId, paused.Resumed());
             Began?.Invoke();
             return await WriteChapterAsync(frontierId, now, cancellationToken).ConfigureAwait(false);
         }
@@ -972,21 +973,21 @@ public sealed class StoryDirector(
                 return detourRefusal;
             }
 
-            stories.Save(frontierId, paused.Resumed(now));
+            stories.Save(frontierId, paused.Resumed());
             Began?.Invoke();
             return null;
         }
 
         if (paused.Detour is not null)
         {
-            stories.Save(frontierId, paused.Resumed(now));
+            stories.Save(frontierId, paused.Resumed());
             Began?.Invoke();
             return await WriteChapterAsync(frontierId, now, cancellationToken).ConfigureAwait(false);
         }
 
         if (paused.CurrentChapter is { } doneKey && book.Standing(frontierId, doneKey) is { IsDone: true, Adventure.IsActive: true })
         {
-            stories.Save(frontierId, paused.Resumed(now));
+            stories.Save(frontierId, paused.Resumed());
             Began?.Invoke();
             return null;
         }
@@ -998,19 +999,19 @@ public sealed class StoryDirector(
                 return refusal;
             }
 
-            stories.Save(frontierId, paused.Resumed(now));
+            stories.Save(frontierId, paused.Resumed());
             Began?.Invoke();
             return null;
         }
 
-        stories.Save(frontierId, paused.Resumed(now) with { Chapters = [.. paused.Chapters.SkipLast(1)] });
+        stories.Save(frontierId, paused.Resumed() with { Chapters = [.. paused.Chapters.SkipLast(1)] });
         Began?.Invoke();
         return await WriteChapterAsync(frontierId, now, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Moves the current story forward so the target is due now: drops the current chapter and has the next one written
-    /// at the new stage. Refused while a chapter is being written.
+    /// Moves the current story forward: drops the current chapter and has the chapter that leads to the target clue, or
+    /// the finale's first, written in its place. Refused while a chapter is being written.
     /// </summary>
     public Task<string?> JumpAsync(string? frontierId, StoryJumpTarget target, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -2407,6 +2408,7 @@ public sealed class StoryDirector(
         var reach = story.BeaconScanAt is null && beaconBeat is null
             ? Reach()
             : null;
+        var handed = StoryClues.ChapterBeatKeys(story, stage, reach?.InReach != false, finaleChapter, story.FinaleFrom, laterActOne);
         var game = Game();
         var previous = ChapterAt(frontierId, story, story.Chapters.Count - 2);
         var afterBeacon = story.BeaconScanAt is { } scanned && chapter.Written >= scanned;
@@ -2442,17 +2444,15 @@ public sealed class StoryDirector(
                 story,
                 secret,
                 number,
-                now,
                 stage,
+                handed,
                 finaleChapter,
                 beaconBeat,
                 reach is { InReach: false, Why: { } why } ? new AdventureBeaconAway(reach.System, reach.LightYears, why, reach.Unarmed, reach.Carrier, reach.EasierWith) : null,
-                reach?.InReach != false,
                 slots,
                 finaleChapter is null ? null : story.FinaleDestination,
                 hull: game?.Ship.Type,
-                inTheBlack: story.DrawnSpan is not null || StoryBlack.Covers(secret, StoryClues.BeatKeys(story.Pacing, stage, reach?.InReach != false, finaleChapter, laterActOne)),
-                laterActOne: laterActOne,
+                inTheBlack: story.DrawnSpan is not null || StoryBlack.Covers(secret, handed),
                 sights: sightseeing ? sights : null),
             Rewrite: rewrite,
             CrimeRefused: CrimeRefused());
@@ -2625,8 +2625,8 @@ public sealed class StoryDirector(
     }
 
     /// <summary>
-    /// Pauses a story whose chapter was abandoned or removed, starts the next chapter on the pool when one finishes,
-    /// and archives a finished story's chapters on the pool. Returns the work it started, or null. Does not block.
+    /// Pauses a story whose chapter was abandoned or removed, starts the next chapter on the pool once one is finished and
+    /// its clue given, and archives a finished story's chapters on the pool. Returns the work it started, or null. Does not block.
     /// </summary>
     public Task<string?>? Tick(string? frontierId, DateTimeOffset now)
     {
@@ -2662,7 +2662,7 @@ public sealed class StoryDirector(
                 : StartChapter(frontierId, now);
         }
 
-        if (story.State == StoryState.Running && standing is { Adventure.IsActive: true } && LostAVoice(frontierId, story, now))
+        if (story.State == StoryState.Running && standing is { Adventure.IsActive: true, IsDone: false } && LostAVoice(frontierId, story, now))
         {
             book.Abandon(frontierId, key, now);
             stories.Save(frontierId, story.Paused(now));
@@ -2677,13 +2677,18 @@ public sealed class StoryDirector(
 
         if (story.State == StoryState.Paused && standing is { Adventure.IsActive: true })
         {
-            stories.Save(frontierId, story.Resumed(now));
+            stories.Save(frontierId, story.Resumed());
             Began?.Invoke();
             return null;
         }
 
-        if (story.State != StoryState.Running || story.IsWithoutOdyssey || standing is not { IsDone: true } || standing is { Reached: not null, Adventure.IsEnded: false }
-            || WriteFailed(frontierId) || IsWriting(frontierId))
+        if (story.State != StoryState.Running || story.IsWithoutOdyssey || !IsOver(standing) || WriteFailed(frontierId) || IsWriting(frontierId))
+        {
+            return null;
+        }
+
+        // The next chapter is written at the stage the clue leads to, so it waits for the clue to be given.
+        if (Owed(frontierId, story) is { Finale: false })
         {
             return null;
         }
@@ -2743,7 +2748,7 @@ public sealed class StoryDirector(
 
         if (story.State == StoryState.Paused && standing is { Adventure.IsActive: true })
         {
-            stories.Save(frontierId, story.Resumed(now));
+            stories.Save(frontierId, story.Resumed());
             Began?.Invoke();
         }
 
@@ -2889,6 +2894,7 @@ public sealed class StoryDirector(
             var scanned = story with
             {
                 BeaconScanAt = story.BeaconScanAt ?? at,
+                ClueChapter = story.BeaconScanAt is null ? story.Chapters.Count : story.ClueChapter,
                 BeaconSystems = [.. story.BeaconSystems, address],
             };
 
@@ -3086,10 +3092,24 @@ public sealed class StoryDirector(
             : null;
 
     /// <summary>The clue the running story owes now, or null.</summary>
-    public StoryClueDue? ClueDue(string? frontierId, DateTimeOffset now) =>
-        stories.Current(frontierId) is { IsOff: false, IsWithoutOdyssey: false } story && catalog().Secret(story.Id) is not null
-            ? StoryClues.Due(story, now, () => GoalClimb.Overall(GoalsOf(story.Id)))
+    public StoryClueDue? ClueDue(string? frontierId) =>
+        stories.Current(frontierId) is { IsOff: false, IsWithoutOdyssey: false } story ? Owed(frontierId, story) : null;
+
+    /// <summary>The clue the story owes, whether or not it is switched on; null when its hidden layer is not on disk.</summary>
+    private StoryClueDue? Owed(string? frontierId, Story story) =>
+        catalog().Secret(story.Id) is not null
+            ? StoryClues.Due(
+                story,
+                story is { Detour: null, Rewrite: null, CurrentChapter: { } key } && IsOver(book.Standing(frontierId, key)),
+                () => GoalClimb.Overall(GoalsOf(story.Id)))
             : null;
+
+    /// <summary>Whether a chapter is finished, with any ending it reached stored.</summary>
+    private static bool IsOver(AdventureStanding? standing) => standing is { IsDone: true } and not { Reached: not null, Adventure.IsEnded: false };
+
+    /// <summary>Whether a line of the current story's chapter is still to be said.</summary>
+    public bool IsTelling(string? frontierId) =>
+        stories.Current(frontierId)?.CurrentChapter is { } key && book.IsStirring(frontierId, key);
 
     /// <summary>The text of a clue that is still the next one owed, or null.</summary>
     public (string Title, string Clue)? Clue(string? frontierId, StoryClueDue due)
@@ -3119,13 +3139,13 @@ public sealed class StoryDirector(
             : null;
     }
 
-    /// <summary>Records that a clue was spoken, so the next waits for its day, a new session and a finished chapter.</summary>
+    /// <summary>Records that a clue was spoken, so the next chapter may be written; the clue after it waits for that chapter.</summary>
     public void ClueGiven(string? frontierId, StoryClueDue due)
     {
         ArgumentNullException.ThrowIfNull(due);
 
         stories.Update(frontierId, due.StoryId, story => story.IsCurrent && story.CluesGiven == due.Index
-            ? story with { CluesGiven = due.Index + 1, ClueSession = story.Sessions, ClueChapter = story.Chapters.Count }
+            ? story with { CluesGiven = due.Index + 1, ClueChapter = story.FinaleFrom is null ? story.Chapters.Count : story.ClueChapter }
             : story);
     }
 
@@ -3547,7 +3567,7 @@ public sealed class StoryDirector(
         }
 
         var spanClosedAt = !replacing && story.DrawnSpan is not null && span is null ? number - 1 : story.SpanClosedAt;
-        var finaleFrom = replacing ? story.FinaleFrom : story.FinaleFrom ?? (FinaleDue(story, now) && span is null && !StillTravelling(secret, story, Game()?.Location.StarPos) ? number : null);
+        var finaleFrom = replacing ? story.FinaleFrom : story.FinaleFrom ?? (FinaleDue(story) && span is null && !StillTravelling(secret, story, Game()?.Location.StarPos) ? number : null);
         var finaleChapter = number - finaleFrom + 1;
         var keptDestination = rewriting && finaleChapter == 1 ? story.FinaleDestination : null;
         var stage = finaleChapter is null ? StoryClues.Stage(story) : StoryStage.Finale;
@@ -3557,9 +3577,10 @@ public sealed class StoryDirector(
             : null;
 
         var game = Game();
-        var sinceBeacon = SinceBeacon(frontierId, story) + (replacing ? 0 : 1);
+        var afterBeacon = ChaptersAfterBeacon(frontierId, story) + (replacing ? 0 : 1);
         var beaconChapter = reach is { InReach: true };
-        var authored = StoryBlack.Covers(secret, StoryClues.BeatKeys(story.Pacing, stage, reach?.InReach != false, finaleChapter, laterActOne));
+        var handed = StoryClues.ChapterBeatKeys(story, stage, reach?.InReach != false, finaleChapter, finaleFrom, laterActOne);
+        var authored = StoryBlack.Covers(secret, handed);
         var inTheBlack = authored || span is not null;
         var leg = authored && story.BeaconScanAt is not null ? StoryBlack.Leg(secret, StoryClues.BeatKeys(story.Pacing, stage, reach?.InReach != false, finaleChapter, laterActOne), story.TowardLegs, game?.Location.StarPos) : null;
         var toward = leg?.To.System;
@@ -3660,11 +3681,11 @@ public sealed class StoryDirector(
                 odyssey: true,
                 previous is null ? [] : AdventureGenerator.RecentActivities(previous),
                 story.Refused,
-                ChapterFit.IsComfortChapter(sinceBeacon),
+                ChapterFit.IsComfortChapter(afterBeacon),
                 statistics,
                 places,
                 ChapterDraw.Seed(story.Id, number, replacing ? -rewrites : null),
-                sinceBeacon / ChapterFit.ComfortEvery,
+                afterBeacon / ChapterFit.ComfortEvery,
                 stationsInReach,
                 NeverCompleted(),
                 Tools is null ? null : StepEventCatalogue.Default,
@@ -3748,7 +3769,7 @@ public sealed class StoryDirector(
         // A limited draw that fell back to the whole table works no arc.
         goals = GoalClimb.Worked(goals, slots);
 
-        var opening = Opening(frontierId, story, secret, StoryClues.BeatKeys(story.Pacing, stage, reach?.InReach != false, finaleChapter, laterActOne), game?.Ship.Type);
+        var opening = Opening(frontierId, story, secret, handed, game?.Ship.Type);
 
         var ask = new AdventureAsk(
             span is { Phase: DrawnSpanPhase.There } && heading is null ? AdventureReach.Session
@@ -3759,12 +3780,11 @@ public sealed class StoryDirector(
                 opening,
                 secret,
                 number,
-                now,
                 stage,
+                handed,
                 finaleChapter,
                 reach is { InReach: true } ? new AdventureBeacon(reach.Address, reach.System, reach.EasierWith, reach.SwapTo) { SwapHull = reach.SwapHull, SwapSystem = reach.SwapSystem } : null,
                 reach is { InReach: false, Why: { } why } ? new AdventureBeaconAway(reach.System, reach.LightYears, why, reach.Unarmed, reach.Carrier, reach.EasierWith) : null,
-                reach?.InReach != false,
                 slots,
                 finaleChapter > 1 ? story.FinaleDestination : keptDestination,
                 homeLeg,
@@ -3775,7 +3795,6 @@ public sealed class StoryDirector(
                 toward,
                 heading,
                 towardAt: leg?.To.Position,
-                laterActOne: laterActOne,
                 span: span,
                 spanReach: spanReach),
             LastDraftRefused: lastDraftRefused,
@@ -3878,12 +3897,11 @@ public sealed class StoryDirector(
         Story story,
         StorySecret secret,
         int number,
-        DateTimeOffset now,
         StoryStage stage,
+        IReadOnlyList<string> handed,
         int? finaleChapter,
         AdventureBeacon? beacon,
         AdventureBeaconAway? away,
-        bool beaconInReach,
         IReadOnlyList<DrawnActivity>? slots,
         AdventureDestination? destination,
         string? home = null,
@@ -3894,7 +3912,6 @@ public sealed class StoryDirector(
         string? toward = null,
         AdventureHeading? chosen = null,
         StarPosition? towardAt = null,
-        bool laterActOne = false,
         DrawnSpan? span = null,
         SpanReach? spanReach = null)
     {
@@ -3906,12 +3923,11 @@ public sealed class StoryDirector(
             story.PublicLayer,
             StoryClues.Brief(story, secret),
             number,
-            Math.Max(0, (now - story.PickedAt).Days),
-            story.SinceBeacon(now)?.Days,
+            story.BeaconScanAt is not null,
             beacon,
             card?.Level,
             StoryClues.StageName(stage),
-            StoryClues.Beats(secret.Beats, story.Pacing, stage, beaconInReach, finaleChapter, laterActOne),
+            StoryClues.Beats(secret.Beats, handed),
             finaleChapter,
             away,
             story.Pacing.Name,
@@ -3929,7 +3945,7 @@ public sealed class StoryDirector(
             story.BeaconsRemembered > 0,
             goals,
             StoryAboard.BySpan(secret, story),
-            StoryAboard.Due(secret, story, StoryClues.BeatKeys(story.Pacing, stage, beaconInReach, finaleChapter, laterActOne), hull),
+            StoryAboard.Due(secret, story, handed, hull),
             sights)
         {
             OnComms = StoryAboard.Seatless(secret, StoryAboard.BySpan(secret, story), StoryAboard.BySpan(secret, story), hull),
@@ -3955,8 +3971,8 @@ public sealed class StoryDirector(
     private static bool StillTravelling(StorySecret secret, Story story, StarPosition? at) =>
         ChapterPull.Pulls(StoryBlack.Leg(secret, StoryClues.BeatKeys(story.Pacing, StoryClues.Stage(story), true, null), story.TowardLegs, at)?.To.Position, at);
 
-    private bool FinaleDue(Story story, DateTimeOffset now) =>
-        StoryClues.FinaleDue(story, now, story.GoalsAtPick is not null && GoalClimb.AllDone(GoalsOf(story.Id)));
+    private bool FinaleDue(Story story) =>
+        StoryClues.FinaleDue(story, story.GoalsAtPick is not null && GoalClimb.AllDone(GoalsOf(story.Id)));
 
     /// <summary>
     /// Whether chapter <paramref name="number"/> draws activities: every chapter after the beacon scan, and before it an act-one
@@ -3966,7 +3982,7 @@ public sealed class StoryDirector(
         scanned || (finaleChapter is null && number > 1 && reach is { InReach: false });
 
     /// <summary>The story's chapters written since the beacon scan; none before it.</summary>
-    private int SinceBeacon(string? frontierId, Story story) => story.BeaconScanAt is { } scanned
+    private int ChaptersAfterBeacon(string? frontierId, Story story) => story.BeaconScanAt is { } scanned
         ? story.Chapters.Count(key => ChapterOf(frontierId, story, key) is { } chapter && chapter.Written >= scanned)
         : 0;
 

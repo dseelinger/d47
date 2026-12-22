@@ -99,11 +99,11 @@ public static class ChapterFit
     {
         ArgumentNullException.ThrowIfNull(pacing);
 
-        return pacing.FinaleDay < StoryPacing.ThreeMonths.FinaleDay ? "one play session" : "one to three play sessions";
+        return pacing.Chapters < StoryPacing.ThreeMonths.Chapters ? "one play session" : "one to three play sessions";
     }
 
     /// <summary>Whether this chapter, counted from the first after the beacon scan, must leave the comfort zone.</summary>
-    public static bool IsComfortChapter(int sinceBeacon) => sinceBeacon > 0 && sinceBeacon % ComfortEvery == 0;
+    public static bool IsComfortChapter(int afterBeacon) => afterBeacon > 0 && afterBeacon % ComfortEvery == 0;
 
     /// <summary>
     /// The activity with the lowest figure that is not refused and that <paramref name="allowed"/> accepts, ties to the earlier row counting from row <paramref name="first"/>

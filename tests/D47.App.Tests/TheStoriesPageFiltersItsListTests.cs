@@ -159,7 +159,7 @@ public class TheStoriesPageFiltersItsListTests
         CatalogueControls.Choose(page.Panel, "Length", 1);
 
         Assert.True(CatalogueControls.Token(page.Panel, "Story length").IsEffectivelyVisible);
-        Assert.Equal("1 MONTH", CatalogueControls.TokenText(page.Panel, "Story length"));
+        Assert.Equal("9 CHAPTERS", CatalogueControls.TokenText(page.Panel, "Story length"));
         Assert.Equal(6, Rows(page.Panel));
         Assert.Contains("6 of 11 stories", Drawn(page.Panel));
 
@@ -167,7 +167,7 @@ public class TheStoriesPageFiltersItsListTests
 
         var options = page.Panel.GetVisualDescendants().OfType<Segment>().Single(segment => Avalonia.Automation.AutomationProperties.GetName(segment) == "Story length options");
         Assert.Equal(7, options.ItemsSource.Count);
-        Assert.Equal("1 month", options.SelectedItem);
+        Assert.Equal("9 chapters", options.SelectedItem);
 
         CatalogueControls.Tick(page.Panel, "Endgame");
 
@@ -307,11 +307,11 @@ public class TheStoriesPageFiltersItsListTests
 
         CatalogueControls.Choose(page.Panel, "Length", 2);
 
-        Assert.Equal(["Show", "ALL", "stories of", "EXACTLY", "1 MONTH", "set", "ANYWHERE"], Sentence(page.Panel));
+        Assert.Equal(["Show", "ALL", "stories of", "EXACTLY", "9 CHAPTERS", "set", "ANYWHERE"], Sentence(page.Panel));
 
         CatalogueControls.Choose(page.Panel, "Setting", 1);
 
-        Assert.Equal(["Show", "ALL", "stories of", "EXACTLY", "1 MONTH", "set", "IN THE BLACK"], Sentence(page.Panel));
+        Assert.Equal(["Show", "ALL", "stories of", "EXACTLY", "9 CHAPTERS", "set", "IN THE BLACK"], Sentence(page.Panel));
 
         page.Window.Close();
     }

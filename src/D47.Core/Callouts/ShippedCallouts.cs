@@ -371,7 +371,8 @@ public static class ShippedCallouts
                 .Where(standing => standing.Adventure.IsActive && !standing.IsDone)
                 .ToList() })
 
-            // A clue the running stock story owes: the marker only, written by the model from the hidden layer or not said.
+            // A clue the running stock story owes: the marker only, written by the model from the hidden layer or said as the
+            // story has it.
             .Add(sources.StoryClue)
 
             // A cast member's line about what the Commander did, after the clue so a clue owed now is said first.
@@ -767,10 +768,6 @@ public static class ShippedCallouts
                 case SceneCallout scene:
                     scene.Enabled = () => settings.Current.Callouts.Scenes && settings.Current.Llm.PersonalityEnabled;
                     scene.Scenario = () => settings.Current.Llm.Scenario;
-                    break;
-
-                case D47.Core.Stories.StoryClueCallout clue:
-                    clue.Enabled = () => settings.Current.Llm.PersonalityEnabled;
                     break;
 
                 case D47.Core.Stories.StoryReactionCallout reaction:

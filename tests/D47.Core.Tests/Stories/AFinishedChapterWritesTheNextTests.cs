@@ -42,7 +42,8 @@ public sealed class AFinishedChapterWritesTheNextTests
         var prompt = fixtures.Provider.Requests[3].Prompt.History[0].Text;
         Assert.Contains("chapter 2 of \"The Test Story\"", prompt);
         Assert.Contains("This story is the next chapter of one the Commander has already flown to its end.", prompt);
-        Assert.Contains("running for 3 days", prompt);
+        Assert.Contains("No line may say how long it has been since an earlier chapter", prompt);
+        Assert.DoesNotContain(" days", prompt[prompt.IndexOf("chapter 2 of", StringComparison.Ordinal)..prompt.IndexOf("Never write a line that states the hidden story", StringComparison.Ordinal)]);
         Assert.DoesNotContain("its last beat is \"arrive\"", prompt);
 
         // Written once: the next tick finds chapter two under way.

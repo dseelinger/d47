@@ -18,7 +18,7 @@ public sealed class TheStoryPromptsAreSentAsPinnedTests
 
     private const string Objection = """{"objections": [{"objective": 2, "quote": "of the ledger", "kind": "history", "reason": "it says the Commander has read the ledger before."}]}""";
 
-    private static readonly AdventureStory Stock = PlannedChapterWorld.Story with { Chapter = 2, DaysSinceBeacon = null };
+    private static readonly AdventureStory Stock = PlannedChapterWorld.Story with { Chapter = 2, BeaconScanned = false };
 
     private static AdventureAsk Short => new(AdventureReach.Session, AdventureLength.Short);
 

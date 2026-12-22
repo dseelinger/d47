@@ -102,7 +102,7 @@ public sealed class StoryLinesClaimOnlyWhatTheirObjectivesConfirmTests
     [Fact]
     public async Task AStockStorysBeaconConfirmsItsCoresComeAboard()
     {
-        var story = new AdventureStory("s", "S", "Public", "Hidden", Chapter: 1, DaysRunning: 3, DaysSinceBeacon: null, Stage: "Act One")
+        var story = new AdventureStory("s", "S", "Public", "Hidden", Chapter: 1, BeaconScanned: false, Stage: "Act One")
         {
             Beacon = new AdventureBeacon(13872878396833, "IC 2391 Sector MX-T b3-6"),
         };

@@ -19,39 +19,26 @@ public sealed class AStoryIsPacedToItsLengthTests
         PickedAt = Now,
         BeaconScanAt = Now,
         Chapters = ["one"],
-        Sessions = 1,
+        ClueChapter = 1,
     };
 
     private static readonly Story ThreeDays = Week with { Length = StoryPacing.ThreeDays.Key };
 
     [Fact]
-    public void AWeeksFirstClueComesOnDayOne()
+    public void AFiveChapterStorysCluesComeWithItsSecondAndThirdChapters()
     {
-        Assert.Null(StoryClues.Due(Week, Now.AddDays(1).AddMinutes(-1)));
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(Week, Now.AddDays(1)));
-    }
+        Assert.Null(StoryClues.Due(Week, chapterDone: true));
+        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(Week with { Chapters = ["one", "two"] }, chapterDone: true));
 
-    [Fact]
-    public void AWeeksSecondClueComesOnDayThreeAfterASessionAndAChapter()
-    {
-        var oneGiven = Week with { CluesGiven = 1, ClueSession = 1, ClueChapter = 1 };
-        var both = oneGiven with { Sessions = 2, Chapters = ["one", "two"] };
+        var oneGiven = Week with { Chapters = ["one", "two"], CluesGiven = 1, ClueChapter = 2 };
+        var third = oneGiven with { Chapters = ["one", "two", "three"] };
 
-        Assert.Null(StoryClues.Due(both, Now.AddDays(3).AddMinutes(-1)));
-        Assert.Null(StoryClues.Due(oneGiven with { Sessions = 2 }, Now.AddDays(3)));
-        Assert.Null(StoryClues.Due(oneGiven with { Chapters = ["one", "two"] }, Now.AddDays(3)));
-        Assert.Equal(new StoryClueDue(Id, 1), StoryClues.Due(both, Now.AddDays(3)));
-        Assert.Null(StoryClues.Due(both with { CluesGiven = 2 }, Now.AddDays(30)));
-    }
-
-    [Fact]
-    public void AWeeksFinaleOpensOnDayFive()
-    {
-        var allGiven = Week with { CluesGiven = 2 };
-
-        Assert.False(StoryClues.FinaleDue(allGiven, Now.AddDays(5).AddMinutes(-1)));
-        Assert.True(StoryClues.FinaleDue(allGiven, Now.AddDays(5)));
-        Assert.False(StoryClues.FinaleDue(allGiven with { CluesGiven = 1 }, Now.AddDays(30)));
+        Assert.Null(StoryClues.Due(oneGiven, chapterDone: true));
+        Assert.Null(StoryClues.Due(third, chapterDone: false));
+        Assert.Equal(new StoryClueDue(Id, 1), StoryClues.Due(third, chapterDone: true));
+        Assert.False(StoryClues.FinaleDue(third));
+        Assert.True(StoryClues.FinaleDue(third with { CluesGiven = 2 }));
+        Assert.Null(StoryClues.Due(third with { CluesGiven = 2, Chapters = ["one", "two", "three", "four"] }, chapterDone: true));
     }
 
     [Fact]
@@ -61,8 +48,8 @@ public sealed class AStoryIsPacedToItsLengthTests
         var second = first with { Chapters = ["one", "two", "three"], CluesGiven = 4 };
 
         Assert.False(StoryClues.AtTheEnd(first));
-        Assert.Equal(new StoryClueDue(Id, 3), StoryClues.Due(second with { CluesGiven = 3 }, Now));
-        Assert.Null(StoryClues.Due(second, Now));
+        Assert.Equal(new StoryClueDue(Id, 3, Finale: true), StoryClues.Due(second with { CluesGiven = 3 }, chapterDone: false));
+        Assert.Null(StoryClues.Due(second, chapterDone: true));
         Assert.True(StoryClues.AtTheEnd(second));
     }
 
@@ -123,24 +110,31 @@ public sealed class AStoryIsPacedToItsLengthTests
 
     [Fact]
     public void EveryLengthHasAStageForEachNumberOfCluesGiven() =>
-        Assert.All(StoryPacing.All, pacing => Assert.Equal(pacing.ClueDays.Count + 1, pacing.Stages.Count));
+        Assert.All(StoryPacing.All, pacing => Assert.Equal(pacing.Clues + 1, pacing.Stages.Count));
 
     [Theory]
-    [InlineData("3-days", 2, 2, 1)]
-    [InlineData("1-week", 4, 5, 2)]
-    [InlineData("2-weeks", 6, 11, 2)]
-    [InlineData("1-month", 8, 23, 3)]
-    [InlineData("3-months", 10, 84, 3)]
-    [InlineData("6-months", 12, 180, 4)]
-    [InlineData("1-year", 18, 360, 4)]
-    public void EachLengthHasItsLinesAndFinale(string length, int lines, int finaleDay, int finaleChapters)
+    [InlineData("3-days", 2, 1, "3 chapters")]
+    [InlineData("1-week", 4, 2, "5 chapters")]
+    [InlineData("2-weeks", 6, 2, "7 chapters")]
+    [InlineData("1-month", 8, 3, "9 chapters")]
+    [InlineData("3-months", 10, 3, "11 chapters")]
+    [InlineData("6-months", 12, 4, "13 chapters")]
+    [InlineData("1-year", 18, 4, "19 chapters")]
+    public void EachLengthHasItsLinesFinaleAndName(string length, int lines, int finaleChapters, string name)
     {
         var pacing = StoryPacing.Find(length)!;
 
         Assert.Equal(lines, pacing.Lines);
-        Assert.Equal(finaleDay, pacing.FinaleDay);
+        Assert.Equal(name, pacing.Name);
         Assert.Equal(finaleChapters, pacing.FinaleChapters);
     }
+
+    [Theory]
+    [InlineData("2-weeks", "one play session")]
+    [InlineData("1-month", "one play session")]
+    [InlineData("3-months", "one to three play sessions")]
+    public void AChapterOfAStoryShorterThanElevenChaptersIsOnePlaySession(string length, string size) =>
+        Assert.Equal(size, ChapterFit.Size(StoryPacing.Find(length)!));
 
     [Fact]
     public void TheFullSheetHasAllFifteenBeats() =>
@@ -157,7 +151,7 @@ public sealed class AStoryIsPacedToItsLengthTests
         var story = fixtures.Stories.Current("F1")!;
 
         Assert.Equal(StoryPacing.OneYear.Key, story.Length);
-        Assert.Contains("Length: 1 year", story.PublicLayer, StringComparison.Ordinal);
+        Assert.Contains("Length: 19 chapters", story.PublicLayer, StringComparison.Ordinal);
     }
 
     [Fact]

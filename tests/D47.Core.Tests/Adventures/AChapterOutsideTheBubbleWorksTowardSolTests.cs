@@ -16,7 +16,7 @@ public sealed class AChapterOutsideTheBubbleWorksTowardSolTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 1, 12, 0, 0, TimeSpan.Zero);
 
-    private static readonly AdventureStory Chapter = new("s", "S", "public", "hidden", 1, 10, 3, Slots: [PlannedChapterWorld.Bounty]);
+    private static readonly AdventureStory Chapter = new("s", "S", "public", "hidden", 1, true, Slots: [PlannedChapterWorld.Bounty]);
 
     private static RoundScriptedLlmProvider Provider() =>
         new(Saying(PlannedChapterWorld.Lines(ChapterPlanner.MostObjectives)), Saying(PlannedChapterWorld.NoObjections));

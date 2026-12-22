@@ -163,7 +163,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
     internal const string SwitchLabel = "Switch to";
     internal const string OpenLabel = "Open";
     internal const string NoLine = "—";
-    internal const string JumpNote = "Moves the story so the chosen clue, or the finale, is due now, and writes its chapter.";
+    internal const string JumpNote = "Writes the chapter that leads to the chosen clue, or opens the finale, in place of the current one.";
     internal const string BeatsNote = "Next objective fires the waiting objective without its journal event.";
     internal const string CheckpointsNote = "One is taken as each chapter begins. Rewind restores it and pauses the story.";
     internal const string UnderWayHead = "Jump · Beats · Checkpoints";
@@ -442,7 +442,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
             title,
             Mono(run.Pacing.Name, ListRow.AsideSize, ThemeManager.AKey),
             Mono(run.Chapters.Count.ToString(CultureInfo.InvariantCulture), ListRow.AsideSize, ThemeManager.AKey),
-            Mono($"{run.CluesGiven.ToString(CultureInfo.InvariantCulture)} / {run.Pacing.ClueDays.Count.ToString(CultureInfo.InvariantCulture)}", ListRow.AsideSize, ThemeManager.AKey),
+            Mono($"{run.CluesGiven.ToString(CultureInfo.InvariantCulture)} / {run.Pacing.Clues.ToString(CultureInfo.InvariantCulture)}", ListRow.AsideSize, ThemeManager.AKey),
             Mono(Day(run.PickedAt), ListRow.AsideSize, ThemeManager.AKey),
             Mono(LastLine(commander, run), ListRow.AsideSize, ThemeManager.AKey),
         });
@@ -759,7 +759,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
 
     // ---- jump --------------------------------------------------------------------------------
 
-    /// <summary>The jump choices for a story: each clue not yet given, by number and day, then the finale; empty once the story is in its finale, and for a Goals story.</summary>
+    /// <summary>The jump choices for a story: each clue not yet given, by number, then the finale; empty once the story is in its finale, and for a Goals story.</summary>
     internal static IReadOnlyList<(string Label, StoryJumpTarget Target)> JumpChoices(Story story)
     {
         var choices = new List<(string, StoryJumpTarget)>();
@@ -769,10 +769,10 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
             return choices;
         }
 
-        for (var clue = story.CluesGiven; clue < story.Pacing.ClueDays.Count; clue++)
+        for (var clue = story.CluesGiven; clue < story.Pacing.Clues; clue++)
         {
             choices.Add((
-                $"Clue {(clue + 1).ToString(CultureInfo.InvariantCulture)} · day {story.Pacing.ClueDays[clue].ToString(CultureInfo.InvariantCulture)}",
+                $"Clue {(clue + 1).ToString(CultureInfo.InvariantCulture)}",
                 StoryJumpTarget.AtClue(clue)));
         }
 
@@ -790,7 +790,7 @@ public sealed class StoryBenchPage : UserControl, IPageSummary
             return holder;
         }
 
-        var count = $"{story.CluesGiven.ToString(CultureInfo.InvariantCulture)} / {story.Pacing.ClueDays.Count.ToString(CultureInfo.InvariantCulture)}";
+        var count = $"{story.CluesGiven.ToString(CultureInfo.InvariantCulture)} / {story.Pacing.Clues.ToString(CultureInfo.InvariantCulture)}";
         holder.Children.Add(StatTile.Grid(
             [
                 StatTile.Build("Story", story.Title, StatInk.Name),

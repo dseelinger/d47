@@ -44,7 +44,7 @@ public sealed class AStrangerIsIntroducedBeforeTheyFirstSpeakTests
         ],
     };
 
-    private sealed record Built(LineWriter Writer, StoryRecords Records, StoryDirector Director, MessageStore Messages);
+    private sealed record Built(LineWriter Writer, StoryRecords Records, StoryDirector Director, MessageStore Messages, D47.Core.Configuration.SettingsService Settings);
 
     private static Built Build(params string[] replies)
     {
@@ -126,7 +126,7 @@ public sealed class AStrangerIsIntroducedBeforeTheyFirstSpeakTests
             PictureOf,
             reactions);
 
-        return new Built(writer, new StoryRecords(messages, director, surface.Book, personas, gameState, PictureOf, reactions), director, messages);
+        return new Built(writer, new StoryRecords(messages, director, surface.Book, personas, gameState, PictureOf, reactions), director, messages, settings);
     }
 
     private static Announcement Clue() =>
@@ -146,6 +146,33 @@ public sealed class AStrangerIsIntroducedBeforeTheyFirstSpeakTests
         Assert.Null(said[0].Cast);
         Assert.Equal("ren", said[1].Cast);
         Assert.Equal("Bay four was never empty, you know.", said[1].Text);
+    }
+
+    [Fact]
+    public async Task AClueNoModelWritesIsSaidAsTheStoryHasIt()
+    {
+        var built = Build();
+
+        var said = await built.Writer.WriteAsync(Clue());
+
+        Assert.Equal([Introduction, "Bay four was never empty."], said.Select(line => line.Text));
+        Assert.Equal("ren", said[1].Cast);
+
+        built.Records.RecordClue(said[1], null);
+
+        Assert.Equal(1, built.Director.Stories.Current(null)!.CluesGiven);
+        Assert.Empty(await built.Writer.WriteAsync(Clue()));
+    }
+
+    [Fact]
+    public async Task WithPersonalityOffAClueIsSaidAsTheStoryHasIt()
+    {
+        var built = Build("Bay four was never empty, you know.");
+        built.Settings.Replace("personality off", settings => settings with { Llm = settings.Llm with { PersonalityEnabled = false } });
+
+        var said = await built.Writer.WriteAsync(Clue());
+
+        Assert.Equal([Introduction, "Bay four was never empty."], said.Select(line => line.Text));
     }
 
     [Fact]

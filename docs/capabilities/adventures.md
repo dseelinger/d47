@@ -445,7 +445,7 @@ being written refuses the switch.
 Under the run list, whenever a story is active, the **Beat sheet** section lists every beat the story's length has, in
 story order, five to a row, by number and name: Opening Image, Theme Stated, Set-Up, Catalyst, Debate, Break into Two,
 B Story, Fun and Games, Midpoint, Bad Guys Close In, All Is Lost, Dark Night of the Soul, Break into Three, Finale and
-Final Image. A short story has fewer: a week runs from 01 Opening Image to 07 Final Image. Each beat reads **✓ Reached**
+Final Image. A shorter story has fewer: a 5-chapter story runs from 01 Opening Image to 07 Final Image. Each beat reads **✓ Reached**
 once its stage has passed, **Current** while the story is at its stage, and **Later** before that; Final Image stays
 Later until the last finale chapter begins. The count at the right reads, for example, `8 / 15 REACHED`. Only names are
 shown, never a beat's line. With no active story the section is not shown.
@@ -506,7 +506,8 @@ the game, so a story called after a core still switches by this phrase. Where a 
 Both are the Commander's alone, and the model is refused them.
 
 With no runs the page says so and offers **Open the Catalogue**. Started with `D47_STORY_BENCH=1`, the Jump,
-Beats and Checkpoints sections for testing the active story follow the list; without it they are absent.
+Beats and Checkpoints sections for testing the active story follow the list; without it they are absent. **Jump** writes the
+chapter that leads to the chosen clue, or opens the finale, in place of the current one.
 
 ### A nudge when a story stalls
 
@@ -517,8 +518,8 @@ time D47 runs.
 
 ### Stock stories
 
-Open **Catalogue** on the Stories tab for the stock stories, each written to run for the length on its
-card, a chapter at a time. The older stories are being converted and are added as each one is ready; until the first is, the page says "No stories yet." A sentence
+Open **Catalogue** on the Stories tab for the stock stories, each written to run for the number of chapters on its
+card, from 3 to 19, one at a time and at your own pace. The older stories are being converted and are added as each one is ready; until the first is, the page says "No stories yet." A sentence
 at the top narrows the list: "Show All stories of Any length". Press a word in it to open its choices under
 the sentence. The level takes any number of ticks, and with none ticked every level shows. Each story is a
 card with its pictures, its title, its length, the level of Commander it was written for, the Guardian core
@@ -529,8 +530,8 @@ level, D47 does not work out your level, and where the story's backstory disagre
 credits or ranks, the chapter writer goes by what is true now. A story's page adds the length
 beside the level's guideline, the tone, the story in your words and why it sends you to a Guardian beacon.
 
-Each story also has a hidden layer: its secret, a beat sheet of Save the Cat beats, a clue for each of its
-length's clue days, a line for each finale chapter, one to four ways it can end, and up to four
+Each story also has a hidden layer: its secret, a beat sheet of Save the Cat beats, a clue for each
+chapter between act one and the finale, a line for each finale chapter, one to four ways it can end, and up to four
 speakers who exist only in the story. Each of those speakers has a local voice, Kokoro or Chatterbox, and a
 story may mark a speaker `pinned: true` so that it always speaks in that voice. A speaker that is not pinned
 speaks through the provider you set for the ship, so a story never sends its lines to a provider you did not
@@ -571,28 +572,28 @@ and begins. **Switch** shelves the running story and picks another; it never aba
 
 You have one active story at a time, running or paused. Switching to another story shelves the active one:
 the chapter under way is abandoned and the story is switched off. A shelved story gives no objectives, nudges
-or clues, holds back no Guardian cores, has no objective on the panel, and its days still count; its
+or clues, holds back no Guardian cores, and has no objective on the panel; its
 messages and its last two chapters are kept. Any number of stories can be shelved. **Continue story** on a shelved story, or **Switch** to it, makes that same run active again rather than starting it over. It comes back paused,
 and **Resume** writes the chapter that was under way again from where you are. A shelved story's chapter
 offers no **Begin again** on its page. To end a shelved story, make it active and **Abandon** it.
 
-A story of 3 days, 1 week or 2 weeks has no trip to a beacon: it begins after you have scanned one. At
+A story of 3, 5 or 7 chapters has no trip to a beacon: it begins after you have scanned one. At
 **Begin story**, the scan is narrated in the words the story was written with, kept on the story's page on the Story bench
 from its speaker and said aloud. Then the cores wake and the story's core comes aboard, as for a real scan, and
-chapter one begins in act one with no beacon objective. The story's days count from the pick. A story of 1
-month or longer keeps the real scan, unless a scan is on record.
+chapter one begins in act one with no beacon objective. A story of 9
+chapters or more keeps the real scan, unless a scan is on record.
 
 A scan is on record when any other story you picked, running or stopped, recorded a real beacon scan
 while it was current, or itself opened with one on record. A scan made with no story running, or before
-d47, is not on record, and no journal history is read for it. A story of 1 month or longer picked while a
-scan is on record begins with the scan behind you: no trip, no beacon objective, chapter one in act one,
-and its days counting from the pick. No scan line is said. Once the opening lines, if any, have been said,
+d47, is not on record, and no journal history is read for it. A story of 9 chapters or more picked while a
+scan is on record begins with the scan behind you: no trip, no beacon objective, and chapter one in act one.
+No scan line is said. Once the opening lines, if any, have been said,
 the story's core comes aboard and D47 says "The Guardian cores from your last beacon scan are still in the
 ship's systems. {core} has come aboard for this story." The
 chapter writer is told the trip is already behind you, and the story's page leaves out "The beacon".
 A story whose card says it needs its own beacon trip flies to a beacon even with a scan on record, as if none were.
 The Stories page shows a checkbox, "Fly to a Guardian beacon again in my next story", once a scan is on
-record. Ticking it makes the next story of 1 month or longer you pick fly to its own beacon as if no scan
+record. Ticking it makes the next story of 9 chapters or more you pick fly to its own beacon as if no scan
 were on record; it never changes the story you are running. A real scan in that story clears the tick, and
 that scan is on record from then on. Unticking before you pick restores the remembered opening. Only the
 panel sets it; it is not a tool.
@@ -602,7 +603,7 @@ Neither changes your Guardian cores. **Abandon** on the current chapter's page e
 does on the Catalogue; that page also has **Story on**, which pauses the story.
 
 Each story is written for one Guardian core, shown on the list and on the story's page as "Core". When
-you scan the story's first Guardian beacon, or at the pick of a story shorter than a month, that core comes aboard in place of the core you had, says
+you scan the story's first Guardian beacon, or at the pick of a story of 3, 5 or 7 chapters, that core comes aboard in place of the core you had, says
 the waking line, and a line on the story's page on the Story bench says it came aboard. A
 core you choose afterwards stays; the story does not bring its own back. Pausing, abandoning or finishing
 the story leaves the core aboard as it is.
@@ -613,7 +614,7 @@ the same as asking for a short story. A chapter or short story is written by the
 Stories need Elite Dangerous: Odyssey, because most chapters use it: on-foot missions, settlements,
 exobiology and suits. D47 reads the `Odyssey` flag on each `LoadGame`. When the last one says
 `"Odyssey":false`, the Stories page says why stories are off, **Begin story**, **Continue story** and **Switch** are disabled, a
-running story writes no chapter and gives no clue, and the time does not count toward a clue's day. The
+running story writes no chapter and gives no clue. The
 next `LoadGame` with Odyssey brings the story back where it was, and a story you switched off stays off.
 Before D47 has seen a `LoadGame`, stories run.
 
@@ -887,7 +888,7 @@ are in, your credits at the last load, your fleet carrier and your ranks. In a c
 activities, d47 sets the counts and the stops; such a chapter has you buy a ship only where its Goals step
 asks for one. In any other chapter the writer sizes counts and destinations to these facts, and may have you
 save up for a ship and a later chapter have you buy and board it. A chapter is sized to finish in one to three play sessions, or
-in one session in a story shorter than three months. A longer undertaking, such as engineering, saving
+in one session in a story shorter than 11 chapters. A longer undertaking, such as engineering, saving
 for a ship or a run of ranks, carries on across chapters.
 
 **Activity, not only travel.** Chapter one, and a chapter that ends at the beacon, travel: their objectives are places.
@@ -933,7 +934,7 @@ chapter 1 is refused. The destination is kept on the
 story. Each later finale chapter's writer is told the destination, how far it is from you and how many
 finale chapters are left. A finale chapter between the first and the last that starts more than one
 reach from the destination must end closer to it than it started. The last finale chapter's last objective
-is a land objective on the destination, and that one objective may be farther than the reach. A 3-day story's one
+is a land objective on the destination, and that one objective may be farther than the reach. A 3-chapter story's one
 finale chapter both names the destination and lands on it. In a later finale chapter built on drawn activities, d47
 builds the stop closer to the destination from places found on the way to it, and the landing on the destination; where
 no place on the way is found, the chapter is not written.
@@ -959,7 +960,7 @@ is not sent home, and clears a home target already set. The writer is told the c
 its stops may be far from the bubble. A chapter in the black travels far only in a span, at the span reach. Outside
 every span both rules apply.
 
-A span may name a destination with `"toward"`: Sol, Colonia, Sagittarius A* or Beagle Point, or any system as an object `{ "system": "...", "address": 123, "position": [x, y, z] }` (`address` optional; the position comes from the entry, so no network call places it). `"toward"` may also be an ordered list of names and objects: the span travels to each in turn, and the next becomes the destination once the Commander is within 1,000 light years of the current one; the span plays on as one with no destination after the last. The stop reached is kept with the story across a restart. A position has three numbers and a system name is not empty. From the beacon scan on, each chapter in such a span travels toward it by the rule for a chapter heading home: at the span reach R, with no sights, its last stop at least three quarters of R nearer the destination (2,250 light years a chapter for a fleet whose best jump range is 30 light years, so Colonia is about 10 chapters from the bubble, or 3,750 at a fleet carrier's 5,000, about 6) or within 1,000 light years of it, and the places listed on the way. A chapter that starts within 1,000 light years of the destination is told it has arrived, and the rest of the span plays as a span with no destination. A span with a destination may not reach the finale or, in a story that flies to a real beacon, start before `breakIntoTwo`. A span with a destination that covers the last stage before the finale holds the finale until the Commander arrives at the last destination in its list: with every clue given and the finale's day passed, chapters are still written in that stage and pulled toward the destination until the Commander is within 1,000 light years of it. With no known position the finale starts as usual.
+A span may name a destination with `"toward"`: Sol, Colonia, Sagittarius A* or Beagle Point, or any system as an object `{ "system": "...", "address": 123, "position": [x, y, z] }` (`address` optional; the position comes from the entry, so no network call places it). `"toward"` may also be an ordered list of names and objects: the span travels to each in turn, and the next becomes the destination once the Commander is within 1,000 light years of the current one; the span plays on as one with no destination after the last. The stop reached is kept with the story across a restart. A position has three numbers and a system name is not empty. From the beacon scan on, each chapter in such a span travels toward it by the rule for a chapter heading home: at the span reach R, with no sights, its last stop at least three quarters of R nearer the destination (2,250 light years a chapter for a fleet whose best jump range is 30 light years, so Colonia is about 10 chapters from the bubble, or 3,750 at a fleet carrier's 5,000, about 6) or within 1,000 light years of it, and the places listed on the way. A chapter that starts within 1,000 light years of the destination is told it has arrived, and the rest of the span plays as a span with no destination. A span with a destination may not reach the finale or, in a story that flies to a real beacon, start before `breakIntoTwo`. A span with a destination that covers the last stage before the finale holds the finale until the Commander arrives at the last destination in its list: with every clue given, chapters are still written in that stage and pulled toward the destination until the Commander is within 1,000 light years of it. With no known position the finale starts as usual.
 
 **Spans the draw opens.** A span in the black can also be opened by the activity draw (`DrawnSpans`). A chapter may open one only when it is a new chapter, not a rewrite or a replacement; the beacon has been scanned; it is not a finale chapter; no span of the hidden entry covers its stage; no drawn span is open; no home target and no heading you chose are set; your Exploration weight is above 0; your position is known; and `SpanReach.Of` gives a reach R, 100 times the best jump range in your fleet with a 5,000 light year floor when you own a fleet carrier. The chapter's activities are drawn twice with the same seed, the second time with one more place objective kept for the stop the span travels to. When the second draw holds an Exploration or Exobiology row, a roll seeded by `{storyId}|{chapter}|black` is made against a chance of min(0.5, 0.25 × Exploration weight / 50): 0 at a weight of 0, 0.25 at 50 and 0.5 at 100, and a quarter of that when the chapter before was the last of a drawn span. Under the chance the span opens and the second draw is used; otherwise the first.
 
@@ -967,9 +968,9 @@ The span's shape is seeded with the roll: K chapters out and S chapters at the t
 
 | Story length | K | S |
 | --- | --- | --- |
-| 3 days, 1 week, 2 weeks | 1 | 0 |
-| 1 month, 3 months | 1 (70%), 2 (30%) | 0 (50%), 1 (35%), 2 (15%) |
-| 6 months, 1 year | 1 (50%), 2 (35%), 3 (15%) | 0 (50%), 1 (35%), 2 (15%) |
+| 3, 5 or 7 chapters | 1 | 0 |
+| 9 or 11 chapters | 1 (70%), 2 (30%) | 0 (50%), 1 (35%), 2 (15%) |
+| 13 or 19 chapters | 1 (50%), 2 (35%), 3 (15%) | 0 (50%), 1 (35%), 2 (15%) |
 
 The target is a point, not a catalogued place: K × 0.75 × R light years from where you are, at your height, heading away from the nearer of Sol and Colonia and turned by a seeded angle from -60° to +60° in the galactic plane. Within 1 light year of either in the plane, the heading is the angle alone, measured from the +Z axis. You have arrived within 0.25 × R of it. The target is not a galaxy search, but the span opens only when the galaxy search lists a station or landable body around the first chapter's waypoint toward it (below); when the search is off or cannot be made, the span opens without that check.
 
@@ -1141,7 +1142,7 @@ takes its other place. Each step is one of these:
   sales. Mercenary: kill bonds earned on foot, and on-foot massacre, onslaught, assassination and defence missions.
   A navy: missions, and the writer is told they are for that superpower's factions.
 - Powerplay: a pledge objective while you are unpledged, otherwise an objective for the next Powerplay rank.
-- Engineers: an objective to reach the next stage with the first engineer on the unlock route. An engineer out at Colonia (more than 5,000 light years from Sol) more than 1,000 light years from the Commander is never carried plainly. In a story of three months or longer the chapter opens a span of kind Engineers toward their system, whatever the Exploration weight, arriving within 1,000 light years; the span stays There while the next engineer on the route is out at Colonia, each chapter there carrying this step, then turns Back as any span does. In a shorter story the step is not offered for such an engineer.
+- Engineers: an objective to reach the next stage with the first engineer on the unlock route. An engineer out at Colonia (more than 5,000 light years from Sol) more than 1,000 light years from the Commander is never carried plainly. In a story of 11 chapters or more the chapter opens a span of kind Engineers toward their system, whatever the Exploration weight, arriving within 1,000 light years; the span stays There while the next engineer on the route is out at Colonia, each chapter there carrying this step, then turns Back as any span does. In a shorter story the step is not offered for such an engineer.
 - Ships: an objective to board the cheapest hull you do not own.
 
 An arc is passed over for the next one when it has no step to give now: a pledge while d47 has not read whether you
@@ -1150,12 +1151,13 @@ drawn, given your ranks, your ship and the activities the story has refused. An 
 objective is refused like a chapter missing a drawn activity. With two steps the writer is told both goals and asked
 for one story line that gives you a reason for both. A rewritten chapter carries no Goals step.
 
-A Goals story's clues follow your Goals progress as well as their days. Overall progress is the mean share done of
+A Goals story's clues follow your Goals progress as well as its chapters. Overall progress is the mean share done of
 every built-in Goals arc, with an arc d47 cannot read counted as 0. Powerplay counts while you are unpledged, and so
 does an arc you removed from the Goals page. Each clue before the finale waits for
-its day and also for overall progress to reach an even step on the way from where it stood when you picked the story
-to 100%. With fourteen clues and 40% at the pick, the first clue waits for 44% and the fifth for 60%. Its finale waits
-for its day and for every built-in Goal to be done; once the finale has begun, it is not withdrawn. A drop in progress,
+its chapter to be finished and also for overall progress to reach an even step on the way from where it stood when you picked the story
+to 100%. With fourteen clues and 40% at the pick, the first clue waits for 44% and the fifth for 60%. While
+progress is short of the step, the story goes on with chapters that give no clue. Its finale waits
+for the last clue and for every built-in Goal to be done; once the finale has begun, it is not withdrawn. A drop in progress,
 such as the ship collection reading 0 before the fleet has been listed this session, holds the next clue and takes
 back none already given. The story's entry on the Goals page says what it is waiting for: "Clue 5 waits for Goals
 progress of 60%; you are at 37%", or "The finale waits for every Goal: 9 of 11 done". The Story Bench cannot jump a
@@ -1382,7 +1384,7 @@ Choose one of the options a story chapter offers, by the number the offer gave i
 Clear **Story on**, on the Stories page or on the chapter's page, or say "pause the story", and the
 running stock story goes quiet until you switch it on again. While it is off no objective is said, no
 nudge or clue is owed, nothing from the story is posted, missions get no story aside, and the
-hidden layer is left out of every prompt, so the Narrator, the core aboard and chatter do not hint at it. The clue clock keeps running.
+hidden layer is left out of every prompt, so the Narrator, the core aboard and chatter do not hint at it.
 Narration and chatter work as they always do, and your Backstory goes back to your default, with your cores and persona unchanged. Switching the story on again brings back its own Backstory.
 
 A place you visit while the story is off does not count. Its objective waits for the next visit. The
@@ -1487,57 +1489,63 @@ Answer the ending of a finished story with one of its options, numbered from one
 
 ### Clues
 
-Each story card has one of seven lengths, and the story is paced to it. Every story in the catalog is a
-year long. The days count from the beacon scan, or from the pick where the scan is narrated; days while it is shelved, paused or switched off count; days without
-Odyssey do not.
+Each story card has one of seven lengths, and the story is paced to it by its chapters. No date or play session
+moves it on: a story you put down for months goes on from the chapter you left.
 
-| Length | Clues come due on day | Finale from day | Finale chapters | Clues in all | Objective sheet |
-| --- | --- | --- | --- | --- | --- |
-| 3 days | 1 | 2 | 1 | 2 | short |
-| 1 week | 1, 3 | 5 | 2 | 4 | short |
-| 2 weeks | 2, 4, 7, 9 | 11 | 2 | 6 | short |
-| 1 month | 3, 7, 11, 15, 19 | 23 | 3 | 8 | short |
-| 3 months | 7, 14, 21, 28, 42, 56, 70 | 84 | 3 | 10 | full |
-| 6 months | 7, 14, 21, 28, 60, 90, 120, 150 | 180 | 4 | 12 | full |
-| 1 year | 7, 14, 21, 28, then every 30 days to 330 | 360 | 4 | 18 | full |
+| Length | Chapters that end in a clue | Finale chapters | Clues in all | Objective sheet |
+| --- | --- | --- | --- | --- |
+| 3 chapters | 1 | 1 | 2 | short |
+| 5 chapters | 2 | 2 | 4 | short |
+| 7 chapters | 4 | 2 | 6 | short |
+| 9 chapters | 5 | 3 | 8 | short |
+| 11 chapters | 7 | 3 | 10 | full |
+| 13 chapters | 8 | 4 | 12 | full |
+| 19 chapters | 14 | 4 | 18 | full |
 
-Each clue before the finale also waits for a play session since the last clue and for a chapter finished
-since the last clue, so no two come in one session, and a Commander back after months away gets the next
-clue in order and no more.
+The length counts one chapter for act one, one for each clue, and the finale's. A story runs longer when act one
+takes more than one chapter to reach the beacon, or when a trip into the black is still open after the last clue. A
+story card's own file names its length by a key: `3-days`, `1-week`, `2-weeks`, `1-month`, `3-months`, `6-months` or
+`1-year`, in the order of the table.
 
-The story's stage follows the clues you have had, not the calendar. It is act one before the beacon scan,
+The chapter that ends act one gives no clue. It is the one with the beacon scan, or chapter one when the scan is
+narrated or remembered. After it, each finished chapter makes one clue due, and the next chapter is not started until that
+clue is given. The clue follows the chapter's last line. It does not wait for quiet or for supercruise to end, but it is not
+said during a fight or an Operation.
+
+The story's stage follows the clues you have had. It is act one before the beacon scan,
 and for chapter one after a narrated scan, and Break into Two with no clue yet; after that, by the number of clues you have had:
 
 | Length | Fun and Games | Midpoint | Bad Guys Close In | All Is Lost | Dark Night of the Soul |
 | --- | --- | --- | --- | --- | --- |
-| 3 days | – | 1 | – | – | – |
-| 1 week | – | 1 | – | 2 | – |
-| 2 weeks | 1 | 2 | – | 3–4 | – |
-| 1 month | 1–2 | 3 | – | 4–5 | – |
-| 3 months | 1–3 | 4 | 5 | 6 | 7 |
-| 6 months | 1–4 | 5 | 6 | 7 | 8 |
-| 1 year | 1–8 | 9 | 10–12 | 13 | 14 |
+| 3 chapters | – | 1 | – | – | – |
+| 5 chapters | – | 1 | – | 2 | – |
+| 7 chapters | 1 | 2 | – | 3–4 | – |
+| 9 chapters | 1–2 | 3 | – | 4–5 | – |
+| 11 chapters | 1–3 | 4 | 5 | 6 | 7 |
+| 13 chapters | 1–4 | 5 | 6 | 7 | 8 |
+| 19 chapters | 1–8 | 9 | 10–12 | 13 | 14 |
 
 Each chapter's writer is told the stage and given that stage's lines from the objective sheet, and nothing from
 later stages. A second or later act-one chapter is not given the act-one lines an earlier chapter already had: it gets the lines
 after Catalyst (Debate, and Break into Two once the beacon is in reach), or the last act-one line when none follow.
-The writer of any next chapter is also told how the previous chapter's spine said it ends. The full sheet has all fifteen objectives. The short sheet has only the objectives of the stages its
+The last clue leads straight into the finale, so finale chapter 1 is given the lines of the stage that clue led to as
+well as the finale's. The writer of any next chapter is also told how the previous chapter's spine said it ends. It is not
+told how many days have passed, and it is told that no line may say how long it has been since an earlier chapter. The full sheet has all fifteen objectives. The short sheet has only the objectives of the stages its
 length reaches: Opening Image and Catalyst in act one, Break into Two once the beacon is in reach, then
 Fun and Games, Midpoint and All Is Lost where the length has them, the Finale, and the Final Image in the
-last finale chapter. A 3-day story's objectives are Opening Image, Catalyst, Break into Two, Midpoint, Finale
+last finale chapter. A 3-chapter story's objectives are Opening Image, Catalyst, Break into Two, Midpoint, Finale
 and Final Image.
 
-The finale begins with the first chapter written once every clue before it is given and the finale's day
-has passed. Each finale chapter's clue comes due as the chapter begins, with no wait for a day or a
-session. When the last finale chapter is done and its clue given, no further chapter is written: the
+The finale begins with the first chapter after the last of those clues, unless a trip into the black is still open.
+Each finale chapter's clue comes due as the chapter begins, and waits for supercruise to end and for two quiet minutes. When the last finale chapter is done and its clue given, no further chapter is written: the
 story is finished, the Stories page shows it as **Finished**, and it no longer holds back any Guardian
 core. A story keeps the length it was picked with.
 
 A clue is spoken by the speaker the story names for it, as [Who speaks a story line](#story-speakers)
 describes: a `ship` clue by the core aboard in its own words, or by the Narrator while stock COVAS is
 aboard; a `narrator` clue by the Narrator; a cast member's clue by that member. The narration setting
-does not change who speaks a clue. A clue is also kept on the story's page on the Story bench, from whoever spoke it. A clue needs
-a language model and personality; without them it waits.
+does not change who speaks a clue. A clue is also kept on the story's page on the Story bench, from whoever spoke it. When
+the language model returns no line, or personality is off, the clue is said in the words the story was written with.
 
 The Narrator, hired crew, scene chatter and the chapter writer all read the same hidden layer:
 the story's secret, its end, and the clues you have had so far. A Guardian core or a core you wrote

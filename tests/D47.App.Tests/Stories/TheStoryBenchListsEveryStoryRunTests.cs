@@ -133,7 +133,7 @@ public sealed class TheStoryBenchListsEveryStoryRunTests
         Assert.Contains(drawn, text => text.StartsWith("Abandoned 20", StringComparison.Ordinal));
         Assert.Contains(drawn, text => text.StartsWith("Ended 20", StringComparison.Ordinal));
         Assert.Contains(drawn, text => text.StartsWith("Finished 20", StringComparison.Ordinal));
-        Assert.Contains("3 / " + StoryPacing.OneMonth.ClueDays.Count, drawn);
+        Assert.Contains("3 / " + StoryPacing.OneMonth.Clues, drawn);
         Assert.Contains(StoryBenchPage.NoLine, drawn);
         Assert.Contains(StoryBenchPage.NoStoryName, drawn);
         Assert.DoesNotContain(StoryBenchPage.BenchFlag, drawn);

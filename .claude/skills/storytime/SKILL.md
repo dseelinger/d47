@@ -35,7 +35,7 @@ Every story keeps all twelve. Check the draft against each before showing it.
    level already uses.
 2. Act one ends with a data-link scan of a Guardian beacon. The scan brings the story's Guardian
    core aboard (#716), and the `breakIntoTwo` beat says so without naming the core. Every story
-   names its own core on the card, chosen to match the story. From 1 month up, a story opens one of
+   names its own core on the card, chosen to match the story. From 9 chapters up, a story opens one of
    two ways: its first chapter ends with a `beacon` beat for the scan, or, when the Commander scanned
    a beacon in an earlier story, the scan is behind them and the first chapter has no `beacon` beat.
    Act one is written to read either way: `setUp`, `catalyst` and `debate` may lead toward a beacon
@@ -43,7 +43,7 @@ Every story keeps all twelve. Check the draft against each before showing it.
    without saying it happens at this beacon. The hidden entry of a long story has no `scan` line.
    A story whose plot happens at the scan, where the scan is the request, the rescue or the evidence,
    sets `beaconTrip` on its card. It always flies to a beacon, so its act one may depend on the trip.
-   In a story of 3 days, 1 week or 2 weeks the scan happens before the story opens and is narrated
+   In a story of 3, 5 or 7 chapters the scan happens before the story opens and is narrated
    (#758): the hidden entry has a `scan` line, and the first chapter has no `beacon` beat.
 3. No core is removed or made worse, Guardian or `covas`, in the app or the fiction. NPCs that exist
    only in the fiction may be lost.
@@ -163,14 +163,17 @@ step 4, and his notes and approval follow as in steps 5 and 6.
 ## The length
 
 The length is one of the seven in `StoryPacing.All` (`src/D47.Core/Stories/StoryPacing.cs`),
-3 days, 1 week, 2 weeks, 1 month, 3 months, 6 months or 1 year. The maintainer may name it; otherwise
-the pitch chooses it. Nothing shorter than 3 days is developed; that is an adventure.
+3, 5, 7, 9, 11, 13 or 19 chapters, for a story played straight through. The maintainer may name it;
+otherwise the pitch chooses it. Nothing shorter than 3 chapters is developed; that is an adventure.
 
-`StoryPacing` gives each length's key, clue days, finale chapters, stages and `BeatKeys`. Read the
-counts and beat keys from there; this skill keeps no copy.
+`StoryPacing` gives each length's key, chapters, clues, finale chapters, stages and `BeatKeys`. Read the
+counts and beat keys from there; this skill keeps no copy. The keys are `3-days`, `1-week`, `2-weeks`, `1-month`,
+`3-months`, `6-months` and `1-year`, in the order of the chapter counts above. They name no real time: each finished
+chapter after act one gives one clue, on whatever day it is finished. Say the length in chapters in the pitch, on the
+draft page and in the text. No clue, beat or line says how long it has been since an earlier chapter.
 
 The premise has to fill its length. Say what keeps the story going that long: one reveal can fill
-3 days, and a year needs a long-running situation with several reversals.
+3 chapters, and 19 need a long-running situation with several reversals.
 
 ## The format
 
@@ -181,9 +184,9 @@ add.
 - **The card**, `card.json`: `id`, `format` (always `3`; d47 lists no other card), `number`, `title`, `genre` (one of the ten Save the
   Cat genres), `tone`, `level` (#739), `blurb`, `inYourWords` (the Commander's
   backstory in the first person, starting at the level), `length` (the key of a `StoryPacing`), `beacon` (why they go, or went, to scan it; for a story shorter
-  than 1 month, the scan the story opens after) and `core` (#716: the Guardian core the story is written for,
+  than 9 chapters, the scan the story opens after) and `core` (#716: the Guardian core the story is written for,
   never `covas` or `heretic`), and optionally `goals` (`true` for a Goals story, whose chapters after the
-  beacon scan each work the Commander's Goals arc furthest behind; leave it out otherwise), optionally `goalArcs` (beside `goals: true`, a list of the arc keys the story works, from `rank.combat`, `rank.trade`, `rank.explore`, `rank.soldier`, `rank.exobiologist`, `rank.empire`, `rank.federation`, `powerplay`, `engineers` and `ships`; leave it out for every arc), and optionally `beaconTrip` (`true` for a story of 1 month or longer whose plot happens at the beacon scan, so it flies to a beacon even when a scan is on record; leave it out otherwise). Until #739 and #716 land, show `level` and `core` on the page and
+  beacon scan each work the Commander's Goals arc furthest behind; leave it out otherwise), optionally `goalArcs` (beside `goals: true`, a list of the arc keys the story works, from `rank.combat`, `rank.trade`, `rank.explore`, `rank.soldier`, `rank.exobiologist`, `rank.empire`, `rank.federation`, `powerplay`, `engineers` and `ships`; leave it out for every arc), and optionally `beaconTrip` (`true` for a story of 9 chapters or more whose plot happens at the beacon scan, so it flies to a beacon even when a scan is on record; leave it out otherwise). Until #739 and #716 land, show `level` and `core` on the page and
   leave them out of the card.
 - **The tone** is a feel word or two, then the kind of story, for example "dark, haunted mystery" or
   "desperate survival thriller". A word for how the story is told may follow, but never opens it. It
@@ -195,8 +198,8 @@ add.
   still named in the `blurb` or `inYourWords`, which `tools/seal-stories.py` checks.
 - **The hidden entry**, `hidden.json`: `id`, `secret`, `beats` (one line for each key in the length's
   `StoryPacing.BeatKeys`), `clues` and `finale` lines in the counts the length's `StoryPacing`
-  gives (`ClueDays.Count` clues, `FinaleChapters` finale lines), a `scan` line for a story of 3 days,
-  1 week or 2 weeks (#758) and none for a longer one, `end`, 1 to 4 `options`, each
+  gives (`Clues` clues, `FinaleChapters` finale lines), a `scan` line for a story of 3, 5
+  or 7 chapters (#758) and none for a longer one, `end`, 1 to 4 `options`, each
   with `id`, `label`, `after` and `add` (persona ids, possibly none), and `cast`.
 - **Lines** (clues, finale and `scan`) each have `text` and `speaker`: `ship`, `narrator` or a cast `id`.
 - **The cast**: each member has `id`, `name`, `who`, `role`, `provider` (`kokoro`, `edge`, or `chatterbox` only

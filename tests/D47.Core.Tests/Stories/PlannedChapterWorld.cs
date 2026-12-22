@@ -23,7 +23,7 @@ internal static class PlannedChapterWorld
     public static readonly DrawnActivity Salvage = new(TriggerKind.Salvage, null, 3);
 
     public static readonly AdventureStory Story = new(
-        "fixture-story", "Fixture Story", "Public", "Hidden", Chapter: 3, DaysRunning: 4, DaysSinceBeacon: 2, Stage: "Fun and Games",
+        "fixture-story", "Fixture Story", "Public", "Hidden", Chapter: 3, BeaconScanned: true, Stage: "Fun and Games",
         Slots: [Bounty, Codex, Salvage],
         Cast: [new AdventureSpeaker("mara", "Mara Venn", "A salvage broker.")]);
 

@@ -382,7 +382,10 @@ internal sealed class LineWriter
     internal string? HiddenStory(VoiceRole speaker) =>
         Stories.HiddenBrief(GameState.Active?.Identity.FrontierId, speaker, Personas.Current);
 
-    /// <summary>A due clue, written by the model as its speaker says it, or null when no line came back.</summary>
+    /// <summary>
+    /// A due clue, written by the model as its speaker says it, or said as the story has it when no line came back; null
+    /// once the clue is no longer owed.
+    /// </summary>
     internal async Task<Announcement?> ComposeClueAsync(Announcement marker, D47.Core.Stories.StoryClueDue due)
     {
         var commander = GameState.Active?.Identity.FrontierId;
@@ -397,16 +400,33 @@ internal sealed class LineWriter
             : D47.Core.Stories.StoryClues.Speaking(clue, voice.Narrated);
         var directed = voice.Pinned is { } pinned ? CastClient(pinned.ProviderId)?.ReadsAudioTags == true : (bool?)null;
 
+        Announcement? written;
+
         if (voice.Cast is not null && !SpokenLanguage.IsEnglish(voice.Language))
         {
-            return await ComposeBilingualStoryLineAsync(brief, voice.Language!, voice.Role, marker.CommsChannel, marker.Key, directed, voice.Cast.Id).ConfigureAwait(false) is var (spoken, english)
-                ? Voiced(marker with { Text = spoken, Translation = english, Language = voice.Language }, voice)
+            written = await ComposeBilingualStoryLineAsync(brief, voice.Language!, voice.Role, marker.CommsChannel, marker.Key, directed, voice.Cast.Id).ConfigureAwait(false) is var (spoken, english)
+                ? marker with { Text = spoken, Translation = english, Language = voice.Language }
+                : null;
+        }
+        else
+        {
+            written = await ComposeStoryLineAsync(brief, voice.Role, marker.CommsChannel, marker.Key, directed, voice.Cast?.Id).ConfigureAwait(false) is { } said
+                ? marker with { Text = said }
                 : null;
         }
 
-        return await ComposeStoryLineAsync(brief, voice.Role, marker.CommsChannel, marker.Key, directed, voice.Cast?.Id).ConfigureAwait(false) is { } said
-            ? Voiced(marker with { Text = said }, voice)
-            : null;
+        if (Stories.Clue(commander, due) is null)
+        {
+            return null;
+        }
+
+        if (written is null)
+        {
+            _logger.LogInformation("No line came back for {Key}, so it is said as the story has it", marker.Key);
+            written = marker with { Text = D47.Core.Stories.StorySecret.ForCommander(clue, GameState.Active?.Identity.Name, Stories.Gender()) };
+        }
+
+        return Voiced(written, voice);
     }
 
     /// <summary>

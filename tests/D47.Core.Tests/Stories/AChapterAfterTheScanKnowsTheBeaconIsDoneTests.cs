@@ -10,10 +10,10 @@ public sealed class AChapterAfterTheScanKnowsTheBeaconIsDoneTests
 
     private static readonly DateTimeOffset Now = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
 
-    private static async Task<IReadOnlyList<string>> Prompts(int? daysSinceBeacon)
+    private static async Task<IReadOnlyList<string>> Prompts(bool beaconScanned)
     {
         var provider = new RoundScriptedLlmProvider(RoundScriptedLlmProvider.Saying(PlannedChapterWorld.Lines(8)));
-        var ask = PlannedChapterWorld.Ask(PlannedChapterWorld.Story with { DaysSinceBeacon = daysSinceBeacon });
+        var ask = PlannedChapterWorld.Ask(PlannedChapterWorld.Story with { BeaconScanned = beaconScanned });
 
         var outcome = await PlannedChapterWorld.Generator(provider).GenerateAsync(ask, Now, CancellationToken.None);
 
@@ -25,7 +25,7 @@ public sealed class AChapterAfterTheScanKnowsTheBeaconIsDoneTests
     [Fact]
     public async Task TheChaptersWriterIsToldTheScanHappened()
     {
-        var prompt = Assert.Single(await Prompts(daysSinceBeacon: 0));
+        var prompt = Assert.Single(await Prompts(beaconScanned: true));
 
         Assert.Contains(Done, prompt);
     }
@@ -33,7 +33,7 @@ public sealed class AChapterAfterTheScanKnowsTheBeaconIsDoneTests
     [Fact]
     public async Task AChapterBeforeTheScanIsNotTold()
     {
-        var prompts = await Prompts(daysSinceBeacon: null);
+        var prompts = await Prompts(beaconScanned: false);
 
         Assert.All(prompts, prompt => Assert.DoesNotContain(Done, prompt));
     }

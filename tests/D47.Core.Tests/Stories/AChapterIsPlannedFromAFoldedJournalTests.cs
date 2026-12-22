@@ -16,7 +16,7 @@ namespace D47.Core.Tests.Stories;
 public sealed class AChapterIsPlannedFromAFoldedJournalTests
 {
     private static readonly AdventureStory Story = new(
-        "fixture-story", "Fixture Story", "Public", "Hidden", Chapter: 3, DaysRunning: 4, DaysSinceBeacon: 2,
+        "fixture-story", "Fixture Story", "Public", "Hidden", Chapter: 3, BeaconScanned: true,
         Stage: "Midpoint", Slots: [Bounty, new DrawnActivity(TriggerKind.Mission, "Mission_Courier", 3)]);
 
     [Fact]

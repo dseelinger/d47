@@ -114,6 +114,7 @@ public sealed class TheCommanderCanMarkAnObjectiveDoneTests
 
         Assert.True(fixtures.Book.Standing("F1", second)!.IsDone);
 
+        fixtures.GiveOwedClue("F1");
         Assert.Null(await fixtures.Director.Tick("F1", Now.AddDays(2))!);
         Assert.Equal(3, fixtures.Stories.Current("F1")!.Chapters.Count);
     }

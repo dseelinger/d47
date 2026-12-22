@@ -90,7 +90,7 @@ public class RoutineCalloutsAreSilentInsideAnOperationTests
     [Fact]
     public void AStoryClueDueInsideIsSaidOnTheFirstEligibleTickAfter()
     {
-        var callout = new StoryClueCallout(new NearbyFight()) { Due = _ => new StoryClueDue("s", 0) };
+        var callout = new StoryClueCallout(new NearbyFight()) { Due = () => new StoryClueDue("s", 0) };
         var docked = GameStatus.Unknown with { Flags = StatusFlags.Docked | StatusFlags.InMainShip, ReadAt = Now };
         var state = State(Enter);
 

@@ -15,7 +15,7 @@ The card's "goalArcs", where present, is a card with "goals" true naming one or 
   scan     a story of NARRATED lengths only: one line, the Commander's beacon scan before the story opens,
            narrated word for word at the pick. A longer story has none and flies to a real beacon.
   beats    one non-empty line for each beat of the length's sheet, keyed as in BEATS, and no other.
-  clues    exactly one line for each of the length's clue days.
+  clues    exactly one line for each chapter between act one and the finale.
   finale   exactly one line for each of the length's finale chapters.
   options  1 to 4 endings, each {"id", "label", "after", "add"}; "add" is a list of persona ids.
   cast     any number of speakers, each {"id", "name", "who", "role", "provider", "voice"}; provider is a free speaking id in
@@ -371,7 +371,7 @@ def faults(entry: dict, personas: set, card: dict | None = None) -> list:
         if not isinstance(card["beaconTrip"], bool):
             found.append(f"the card's beaconTrip is {card['beaconTrip']!r}, not true or false")
         elif card["beaconTrip"] and length in NARRATED:
-            found.append(f"the card's beaconTrip is set on a {length} story, shorter than 1 month")
+            found.append(f"the card's beaconTrip is set on a {length} story, shorter than 9 chapters")
     found += goal_arcs_fault(card or {})
 
     beats = entry.get("beats") or {}

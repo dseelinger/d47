@@ -23,7 +23,7 @@ public sealed class ACovasClueIsNarratedTests
     {
         var callout = new StoryClueCallout(new NearbyFight())
         {
-            Due = _ => new StoryClueDue(Id, 0),
+            Due = () => new StoryClueDue(Id, 0),
             VoiceOf = _ => StoryVoices.Of(Secret.Clues[0].Speaker, Secret, gender: null, core),
         };
 

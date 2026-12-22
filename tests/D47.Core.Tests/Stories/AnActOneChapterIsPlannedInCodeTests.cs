@@ -134,7 +134,7 @@ public sealed class AnActOneChapterIsPlannedInCodeTests
     [Fact]
     public async Task ChapterOneIsWrittenInOneLinesCallWithNoFieldForAPlaceAKindOrACount()
     {
-        var story = new AdventureStory("fixture-story", "Fixture Story", "Public", "Hidden", Chapter: 1, DaysRunning: 0, DaysSinceBeacon: null, Stage: "Act One")
+        var story = new AdventureStory("fixture-story", "Fixture Story", "Public", "Hidden", Chapter: 1, BeaconScanned: false, Stage: "Act One")
         {
             Beacon = Beacon with { SwapTo = "Python, parked at Alpha Port in Fixture Alpha", SwapHull = "python" },
         };

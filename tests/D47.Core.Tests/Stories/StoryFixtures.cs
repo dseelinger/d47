@@ -437,6 +437,15 @@ internal sealed class StoryFixtures : IDisposable
         }
     }
 
+    /// <summary>Gives the clue the current story owes, if it owes one.</summary>
+    public void GiveOwedClue(string frontierId)
+    {
+        if (Director.ClueDue(frontierId) is { } due)
+        {
+            Director.ClueGiven(frontierId, due);
+        }
+    }
+
     /// <summary>The journal event that meets <paramref name="trigger"/>, or null for a kind no single event meets.</summary>
     public static JournalEvent? Flown(AdventureTrigger trigger, DateTimeOffset at) => trigger.Kind switch
     {

@@ -5,8 +5,11 @@ using D47.Core.Callouts;
 
 namespace D47.Core.Stories;
 
-/// <summary>A clue that is due: the story it belongs to and its place in the hidden layer, the clues first and then the finale lines.</summary>
-public sealed record StoryClueDue(string StoryId, int Index);
+/// <summary>
+/// A clue that is due: the story it belongs to, its place in the hidden layer, the clues first and then the finale lines, and
+/// whether it is a finale line.
+/// </summary>
+public sealed record StoryClueDue(string StoryId, int Index, bool Finale = false);
 
 /// <summary>Where a story stands in its beat sheet.</summary>
 public enum StoryStage
@@ -50,9 +53,6 @@ public static class StoryClues
         return !(speaker == VoiceRole.ShipAi && core.Stock);
     }
 
-    /// <summary>The fewest play sessions between two clues before the finale.</summary>
-    public const int SessionsApart = 1;
-
     /// <summary>Limits a cast member to what their character would know at this point in the story.</summary>
     public const string CastKnowledge =
         "You know the secret and the ending only as far as your character would at this point in the story. The "
@@ -68,12 +68,13 @@ public static class StoryClues
         + "cargo, credits, routes, rank and danger are always as the game state gives them.";
 
     /// <summary>
-    /// The clue the running story owes the Commander now, or null. A clue before the finale waits for its day, a new
-    /// session and a chapter finished since the last, and in a Goals story for <paramref name="goals"/>, the overall
-    /// Goals progress, to reach its <see cref="GoalsThreshold"/>; a finale clue is due as its chapter begins.
+    /// The clue the running story owes the Commander now, or null. A clue before the finale is due when
+    /// <paramref name="chapterDone"/>, the current chapter is finished, and that chapter came after
+    /// <see cref="Story.ClueChapter"/>; in a Goals story it also waits for <paramref name="goals"/>, the overall Goals
+    /// progress, to reach its <see cref="GoalsThreshold"/>. A finale clue is due as its chapter begins.
     /// <paramref name="goals"/> is read last, only for a Goals story, and none counts as 0.
     /// </summary>
-    public static StoryClueDue? Due(Story story, DateTimeOffset now, Func<double>? goals = null)
+    public static StoryClueDue? Due(Story story, bool chapterDone, Func<double>? goals = null)
     {
         ArgumentNullException.ThrowIfNull(story);
 
@@ -86,16 +87,15 @@ public static class StoryClues
 
         if (story.FinaleChapter is { } finale)
         {
-            return story.CluesGiven < pacing.ClueDays.Count + Math.Min(finale, pacing.FinaleChapters)
-                ? new StoryClueDue(story.Id, story.CluesGiven)
+            return story.CluesGiven < pacing.Clues + Math.Min(finale, pacing.FinaleChapters)
+                ? new StoryClueDue(story.Id, story.CluesGiven, Finale: true)
                 : null;
         }
 
-        if (story.CluesGiven >= pacing.ClueDays.Count
-            || story.SinceBeacon(now) is not { } since
-            || since < TimeSpan.FromDays(pacing.ClueDays[story.CluesGiven])
-            || (story.ClueSession is { } session && story.Sessions - session < SessionsApart)
-            || (story.ClueChapter is { } chapter && story.Chapters.Count <= chapter)
+        if (!chapterDone
+            || story.CluesGiven >= pacing.Clues
+            || story.BeaconScanAt is null
+            || story.Chapters.Count <= (story.ClueChapter ?? 0)
             || (story.GoalsAtPick is not null && GoalsHeld(story, story.CluesGiven, goals?.Invoke() ?? 0)))
         {
             return null;
@@ -113,7 +113,7 @@ public static class StoryClues
         ArgumentNullException.ThrowIfNull(story);
 
         return story.GoalsAtPick is { } start
-            ? start + ((1 - start) * (index + 1) / (story.Pacing.ClueDays.Count + 1))
+            ? start + ((1 - start) * (index + 1) / (story.Pacing.Clues + 1))
             : 0;
     }
 
@@ -121,17 +121,16 @@ public static class StoryClues
     public static bool GoalsHeld(Story story, int index, double goals) => goals < GoalsThreshold(story, index) - 1e-9;
 
     /// <summary>
-    /// Whether the next chapter written opens the finale: every clue before the finale given, the finale's day reached,
-    /// and in a Goals story <paramref name="goalsDone"/>, every Goal done.
+    /// Whether the next chapter written opens the finale: every clue before the finale given, and in a Goals story
+    /// <paramref name="goalsDone"/>, every Goal done.
     /// </summary>
-    public static bool FinaleDue(Story story, DateTimeOffset now, bool goalsDone = false)
+    public static bool FinaleDue(Story story, bool goalsDone = false)
     {
         ArgumentNullException.ThrowIfNull(story);
 
         return story.FinaleFrom is null
-            && story.CluesGiven >= story.Pacing.ClueDays.Count
-            && story.SinceBeacon(now) is { } since
-            && since >= TimeSpan.FromDays(story.Pacing.FinaleDay)
+            && story.CluesGiven >= story.Pacing.Clues
+            && story.BeaconScanAt is not null
             && (story.GoalsAtPick is null || goalsDone);
     }
 
@@ -145,7 +144,7 @@ public static class StoryClues
 
     /// <summary>
     /// Where the story stands in its beat sheet: act one before the beacon scan, and for chapter one after a narrated
-    /// or remembered scan, then by the clues given.
+    /// or remembered scan unless a jump has passed act one, then by the clues given.
     /// </summary>
     public static StoryStage Stage(Story story)
     {
@@ -156,7 +155,7 @@ public static class StoryClues
             return StoryStage.Finale;
         }
 
-        if (story.BeaconScanAt is null || (story.OpenedAfterScan && story.Chapters.Count == 0))
+        if (story.BeaconScanAt is null || story is { OpenedAfterScan: true, Chapters.Count: 0, ClueChapter: not 0 })
         {
             return StoryStage.ActOne;
         }
@@ -239,16 +238,10 @@ public static class StoryClues
         return sheet;
     }
 
-    /// <summary>
-    /// The beat-sheet lines the chapter writer gets at a stage of a story paced by <paramref name="pacing"/>, by
-    /// their sealed keys.
-    /// </summary>
-    public static IReadOnlyList<(string Key, string Line)> Beats(
-        StoryBeats beats, StoryPacing pacing, StoryStage stage, bool beaconInReach = true, int? finaleChapter = null, bool laterActOne = false)
+    /// <summary>The beat-sheet lines of the beats <paramref name="keys"/> names, in story order.</summary>
+    public static IReadOnlyList<(string Key, string Line)> Beats(StoryBeats beats, IReadOnlyList<string> keys)
     {
         ArgumentNullException.ThrowIfNull(beats);
-
-        var keys = BeatKeys(pacing, stage, beaconInReach, finaleChapter, laterActOne);
 
         return
         [
@@ -259,7 +252,7 @@ public static class StoryClues
     }
 
     /// <summary>
-    /// The sealed keys of the beats <see cref="Beats"/> hands out. Act one stops before <c>breakIntoTwo</c> while the
+    /// The sealed keys of the beats of a stage. Act one stops before <c>breakIntoTwo</c> while the
     /// beacon is out of reach; the last finale chapter adds <c>finalImage</c>. A short sheet has only the beats of
     /// the stages its length reaches. A <paramref name="laterActOne"/> chapter skips the act-one beats an earlier
     /// chapter had, down to the last one when none follow.
@@ -310,6 +303,23 @@ public static class StoryClues
         };
     }
 
+    /// <summary>
+    /// The sealed keys of the beats a chapter is handed: <see cref="BeatKeys"/>, and before those, for a finale's first
+    /// chapter that directly follows the last clue's, the beats of the stage that clue led to.
+    /// </summary>
+    public static IReadOnlyList<string> ChapterBeatKeys(
+        Story story, StoryStage stage, bool beaconInReach, int? finaleChapter, int? finaleFrom, bool laterActOne = false)
+    {
+        ArgumentNullException.ThrowIfNull(story);
+
+        var pacing = story.Pacing;
+        var keys = BeatKeys(pacing, stage, beaconInReach, finaleChapter, laterActOne);
+
+        return finaleChapter == 1 && finaleFrom - 1 <= story.ClueChapter
+            ? [.. BeatKeys(pacing, pacing.Stages[^1], true, null), .. keys]
+            : keys;
+    }
+
     /// <summary>The text of the clue at <paramref name="index"/> in a story paced by <paramref name="pacing"/>: the clues, then the finale lines.</summary>
     public static string? Text(StorySecret secret, StoryPacing pacing, int index) => Line(secret, pacing, index)?.Text;
 
@@ -319,9 +329,9 @@ public static class StoryClues
         ArgumentNullException.ThrowIfNull(secret);
         ArgumentNullException.ThrowIfNull(pacing);
 
-        return index < pacing.ClueDays.Count
+        return index < pacing.Clues
             ? secret.Clues.ElementAtOrDefault(index)
-            : secret.Finale.ElementAtOrDefault(index - pacing.ClueDays.Count);
+            : secret.Finale.ElementAtOrDefault(index - pacing.Clues);
     }
 
     /// <summary>The hidden layer as those who read it are given it.</summary>

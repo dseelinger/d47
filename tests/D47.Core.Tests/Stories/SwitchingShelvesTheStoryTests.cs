@@ -90,7 +90,7 @@ public sealed class SwitchingShelvesTheStoryTests
         Assert.Equal(CoreHold.None, fixtures.Cores("F1").Hold);
         Assert.Equal(CoreHold.None, fixtures.Stories.Find("F1", Id)!.CoreHold);
         Assert.Null(fixtures.Director.CurrentObjective("F1"));
-        Assert.Null(fixtures.Director.ClueDue("F1", Now.AddDays(60)));
+        Assert.Null(fixtures.Director.ClueDue("F1"));
         Assert.DoesNotContain(fixtures.Book.Store.For("F1"), adventure => adventure.IsActive);
         Assert.Null(fixtures.Director.Tick("F1", Now.AddDays(2)));
         Assert.Equal("No story is running.", fixtures.Director.ShelveCurrent("F1", Now.AddDays(2)));

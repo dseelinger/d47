@@ -261,7 +261,7 @@ public sealed class CalloutEngine(ILogger<CalloutEngine> logger)
 
         // The floor between two unprompted lines (#257), asked here rather than trusted to the callouts that
         // already asked it.
-        if (announcement.Chatter is { } asked && ChatterOwesQuiet(_lastChatter, context.Now, asked))
+        if (announcement is { Chatter: { } asked, WaitsForQuiet: true } && ChatterOwesQuiet(_lastChatter, context.Now, asked))
         {
             return false;
         }

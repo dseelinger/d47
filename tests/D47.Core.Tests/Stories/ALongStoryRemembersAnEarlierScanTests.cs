@@ -7,7 +7,7 @@ using static D47.Core.Tests.Stories.StoryFixtures;
 namespace D47.Core.Tests.Stories;
 
 /// <summary>
-/// A story of a month or longer, picked by a Commander whose beacon scan an earlier story recorded, opens with the scan
+/// A story of 9 chapters or more, picked by a Commander whose beacon scan an earlier story recorded, opens with the scan
 /// behind them: no trip, the cores not held back for it, and its core aboard once the opening has been said.
 /// </summary>
 public sealed class ALongStoryRemembersAnEarlierScanTests

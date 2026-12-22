@@ -566,7 +566,7 @@ public sealed partial record StorySecret
     /// <summary>The Commander's beacon scan before the story opens, narrated at the pick; only a story whose length narrates the scan has one.</summary>
     public StoryLine? Scan { get; init; }
 
-    /// <summary>One line for each clue day of the card's length.</summary>
+    /// <summary>One line for each clue of the card's length.</summary>
     public IReadOnlyList<StoryLine> Clues { get; init; } = [];
 
     /// <summary>One line for each finale chapter.</summary>
@@ -926,7 +926,7 @@ public sealed class StoryCatalog
 
         if (card.BeaconTrip && card.Pacing.NarratedScan)
         {
-            yield return $"{card.Id}: beaconTrip is set on a story shorter than 1 month.";
+            yield return $"{card.Id}: beaconTrip is set on a story shorter than 9 chapters.";
         }
 
         foreach (var fault in GoalArcFaults(card))
@@ -1250,22 +1250,22 @@ public sealed class StoryCatalog
             }
             else if (!used && !string.IsNullOrWhiteSpace(line))
             {
-                yield return $"beats.{key} is not a beat of a {pacing.Name} story.";
+                yield return $"beats.{key} is not a beat of a {pacing.Adjective} story.";
             }
         }
 
         if (pacing.NarratedScan && string.IsNullOrWhiteSpace(secret.Scan?.Text))
         {
-            yield return $"scan is missing; a {pacing.Name} story opens after a narrated beacon scan.";
+            yield return $"scan is missing; a {pacing.Adjective} story opens after a narrated beacon scan.";
         }
         else if (!pacing.NarratedScan && secret.Scan is not null)
         {
-            yield return $"scan is set; a {pacing.Name} story flies to a real beacon.";
+            yield return $"scan is set; a {pacing.Adjective} story flies to a real beacon.";
         }
 
-        if (secret.Clues.Count != pacing.ClueDays.Count)
+        if (secret.Clues.Count != pacing.Clues)
         {
-            yield return $"clues has {secret.Clues.Count.ToString(CultureInfo.InvariantCulture)} lines, not {pacing.ClueDays.Count.ToString(CultureInfo.InvariantCulture)} for {pacing.Name}.";
+            yield return $"clues has {secret.Clues.Count.ToString(CultureInfo.InvariantCulture)} lines, not {pacing.Clues.ToString(CultureInfo.InvariantCulture)} for {pacing.Name}.";
         }
 
         if (secret.Finale.Count != pacing.FinaleChapters)
@@ -1319,7 +1319,7 @@ public sealed class StoryCatalog
                     if (beat is not null && !keys.Contains(beat, StringComparer.Ordinal))
                     {
                         known = false;
-                        yield return $"{name}.{field} is {beat}, which is not a beat of a {pacing.Name} story.";
+                        yield return $"{name}.{field} is {beat}, which is not a beat of a {pacing.Adjective} story.";
                     }
                 }
 
@@ -1397,7 +1397,7 @@ public sealed class StoryCatalog
                 if (beat is not null && !keys.Contains(beat, StringComparer.Ordinal))
                 {
                     inSheet = false;
-                    yield return $"{name}.{field} is {beat}, which is not a beat of a {pacing.Name} story.";
+                    yield return $"{name}.{field} is {beat}, which is not a beat of a {pacing.Adjective} story.";
                 }
             }
 
@@ -1429,7 +1429,7 @@ public sealed class StoryCatalog
 
                 if (!pacing.NarratedScan && from < StoryAboard.Order("breakIntoTwo"))
                 {
-                    yield return $"{name}.toward is set on a span that starts before breakIntoTwo, in a {pacing.Name} story that flies to a real beacon.";
+                    yield return $"{name}.toward is set on a span that starts before breakIntoTwo, in a {pacing.Adjective} story that flies to a real beacon.";
                 }
             }
 

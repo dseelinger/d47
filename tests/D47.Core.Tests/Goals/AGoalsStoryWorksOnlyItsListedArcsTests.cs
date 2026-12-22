@@ -35,6 +35,8 @@ public sealed class AGoalsStoryWorksOnlyItsListedArcsTests
         PublicLayer = Card.Describe(),
         PickedAt = Now,
         BeaconScanAt = Now,
+        ClueChapter = 1,
+        Chapters = ["one", "two"],
         GoalsAtPick = 0.4,
     };
 
@@ -68,8 +70,8 @@ public sealed class AGoalsStoryWorksOnlyItsListedArcsTests
         var picked = Picked with { GoalsAtPick = 0.6 };
 
         Assert.Equal(1, GoalClimb.Overall(listed));
-        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(picked, Now.AddDays(30), () => GoalClimb.Overall(listed)));
-        Assert.Null(StoryClues.Due(picked, Now.AddDays(30), () => GoalClimb.Overall(Standings(1, 0))));
+        Assert.Equal(new StoryClueDue(Id, 0), StoryClues.Due(picked, chapterDone: true, () => GoalClimb.Overall(listed)));
+        Assert.Null(StoryClues.Due(picked, chapterDone: true, () => GoalClimb.Overall(Standings(1, 0))));
     }
 
     [Fact]
@@ -145,14 +147,15 @@ public sealed class AGoalsStoryWorksOnlyItsListedArcsTests
         Assert.Null(await fixtures.Director.PickAsync("F1", Id, Now, CancellationToken.None));
 
         var story = fixtures.Stories.Current("F1")!;
-        var day = story.BeaconScanAt!.Value.AddDays(story.Pacing.ClueDays[0]);
+        fixtures.Finish("F1", story.CurrentChapter!, Now);
+        fixtures.Stories.Update("F1", Id, running => running with { ClueChapter = 0 });
 
         Assert.Equal(0.5, story.GoalsAtPick);
         Assert.Equal(Careers, fixtures.Director.GoalsOf(Id).Select(standing => standing.Arc.Key));
-        Assert.Null(fixtures.Director.ClueDue("F1", day));
+        Assert.Null(fixtures.Director.ClueDue("F1"));
 
         goals = Standings(1, 0);
 
-        Assert.Equal(new StoryClueDue(Id, 0), fixtures.Director.ClueDue("F1", day));
+        Assert.Equal(new StoryClueDue(Id, 0), fixtures.Director.ClueDue("F1"));
     }
 }

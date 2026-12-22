@@ -24,7 +24,7 @@ public sealed class ALaterChapterHeadsForTheChosenDestinationTests
 
     private static readonly AdventureHeading Chosen = new(Target, 1234, There);
 
-    private static readonly AdventureStory Chapter = new("s", "S", "public", "hidden", 4, 10, 3, Slots: [PlannedChapterWorld.Bounty]) { Chosen = Chosen };
+    private static readonly AdventureStory Chapter = new("s", "S", "public", "hidden", 4, true, Slots: [PlannedChapterWorld.Bounty]) { Chosen = Chosen };
 
     private static readonly AdventureAsk ChosenAsk = new(Reach: AdventureReach.Anywhere, Story: Chapter);
 

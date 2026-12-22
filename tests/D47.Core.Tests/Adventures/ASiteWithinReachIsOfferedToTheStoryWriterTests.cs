@@ -186,7 +186,7 @@ public sealed class ASiteWithinReachIsOfferedToTheStoryWriterTests
     }
 
     private static AdventureAsk Travelling(int chapter) => PlannedChapterWorld.Ask(
-        new AdventureStory("fixture-story", "Fixture Story", "Public", "Hidden", Chapter: chapter, DaysRunning: 0, DaysSinceBeacon: null, Stage: "Act One")
+        new AdventureStory("fixture-story", "Fixture Story", "Public", "Hidden", Chapter: chapter, BeaconScanned: false, Stage: "Act One")
         {
             Beacon = new AdventureBeacon(13872878396833, "IC 2391 Sector MX-T b3-6", EasierWith: 18),
         });

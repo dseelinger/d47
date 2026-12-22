@@ -18,7 +18,7 @@ public sealed class AStoryInTheBlackHeadsHomeAfterTwoChangedChaptersTests
 
     private static readonly StarPosition InTheBlack = new(3000, 0, 0);
 
-    private static readonly AdventureStory Chapter = new("s", "S", "public", "hidden", 2, 10, 3, Slots: [PlannedChapterWorld.Bounty]) { Home = "Sol" };
+    private static readonly AdventureStory Chapter = new("s", "S", "public", "hidden", 2, true, Slots: [PlannedChapterWorld.Bounty]) { Home = "Sol" };
 
     private static readonly AdventureAsk HomeAsk = new(Reach: AdventureReach.Anywhere, Story: Chapter);
 

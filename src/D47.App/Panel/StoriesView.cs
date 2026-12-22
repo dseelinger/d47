@@ -24,7 +24,7 @@ public sealed class StoriesView : UserControl, IPageSummary
 
     public const string ReadPrefix = "story.read.";
 
-    public string Summary => "Stock stories, three days to a year, told a chapter at a time.";
+    public string Summary => "Stock stories of 3 to 19 chapters, told one at a time.";
 
     event EventHandler? IPageSummary.SummaryChanged
     {
@@ -185,7 +185,7 @@ public sealed class StoriesView : UserControl, IPageSummary
 
     internal const string BeaconAgainLabel = "Fly to a Guardian beacon again in my next story";
     internal const string BeaconAgainNote =
-        "Your next story of a month or longer opens after the beacon you have scanned. Tick this to fly to one again.";
+        "Your next story of 9 chapters or more opens after the beacon you have scanned. Tick this to fly to one again.";
 
     /// <summary>The checkbox that forgets the recorded scan for the next pick; null while no scan is on record and the box is unticked.</summary>
     private StackPanel? BeaconAgain()

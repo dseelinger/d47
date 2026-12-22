@@ -8,7 +8,7 @@ public readonly record struct StoryJumpTarget(int? Clue)
     public static StoryJumpTarget AtClue(int clue) => new(clue);
 }
 
-/// <summary>Moves a story forward so a chosen clue, or the finale, is due now.</summary>
+/// <summary>Moves a story forward so the chapter written next leads to a chosen clue, or opens the finale.</summary>
 public static class StoryJump
 {
     /// <summary>Why a Goals story cannot be moved: its clues and finale wait for Goals progress, which a jump cannot bring.</summary>
@@ -19,7 +19,7 @@ public static class StoryJump
     {
         ArgumentNullException.ThrowIfNull(story);
 
-        var clues = story.Pacing.ClueDays.Count;
+        var clues = story.Pacing.Clues;
 
         if (!story.IsCurrent)
         {
@@ -50,41 +50,17 @@ public static class StoryJump
     }
 
     /// <summary>
-    /// The story with the target due at <paramref name="now"/>, or null when <see cref="Refusal"/> gives a reason. The
-    /// beacon scan moves to where the story has run for the target's day, without-Odyssey and rewind time left out.
+    /// The story with every clue before the target given and act one behind it, or null when <see cref="Refusal"/> gives a
+    /// reason. The chapter written in place of the current one gives the target clue when it is finished, or opens the
+    /// finale. A story with no beacon scan yet takes <paramref name="now"/> as its scan.
     /// </summary>
-    public static Story? Jump(Story story, StoryJumpTarget target, DateTimeOffset now)
-    {
-        if (Refusal(story, target) is not null)
-        {
-            return null;
-        }
-
-        var pacing = story.Pacing;
-        var day = TimeSpan.FromDays(target.Clue is { } clue ? pacing.ClueDays[clue] : pacing.FinaleDay);
-        var moved = story with
-        {
-            CluesGiven = target.Clue ?? pacing.ClueDays.Count,
-            ClueSession = null,
-            ClueChapter = null,
-        };
-
-        // Moving the scan back brings more without-Odyssey and rewind time into the count, so the scan is moved again by
-        // what is still short. The time counted never falls, and never passes the target day.
-        var scan = now - day;
-
-        for (var attempt = 0; attempt < 64; attempt++)
-        {
-            var since = (moved with { BeaconScanAt = scan }).SinceBeacon(now) ?? TimeSpan.Zero;
-
-            if (since >= day)
+    public static Story? Jump(Story story, StoryJumpTarget target, DateTimeOffset now) =>
+        Refusal(story, target) is not null
+            ? null
+            : story with
             {
-                break;
-            }
-
-            scan -= day - since;
-        }
-
-        return moved with { BeaconScanAt = scan };
-    }
+                CluesGiven = target.Clue ?? story.Pacing.Clues,
+                ClueChapter = Math.Max(0, story.Chapters.Count - 1),
+                BeaconScanAt = story.BeaconScanAt ?? now,
+            };
 }

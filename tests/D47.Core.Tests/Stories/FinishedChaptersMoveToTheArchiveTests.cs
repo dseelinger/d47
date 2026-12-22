@@ -55,6 +55,7 @@ public sealed class FinishedChaptersMoveToTheArchiveTests
             var day = start.AddDays(number - 1);
 
             fixtures.Finish("F1", fixtures.Stories.Current("F1")!.CurrentChapter!, day);
+            fixtures.GiveOwedClue("F1");
 
             var writing = fixtures.Director.Tick("F1", day.AddHours(1));
             Assert.NotNull(writing);

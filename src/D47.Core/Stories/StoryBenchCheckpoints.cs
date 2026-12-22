@@ -259,11 +259,11 @@ public sealed partial class StoryBench
 
         if (basis.State == StoryState.Paused)
         {
-            basis = basis.Resumed(meta.At);
+            basis = basis.Resumed();
         }
 
         var spans = now > meta.At ? [.. basis.OffSpans, new StoryOffSpan(meta.At, now)] : basis.OffSpans;
-        var rewound = (basis with { OffSpans = spans }).Rewound(meta.At, now).Paused(now);
+        var rewound = (basis with { OffSpans = spans }).Paused(now);
 
         _stories.Update(meta.FrontierId, meta.StoryId, _ => rewound);
     }

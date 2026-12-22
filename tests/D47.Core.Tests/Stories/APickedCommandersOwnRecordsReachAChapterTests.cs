@@ -99,7 +99,7 @@ public sealed class APickedCommandersOwnRecordsReachAChapterTests
         var generator = PlannedChapterWorld.Generator(provider, state: () => store.Active);
 
         var result = generator.GenerateAsync(
-            new AdventureAsk(AdventureReach.Session, Story: new AdventureStory(Id, Card.Title, Card.Describe(), Secret.Secret, 3, 10, 5, Goals: [board])),
+            new AdventureAsk(AdventureReach.Session, Story: new AdventureStory(Id, Card.Title, Card.Describe(), Secret.Secret, 3, true, Goals: [board])),
             Now,
             CancellationToken.None).GetAwaiter().GetResult();
 

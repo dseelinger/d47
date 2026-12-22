@@ -206,7 +206,7 @@ public sealed class AChangedObjectiveHeadsForANamedSystemTests
     [MemberData(nameof(BoundChapters))]
     public async Task AChapterBoundElsewhereSearchesNothingForTheRemarkAndSaysWhatItMustDo(string kind, string said)
     {
-        var story = new AdventureStory("s", "S", "public", "hidden", 2, 10, 3);
+        var story = new AdventureStory("s", "S", "public", "hidden", 2, true);
         story = kind switch
         {
             "beacon" => story with { Beacon = new AdventureBeacon(123, "Synuefe XO-P c22-17") },

@@ -399,6 +399,9 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
 
             if (moment.IsEnding)
             {
+                // Nothing records an ending's line as told, so it stops the wait as it is queued.
+                book.Quiet(moment.FrontierId, moment.Adventure.Key);
+
                 var narrated = StockCoreAboard();
 
                 yield return new Announcement(moment.Key, moment.Reason ?? $"{moment.Adventure.Name} has ended.")

@@ -100,7 +100,7 @@ public sealed class EveryStoryKeepsTheFormatOfItsLengthGateTests
         "effect-level-zero" => ("cast[0]", Card, Secret with { Cast = [Speaker with { Effects = [new("glitch", 0)] }] }),
         "effect-level-twenty-one" => ("cast[0]", Card, Secret with { Cast = [Speaker with { Effects = [new("glitch", 21)] }] }),
         "effect-listed-twice" => ("twice", Card, Secret with { Cast = [Speaker with { Effects = [new("glitch", 5), new("glitch", 9)] }] }),
-        "week-boarding-at-set-up" => ("cast[0].aboard.boards is setUp, which is not a beat of a 1 week story", WeekCard, Week with { Cast = [Speaker with { Aboard = [new("setUp", null)] }] }),
+        "week-boarding-at-set-up" => ("cast[0].aboard.boards is setUp, which is not a beat of a 5-chapter story", WeekCard, Week with { Cast = [Speaker with { Aboard = [new("setUp", null)] }] }),
         "leaving-at-no-beat" => ("cast[0].aboard.leaves is climax", Card, Secret with { Cast = [Speaker with { Aboard = [new(null, "climax")] }] }),
         "leaving-before-boarding" => ("cast[0].aboard leaves at or before", Card, Secret with { Cast = [Speaker with { Aboard = [new("midpoint", "catalyst")] }] }),
         "leaving-where-it-boards" => ("cast[0].aboard leaves at or before", Card, Secret with { Cast = [Speaker with { Aboard = [new("midpoint", "midpoint")] }] }),

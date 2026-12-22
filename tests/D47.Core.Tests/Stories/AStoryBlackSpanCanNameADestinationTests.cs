@@ -55,7 +55,7 @@ public sealed class AStoryBlackSpanCanNameADestinationTests
     [InlineData("catalyst")]
     public void ADestinationOnASpanStartingInActOneOfARealBeaconStoryIsAFault(string? from) =>
         Assert.Contains(
-            $"{Id}: black[0].toward is set on a span that starts before breakIntoTwo, in a 1 year story that flies to a real beacon.",
+            $"{Id}: black[0].toward is set on a span that starts before breakIntoTwo, in a 19-chapter story that flies to a real beacon.",
             StoryCatalog.Faults(Card, Spanning(new StoryBlackSpan(from, "midpoint", "Sol"))));
 
     [Fact]

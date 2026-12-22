@@ -20,7 +20,7 @@ public sealed class AChapterInASpanTravelsTowardItsDestinationTests
 
     private static readonly StarPosition Colonia = ExpeditionKit.Colonia;
 
-    private static readonly AdventureStory InASpan = new("s", "S", "public", "hidden", 2, 10, 3, Slots: [PlannedChapterWorld.Bounty]) { InTheBlack = true, Toward = "Colonia" };
+    private static readonly AdventureStory InASpan = new("s", "S", "public", "hidden", 2, true, Slots: [PlannedChapterWorld.Bounty]) { InTheBlack = true, Toward = "Colonia" };
 
     private static RoundScriptedLlmProvider Provider() =>
         new(Saying(PlannedChapterWorld.Lines(ChapterPlanner.MostObjectives)), Saying(PlannedChapterWorld.NoObjections));

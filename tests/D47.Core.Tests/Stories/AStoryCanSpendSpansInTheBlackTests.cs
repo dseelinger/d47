@@ -16,7 +16,7 @@ public sealed class AStoryCanSpendSpansInTheBlackTests
 {
     private static readonly StarPosition FarOut = new(3000, 0, 0);
 
-    private static readonly AdventureStory Chapter = new("s", "S", "public", "hidden", 1, 10, 3);
+    private static readonly AdventureStory Chapter = new("s", "S", "public", "hidden", 1, true);
 
     private static StorySecret Spanning(params StoryBlackSpan[] spans) => Secret with { Black = spans };
 
@@ -114,7 +114,7 @@ public sealed class AStoryCanSpendSpansInTheBlackTests
             Assert.Single(StoryCatalog.Unseal(Sealed(Spanning(new StoryBlackSpan(null, "catalyst"), new StoryBlackSpan("midpoint", null))))).Black);
 
     [Theory]
-    [InlineData("climax", "midpoint", "black[0].from is climax, which is not a beat of a 1 year story.")]
+    [InlineData("climax", "midpoint", "black[0].from is climax, which is not a beat of a 19-chapter story.")]
     [InlineData("midpoint", "catalyst", "black[0] ends at or before the beat it starts at.")]
     [InlineData("midpoint", "midpoint", "black[0] ends at or before the beat it starts at.")]
     public void ASpanOffTheSheetOrOutOfOrderIsAFault(string from, string to, string fault) =>

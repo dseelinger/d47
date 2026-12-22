@@ -1288,7 +1288,7 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
         {
             DropMoments(commander, adventure.Key);
             _moments.Enqueue(new AdventureMoment(commander, adventure, AdventureMoment.EndingBeat, at, EndingLine(after)));
-            _stirring.Remove(StandingKey(commander, adventure.Key));
+            Stir(commander, adventure.Key);
         }
         else if (after.StepFires.Count == before.StepFires.Count)
         {

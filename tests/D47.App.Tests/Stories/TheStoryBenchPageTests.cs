@@ -243,7 +243,7 @@ public sealed class TheStoryBenchPageTests
         Settle(() => rig.Stories.Current("F1")!.CluesGiven == 2);
 
         Assert.True(rig.Stories.Current("F1")!.CluesGiven == 2, string.Join(" | ", Drawn(rig.Panel)));
-        Assert.Equal($"Clue 3 · day {StoryPacing.OneMonth.ClueDays[2]}", StoryBenchPage.JumpChoices(rig.Stories.Current("F1")!)[0].Label);
+        Assert.Equal("Clue 3", StoryBenchPage.JumpChoices(rig.Stories.Current("F1")!)[0].Label);
     }
 
     [AvaloniaFact]
@@ -343,7 +343,7 @@ public sealed class TheStoryBenchPageTests
             Assert.Contains(drawn, text => string.Equals(text, label, StringComparison.OrdinalIgnoreCase));
         }
 
-        Assert.Contains($"0 / {StoryPacing.OneMonth.ClueDays.Count}", drawn);
+        Assert.Contains($"0 / {StoryPacing.OneMonth.Clues}", drawn);
         Assert.Contains(StoryClues.StageName(StoryClues.Stage(rig.Stories.Current("F1")!)), drawn);
     }
 
@@ -392,12 +392,8 @@ public sealed class TheStoryBenchPageTests
         };
 
         var labels = StoryBenchPage.JumpChoices(story).Select(choice => choice.Label).ToList();
-        var days = StoryPacing.OneMonth.ClueDays;
 
-        Assert.Equal($"Clue 3 · day {days[2]}", labels[0]);
-        Assert.DoesNotContain(labels, label => label.StartsWith("Clue 1 ", StringComparison.Ordinal) || label.StartsWith("Clue 2 ", StringComparison.Ordinal));
-        Assert.Equal(StoryBenchPage.FinaleLabel, labels[^1]);
-        Assert.Equal(days.Count - 2 + 1, labels.Count);
+        Assert.Equal(["Clue 3", "Clue 4", "Clue 5", StoryBenchPage.FinaleLabel], labels);
     }
 
     [Fact]

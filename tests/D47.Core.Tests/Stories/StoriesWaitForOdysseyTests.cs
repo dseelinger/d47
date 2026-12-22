@@ -86,11 +86,14 @@ public sealed class StoriesWaitForOdysseyTests
 
         var scan = fixtures.Stories.Current("F1")!.BeaconScanAt!.Value;
 
-        Assert.Equal(new StoryClueDue(Id, 0), fixtures.Director.ClueDue("F1", scan.AddDays(7)));
+        fixtures.Stories.Update("F1", Id, story => story with { ClueChapter = 0 });
+        fixtures.Finish("F1", fixtures.Stories.Current("F1")!.CurrentChapter!, scan);
+
+        Assert.Equal(new StoryClueDue(Id, 0), fixtures.Director.ClueDue("F1"));
 
         fixtures.Director.Observe(LoadGame(scan.AddDays(7), odyssey: false), "F1");
 
-        Assert.Null(fixtures.Director.ClueDue("F1", scan.AddDays(30)));
+        Assert.Null(fixtures.Director.ClueDue("F1"));
         Assert.Null(fixtures.Director.Clue("F1", new StoryClueDue(Id, 0)));
     }
 

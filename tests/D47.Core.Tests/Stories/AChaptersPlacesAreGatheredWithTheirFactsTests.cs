@@ -16,7 +16,7 @@ namespace D47.Core.Tests.Stories;
 public sealed class AChaptersPlacesAreGatheredWithTheirFactsTests
 {
     private static readonly AdventureStory Story = new(
-        "fixture-story", "Fixture Story", "Public", "Hidden", Chapter: 3, DaysRunning: 4, DaysSinceBeacon: 2,
+        "fixture-story", "Fixture Story", "Public", "Hidden", Chapter: 3, BeaconScanned: true,
         Slots: [new DrawnActivity(TriggerKind.Map, null, 3), new DrawnActivity(TriggerKind.Bond, null, 5), new DrawnActivity(TriggerKind.Mission, MissionFamilies.Illegal[0], 2) { PlaceBefore = true }]);
 
     private static readonly AdventureStory Exploring = Story with { Slots = [new DrawnActivity(TriggerKind.Map, null, 3), new DrawnActivity(TriggerKind.Codex, null, 4)] };

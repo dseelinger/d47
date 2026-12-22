@@ -24,7 +24,7 @@ What is true right now, read from the Commander's journal:
 - Credits at the last load: 40,000,000.
 - Ranks held: Combat Rank 3 of 13, Competent, Trade Rank 4 of 13, Merchant, Exploration Rank 5 of 13, Pathfinder, Mercenary Rank 0 of 13, Defenceless, Exobiology Rank 0 of 13, Directionless, CQC Rank 0 of 8, Helpless, no Imperial Navy rank, no Federal Navy rank.
 
-This story is chapter 2 of "Fixture Story", a stock story the Commander chose. It runs for 1 year or more, one chapter at a time, as they play, and follows the Save the Cat beats.
+This story is chapter 2 of "Fixture Story", a stock story the Commander chose. It runs for 19 chapters or more, one chapter at a time, as they play, and follows the Save the Cat beats.
 The story stands at Fun and Games. Write this chapter within that stage; do not reach a later beat.
 
 What the Commander knows — the public layer, which they chose the story by:
@@ -32,7 +32,8 @@ Public
 
 Hidden
 
-The story has been running for 4 days, and the Commander has not yet scanned a Guardian beacon.
+No line may say how long it has been since an earlier chapter, or since anything that happened in one: the Commander plays the chapters at their own pace.
+The Commander has not yet scanned a Guardian beacon.
 Never write a line that states the hidden story. A chapter may echo a clue the Commander has had.
 
 The chapter's objectives, in order, each with its dramatic function and what the Commander does, step by step:

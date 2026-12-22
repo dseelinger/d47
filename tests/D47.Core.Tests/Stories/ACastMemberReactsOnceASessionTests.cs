@@ -170,7 +170,7 @@ public sealed class ACastMemberReactsOnceASessionTests
     public void AClueQueuedOnTheSameTickGoesFirst()
     {
         var fight = new NearbyFight();
-        var clue = new StoryClueCallout(fight) { Due = _ => new StoryClueDue(Story, 0) };
+        var clue = new StoryClueCallout(fight) { Due = () => new StoryClueDue(Story, 0) };
         var reaction = new StoryReactionCallout(fight) { Window = () => Window() };
         var callouts = new CalloutEngine(Microsoft.Extensions.Logging.Abstractions.NullLogger<CalloutEngine>.Instance).Add(clue).Add(reaction);
 

@@ -293,7 +293,7 @@ public sealed class StoryRunPage : UserControl, IPageSummary
     private static Grid Strip(Story run, IReadOnlyList<StoryRunLine> lines)
     {
         var last = lines.Count > 0 ? StoryBenchPage.Day(lines.Max(line => line.Sent)) : StoryBenchPage.NoLine;
-        var clues = $"{run.CluesGiven.ToString(CultureInfo.InvariantCulture)} / {run.Pacing.ClueDays.Count.ToString(CultureInfo.InvariantCulture)}";
+        var clues = $"{run.CluesGiven.ToString(CultureInfo.InvariantCulture)} / {run.Pacing.Clues.ToString(CultureInfo.InvariantCulture)}";
 
         return StatTile.Grid(
             [

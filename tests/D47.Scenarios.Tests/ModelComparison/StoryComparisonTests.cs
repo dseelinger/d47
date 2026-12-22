@@ -148,7 +148,7 @@ public partial class StoryComparisonTests
             {
                 Story = ChapterSixAsk.Story! with
                 {
-                    DaysSinceBeacon = 20,
+                    BeaconScanned = true,
                     Slots = [new DrawnActivity(TriggerKind.Bounty, null, 3), new DrawnActivity(TriggerKind.Codex, null, 2), new DrawnActivity(TriggerKind.Mission, "Mission_Courier", 2)],
                 },
             },
@@ -472,8 +472,7 @@ public partial class StoryComparisonTests
                 + "a lullaby; a dock hand at a frontier station recognises the ship's registry. Neither layer has named the "
                 + "parent yet. The voice must never say outright what it knows; it remembers in fragments.",
             Chapter: 2,
-            DaysRunning: 6,
-            DaysSinceBeacon: null,
+            BeaconScanned: false,
             Level: "midrange",
             Stage: "setup",
             StageBeats:
@@ -570,7 +569,6 @@ public partial class StoryComparisonTests
             var story = ChapterAsk.Story! with
             {
                 Chapter = 6,
-                DaysRunning = 41,
                 Stage = "fun and games",
                 Hidden = ChapterAsk.Story.Hidden
                     + " Since then: the broker's receipt names a previous owner scratched from the hull plate; Ren at the frontier "
@@ -625,7 +623,7 @@ public partial class StoryComparisonTests
             {
                 Story = six.Story! with
                 {
-                    DaysSinceBeacon = 20,
+                    BeaconScanned = true,
                     Refused = ["bounty"],
                     Slots = [new DrawnActivity(TriggerKind.Codex, null, 2), new DrawnActivity(TriggerKind.Salvage, null, 2)],
                 },

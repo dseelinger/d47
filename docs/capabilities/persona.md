@@ -201,10 +201,10 @@ the system you are in: a `CollectCargo` event of `ancientkey` in one of these sy
 
 The story's first beacon brings back every core but the Heretic. A beacon in a second, different
 system brings back the Heretic. Each is said once per story, aloud and on the story's page on the Story bench. A scan made
-before the story was picked does not count toward it. In a story shorter than a month, the scan narrated
+before the story was picked does not count toward it. In a story shorter than 9 chapters, the scan narrated
 at the pick is the first beacon, and a real beacon scan in any system brings back the Heretic.
 
-A story of a month or longer picked while an earlier story's scan is on record (see Adventures) counts the
+A story of 9 chapters or more picked while an earlier story's scan is on record (see Adventures) counts the
 scans on record, at most two, from the pick. With one, every core but the Heretic is awake at the pick,
 and a real beacon scan in any system brings back the Heretic; with two, nothing is held back.
 

@@ -35,9 +35,9 @@ public sealed class AStoryFinishesAfterItsFinaleTests
         Assert.Null(fixtures.Director.Tick("F1", Now.AddDays(400)));
         Assert.True(fixtures.Stories.Current("F1")!.IsCurrent);
 
-        var due = fixtures.Director.ClueDue("F1", Now.AddDays(400));
+        var due = fixtures.Director.ClueDue("F1");
 
-        Assert.Equal(new StoryClueDue(Id, 17), due);
+        Assert.Equal(new StoryClueDue(Id, 17, Finale: true), due);
         Assert.Equal((Card.Title, Secret.Finale[3].Text), fixtures.Director.Clue("F1", due!));
         fixtures.Director.ClueGiven("F1", due!);
 

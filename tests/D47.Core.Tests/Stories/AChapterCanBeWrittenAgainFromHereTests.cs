@@ -32,6 +32,7 @@ public sealed class AChapterCanBeWrittenAgainFromHereTests
         fixtures.Finish("F1", fixtures.Stories.Current("F1")!.CurrentChapter!, Now);
         Assert.Null(await fixtures.Director.Tick("F1", Now.AddDays(3))!);
         fixtures.Finish("F1", fixtures.Stories.Current("F1")!.CurrentChapter!, Now.AddDays(3));
+        fixtures.GiveOwedClue("F1");
         Assert.Null(await fixtures.Director.Tick("F1", Third)!);
 
         var story = fixtures.Stories.Current("F1")!;

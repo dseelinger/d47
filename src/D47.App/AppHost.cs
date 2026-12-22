@@ -3653,7 +3653,8 @@ public sealed class AppHost : IDisposable
             storyDirector, gameState.Active?.Identity.FrontierId, title, DateTimeOffset.Now, cancellationToken);
         services.AdventureDesk.HasDraft = () => adventureBook.Standings(gameState.Active?.Identity.FrontierId).Any(standing => standing.Adventure.IsDraft);
 
-        stores.StoryClue.Due = now => storyDirector.ClueDue(gameState.Active?.Identity.FrontierId, now);
+        stores.StoryClue.Due = () => storyDirector.ClueDue(gameState.Active?.Identity.FrontierId);
+        stores.StoryClue.Telling = () => settings.Current.Callouts.Adventure && storyDirector.IsTelling(gameState.Active?.Identity.FrontierId);
         stores.StoryClue.VoiceOf = due => storyDirector.ClueVoice(gameState.Active?.Identity.FrontierId, due);
         stores.StoryReaction.Window = () => storyDirector.ReactionWindow(gameState.Active?.Identity.FrontierId);
         storyDirector.Aboard = () => personas.Current;

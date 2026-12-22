@@ -79,7 +79,7 @@ public static class StoryGoal
 
         var standings = goals();
 
-        if (story.CluesGiven < story.Pacing.ClueDays.Count)
+        if (story.CluesGiven < story.Pacing.Clues)
         {
             var threshold = StoryClues.GoalsThreshold(story, story.CluesGiven);
             var overall = GoalClimb.Overall(standings);
