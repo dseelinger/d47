@@ -5,11 +5,10 @@ namespace D47.Core.Knowledge;
 /// <summary>One group of materials a High Grade Emission can hold, and the condition that produces it.</summary>
 /// <param name="Allegiances">
 /// The allegiances that produce it, exactly as the journal spells them — <c>Federation</c>, <c>Empire</c>,
-/// <c>Independent</c>, <c>Alliance</c>. With no states, the system's allegiance; with states, the allegiance of
-/// the faction in that state.
+/// <c>Independent</c>, <c>Alliance</c>.
 /// </param>
 /// <param name="States">
-/// The states a faction present must be in — any one of them — in the journal's own spelling. Empty for a
+/// The states the controlling faction must be in — any one of them — in the journal's own spelling. Empty for a
 /// group the system's allegiance alone produces.
 /// </param>
 /// <param name="Materials">The material symbols, as the journal writes them.</param>
@@ -18,19 +17,16 @@ public sealed record EmissionGroup(
     IReadOnlyList<string> States,
     IReadOnlyList<string> Materials);
 
-/// <summary>One faction present in a system: its own allegiance and every state it is in.</summary>
-public sealed record EmissionFaction(string? Allegiance, IReadOnlyCollection<string> States);
-
 /// <summary>
-/// What a High Grade Emission holds, and where. Each emission belongs to one faction present in the system,
-/// not only the controlling one, and holds what that faction's state produces.
+/// What a High Grade Emission holds, and where. A minority faction's state can also produce its materials,
+/// too rarely to count.
 /// </summary>
 public static class EmissionRules
 {
     /// <summary>The population a system needs before a High Grade Emission is worth mentioning at all.</summary>
     public const long MinimumPopulation = 1_000_000;
 
-    /// <summary>The allegiances whose factions' states produce the state groups.</summary>
+    /// <summary>The system allegiances under which the controlling faction's state produces the state groups.</summary>
     private static readonly string[] StateAllegiances = ["Independent", "Alliance"];
 
     /// <summary>The six groups.</summary>
@@ -45,20 +41,18 @@ public static class EmissionRules
     ];
 
     /// <summary>
-    /// Every group a system offers: the group of its own allegiance, and the group of each state any
-    /// Independent or Alliance faction present is in. A minority faction's allegiance adds nothing.
+    /// Every group a system offers: the group of its allegiance, and the group of each state its controlling
+    /// faction is in.
     /// </summary>
-    public static IReadOnlyList<EmissionGroup> For(string? systemAllegiance, IEnumerable<EmissionFaction>? factions)
+    public static IReadOnlyList<EmissionGroup> For(string? systemAllegiance, IEnumerable<string>? states)
     {
-        var present = (factions ?? []).ToList();
+        var controlling = (states ?? []).ToList();
 
         return
         [
-            .. Groups.Where(group => group.States.Count == 0
-                ? Includes(group.Allegiances, systemAllegiance)
-                : present.Any(faction =>
-                    Includes(group.Allegiances, faction.Allegiance)
-                    && faction.States.Any(state => Includes(group.States, state)))),
+            .. Groups.Where(group =>
+                Includes(group.Allegiances, systemAllegiance)
+                && (group.States.Count == 0 || controlling.Any(state => Includes(group.States, state)))),
         ];
     }
 

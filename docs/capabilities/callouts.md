@@ -945,31 +945,31 @@ When you arrive somewhere that could be running High Grade Emissions, which grad
 be in them:
 
 ```
-Shinrarta Dezhra could be running high grade emissions for Core Dynamics Composites,
-Proprietary Composites and Pharmaceutical Isolators.
+Shinrarta Dezhra could be running high grade emissions for Improvised Components and
+Pharmaceutical Isolators.
 ```
 
-Each emission belongs to one faction present in the system, **not only the controlling faction**, and
-holds what that faction's state produces. The first two rows go by the system's allegiance; the other
-four go by any Independent or Alliance faction present:
+The first two rows go by the system's allegiance. The other four go by the state of the **controlling
+faction**, in an Independent or Alliance system:
 
 | The system | Emissions hold |
 |---|---|
 | Federal | Core Dynamics Composites, Proprietary Composites |
 | Imperial | Imperial Shielding |
-| An Independent or Alliance faction present in Civil Unrest | Improvised Components |
-| An Independent or Alliance faction present in War or Civil War | Military Grade Alloys, Military Supercapacitors |
-| An Independent or Alliance faction present in Boom | Proto Heat Radiators, Proto Light Alloys, Proto Radiolic Alloys |
-| An Independent or Alliance faction present in Outbreak | Pharmaceutical Isolators |
+| Independent or Alliance, controlling faction in Civil Unrest | Improvised Components |
+| Independent or Alliance, controlling faction in War or Civil War | Military Grade Alloys, Military Supercapacitors |
+| Independent or Alliance, controlling faction in Boom | Proto Heat Radiators, Proto Light Alloys, Proto Radiolic Alloys |
+| Independent or Alliance, controlling faction in Outbreak | Pharmaceutical Isolators |
 
-A minority Federal faction in an Independent system does not make it Federal. Systems under a
+A minority Federal faction in an Independent system does not make it Federal, and a minority faction
+at war does not get the system named for military materials. Systems under a
 million people are not mentioned at all; that floor is D47's, so it only names systems busy enough to
 be worth the trip.
 
-A system can offer several unrelated groups, when its factions are in different states, or one faction
-is in two states at once. Civil Unrest *and* Boom gives you Improvised Components and all three
-Proto materials. Because an emission can belong to any faction present, a system named for one group
-can also hold emissions with other materials.
+A system can offer several unrelated groups, when its controlling faction is in two states at once.
+Civil Unrest *and* Boom gives you Improvised Components and all three
+Proto materials. An emission can also belong to a minority faction, so a system can hold materials
+D47 did not name. That is rare in real journals, so D47 leaves those out.
 
 **Nothing is said about a material you are already full of**, and a system whose materials are all
 full says nothing. So once you have finished gathering, this goes quiet on its own without your

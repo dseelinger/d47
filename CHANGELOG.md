@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: when you arrive in a system, D47 names Military Grade Alloys, Military Supercapacitors, Improvised Components, Pharmaceutical Isolators and the Proto materials for high grade emissions only when the faction that controls the system is in the state that produces them, in an Independent or Alliance system. Before, a minority faction at war was enough, so D47 named materials you would rarely find there. Core Dynamics Composites, Proprietary Composites and Imperial Shielding are named as before.
+
 Added: when you dock at a station with a material trader, and trading a material down there would leave you with more units than before, D47 says "You can trade materials down for more here. Visit the material trader." It is not repeated within 20 minutes. The Material trader reminders switch, on by default, is in Settings › Your core › Mining and materials, or say "stop calling out material trader reminders".
 
 Changed: a stock story has a Guardian beacon, and brings a Guardian core aboard, only when its plot is about them. In any other story the core you chose stays aboard, no core shows LOCKED, and chapter one ends act one with no beacon to reach. Its card and page name no core and no beacon, and the text above Begin story leaves them out. A beacon you scan during such a story changes nothing in it, but it counts as scanned for a later story that has a beacon. "Fly to a Guardian beacon again in my next story" has no effect on such a story and stays ticked for the next one with a beacon. Stories with a beacon, and stories you have already begun, play as before.

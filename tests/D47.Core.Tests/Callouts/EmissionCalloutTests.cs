@@ -170,9 +170,9 @@ public class EmissionCalloutTests
         Assert.Empty(Heard(Arrival("Alioth", 8_000_000, "Alliance")));
     }
 
-    /// <summary>An emission can belong to any faction present, not only the controlling one.</summary>
+    /// <summary>A minority faction's state adds nothing, whatever its allegiance.</summary>
     [Fact]
-    public void AMinorIndependentFactionInOutbreakOffersPharmaceuticalIsolators()
+    public void AMinorIndependentFactionInOutbreakAddsNoPharmaceuticalIsolators()
     {
         var said = Said(
             new EmissionCallout(),
@@ -180,10 +180,20 @@ public class EmissionCalloutTests
             ArrivalWithMinority("Sol", 22_000_000, "Federation", [], ("Independent", "Outbreak")));
 
         Assert.Contains("Core Dynamics Composites", said, StringComparison.Ordinal);
-        Assert.Contains("Pharmaceutical Isolators", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("Pharmaceutical Isolators", said, StringComparison.Ordinal);
     }
 
-    /// <summary>A minor faction adds its state's materials, never its superpower's.</summary>
+    /// <summary>An Alliance system in Expansion with an Independent minority at war offers nothing.</summary>
+    [Theory]
+    [InlineData("War")]
+    [InlineData("CivilWar")]
+    public void AMinorityFactionAtWarSaysNothing(string state)
+    {
+        Assert.Empty(Heard(ArrivalWithMinority(
+            "Tionisla", 5_000_000_000, "Alliance", ["Expansion"], ("Independent", state))));
+    }
+
+    /// <summary>A minority faction never adds its superpower's materials.</summary>
     [Fact]
     public void AMinorFederalFactionAddsNoComposites()
     {

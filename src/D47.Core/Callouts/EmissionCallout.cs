@@ -130,7 +130,7 @@ public sealed class EmissionCallout(ILogger? logger = null) : ICallout
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var group in EmissionRules.For(journalEvent.String("SystemAllegiance"), Factions(journalEvent)))
+        foreach (var group in EmissionRules.For(journalEvent.String("SystemAllegiance"), States(journalEvent)))
         {
             foreach (var symbol in group.Materials)
             {
@@ -155,42 +155,44 @@ public sealed class EmissionCallout(ILogger? logger = null) : ICallout
     }
 
     /// <summary>
-    /// Every faction present, each with its allegiance and every state it is in: its headline
-    /// <c>FactionState</c> plus its <c>ActiveStates</c>.
+    /// Every state the controlling faction is in: its headline <c>FactionState</c> plus its
+    /// <c>ActiveStates</c>.
     /// </summary>
-    private static IEnumerable<EmissionFaction> Factions(JournalEvent journalEvent)
+    private static IEnumerable<string> States(JournalEvent journalEvent)
     {
-        var controlling = journalEvent.Object("SystemFaction")?.String("Name");
-        var listed = false;
+        if (journalEvent.Object("SystemFaction") is not { } controlling
+            || controlling.String("Name") is not { Length: > 0 } name)
+        {
+            yield break;
+        }
 
         foreach (var faction in journalEvent.Items("Factions"))
         {
-            listed |= string.Equals(faction.String("Name"), controlling, StringComparison.OrdinalIgnoreCase);
-
-            var states = new List<string>();
+            if (!string.Equals(faction.String("Name"), name, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
 
             if (faction.String("FactionState") is { Length: > 0 } headline)
             {
-                states.Add(headline);
+                yield return headline;
             }
 
             foreach (var active in faction.Items("ActiveStates"))
             {
                 if (active.String("State") is { Length: > 0 } state)
                 {
-                    states.Add(state);
+                    yield return state;
                 }
             }
 
-            yield return new EmissionFaction(faction.String("Allegiance"), states);
+            yield break;
         }
 
         // A controlling faction missing from its own Factions array, which SystemFaction still describes.
-        if (!listed
-            && controlling is { Length: > 0 }
-            && journalEvent.Object("SystemFaction")?.String("FactionState") is { Length: > 0 } only)
+        if (controlling.String("FactionState") is { Length: > 0 } only)
         {
-            yield return new EmissionFaction(journalEvent.String("SystemAllegiance"), [only]);
+            yield return only;
         }
     }
 
