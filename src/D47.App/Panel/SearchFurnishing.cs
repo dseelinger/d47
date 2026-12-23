@@ -608,7 +608,7 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
             {
                 Prompt = "Services",
                 Help = StationSearchPage.ServicesHelp,
-                Choices = [.. StationQuery.ServiceNames.Select(service => service.Name)],
+                Choices = [.. StationQuery.ServiceNames.Select(service => service.Name).Order(StringComparer.OrdinalIgnoreCase)],
                 Several = true,
                 CurrentSeveral = current,
                 DefaultDisplay = "ANY SERVICES",

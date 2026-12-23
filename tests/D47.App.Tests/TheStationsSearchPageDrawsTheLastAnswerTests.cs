@@ -110,11 +110,16 @@ public sealed class TheStationsSearchPageDrawsTheLastAnswerTests
 
     private static StationSearchPage Page(Control root) => root.GetVisualDescendants().OfType<StationSearchPage>().Single();
 
-    /// <summary>Ticks rows on the open services picker and takes them.</summary>
+    /// <summary>Scrolls to and ticks rows on the open services picker, then takes them.</summary>
     private static void TakeServices(Control panel, params string[] services)
     {
+        var list = panel.GetVisualDescendants().OfType<PickerPage>().Single().GetControl<ListBox>("Choices");
+
         foreach (var service in services)
         {
+            list.ScrollIntoView(list.ItemsSource!.Cast<PickerChoice>().Single(choice => choice.Text == service));
+            Dispatcher.UIThread.RunJobs();
+
             panel.GetVisualDescendants().OfType<CheckBox>()
                 .Single(box => box.Content is TextBlock { Text: { } text } && text == service)
                 .IsChecked = true;
@@ -196,6 +201,34 @@ public sealed class TheStationsSearchPageDrawsTheLastAnswerTests
         Press(tiles[0]);
 
         Assert.Equal("Rearm", page.FormArguments()["services"]);
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheServicesPickerListsEveryServiceAlphabeticallyWithTickedOnesInPlace()
+    {
+        var world = new World();
+        var (panel, window) = Shown(world);
+
+        Page(panel).ChooseServices(["Workshop", "Rearm"]);
+        Press(Named(panel, StationSearchPage.ChooseServicesName));
+
+        var choices = panel.GetVisualDescendants().OfType<PickerPage>().Single()
+            .GetControl<ListBox>("Choices").ItemsSource!.Cast<PickerChoice>().ToList();
+
+        Assert.Equal(
+            [
+                "Apex Interstellar", "Bartender", "Black Market", "Construction Services", "Contacts", "Crew Lounge",
+                "Fleet Carrier Administration", "Fleet Carrier Fuel", "Fleet Carrier Management", "Fleet Carrier Vendor",
+                "Frontline Solutions", "Livery", "Market", "Material Trader", "Missions", "Missions Generated",
+                "On Dock Mission", "Outfitting", "Pioneer Supplies", "Powerplay", "Rearm", "Record Cleaner",
+                "Redemption Office", "Refinery Contact", "Refuel", "Repair", "Search and Rescue", "Shipyard", "Shop",
+                "Social Space", "Squadron Bank", "System Colonisation", "Technology Broker", "Tuning",
+                "Universal Cartographics", "Vista Genomics", "Workshop",
+            ],
+            choices.Select(choice => choice.Text));
+        Assert.Equal(["Rearm", "Workshop"], choices.Where(choice => choice.Ticked).Select(choice => choice.Text));
 
         window.Close();
     }
