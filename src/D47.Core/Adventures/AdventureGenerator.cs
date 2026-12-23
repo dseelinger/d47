@@ -180,6 +180,9 @@ public sealed record AdventureStory(
     IReadOnlyList<Stories.StorySwitch>? Due = null,
     IReadOnlyList<NotablePlace>? Sights = null)
 {
+    /// <summary>Whether the story has no Guardian beacon, so it waits for no scan and brings no core aboard.</summary>
+    public bool NoBeacon { get; init; }
+
     /// <summary>The cast ids aboard with no seat in the Commander's current hull, heard over comms.</summary>
     public IReadOnlyList<string> OnComms { get; init; } = [];
 
@@ -2920,7 +2923,13 @@ public sealed partial class AdventureGenerator(
             "No line may say how long it has been since an earlier chapter, or since anything that happened in one: the Commander "
             + "plays the chapters at their own pace.");
 
-        if (!story.BeaconScanned)
+        if (story.NoBeacon)
+        {
+            text.AppendLine(
+                "Guardian beacons have no part in this story. No premise, objective, reason or line sends the Commander to a "
+                + "Guardian beacon, asks for a beacon scan or mentions one.");
+        }
+        else if (!story.BeaconScanned)
         {
             text.AppendLine("The Commander has not yet scanned a Guardian beacon.");
         }

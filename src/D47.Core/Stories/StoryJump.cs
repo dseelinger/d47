@@ -44,7 +44,7 @@ public static class StoryJump
     /// <summary>
     /// The story with every clue before the target given and act one behind it, or null when <see cref="Refusal"/> gives a
     /// reason. The chapter written in place of the current one gives the target clue when it is finished, or opens the
-    /// finale. A story with no beacon scan yet takes <paramref name="now"/> as its scan.
+    /// finale. A story still waiting for its beacon scan takes <paramref name="now"/> as its scan.
     /// </summary>
     public static Story? Jump(Story story, StoryJumpTarget target, DateTimeOffset now) =>
         Refusal(story, target) is not null
@@ -53,6 +53,6 @@ public static class StoryJump
             {
                 CluesGiven = target.Clue ?? story.Pacing.Clues,
                 ClueChapter = Math.Max(0, story.Chapters.Count - 1),
-                BeaconScanAt = story.BeaconScanAt ?? now,
+                BeaconScanAt = story.AwaitsBeacon ? now : story.BeaconScanAt,
             };
 }

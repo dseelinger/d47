@@ -29,12 +29,19 @@ Every story keeps all twelve. Check the draft against each before showing it.
 
 1. The pitch chooses the ship and the money the Commander starts with, and the backstory starts there. They
    are the story's own: every Commander can pick the story, and where their real ships, credits or ranks differ,
-   the chapter writer goes by the real ones. Every story starts with the `covas` core and no Guardian
-   cores. Who the Commander is, why they fly and who they have are chosen like the genre: the pitch avoids
-   circumstances that a published card already uses.
-2. Act one ends with a data-link scan of a Guardian beacon. The scan brings the story's Guardian
-   core aboard (#716), and the `breakIntoTwo` beat says so without naming the core. Every story
-   names its own core on the card, chosen to match the story. From 9 chapters up, a story opens one of
+   the chapter writer goes by the real ones. A story with a beacon starts with the `covas` core and no Guardian
+   cores; one with no beacon starts with whatever core the Commander has aboard. Who the Commander is, why
+   they fly and who they have are chosen like the genre: the pitch avoids circumstances that a published card
+   already uses.
+2. A story has a Guardian beacon, and brings a core aboard, only when the beacon and the core are integral to its
+   plot: take them out and the plot no longer works. The pitch says which it is and why. Any other story has
+   neither, at any length. Its card has no `beacon`, `core` or `beaconTrip`, its hidden entry has no `scan` line and
+   every option's `add` is empty, and no line of either layer mentions a beacon, a scan or a core coming aboard. The
+   Commander's own core stays aboard, and chapter one is act one: finishing it ends act one.
+
+   In a story with a beacon, act one ends with a data-link scan of it. The scan brings the story's Guardian
+   core aboard (#716), and the `breakIntoTwo` beat says so without naming the core. The card
+   names the core, chosen to match the story. From 9 chapters up, such a story opens one of
    two ways: its first chapter ends with a `beacon` beat for the scan, or, when the Commander scanned
    a beacon in an earlier story, the scan is behind them and the first chapter has no `beacon` beat.
    Act one is written to read either way: `setUp`, `catalyst` and `debate` may lead toward a beacon
@@ -42,7 +49,7 @@ Every story keeps all twelve. Check the draft against each before showing it.
    without saying it happens at this beacon. The hidden entry of a long story has no `scan` line.
    A story whose plot happens at the scan, where the scan is the request, the rescue or the evidence,
    sets `beaconTrip` on its card. It always flies to a beacon, so its act one may depend on the trip.
-   In a story of 3, 5 or 7 chapters the scan happens before the story opens and is narrated
+   In a story of 3, 5 or 7 chapters with a beacon the scan happens before the story opens and is narrated
    (#758): the hidden entry has a `scan` line, and the first chapter has no `beacon` beat.
 3. No core is removed or made worse, Guardian or `covas`, in the app or the fiction. NPCs that exist
    only in the fiction may be lost.
@@ -118,7 +125,7 @@ argument supplied everything (Straight to the draft, below).
 
 The maintainer may fix any of the number of chapters, genre, tone, core or premise, in the argument or in
 reply. Keep what he fixed and choose the rest. Where you choose, favour what the catalog lacks:
-count the cards in the published `index.json` by genre, by core, and by
+count the cards in the published `index.json` by genre, by core (only the cards with a `beacon`), and by
 the opening word of the tone, and favour the one used least. Also count the cards with a romantic lead
 (a `castPictures` name ending `.for-man` or `.for-woman`), and favour a story led by its romance where
 that count is low. Pick a gap unless the story fits something else better. Say in one line which gaps
@@ -129,7 +136,9 @@ The genre is one of the ten Save the Cat genres in `StoryCard.Genres`.
 The pitch gives:
 
 - a table of the number of chapters with its clue and finale counts, the ship and money at the start, the genre,
-  the tone and the core, with the core's tagline;
+  the tone and, for a story with a beacon, the core, with the core's tagline;
+- whether the story has a Guardian beacon, and why: what in the plot needs the beacon and the core, or that nothing
+  does (rule 2);
 - the premise: the situation at the pick, and why it fills its chapters;
 - the stakes: who or what is lost if the Commander fails, in one sentence;
 - the hook: the question a player needs answered enough to come back for the next clue;
@@ -150,7 +159,8 @@ pitch did not settle.
 
 ### Straight to the draft
 
-When the argument fixes the number of chapters, the genre and the core and gives a premise (the situation and the
+When the argument fixes the number of chapters, the genre and the core (or that the story has no
+beacon) and gives a premise (the situation and the
 cast it turns on), the data is supplied and there is no pitch in chat and no stop for an accept.
 Choose the tone, title, secret and twist as the pitch would, and do all of its work: the catalog
 counts and the gaps line, the surprise-title check, the three guesses, and the three closest stories.
@@ -183,10 +193,10 @@ add.
 
 - **The card**, `card.json`: `id`, `format` (always `3`; d47 lists no other card), `number`, `title`, `genre` (one of the ten Save the
   Cat genres), `tone`, `blurb`, `inYourWords` (the Commander's
-  backstory in the first person, starting with the ship and the money the pitch chose), `beacon` (why they go, or went, to scan it; for a story shorter
+  backstory in the first person, starting with the ship and the money the pitch chose), and, only for a story with a beacon (rule 2), `beacon` (why they go, or went, to scan it; for a story shorter
   than 9 chapters, the scan the story opens after) and `core` (the Guardian core the story is written for,
   never `covas` or `heretic`), and optionally `beaconTrip` (`true` for a story of 9 chapters or more whose plot happens at the beacon scan, so it flies to a beacon even when a scan is on record; leave it out otherwise). Write no `level` or `length`:
-  `publish-story.py` adds both to the published card, for v1.93.3, which needs them.
+  `publish-story.py` adds both to the published card, and a `core` to one with no `beacon`, for v1.93.3, which needs them; later versions ignore them.
 - **The tone** is a feel word or two, then the kind of story, for example "dark, haunted mystery" or
   "desperate survival thriller". A word for how the story is told may follow, but never opens it. It
   does not chain "then turns" clauses.
@@ -198,8 +208,8 @@ add.
 - **The hidden entry**, `hidden.json`: `id`, `secret`, `beats` (one line for each key in its
   `StoryPacing.BeatKeys`), `clues` and `finale` lines in the counts its `StoryPacing`
   gives (`Clues` clues, `FinaleChapters` finale lines), a `scan` line for a story of 3, 5
-  or 7 chapters (#758) and none for a longer one, `end`, 1 to 4 `options`, each
-  with `id`, `label`, `after` and `add` (persona ids, possibly none), and `cast`.
+  or 7 chapters that has a beacon (#758) and none for any other, `end`, 1 to 4 `options`, each
+  with `id`, `label`, `after` and `add` (persona ids, possibly none; always none with no beacon), and `cast`.
 - **Lines** (clues, finale and `scan`) each have `text` and `speaker`: `ship`, `narrator` or a cast `id`.
 - **The cast**: each member has `id`, `name`, `who`, `role`, `provider` (`kokoro`, `edge`, or `chatterbox` only
   when the story needs it, #41) and `voice`; write them as before, and add `pinned: true` only when the story
@@ -264,7 +274,7 @@ add.
   A span may also carry `"toward"`: `Sol`, `Colonia`, `Sagittarius A*` or `Beagle Point`, any system as an
   object `{"system": "...", "address": 123, "position": [x, y, z]}` (`address` optional, position required for a
   system that is not one of the four), or an ordered list of names and objects; the span travels to each in turn.
-  Each leg is one chapter, however far it is: once the beacon has been scanned, the next chapter in the span goes the
+  Each leg is one chapter, however far it is: once the beacon has been scanned, or from the start in a story with no beacon, the next chapter in the span goes the
   whole way, with up to three stops, and ends on arriving in that system, or within 1,000 light years of `Sol`, which
   needs a permit. Each place in a list is a chapter of its own, so give the span at least as many chapters as it has
   places. After the last, the rest of the span plays as a span with no destination. A span with `"toward"` may not
@@ -377,9 +387,10 @@ applies except where this section says otherwise.
 1. Write the premises in this session, as JSON lists in `<scratchpad>/premises/`, against the
    twelve rules and the catalog counts the pitch uses. Spread genres and cores across the batch, mix
    the two twist kinds, and keep the two premises in a slot apart in genre and core. Each premise
-   has `id`, `length` (the key of a `StoryPacing`), `genre`, `core`, `romance`, `title`, `tone`, `beacon`, `situation`,
+   has `id`, `length` (the key of a `StoryPacing`), `genre`, `core`, `romance`, `title`, `tone`, `beacon`, `beaconWhy`, `situation`,
    `fills`, `stakes`, `hook`, `secret`, `twist`, `twistKind`, `guesses` (the three of rule 11) and
-   `places`. ASCII only.
+   `places`. `beaconWhy` says in one sentence why the beacon and the core are integral to the plot, or that the story has none; with
+   none, `beacon` and `core` are null. ASCII only.
 2. Encode the round:
 
    ```bash

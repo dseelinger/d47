@@ -108,6 +108,7 @@ public sealed class AFailedStoryChapterIsReplacedTests
     {
         Narrated,
         Remembered,
+        NoBeacon,
     }
 
     public enum Ended
@@ -117,12 +118,13 @@ public sealed class AFailedStoryChapterIsReplacedTests
         Detoured,
     }
 
-    /// <summary>A story on chapter one, picked with its beacon scan narrated or remembered.</summary>
+    /// <summary>A story on chapter one, picked with its beacon scan narrated or remembered, or with no beacon.</summary>
     private static async Task<StoryFixtures> OnChapterOne(Opened opened)
     {
         var fixtures = new StoryFixtures(
             new RoundScriptedLlmProvider([.. Enumerable.Range(0, 3).SelectMany(_ => new[] { Lines(), NothingObjected }).Select(round => RoundScriptedLlmProvider.Saying(round))]),
-            Paced(opened == Opened.Narrated ? StoryPacing.OneWeek : StoryPacing.OneYear));
+            Paced(opened == Opened.Narrated ? StoryPacing.OneWeek : StoryPacing.OneYear),
+            opened == Opened.NoBeacon ? Card with { Beacon = null } : null);
 
         if (opened == Opened.Remembered)
         {
@@ -183,6 +185,9 @@ public sealed class AFailedStoryChapterIsReplacedTests
     [InlineData(Opened.Remembered, Ended.Failed)]
     [InlineData(Opened.Remembered, Ended.Rewritten)]
     [InlineData(Opened.Remembered, Ended.Detoured)]
+    [InlineData(Opened.NoBeacon, Ended.Failed)]
+    [InlineData(Opened.NoBeacon, Ended.Rewritten)]
+    [InlineData(Opened.NoBeacon, Ended.Detoured)]
     public async Task AReplacementForChapterOneIsWrittenAtActOneAndGivesNoClue(Opened opened, Ended ended)
     {
         using var fixtures = await OnChapterOne(opened);
@@ -211,6 +216,7 @@ public sealed class AFailedStoryChapterIsReplacedTests
     [Theory]
     [InlineData(Opened.Narrated)]
     [InlineData(Opened.Remembered)]
+    [InlineData(Opened.NoBeacon)]
     public async Task AReplacementForChapterOneAfterAJumpStaysPastActOne(Opened opened)
     {
         using var fixtures = await OnChapterOne(opened);

@@ -629,7 +629,7 @@ public sealed class StoryDirector(
 
         setBackstory(card.InYourWords);
 
-        var narrated = pacing.NarratedScan;
+        var narrated = card.HasBeacon && pacing.NarratedScan;
         var remembered = narrated ? 0 : BeaconsOnRecord(frontierId, card);
         var story = new Story
         {
@@ -639,10 +639,11 @@ public sealed class StoryDirector(
             PublicLayer = card.Describe(withBeacon: remembered == 0),
             ClueCount = pacing.Clues,
             PickedAt = now,
+            NoBeacon = !card.HasBeacon,
             BeaconScanAt = narrated || remembered > 0 ? now : null,
             BeaconNarrated = narrated,
             BeaconsRemembered = remembered,
-            ClueChapter = narrated || remembered > 0 ? 1 : null,
+            ClueChapter = narrated || remembered > 0 || !card.HasBeacon ? 1 : null,
         };
 
         stories.Save(frontierId, story);
@@ -685,10 +686,10 @@ public sealed class StoryDirector(
     /// <summary>
     /// The beacon scans a story picked now would open with, 1 or 2: the most scanned in any other story of this Commander
     /// that recorded a real or remembered scan, in any state. 0 when none did, or the card sets <c>beaconTrip</c>, and the
-    /// story flies to its own beacon.
+    /// story flies to its own beacon; 0 for a card with no beacon.
     /// </summary>
     public int BeaconsOnRecord(string? frontierId, StoryCard card) =>
-        card.BeaconTrip || stories.BeaconForgotten(frontierId) ? 0 : ScansOnRecord(frontierId, card.Id);
+        !card.HasBeacon || card.BeaconTrip || stories.BeaconForgotten(frontierId) ? 0 : ScansOnRecord(frontierId, card.Id);
 
     /// <summary>Whether any story of this Commander recorded a real or remembered scan, whether or not they asked to fly to a beacon again.</summary>
     public bool HasScanOnRecord(string? frontierId) => ScansOnRecord(frontierId, null) > 0;
@@ -1257,7 +1258,7 @@ public sealed class StoryDirector(
             return "A chapter is being written.";
         }
 
-        return story.BeaconScanAt is null
+        return story.AwaitsBeacon
             && Reach() is { InReach: false, Why: { } why }
             ? $"The ship you are in cannot reach a Guardian beacon: {why}."
             : null;
@@ -2411,13 +2412,13 @@ public sealed class StoryDirector(
         var beaconBeat = chapter.Beats[^1].Steps[^1].Trigger is { Kind: TriggerKind.Beacon, SystemAddress: { } address } trigger
             ? new AdventureBeacon(address, trigger.System ?? GuardianCores.Beacons.GetValueOrDefault(address) ?? string.Empty, trigger.JumpRange)
             : null;
-        var reach = story.BeaconScanAt is null && beaconBeat is null
+        var reach = story.AwaitsBeacon && beaconBeat is null
             ? Reach()
             : null;
         var handed = StoryClues.ChapterBeatKeys(story, stage, reach?.InReach != false, finaleChapter, story.FinaleFrom, laterActOne);
         var game = Game();
         var previous = ChapterAt(frontierId, story, story.Chapters.Count - 2);
-        var afterBeacon = story.BeaconScanAt is { } scanned && chapter.Written >= scanned;
+        var afterBeacon = story.BeaconSettledAt is { } settled && chapter.Written >= settled;
         IReadOnlyList<NotablePlace> sights = [];
 
         if (afterBeacon && finaleChapter is null && SightBeat(chapter) is { } sightBeat && sightBeat >= rewrite.From && game?.Location.StarPos is { } at)
@@ -2880,7 +2881,7 @@ public sealed class StoryDirector(
 
     /// <summary>
     /// Records the scan of the beacon at <paramref name="address"/> on the story and returns what it woke when it lifted
-    /// the hold on the cores. Null when the address was already recorded.
+    /// the hold on the cores. Null when the address was already recorded. A story with no beacon records the address alone.
     /// </summary>
     private CoreWaking? RecordScan(string? frontierId, string storyId, long address, DateTimeOffset at)
     {
@@ -2892,6 +2893,11 @@ public sealed class StoryDirector(
             if (story.BeaconSystems.Contains(address))
             {
                 return story;
+            }
+
+            if (story.NoBeacon)
+            {
+                return story with { BeaconSystems = [.. story.BeaconSystems, address] };
             }
 
             added = true;
@@ -2974,10 +2980,10 @@ public sealed class StoryDirector(
     /// <summary>Whether an opening has been picked and not yet taken by <see cref="TakeOpening"/>.</summary>
     public bool OpeningWaits(string? frontierId) => Held(_openings, frontierId) is not null;
 
-    /// <summary>The Guardian core the current story is written for, or null when no story is current.</summary>
+    /// <summary>The Guardian core the current story brings aboard, or null when no story is current or it has no beacon.</summary>
     public Persona.Persona? CoreOf(string? frontierId) =>
-        stories.Current(frontierId) is { } current && catalog().Find(current.Id) is { } card
-            ? PersonaCatalog.Resolve(card.Core)
+        stories.Current(frontierId) is { NoBeacon: false } current && catalog().Find(current.Id) is { Core: { } core }
+            ? PersonaCatalog.Resolve(core)
             : null;
 
     /// <summary>Switches the current story on or off. Returns a refusal or null.</summary>
@@ -3404,7 +3410,7 @@ public sealed class StoryDirector(
         try
         {
             var attempt = new Attempt(null);
-            var drawing = stories.Current(frontierId) is { } running && (running.BeaconScanAt is not null || running.Chapters.Count > 0);
+            var drawing = stories.Current(frontierId) is { } running && (!running.AwaitsBeacon || running.Chapters.Count > 0);
             var stationsInReach = drawing
                 ? await StationsInReachAsync(Game(), cancellationToken).ConfigureAwait(false)
                 : true;
@@ -3578,7 +3584,7 @@ public sealed class StoryDirector(
         var before = replacing ? story with { Chapters = [.. story.Chapters.SkipLast(1)] } : story;
         var stage = finaleChapter is null ? StoryClues.Stage(before) : StoryStage.Finale;
         var laterActOne = stage == StoryStage.ActOne && before.Chapters.Count > 0;
-        var reach = story.BeaconScanAt is null
+        var reach = story.AwaitsBeacon
             ? Reach()
             : null;
 
@@ -3588,7 +3594,7 @@ public sealed class StoryDirector(
         var handed = StoryClues.ChapterBeatKeys(story, stage, reach?.InReach != false, finaleChapter, finaleFrom, laterActOne);
         var authored = StoryBlack.Covers(secret, handed);
         var inTheBlack = authored || span is not null;
-        var leg = authored && story.BeaconScanAt is not null ? StoryBlack.Leg(secret, StoryClues.BeatKeys(story.Pacing, stage, reach?.InReach != false, finaleChapter, laterActOne), story.TowardLegs, game?.Location.StarPos, replacing) : null;
+        var leg = authored && !story.AwaitsBeacon ? StoryBlack.Leg(secret, StoryClues.BeatKeys(story.Pacing, stage, reach?.InReach != false, finaleChapter, laterActOne), story.TowardLegs, game?.Location.StarPos, replacing) : null;
         var toward = leg?.To.System;
         var pulled = finaleChapter is null && !beaconChapter && leg is { Reached: false } && game?.Location.StarPos is not null;
         var home = inTheBlack ? null : HomeLeg.Next(story.HomeTarget, game?.Location.StarPos, before.Chapters, story.ChangedChapters, finaleChapter is not null || beaconChapter);
@@ -3617,7 +3623,7 @@ public sealed class StoryDirector(
                 sights = [target];
             }
         }
-        else if (story.BeaconScanAt is not null
+        else if (!story.AwaitsBeacon
             && finaleChapter is null
             && homeLeg is null
             && heading is null
@@ -3652,7 +3658,7 @@ public sealed class StoryDirector(
         GoalClimbStep? goal = null;
 
         // Act one ends with the chapter in ClueChapter, or before chapter one where a jump passed it.
-        if (raising && story.BeaconScanAt is not null && finaleChapter is null && number > (story.ClueChapter ?? 0))
+        if (raising && !story.AwaitsBeacon && finaleChapter is null && number > (story.ClueChapter ?? 0))
         {
             var held = DrawFleet.Of(game).Held;
 
@@ -3697,12 +3703,12 @@ public sealed class StoryDirector(
                 ? drawn
                 : null;
 
-        var slots = Draws(story.BeaconScanAt is not null, number, finaleChapter, reach) ? Drawn(fixedPlaces) : null;
+        var slots = Draws(!story.AwaitsBeacon, number, finaleChapter, reach) ? Drawn(fixedPlaces) : null;
         var spanReach = game is null ? null : SpanReach.Of(game);
         var gates = new DrawnSpanGates
         {
             NewChapter = !replacing,
-            BeaconScanned = story.BeaconScanAt is not null,
+            BeaconScanned = !story.AwaitsBeacon,
             Finale = finaleChapter is not null,
             AuthoredSpan = authored,
             SpanOpen = span is not null || sightSpan is not null || sights.Count > 0,
@@ -3927,6 +3933,7 @@ public sealed class StoryDirector(
             StoryAboard.Due(secret, story, handed, hull),
             sights)
         {
+            NoBeacon = story.NoBeacon,
             OnComms = StoryAboard.Seatless(secret, StoryAboard.BySpan(secret, story), StoryAboard.BySpan(secret, story), hull),
             OnCarrier = StoryAboard.OnCarrierBySpan(secret, story),
             InTheBlack = inTheBlack,
@@ -3953,15 +3960,15 @@ public sealed class StoryDirector(
         at is not null && StoryBlack.Leg(secret, StoryClues.BeatKeys(story.Pacing, StoryClues.Stage(story), true, null), story.TowardLegs, at) is { Reached: false };
 
     /// <summary>
-    /// Whether chapter <paramref name="number"/> draws activities: every chapter after the beacon scan, and before it an act-one
+    /// Whether chapter <paramref name="number"/> draws activities: every chapter once the story waits for no beacon scan, and before that an act-one
     /// chapter from chapter two on whose beacon is out of reach. Chapter one and a chapter that ends on the beacon travel.
     /// </summary>
-    internal static bool Draws(bool scanned, int number, int? finaleChapter, BeaconReach? reach) =>
-        scanned || (finaleChapter is null && number > 1 && reach is { InReach: false });
+    internal static bool Draws(bool settled, int number, int? finaleChapter, BeaconReach? reach) =>
+        settled || (finaleChapter is null && number > 1 && reach is { InReach: false });
 
-    /// <summary>The story's chapters written since the beacon scan; none before it.</summary>
-    private int ChaptersAfterBeacon(string? frontierId, Story story) => story.BeaconScanAt is { } scanned
-        ? story.Chapters.Count(key => ChapterOf(frontierId, story, key) is { } chapter && chapter.Written >= scanned)
+    /// <summary>The story's chapters written since <see cref="Story.BeaconSettledAt"/>; none before it.</summary>
+    private int ChaptersAfterBeacon(string? frontierId, Story story) => story.BeaconSettledAt is { } settled
+        ? story.Chapters.Count(key => ChapterOf(frontierId, story, key) is { } chapter && chapter.Written >= settled)
         : 0;
 
     /// <summary>The refusal for a story whose cast cannot speak yet, raising <see cref="VoicesNotReady"/>; null when it can.</summary>

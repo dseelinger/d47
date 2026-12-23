@@ -185,7 +185,7 @@ public sealed class StoriesView : UserControl, IPageSummary
 
     internal const string BeaconAgainLabel = "Fly to a Guardian beacon again in my next story";
     internal const string BeaconAgainNote =
-        "Your next story of 9 chapters or more opens after the beacon you have scanned. Tick this to fly to one again.";
+        "Your next story of 9 chapters or more that has a Guardian beacon opens after the one you have scanned. Tick this to fly to one again.";
 
     /// <summary>The checkbox that forgets the recorded scan for the next pick; null while no scan is on record and the box is unticked.</summary>
     private StackPanel? BeaconAgain()
@@ -283,7 +283,11 @@ public sealed class StoriesView : UserControl, IPageSummary
         name.FontSize = TypeScale.Subheading;
         name.LetterSpacing = TypeScale.Subheading * 0.03;
         parts.Add(name);
-        parts.Add(AdventuresPage.RowSecondary($"{card.CoreName}{(finished ? " · Finished" : string.Empty)}"));
+
+        if (string.Join(" · ", new[] { card.CoreName, finished ? "Finished" : null }.OfType<string>()) is { Length: > 0 } secondary)
+        {
+            parts.Add(AdventuresPage.RowSecondary(secondary));
+        }
 
         var blurb = new ClampedText { FullText = card.Blurb, TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = TypeScale.Tip };
         ThemeInk.Bind(blurb, TextBlock.ForegroundProperty, ThemeManager.GreyKey);
@@ -966,10 +970,15 @@ public sealed class StoriesView : UserControl, IPageSummary
             page.Children.Add(AdventuresPage.Muted(tone));
         }
 
-        page.Children.Add(AdventuresPage.Muted($"Core: {card.CoreName}"));
+        if (card.CoreName is { } core)
+        {
+            page.Children.Add(AdventuresPage.Muted($"Core: {core}"));
+        }
+
         page.Children.Add(AdventuresPage.Text(card.Blurb, TypeScale.Body));
         page.Children.Add(Labelled("In your words", card.InYourWords));
-        if (!_director.Remembers(commander, card))
+
+        if (card.HasBeacon && !_director.Remembers(commander, card))
         {
             page.Children.Add(Labelled("The beacon", card.Beacon));
         }
@@ -1064,7 +1073,7 @@ public sealed class StoriesView : UserControl, IPageSummary
 
         if (current is null || !string.Equals(current.Id, card.Id, StringComparison.OrdinalIgnoreCase))
         {
-            stack.Children.Add(AdventuresPage.Muted(shelved ? ShelvedLine : _director.Remembers(commander, card) ? PickingLineRemembered : PickingLine));
+            stack.Children.Add(AdventuresPage.Muted(shelved ? ShelvedLine : !card.HasBeacon ? PickingLineNoBeacon : _director.Remembers(commander, card) ? PickingLineRemembered : PickingLine));
         }
 
         if (current is null)
@@ -1083,7 +1092,7 @@ public sealed class StoriesView : UserControl, IPageSummary
                 "story.switch",
                 "Switch",
                 $"Switch from {current.Title} to {card.Title}?",
-                SwitchBody(current.Title, card.Title, shelved, _director.Remembers(commander, card)),
+                SwitchBody(current.Title, card.Title, shelved, card.HasBeacon, _director.Remembers(commander, card)),
                 "Switch",
                 () => Start(card, switching: true, status, switchTo, commander)));
             switchTo.IsEnabled = !withoutOdyssey && GenderReady(card) && missing == 0;
@@ -1428,17 +1437,21 @@ public sealed class StoriesView : UserControl, IPageSummary
         "Beginning a story makes its words your Backstory until it stops, and has the core write chapter one. You scanned a Guardian beacon in an "
         + "earlier story, so this one opens with that scan behind you and its core comes aboard as it begins.";
 
+    internal const string PickingLineNoBeacon =
+        "Beginning a story makes its words your Backstory until it stops, and has the core write chapter one. The core you chose stays aboard.";
+
     internal const string ShelvedLine =
         "You shelved this story. Continuing it brings it back paused where you left it, with its words as your Backstory; "
         + "Resume writes its chapter again from where you are.";
 
     /// <summary>The Switch confirmation's text: the current story is shelved, and the other is picked or comes back.</summary>
-    internal static string SwitchBody(string from, string to, bool toShelved, bool remembers) =>
+    internal static string SwitchBody(string from, string to, bool toShelved, bool hasBeacon, bool remembers) =>
         $"{from} is shelved: its chapter under way is dropped, and it waits, switched off, until you switch back to it. "
         + (toShelved
             ? $"{to} comes back paused, with its words as your Backstory; Resume writes its chapter again from where you are."
             : "Your Backstory becomes this story's words, and "
-              + (remembers ? "it opens with your last beacon scan behind you." : "the Guardian cores wait for its own beacon scan."));
+              + (!hasBeacon ? "the core you chose is aboard."
+                  : remembers ? "it opens with your last beacon scan behind you." : "the Guardian cores wait for its own beacon scan."));
 
     private bool IsShelved(string? commander, StoryCard card) =>
         _director.Stories.Find(commander, card.Id) is { State: StoryState.Shelved };

@@ -524,11 +524,12 @@ says "No stories yet." The story you have picked is at the top. The others are l
 "The Hillside" is under T. A sentence above them narrows the list: "Show stories set Anywhere with Any rating". Press
 a word in orange to open its choices under the sentence: Anywhere or In the black, and the least star rating. With
 **Story ratings** off, the rating is left out. Each story is a card with its pictures, its title, the Guardian core
-the story is written for, **Finished** once you have finished it, and a blurb saying why you might pick it. A
+the story brings aboard when it has a beacon, **Finished** once you have finished it, and a blurb saying why you might pick it. A
 character written in two versions shows the version for a Commander who is a man until **Your Commander is** is set, and
 then the version for your Commander. Every story can be picked whatever you own: where the story's backstory disagrees with your real ships, credits or ranks, the
-chapter writer goes by what is true now. A story's page adds the tone, the story in your words and why it sends you to
-a Guardian beacon.
+chapter writer goes by what is true now. A story's page adds the tone, the story in your words and, when the story
+has a Guardian beacon, why it sends you there. A story has a beacon, and a core of its own, only when its plot is about them. Every other
+story has neither and shows neither.
 
 Each story also has a hidden layer: its secret, a beat sheet of Save the Cat beats, a clue for each
 chapter between act one and the finale, a line for each finale chapter, one to four ways it can end, and up to four
@@ -558,8 +559,8 @@ the page of your running story; changing it there takes effect from the story's 
 
 **Begin story** makes the card's words your Backstory until the story stops, and has the core write
 chapter one, which then begins. D47 keeps the Backstory you had before as your default; a Backstory that is some
-story's own words counts as none. Each story keeps the Backstory it had when you shelved it or switched it off, edits included. Act one ends when you collect the Ancient Key at the Guardian beacon nearest to you; arriving in the beacon's system is not enough. The beacon's three pylons must be charged by laser
-or railgun fire, all within a few minutes, before the scan opens its core and releases the key; the objective's hand-off says so. Before each act-one chapter D47 checks whether
+story's own words counts as none. Each story keeps the Backstory it had when you shelved it or switched it off, edits included. In a story with no beacon, act one ends with chapter one. In a story that has one, act one ends when you collect the Ancient Key at the Guardian beacon nearest to you; arriving in the beacon's system is not enough. The beacon's three pylons must be charged by laser
+or railgun fire, all within a few minutes, before the scan opens its core and releases the key; the objective's hand-off says so. Before each act-one chapter of such a story D47 checks whether
 the ship you are flying or any ship you own can reach that beacon: a ship can when a laser or railgun is fitted in any mount, a cargo rack is fitted, and either you own a fleet carrier or a fuel scoop is fitted. A stored ship counts by its remembered loadout, and not while it is in transit. When only a stored ship can, the chapter ends at the beacon and its first objective is boarding that ship; d47 measures the chapter's later stops from the system where it is parked. Jump range
 never decides it; a ship with a short range is told the trip is easier with a longer one. When it can, the
 chapter ends at the beacon. When it cannot, the chapter has no beacon objective, keeps to a session's
@@ -577,24 +578,26 @@ messages and its last two chapters are kept. Any number of stories can be shelve
 and **Resume** writes the chapter that was under way again from where you are. A shelved story's chapter
 offers no **Begin again** on its page. To end a shelved story, make it active and **Abandon** it.
 
-A story of 3, 5 or 7 chapters has no trip to a beacon: it begins after you have scanned one. At
+A story of 3, 5 or 7 chapters that has a beacon has no trip to it: it begins after you have scanned one. At
 **Begin story**, the scan is narrated in the words the story was written with, kept on the story's page on the Story bench
 from its speaker and said aloud. Then the cores wake and the story's core comes aboard, as for a real scan, and
 chapter one begins in act one with no beacon objective. A story of 9
-chapters or more keeps the real scan, unless a scan is on record.
+chapters or more that has a beacon keeps the real scan, unless a scan is on record. A story with no beacon has no scan at any length:
+chapter one begins in act one with no beacon objective and the chapter writer is told to send you to no beacon.
 
 A scan is on record when any other story you picked, running or stopped, recorded a real beacon scan
-while it was current, or itself opened with one on record. A scan made with no story running, or before
-d47, is not on record, and no journal history is read for it. A story of 9 chapters or more picked while a
-scan is on record begins with the scan behind you: no trip, no beacon objective, and chapter one in act one.
+while it was current, or itself opened with one on record. A real scan made during a story with no beacon changes nothing in
+that story, and is on record. A scan made with no story running, or before
+d47, is not on record, and no journal history is read for it. A story of 9 chapters or more that has a beacon, picked while a
+scan is on record, begins with the scan behind you: no trip, no beacon objective, and chapter one in act one.
 No scan line is said. Once the opening lines, if any, have been said,
 the story's core comes aboard and D47 says "The Guardian cores from your last beacon scan are still in the
 ship's systems. {core} has come aboard for this story." The
 chapter writer is told the trip is already behind you, and the story's page leaves out "The beacon".
 A story whose card says it needs its own beacon trip flies to a beacon even with a scan on record, as if none were.
 The Stories page shows a checkbox, "Fly to a Guardian beacon again in my next story", once a scan is on
-record. Ticking it makes the next story of 9 chapters or more you pick fly to its own beacon as if no scan
-were on record; it never changes the story you are running. A real scan in that story clears the tick, and
+record. Ticking it makes the next story of 9 chapters or more with a beacon that you pick fly to its own beacon as if no scan
+were on record; it never changes the story you are running, and a story with no beacon leaves it ticked. A real scan in the story that flies clears the tick, and
 that scan is on record from then on. Unticking before you pick restores the remembered opening. Only the
 panel sets it; it is not a tool.
 **Abandon** ends the story, and so does finishing it; either puts your Backstory back to your default, the one you
@@ -602,7 +605,8 @@ had before your first story, or to empty. Switch saves the Backstory with the st
 Neither changes your Guardian cores. **Abandon** on the current chapter's page ends the story, as it
 does on the Catalogue; that page also has **Story on**, which pauses the story.
 
-Each story is written for one Guardian core, shown on the list and on the story's page as "Core". When
+A story with a beacon is written for one Guardian core, shown on the list and on the story's page as "Core". A story with no
+beacon names no core: the core you chose stays aboard, none is locked, and no waking line is said. In a story with a beacon, when
 you scan the story's first Guardian beacon, or at the pick of a story of 3, 5 or 7 chapters, that core comes aboard in place of the core you had, says
 the waking line, and a line on the story's page on the Story bench says it came aboard. A
 core you choose afterwards stays; the story does not bring its own back. Pausing, abandoning or finishing
@@ -1509,12 +1513,12 @@ act one, one for each clue, and the finale's. A story runs longer when act one t
 beacon, or when a trip into the black is still open after the last clue.
 
 The chapter that ends act one gives no clue. It is the one with the beacon scan, or chapter one when the scan is
-narrated or remembered. After it, each finished chapter makes one clue due, and the next chapter is not started until that
+narrated or remembered or the story has no beacon. After it, each finished chapter makes one clue due, and the next chapter is not started until that
 clue is given. The clue follows the chapter's last line. It does not wait for quiet or for supercruise to end, but it is not
 said during a fight or an Operation.
 
 The story's stage follows the clues you have had. It is act one before the beacon scan,
-and for chapter one after a narrated scan, and Break into Two with no clue yet; after that, by the number of clues you have had:
+for chapter one after a narrated scan, and for chapter one of a story with no beacon, and Break into Two with no clue yet; after that, by the number of clues you have had:
 
 | Clues | Fun and Games | Midpoint | Bad Guys Close In | All Is Lost | Dark Night of the Soul |
 | --- | --- | --- | --- | --- | --- |

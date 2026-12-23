@@ -80,8 +80,23 @@ public sealed record Story
 
     public DateTimeOffset PickedAt { get; init; }
 
-    /// <summary>When the Commander first scanned a Guardian beacon while this story ran, or the pick for a narrated scan.</summary>
+    /// <summary>Whether the card had no beacon when the story was picked: it waits for no scan, brings no core aboard and holds none back.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NoBeacon { get; init; }
+
+    /// <summary>
+    /// When the Commander first scanned a Guardian beacon while this story ran, or the pick for a narrated scan; always null
+    /// for a story with <see cref="NoBeacon"/>.
+    /// </summary>
     public DateTimeOffset? BeaconScanAt { get; init; }
+
+    /// <summary>When the story stopped waiting for its beacon scan: the scan, or the pick with <see cref="NoBeacon"/>; null while it waits.</summary>
+    [JsonIgnore]
+    public DateTimeOffset? BeaconSettledAt => NoBeacon ? PickedAt : BeaconScanAt;
+
+    /// <summary>Whether the story still waits for its beacon scan.</summary>
+    [JsonIgnore]
+    public bool AwaitsBeacon => BeaconSettledAt is null;
 
     /// <summary>Whether the first beacon scan was narrated at the pick; it counts as one beacon, in no system.</summary>
     public bool BeaconNarrated { get; init; }
@@ -234,10 +249,10 @@ public sealed record Story
 
     /// <summary>
     /// The Guardian cores this story holds back: all of them until its first beacon scan, the Heretic until a
-    /// second beacon's, and none while it is paused, switched off, without Odyssey or stopped.
+    /// second beacon's, and none while it is paused, switched off, without Odyssey or stopped, or with <see cref="NoBeacon"/>.
     /// </summary>
     [JsonIgnore]
-    public HeldCores HeldCores => State != StoryState.Running || IsOff || IsWithoutOdyssey
+    public HeldCores HeldCores => NoBeacon || State != StoryState.Running || IsOff || IsWithoutOdyssey
         ? HeldCores.None
         : BeaconsScanned switch
         {

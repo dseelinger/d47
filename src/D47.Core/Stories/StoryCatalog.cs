@@ -55,11 +55,11 @@ public sealed record StoryCard
     /// <summary>The SHA-256 of the story's <c>.sealed</c> file in lower-case hex; null on a card published without it.</summary>
     public string? SealedSha256 { get; init; }
 
-    /// <summary>The id of the Guardian core the story is written for; it comes aboard at the beacon scan.</summary>
-    public required string Core { get; init; }
+    /// <summary>The id of the Guardian core the story is written for; it comes aboard at the beacon scan. Ignored on a card with no <see cref="Beacon"/>.</summary>
+    public string? Core { get; init; }
 
-    /// <summary>The name of <see cref="Core"/>.</summary>
-    public string CoreName => PersonaCatalog.Resolve(Core).Name;
+    /// <summary>The name of <see cref="Core"/>; null for a story with no beacon.</summary>
+    public string? CoreName => HasBeacon ? PersonaCatalog.Resolve(Core).Name : null;
 
     /// <summary>Why a player would pick this story, like the back cover of a novel.</summary>
     public required string Blurb { get; init; }
@@ -67,8 +67,11 @@ public sealed record StoryCard
     /// <summary>The Commander's backstory in the first person; picking the story makes it their Backstory.</summary>
     public required string InYourWords { get; init; }
 
-    /// <summary>Why this Commander goes to a Guardian beacon.</summary>
+    /// <summary>Why this Commander goes to a Guardian beacon; null or blank for a story with no beacon.</summary>
     public string? Beacon { get; init; }
+
+    /// <summary>Whether the story has a Guardian beacon, whose scan brings its core aboard.</summary>
+    public bool HasBeacon => !string.IsNullOrWhiteSpace(Beacon);
 
     /// <summary>Whether the story's plot happens at the beacon scan: it flies to a beacon even when a scan is on record.</summary>
     public bool BeaconTrip { get; init; }
@@ -520,7 +523,7 @@ public sealed partial record StorySecret
     /// <summary>Fixed lines said in order at the pick, before the scan line and chapter one; null when the story has none.</summary>
     public IReadOnlyList<StoryLine>? Opening { get; init; }
 
-    /// <summary>The Commander's beacon scan before the story opens, narrated at the pick; only a story whose <see cref="Pacing"/> narrates the scan has one.</summary>
+    /// <summary>The Commander's beacon scan before the story opens, narrated at the pick; only a story that has a beacon and whose <see cref="Pacing"/> narrates the scan has one.</summary>
     public StoryLine? Scan { get; init; }
 
     /// <summary>One line for each clue before the finale; how many there are decides <see cref="Pacing"/>.</summary>
@@ -813,7 +816,7 @@ public sealed class StoryCatalog
             }
             else
             {
-                faults.AddRange(CardFaults(card, hidden).Concat(PacingFaults(hidden)).Select(fault => $"{card.Id}: {fault}"));
+                faults.AddRange(CardFaults(card, hidden).Concat(PacingFaults(card, hidden)).Select(fault => $"{card.Id}: {fault}"));
             }
         }
 
@@ -837,7 +840,7 @@ public sealed class StoryCatalog
         ArgumentNullException.ThrowIfNull(secret);
 
         var faults = new List<string>(CardRuleFaults(card));
-        faults.AddRange(CardFaults(card, secret).Concat(PacingFaults(secret)).Select(fault => $"{card.Id}: {fault}"));
+        faults.AddRange(CardFaults(card, secret).Concat(PacingFaults(card, secret)).Select(fault => $"{card.Id}: {fault}"));
         faults.AddRange(Faults(secret, Personas()).Select(fault => $"{card.Id}: {fault}"));
         return faults;
     }
@@ -852,7 +855,7 @@ public sealed class StoryCatalog
             yield return $"{card.Id}: the genre is not one of the ten Save the Cat genres.";
         }
 
-        if (!PersonaCatalog.IsGuardian(card.Core) || card.Core == PersonaCatalog.Heretic.Id)
+        if (card.HasBeacon && (!PersonaCatalog.IsGuardian(card.Core) || card.Core == PersonaCatalog.Heretic.Id))
         {
             yield return $"{card.Id}: the core is missing, is not a Guardian core, or is the Heretic.";
         }
@@ -1132,10 +1135,10 @@ public sealed class StoryCatalog
     }
 
     /// <summary>
-    /// Where a hidden entry does not fit the pacing its clue count gives: the scan line, the finale count, and exactly the
-    /// pacing's beats. A clue count that matches no pacing is the only fault named.
+    /// Where a hidden entry does not fit the pacing its clue count gives: the scan line, which no story without a beacon has,
+    /// the finale count, and exactly the pacing's beats. A clue count that matches no pacing is the only fault named.
     /// </summary>
-    private static IEnumerable<string> PacingFaults(StorySecret secret)
+    private static IEnumerable<string> PacingFaults(StoryCard card, StorySecret secret)
     {
         if (secret.Pacing is not { } pacing)
         {
@@ -1159,7 +1162,14 @@ public sealed class StoryCatalog
             }
         }
 
-        if (pacing.NarratedScan && string.IsNullOrWhiteSpace(secret.Scan?.Text))
+        if (!card.HasBeacon)
+        {
+            if (secret.Scan is not null)
+            {
+                yield return "scan is set, and the card has no beacon.";
+            }
+        }
+        else if (pacing.NarratedScan && string.IsNullOrWhiteSpace(secret.Scan?.Text))
         {
             yield return $"scan is missing; a {pacing.Adjective} story opens after a narrated beacon scan.";
         }
@@ -1173,7 +1183,7 @@ public sealed class StoryCatalog
             yield return $"finale has {secret.Finale.Count.ToString(CultureInfo.InvariantCulture)} lines, not {pacing.FinaleChapters.ToString(CultureInfo.InvariantCulture)} for {pacing.Clues.ToString(CultureInfo.InvariantCulture)} clues.";
         }
 
-        foreach (var fault in BlackFaults(secret, keys, pacing))
+        foreach (var fault in BlackFaults(secret, keys, pacing, card.HasBeacon && !pacing.NarratedScan))
         {
             yield return fault;
         }
@@ -1275,7 +1285,7 @@ public sealed class StoryCatalog
         }
     }
 
-    private static IEnumerable<string> BlackFaults(StorySecret secret, IReadOnlyList<string> keys, StoryPacing pacing)
+    private static IEnumerable<string> BlackFaults(StorySecret secret, IReadOnlyList<string> keys, StoryPacing pacing, bool fliesToBeacon)
     {
         var spans = secret.Black ?? [];
         var known = new List<(int From, int To, string Name)>();
@@ -1327,7 +1337,7 @@ public sealed class StoryCatalog
                     yield return $"{name}.toward is set on a span that reaches the finale, which has its own destination.";
                 }
 
-                if (!pacing.NarratedScan && from < StoryAboard.Order("breakIntoTwo"))
+                if (fliesToBeacon && from < StoryAboard.Order("breakIntoTwo"))
                 {
                     yield return $"{name}.toward is set on a span that starts before breakIntoTwo, in a {pacing.Adjective} story that flies to a real beacon.";
                 }
@@ -1366,12 +1376,24 @@ public sealed class StoryCatalog
     }
 
     /// <summary>
-    /// Where a card does not fit its hidden entry: the beacon trip, the amount in the black, the cast pictures, and a member
+    /// Where a card does not fit its hidden entry: the beacon trip, a core added with no beacon, the amount in the black, the cast pictures, and a member
     /// with versions named by token or by either version's name.
     /// </summary>
     private static IEnumerable<string> CardFaults(StoryCard card, StorySecret secret)
     {
-        if (card.BeaconTrip && secret.Pacing is { NarratedScan: true })
+        if (!card.HasBeacon)
+        {
+            if (card.BeaconTrip)
+            {
+                yield return "beaconTrip is set, and the card has no beacon.";
+            }
+
+            foreach (var at in Enumerable.Range(0, secret.Options.Count).Where(at => secret.Options[at].Add.Count > 0))
+            {
+                yield return $"options[{at.ToString(CultureInfo.InvariantCulture)}].add is not empty, and the card has no beacon.";
+            }
+        }
+        else if (card.BeaconTrip && secret.Pacing is { NarratedScan: true })
         {
             yield return "beaconTrip is set on a story shorter than 9 chapters.";
         }

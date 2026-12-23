@@ -6,7 +6,7 @@ namespace D47.Core.Stories;
 /// <summary>
 /// How a story is paced, identified by its number of clues: how many finale chapters it has, the stage after each number of clues given,
 /// whether the chapter writer gets the full fifteen-beat sheet or the short one, and whether the beacon scan is narrated
-/// at the pick.
+/// at the pick in a story that has a beacon.
 /// </summary>
 public sealed record StoryPacing
 {
@@ -68,10 +68,10 @@ public sealed record StoryPacing
     /// <summary>Whether the chapter writer gets all fifteen beats; otherwise only the beats of the stages reached.</summary>
     public bool FullSheet { get; }
 
-    /// <summary>Whether the beacon scan happens before the story opens, narrated at the pick, rather than at a real beacon.</summary>
+    /// <summary>Whether the beacon scan of a story that has one happens before the story opens, narrated at the pick, rather than at a real beacon.</summary>
     public bool NarratedScan { get; }
 
-    /// <summary>The stage after the beacon scan, indexed by the clues given, 0 to <see cref="Clues"/>.</summary>
+    /// <summary>The stage after act one, indexed by the clues given, 0 to <see cref="Clues"/>.</summary>
     public IReadOnlyList<StoryStage> Stages { get; }
 
     /// <summary>Every clue and finale line.</summary>

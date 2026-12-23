@@ -46,6 +46,11 @@ def published_index(release=RELEASE):
     return json.loads(raw.decode("utf-8"))
 
 
+def card_core(card):
+    """The card's core; None for a story with no beacon, whose core only older versions of d47 read."""
+    return card.get("core") if card.get("beacon") else None
+
+
 def used_titles(cards):
     """The titles SKILL.md lists, those of <cards>, and those of the older release."""
     cards = cards + published_index(OLDER)
@@ -66,7 +71,8 @@ def encode(args):
         "premiseCount": len(premises),
         "ids": [p["id"] for p in premises],
         "publishedCards": [
-            {k: ascii_text(str(c.get(k, ""))) for k in ("title", "length", "genre", "core", "tone", "blurb")} for c in cards],
+            {k: ascii_text(str(c.get(k, ""))) for k in ("title", "length", "genre", "tone", "blurb")}
+            | {"core": card_core(c)} for c in cards],
         "titlesAlreadyUsed": used_titles(cards),
     }
     if args.changes:
@@ -103,13 +109,17 @@ def lint(args):
         premises += json.loads(path.read_text(encoding="utf-8"))
     cards = published_index()
     used = {t.lower() for t in used_titles(cards)}
-    published = {(c.get("genre"), c.get("core"), c.get("length")) for c in cards}
+    published = {(c.get("genre"), card_core(c), c.get("length")) for c in cards}
     faults = []
     for p in premises:
         i = p["id"]
         if any(ord(ch) > 127 for ch in json.dumps(p, ensure_ascii=False)):
             faults.append(f"{i}: non-ASCII")
-        if p.get("genre") not in GENRES or p.get("core") not in CORES or p.get("length") not in LENGTHS:
+        if not p.get("beaconWhy"):
+            faults.append(f"{i}: no beaconWhy")
+        if not p.get("beacon") and p.get("core") is not None:
+            faults.append(f"{i}: a core and no beacon")
+        if p.get("genre") not in GENRES or (p.get("beacon") and p.get("core") not in CORES) or p.get("length") not in LENGTHS:
             faults.append(f"{i}: genre, core or length not recognised")
         if p.get("title", "").lower() in used:
             faults.append(f"{i}: title already used")
@@ -131,7 +141,7 @@ def lint(args):
     for p in premises:
         slots.setdefault(p["id"].rsplit("-", 1)[0], []).append(p)
     for pair in slots.values():
-        if len(pair) == 2 and (pair[0]["genre"] == pair[1]["genre"] or pair[0]["core"] == pair[1]["core"]):
+        if len(pair) == 2 and (pair[0]["genre"] == pair[1]["genre"] or (pair[0].get("core") and pair[0]["core"] == pair[1].get("core"))):
             faults.append(f"{pair[0]['id']}/{pair[1]['id']}: slot pair shares a genre or core")
     kinds = [p.get("twistKind") for p in premises]
     if abs(kinds.count("hidden deception") - kinds.count("reversal of the goal")) > 4:

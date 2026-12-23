@@ -15,17 +15,24 @@ namespace D47.Core.Tests.Stories;
 public sealed class AnUninterruptedRunTakesItsLengthInChaptersTests
 {
     [Theory]
-    [InlineData(1, 3)]
-    [InlineData(2, 5)]
-    [InlineData(4, 7)]
-    [InlineData(5, 9)]
-    [InlineData(7, 11)]
-    [InlineData(8, 13)]
-    [InlineData(14, 19)]
-    public async Task EachClueCountTakesItsChapters(int clues, int chapters)
+    [InlineData(1, 3, true)]
+    [InlineData(2, 5, true)]
+    [InlineData(4, 7, true)]
+    [InlineData(5, 9, true)]
+    [InlineData(7, 11, true)]
+    [InlineData(8, 13, true)]
+    [InlineData(14, 19, true)]
+    [InlineData(1, 3, false)]
+    [InlineData(2, 5, false)]
+    [InlineData(4, 7, false)]
+    [InlineData(5, 9, false)]
+    [InlineData(7, 11, false)]
+    [InlineData(8, 13, false)]
+    [InlineData(14, 19, false)]
+    public async Task EachClueCountTakesItsChapters(int clues, int chapters, bool beacon)
     {
         var pacing = StoryPacing.ForClues(clues)!;
-        using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(), Paced(pacing))
+        using var fixtures = new StoryFixtures(new RoundScriptedLlmProvider(), Paced(pacing), beacon ? null : Card with { Beacon = null })
         {
             Answers = ask => new AdventureOutcome(
                 GeneratedChapter(
@@ -47,7 +54,7 @@ public sealed class AnUninterruptedRunTakesItsLengthInChaptersTests
         {
             var key = story.CurrentChapter!;
 
-            if (story.BeaconScanAt is null)
+            if (story.AwaitsBeacon)
             {
                 fixtures.ScanBeacon("F1", BeaconAddress, Now);
             }

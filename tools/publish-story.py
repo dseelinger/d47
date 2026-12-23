@@ -14,7 +14,8 @@ already in it unless --replace is given, checks the card and hidden entry with `
 requires a picture for every primary cast member (any other member with no picture file is published without one),
 lists the primary members' picture names in the card's `castPictures`, sets the card's `black` from the hidden entry's spans and its `length` from
 the number of clues, sets `level` to `midrange` where the card has none (v1.93.3 lists no story while any card lacks a
-`level`, and paces a story by `length`; later versions read neither), and builds in the work directory:
+`level`, and paces a story by `length`; later versions read neither), sets `core` to PLACEHOLDER_CORE where a card with no `beacon`
+has none (v1.93.3 lists no story while any card lacks a `core`; later versions ignore it on such a card), and builds in the work directory:
 `<id>.sealed`, a 1024 px JPEG `<name>.jpg` and the kept `<name>.original.png` for each picture, and `card.json`,
 whose `sealedSha256` is the SHA-256 of `<id>.sealed` and whose `pictureSha256` maps each picture name to the SHA-256
 of its `.jpg`, all in lower-case hex. An install that already holds the story or a picture fetches it again when its
@@ -68,6 +69,8 @@ WORKFLOW = "publish-story.yml"
 WORKFLOW_REF = "main"
 STAGING = "story-upload"
 WAIT = 30 * 60
+# The core v1.93.3 brings aboard in a story with no beacon, which it plays with a scan.
+PLACEHOLDER_CORE = "warden"
 
 
 def load_sealer():
@@ -277,6 +280,7 @@ def main() -> None:
     card["black"] = sealer.black_amount(entry, sheet)
     card["length"] = length
     card["level"] = card.get("level") or "midrange"
+    card["core"] = card.get("core") or PLACEHOLDER_CORE
     card["castPictures"] = [name for name, primary in picture_names(entry) if primary]
     card.pop("number", None)
 

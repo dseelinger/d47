@@ -587,6 +587,29 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
     }
 
     [AvaloniaFact]
+    public void AStoryWithNoBeaconShowsNoCoreAndNoBeacon()
+    {
+        using var look = AppLook.Put(ThemeCatalog.Elite, null);
+
+        var plain = StoryFixture.Story with { Beacon = null };
+        var surface = Open(running: false, new StoryCatalog([plain], () => [StoryFixture.Secret]));
+        var panel = surface.Panel;
+        var core = D47.Core.Persona.PersonaCatalog.Resolve(plain.Core).Name;
+
+        Assert.DoesNotContain(Drawn(panel), text => text.Contains(core, StringComparison.Ordinal));
+        Save(surface.Window, "stories-no-beacon-card.png");
+
+        panel.Nav.GoTo(new NavCrumb(StoriesView.ReadPrefix + plain.Id, plain.Title));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(Shows(panel, StoriesView.PickingLineNoBeacon));
+        Assert.DoesNotContain(Drawn(panel), text => text.Contains("beacon", StringComparison.OrdinalIgnoreCase) || text.StartsWith("Core:", StringComparison.Ordinal));
+        Save(surface.Window, "stories-no-beacon-page.png");
+
+        surface.Window.Close();
+    }
+
+    [AvaloniaFact]
     public void ARunningStorysCardListsItsIntroducedCastAfterThePrimaryCast()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);

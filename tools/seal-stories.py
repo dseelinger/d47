@@ -7,13 +7,14 @@ Not part of the build. `faults` checks one hidden entry and its card; the hidden
 The card's "format" is 3 (FORMAT); d47 lists no other card.
 Each entry: {"id", "secret", "end", "beats", "opening", "scan", "clues", "finale", "options", "cast"}, paced by
 its number of clues, one of the keys of PACINGS. A "length" or "level" on the card is not read. The card's
-"beaconTrip", where present, is true or false.
+"beaconTrip", where present, is true or false. A card with no "beacon" text is a story with no Guardian beacon: its
+"core" is not read, "beaconTrip" is not true, the entry has no "scan" and every option's "add" is empty.
   opening  optional, a story of any pacing: one or more lines said word for word, in order, at the pick, before
            the scan line and chapter one. Left out when the story has none; never an empty list.
            An opening line may carry {commander} ("Commander" and the Commander's name), {their} (his, her or
            their) and {they} (he, she or they), resolved as the line is spoken, {name:<cast-id>}, {parent} and {parent:<cast-id>}; no other token.
-  scan     a story with a NARRATED number of clues only: one line, the Commander's beacon scan before the story opens,
-           narrated word for word at the pick. A longer story has none and flies to a real beacon.
+  scan     a story that has a beacon and a NARRATED number of clues only: one line, the Commander's beacon scan before the story opens,
+           narrated word for word at the pick. A longer story with a beacon has none and flies to a real one.
   beats    one non-empty line for each beat of the pacing's sheet, keyed as in BEATS, and no other.
   clues    one line for each chapter between act one and the finale: 1, 2, 4, 5, 7, 8 or 14 of them.
   finale   exactly one line for each of the pacing's finale chapters.
@@ -88,7 +89,7 @@ PACINGS = {
     8: ("6-months", 4, BEATS),
     14: ("1-year", 4, BEATS),
 }
-# The clue counts whose beacon scan is narrated at the pick, as StoryPacing.NarratedScan.
+# The clue counts whose beacon scan, in a story that has a beacon, is narrated at the pick, as StoryPacing.NarratedScan.
 NARRATED = (1, 2, 4)
 # Speaking ids in TtsProviderCatalog whose Billed is false.
 PROVIDERS = ("edge", "kokoro", "chatterbox")
@@ -220,7 +221,7 @@ def toward_fault(name: str, toward) -> list:
     return [fault for at, stop in enumerate(toward) for fault in stop_fault(f"{name} stop {at + 1}", stop, names)]
 
 
-def black_fault(entry: dict, sheet: tuple, count: int) -> list:
+def black_fault(entry: dict, sheet: tuple, count: int, beacon: bool = True) -> list:
     """Spans of the story in the black: {"from", "to"} beats, and optionally "toward", where the span travels.
 
     A toward is a name in StoryDestinations.cs, an object {"system", "address"?, "position"?} for any system, or an ordered
@@ -252,7 +253,7 @@ def black_fault(entry: dict, sheet: tuple, count: int) -> list:
             found += toward_fault(name, span["toward"])
             if end > BEATS.index("breakIntoThree"):
                 found.append(f"{name} has toward on a span that reaches the finale, which has its own destination")
-            if count not in NARRATED and start < BEATS.index("breakIntoTwo"):
+            if beacon and count not in NARRATED and start < BEATS.index("breakIntoTwo"):
                 found.append(f"{name} has toward on a span that starts before breakIntoTwo, in a {kind(count)} story that flies to a real beacon")
         found += [f"{name} overlaps {other}" for other_start, other_end, other in known if start < other_end and other_start < end]
         known.append((start, end, name))
@@ -382,9 +383,14 @@ def faults(entry: dict, personas: set, card: dict | None = None) -> list:
     if count not in PACINGS:
         return found + [f"{count} clues, not one of {', '.join(map(str, PACINGS))}"]
     _, finale_count, sheet = PACINGS[count]
+    beacon = text((card or {}).get("beacon"))
+    if beacon and card.get("core") not in personas - {"covas", "heretic"}:
+        found.append("the card's core is missing, is not a Guardian core, or is the Heretic")
     if "beaconTrip" in (card or {}):
         if not isinstance(card["beaconTrip"], bool):
             found.append(f"the card's beaconTrip is {card['beaconTrip']!r}, not true or false")
+        elif card["beaconTrip"] and not beacon:
+            found.append("the card's beaconTrip is set, and the card has no beacon")
         elif card["beaconTrip"] and count in NARRATED:
             found.append(f"the card's beaconTrip is set on a {kind(count)} story, shorter than 9 chapters")
 
@@ -392,7 +398,7 @@ def faults(entry: dict, personas: set, card: dict | None = None) -> list:
     found += [f"no beat {beat}" for beat in sheet if not text(beats.get(beat))]
     found += [f"beat {beat} is not a beat of a {kind(count)} story" for beat in BEATS if beat not in sheet and text(beats.get(beat))]
 
-    found += black_fault(entry, sheet, count)
+    found += black_fault(entry, sheet, count, beacon)
     if "black" in (card or {}):
         if card["black"] not in ("none", "part", "most"):
             found.append(f"the card's black is {card['black']!r}, not none, part or most")
@@ -400,7 +406,10 @@ def faults(entry: dict, personas: set, card: dict | None = None) -> list:
             found.append(f"the card's black is {card['black']}, but the hidden entry's spans put {black_amount(entry, sheet)} of the story in the black")
 
     scan = entry.get("scan")
-    if count in NARRATED and not isinstance(scan, dict):
+    if not beacon:
+        if scan is not None:
+            found.append("a scan line, and the card has no beacon")
+    elif count in NARRATED and not isinstance(scan, dict):
         found.append(f"no scan line; a {kind(count)} story opens after a narrated beacon scan")
     elif count not in NARRATED and scan is not None:
         found.append(f"a scan line; a {kind(count)} story flies to a real beacon")
@@ -417,6 +426,8 @@ def faults(entry: dict, personas: set, card: dict | None = None) -> list:
         missing = [field for field in ("id", "label", "after") if not text(option.get(field))]
         if missing:
             found.append(f"option {at + 1} has no {', '.join(missing)}")
+        if not beacon and option.get("add"):
+            found.append(f"option {at + 1} has an add that is not empty, and the card has no beacon")
 
     cast = entry.get("cast") or []
     speakers = set(SPEAKERS)

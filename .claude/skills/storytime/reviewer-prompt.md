@@ -50,13 +50,13 @@ voiced characters. A stock story is a fixed set of spoken lines, released a chap
   been since an earlier chapter.
 - A finale of one to four chapters ends the story.
 - The card is public: title, genre, tone, blurb, the Commander's backstory in the first
-  person, and core. The secret, the twist, the beats and the clues are hidden until they
+  person, and the core when the story has one. The secret, the twist, the beats and the clues are hidden until they
   play.
 
 Lengths, in the chapters a story takes when played straight through, the key each `length` field gives, and how
 many clue lines each has:
 
-| Length | Key | Clues | Finale chapters | Scan |
+| Length | Key | Clues | Finale chapters | Scan, in a story with a beacon |
 | --- | --- | --- | --- | --- |
 | 3 chapters | `3-days` | 1 | 1 | narrated before the story opens |
 | 5 chapters | `1-week` | 2 | 2 | narrated before the story opens |
@@ -77,7 +77,9 @@ Superhero.
 The Guardians are an extinct alien species in Elite. In d47 the ship's assistant starts as COVAS, a
 stock cockpit voice. Scanning a Guardian beacon with the ship's data-link scanner brings one
 Guardian core aboard: a damaged Guardian mind, a million years old, that then speaks as the ship.
-Each premise names the core it is written for:
+A story has a beacon and a core of its own only when its plot is about them. Any other story has neither: the premise's
+`beacon` and `core` are null, and the core the player already has aboard stays. A premise with a beacon names the core it
+is written for:
 
 - `warden`: Stewardship. The only one who appears undamaged, which is itself the damage.
 - `cora`: Command. Protocol is the scaffolding holding her upright.
@@ -94,12 +96,15 @@ Each premise names the core it is written for:
 ## The rules every story keeps
 
 1. The premise chooses the ship and the money the Commander starts with. Any player can pick any
-   story, and where the player's real ships, credits or ranks differ, the real ones win. Every story
-   starts with COVAS and no Guardian core. Who the Commander is, why they fly and who they have must
-   not repeat a circumstance already used by a published card, or by another premise in this batch.
-2. Act one ends with a data-link scan of a Guardian beacon, which brings the story's core aboard.
+   story, and where the player's real ships, credits or ranks differ, the real ones win. A story
+   with a beacon starts with COVAS and no Guardian core; one with no beacon starts with the core the player has
+   aboard. Who the Commander is, why they fly and who they have must not repeat a circumstance already used by a published card, or by another premise in this batch.
+2. A story has a Guardian beacon and brings a core aboard only when both are integral to its plot. The premise's
+   `beaconWhy` field says why, or that the story has none. Cite this rule when a premise has a beacon its plot does not
+   need, or has none and still mentions a beacon, a scan or a core coming aboard. With no beacon, act one ends with chapter one.
+   With one, act one ends with a data-link scan of it, which brings the story's core aboard.
    In stories of 3, 5 and 7 chapters the scan has already happened when the story opens, and
-   the premise's `beacon` field says why the Commander made it. In a story of 9 chapters or more,
+   the premise's `beacon` field says why the Commander made it. In a story of 9 chapters or more with a beacon,
    chapter one ends on a `beacon` beat, or, when the Commander scanned a beacon in an earlier story,
    has none. Check that act one reads either way: `setUp`, `catalyst` and `debate` do not depend on
    the trip still being ahead, and `breakIntoTwo` does not say the core comes aboard at this beacon.
@@ -154,7 +159,7 @@ For each premise:
    - **Twist**: surprising, fair on a second reading, and not a stock reveal.
    - **Length**: does the premise carry its length, no more and no less?
    - **Hook**: does the open question make a player come back for the next clue?
-   - **Fit**: genre, core and the Elite setting. Can it be told through the beats in rule
+   - **Fit**: genre, core where there is one, and the Elite setting. Can it be told through the beats in rule
      5?
    - **Rules**: name any rule the premise breaks or risks breaking, by number.
    - **Variety**: name any premise in the batch, or published card, that it is too close to.

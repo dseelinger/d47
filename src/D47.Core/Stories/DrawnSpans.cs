@@ -55,6 +55,7 @@ public sealed record DrawnSpanGates
 {
     public bool NewChapter { get; init; } = true;
 
+    /// <summary>Whether the story no longer waits for a beacon scan.</summary>
     public bool BeaconScanned { get; init; } = true;
 
     public bool Finale { get; init; }

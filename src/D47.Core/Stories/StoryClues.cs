@@ -92,7 +92,7 @@ public static class StoryClues
 
         if (!chapterDone
             || story.CluesGiven >= pacing.Clues
-            || story.BeaconScanAt is null
+            || story.AwaitsBeacon
             || story.Chapters.Count <= (story.ClueChapter ?? 0))
         {
             return null;
@@ -108,7 +108,7 @@ public static class StoryClues
 
         return story.FinaleFrom is null
             && story.CluesGiven >= story.Pacing.Clues
-            && story.BeaconScanAt is not null;
+            && !story.AwaitsBeacon;
     }
 
     /// <summary>Whether the story's last finale chapter is under way and its clue given, so the story finishes when the chapter does.</summary>
@@ -121,7 +121,7 @@ public static class StoryClues
 
     /// <summary>
     /// Where the story stands in its beat sheet: act one before the beacon scan, and for chapter one after a narrated
-    /// or remembered scan unless a jump has passed act one, then by the clues given.
+    /// or remembered scan or in a story with no beacon, unless a jump has passed act one, then by the clues given.
     /// </summary>
     public static StoryStage Stage(Story story)
     {
@@ -132,7 +132,7 @@ public static class StoryClues
             return StoryStage.Finale;
         }
 
-        if (story.BeaconScanAt is null || story is { OpenedAfterScan: true, Chapters.Count: 0, ClueChapter: not 0 })
+        if (story.AwaitsBeacon || ((story.NoBeacon || story.OpenedAfterScan) && story is { Chapters.Count: 0, ClueChapter: not 0 }))
         {
             return StoryStage.ActOne;
         }

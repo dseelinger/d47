@@ -114,7 +114,7 @@ public static class PersonaCapability
             Label = "Core",
             Help =
                 "Which core answers you. Each keeps its own memory of your conversations. While a story "
-                + "runs, COVAS answers and the Guardian cores are locked until you scan a Guardian beacon.",
+                + "waits for its Guardian beacon scan, COVAS answers and the Guardian cores are locked.",
             Kind = SettingKind.Choice,
             DefaultDisplay = PersonaCatalog.Resolve(null).Name,
             DocsAnchor = "persona",
