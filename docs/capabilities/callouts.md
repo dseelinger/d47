@@ -1026,6 +1026,30 @@ reminder is noise.
 A percentage **of your cargo capacity**. Default **5**, so twelve limpets in a 256 tonne hold is low
 and thirteen is not.
 
+#### Material trader reminders {#material-trader}
+
+On by default. When you dock at a station with a material trader, and trading a material down there
+would leave you with more units than before:
+
+```
+You can trade materials down for more here. Visit the material trader.
+```
+
+It is said when at least one trade meets all of these:
+
+- both materials are ones this trader deals in: Raw, Manufactured or Encoded;
+- you receive a lower grade than you pay, and more units than you pay. In the same line of the
+  trader's grid, one unit returns three of the next grade down. In another line, it takes a drop of
+  two grades or more;
+- you have enough for one exchange, and what you receive fits under the lower material's cap.
+
+Elite does not say which kind of trader a station has when you dock. D47 knows it from your own
+trades there, or from the table of traders it ships with. Where neither has the station, the line is
+said only if you have such a trade in each of Raw, Manufactured and Encoded.
+
+It does not name the materials or the amounts. It is not repeated within 20 minutes, and nothing is
+said when the game loads with you already docked.
+
 #### Prospector results {#prospector}
 
 What a prospector limpet found, spoken in the ring so you can keep your eyes on the rock instead of

@@ -380,6 +380,7 @@ public static class SettingsLayout
                                 E("callouts.limpets"),
                                 E("callouts.limpetCargoFloor", under: true),
                                 E("callouts.limpetPercent", under: true),
+                                E("callouts.materialTrader"),
                                 E("callouts.prospector"),
                                 E("callouts.coreAsteroid"),
                                 E("callouts.ringHotspots"),

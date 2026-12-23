@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: when you dock at a station with a material trader, and trading a material down there would leave you with more units than before, D47 says "You can trade materials down for more here. Visit the material trader." It is not repeated within 20 minutes. The Material trader reminders switch, on by default, is in Settings › Your core › Mining and materials, or say "stop calling out material trader reminders".
+
 Fixed: every story card in the Catalogue shows its pictures before you have said whether your Commander is a man or a woman. A character written in two versions shows the one for a Commander who is a man until you choose under Your Commander is on a story's page, and the cards change as soon as you do. Before, that character was left off the card, so Off the Record, Repo and Wrong Galaxy had no picture at all.
 
 Changed: the Services picker on Search › Stations lists its services from A to Z. The services you choose are shown on the form in the same order.

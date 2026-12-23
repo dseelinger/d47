@@ -1892,6 +1892,7 @@ public sealed class AppHost : IDisposable
                 MiningTargets = miningTargets,
                 StoryOpening = commander => late.StoryOpening?.Invoke(commander) == true,
                 BindingConflicts = () => late.Host?.BindingConflicts,
+                TraderType = id => traderSightings.TypeOf(id) ?? D47.Core.Knowledge.MaterialTraderTable.TypeOf(id),
             },
             DateTimeOffset.Now);
 

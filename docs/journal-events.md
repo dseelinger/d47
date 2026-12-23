@@ -105,7 +105,7 @@ Elite writes DockingRequested when you ask a station or carrier for permission t
 
 ## Docked
 
-Elite writes Docked when your ship finishes landing at a station, outpost or carrier. d47 reads it to know where you are, and it is how your carrier's callsign is learned, at the airlock. Docking at a station where a mission can be handed in prompts a reminder of it.
+Elite writes Docked when your ship finishes landing at a station, outpost or carrier. d47 reads it to know where you are, and it is how your carrier's callsign is learned, at the airlock. Docking at a station where a mission can be handed in prompts a reminder of it, and docking at a station with a material trader can prompt a reminder to visit it.
 
 ## EngineerCraft
 

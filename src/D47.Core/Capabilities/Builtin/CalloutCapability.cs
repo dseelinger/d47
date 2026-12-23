@@ -29,6 +29,7 @@ public static class CalloutCapability
     public const string LimpetsKey = "callouts.limpets";
     public const string LimpetCargoFloorKey = "callouts.limpetCargoFloor";
     public const string LimpetPercentKey = "callouts.limpetPercent";
+    public const string MaterialTraderKey = "callouts.materialTrader";
 
     public const string ProspectorKey = "callouts.prospector";
 
@@ -435,6 +436,24 @@ public static class CalloutCapability
 
                 // Off, for the reason the row says.
                 defaultOn: false),
+
+            Toggle(
+                MaterialTraderKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Your core › Mining and materials, group Mining and material callouts, and find "
+                + "Material trader reminders (on by default). Dock at a station with a material trader while you "
+                + "have a material it deals in and room for a lower grade of it: D47 tells you to visit the "
+                + "material trader. It is silent when no trade down would leave you with more units. Say \"stop "
+                + "calling out material trader reminders\": the row shows off and that is no longer said. Say "
+                + "\"start calling out material trader reminders\" and the row shows on. The row is absent while "
+                + "Speak without being asked is off.",
+                "Material trader reminders",
+                "On docking at a station with a material trader, when trading a material down would leave you "
+                + "with more units than before.",
+                "material-trader",
+                "material trader reminders",
+                s => s.Callouts.MaterialTrader,
+                (s, v) => s with { Callouts = s.Callouts with { MaterialTrader = v } }),
 
             Toggle(
                 ProspectorKey,

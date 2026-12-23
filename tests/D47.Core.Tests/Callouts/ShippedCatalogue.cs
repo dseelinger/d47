@@ -60,6 +60,7 @@ public static class ShippedCatalogue
                 MiningTargets = new MiningTargetStore(Path.Combine(data, "mining.json"), files, NullLogger<MiningTargetStore>.Instance),
                 StoryOpening = _ => false,
                 BindingConflicts = bindingConflicts ?? (() => null),
+                TraderType = _ => null,
             },
             new DateTimeOffset(3311, 1, 1, 12, 0, 0, TimeSpan.Zero));
 

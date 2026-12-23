@@ -641,6 +641,9 @@ public sealed record CalloutSettings
     /// <summary>A reminder to buy limpets on docking somewhere that sells them (Phase 41).</summary>
     public bool Limpets { get; init; }
 
+    /// <summary>A reminder to visit a station's material trader when trading down there returns more units than it takes.</summary>
+    public bool MaterialTrader { get; init; } = true;
+
     /// <summary>The smallest cargo capacity worth reminding about, in tonnes.</summary>
     public int LimpetCargoFloor { get; init; } = 64;
 

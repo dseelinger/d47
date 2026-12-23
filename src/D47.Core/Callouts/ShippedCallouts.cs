@@ -87,6 +87,9 @@ public static class ShippedCallouts
 
         /// <summary>The certain conflicts between d47's bindings and Elite's, or null until both have been read.</summary>
         public Func<IReadOnlyList<D47.Core.Input.BindingConflict>?> BindingConflicts { get; init; } = () => null;
+
+        /// <summary>The kind of material trader at a MarketID, or null when it is not known.</summary>
+        public required Func<long, string?> TraderType { get; init; }
     }
 
     /// <summary>What the shipped callouts are connected to once the services they call exist.</summary>
@@ -220,6 +223,7 @@ public static class ShippedCallouts
 
             // Phase 41.
             .Add(new LimpetCallout(loggers.CreateLogger<LimpetCallout>()))
+            .Add(new MaterialTraderCallout { TraderType = sources.TraderType })
 
             // Phase 11.
             .Add(new CarrierCallout())
@@ -586,6 +590,7 @@ public static class ShippedCallouts
         engine.SetEnabled("materials", callouts.Materials, now);
         engine.SetEnabled("emissions", callouts.Emissions, now);
         engine.SetEnabled("limpets", callouts.Limpets, now);
+        engine.SetEnabled(MaterialTraderCallout.CalloutId, callouts.MaterialTrader, now);
         engine.SetEnabled("announced-attack", callouts.AnnouncedAttack, now);
         engine.SetEnabled("kills", callouts.Kills, now);
         engine.SetEnabled("met-before", callouts.MetBefore, now);
