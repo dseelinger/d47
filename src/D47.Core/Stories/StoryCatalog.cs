@@ -78,8 +78,8 @@ public sealed record StoryCard
 
     /// <summary>
     /// The names in <see cref="CastPictures"/> a Commander of <paramref name="gender"/> sees: each name without a
-    /// version suffix, and for a member with versions the one for the gender, or the other when it is missing. A
-    /// member with versions shows nothing while the gender is unset.
+    /// version suffix, and for a member with versions the one for the gender, or the other when it is missing. An
+    /// unset gender shows the version a man meets.
     /// </summary>
     public IReadOnlyList<string> PicturesFor(string? gender)
     {
@@ -109,11 +109,6 @@ public sealed record StoryCard
             if (!versions.TryGetValue(entry, out var keyed))
             {
                 shown.Add(entry);
-                continue;
-            }
-
-            if (!CommanderGender.IsSet(gender))
-            {
                 continue;
             }
 

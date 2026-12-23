@@ -171,9 +171,9 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         surface.Window.Close();
     }
 
-    private static void WriteSquare(IFileSystem files, string path)
+    private static void WriteSquare(IFileSystem files, string path, Avalonia.Media.IBrush? fill = null)
     {
-        var square = new Border { Width = 64, Height = 64, Background = Avalonia.Media.Brushes.Goldenrod };
+        var square = new Border { Width = 64, Height = 64, Background = fill ?? Avalonia.Media.Brushes.Goldenrod };
         square.Measure(new Avalonia.Size(64, 64));
         square.Arrange(new Avalonia.Rect(0, 0, 64, 64));
 
@@ -234,6 +234,48 @@ public class TheStoriesPageShowsOnlyThePublicLayerTests
         var none = Open(running: false, new StoryCatalog([StoryFixture.Story, StoryFixture.Other], () => [StoryFixture.Secret]), () => CommanderGender.Woman, pictures);
         Assert.Empty(CastStrip(none.Panel));
         none.Window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ACardShowsTheManVersionUntilTheGenderIsChosenAndThenChangesInPlace()
+    {
+        using var look = AppLook.Put(ThemeCatalog.Elite, null);
+
+        var pictures = new SpeakerPictures(new MemoryFileSystem(), new AppPaths(Path.Combine(Path.GetTempPath(), "d47-cast-version")));
+        var id = StoryFixture.Story.Id;
+        var forMan = $"{id}.cray.{StorySpeakerVersions.ForManKey}";
+        var forWoman = $"{id}.cray.{StorySpeakerVersions.ForWomanKey}";
+
+        WriteSquare(pictures.Files, pictures.Default(forMan), Avalonia.Media.Brushes.SteelBlue);
+        WriteSquare(pictures.Files, pictures.Default(forWoman), Avalonia.Media.Brushes.Goldenrod);
+
+        string? gender = null;
+        var catalog = new StoryCatalog(
+            [.. StoryFixture.Versioned.Cards.Select(card => card.Id == id ? card with { CastPictures = [forMan, forWoman] } : card)],
+            () => [.. StoryFixture.Versioned.Secrets]);
+        var surface = Open(running: false, catalog, () => gender, pictures);
+        var panel = surface.Panel;
+        surface.Director.SetGender = chosen => gender = chosen;
+        surface.Window.Width = 1600;
+
+        Dispatcher.UIThread.RunJobs();
+
+        var man = Assert.Single(CastStrip(panel)).Source;
+        Save(surface.Window, "stories-card-version-unset.png");
+
+        panel.Nav.GoTo(new NavCrumb(StoriesView.ReadPrefix + id, StoryFixture.Story.Title));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Same(man, Assert.Single(CastStrip(panel)).Source);
+
+        panel.GetVisualDescendants().OfType<D47.App.Controls.Segment>().Single()
+            .GetVisualDescendants().OfType<RadioButton>().Last().IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(CommanderGender.Woman, gender);
+        Assert.NotSame(man, Assert.Single(CastStrip(panel)).Source);
+        Save(surface.Window, "stories-card-version-woman.png");
+
+        surface.Window.Close();
     }
 
     [AvaloniaFact]

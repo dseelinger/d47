@@ -6,7 +6,7 @@ namespace D47.Core.Tests.Stories;
 
 /// <summary>
 /// A card shows each unversioned picture, and for a member with versions the one for the Commander's gender, the other
-/// when it is missing, and none while the gender is unset.
+/// when it is missing. An unset gender shows the version a man meets.
 /// </summary>
 public sealed class ACardShowsTheCommandersVersionTests
 {
@@ -25,8 +25,8 @@ public sealed class ACardShowsTheCommandersVersionTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("other")]
-    public void AMemberWithVersionsShowsNothingWhileTheGenderIsUnset(string? gender) =>
-        Assert.Equal([$"{Id}.ren", $"{Id}.ila"], Both.PicturesFor(gender));
+    public void AMemberWithVersionsShowsTheOneForAManWhileTheGenderIsUnset(string? gender) =>
+        Assert.Equal([$"{Id}.ren", $"{Id}.cray.for-man", $"{Id}.ila"], Both.PicturesFor(gender));
 
     [Fact]
     public void AMissingVersionFallsBackToTheOther()
@@ -36,5 +36,6 @@ public sealed class ACardShowsTheCommandersVersionTests
 
         Assert.Equal([$"{Id}.cray.for-man"], onlyMan.PicturesFor(CommanderGender.Woman));
         Assert.Equal([$"{Id}.cray.for-woman"], onlyWoman.PicturesFor(CommanderGender.Man));
+        Assert.Equal([$"{Id}.cray.for-woman"], onlyWoman.PicturesFor(null));
     }
 }

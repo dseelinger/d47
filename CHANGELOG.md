@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: every story card in the Catalogue shows its pictures before you have said whether your Commander is a man or a woman. A character written in two versions shows the one for a Commander who is a man until you choose under Your Commander is on a story's page, and the cards change as soon as you do. Before, that character was left off the card, so Off the Record, Repo and Wrong Galaxy had no picture at all.
+
 Changed: the Services picker on Search › Stations lists its services from A to Z. The services you choose are shown on the form in the same order.
 
 Changed: the Catalogue lists stock stories by title, and no story has a level or a length any more. The sentence above the list reads "Show stories set Anywhere with Any rating"; the choices of level, length and order are gone, and the setting and rating you had chosen are kept. A card gives the Guardian core the story is written for, and says Finished once you have finished it. The Length figure is also gone from a story's page, the Story bench and a run's page, where the count of clues stays. A story already running goes on from the same chapter.

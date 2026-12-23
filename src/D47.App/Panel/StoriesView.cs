@@ -1339,6 +1339,7 @@ public sealed class StoriesView : UserControl, IPageSummary
                 _director.SetGender(genders[segment.SelectedIndex]);
                 why.IsVisible = false;
                 chosen();
+                Rebuild();
             }
         };
 

@@ -524,8 +524,9 @@ says "No stories yet." The story you have picked is at the top. The others are l
 "The Hillside" is under T. A sentence above them narrows the list: "Show stories set Anywhere with Any rating". Press
 a word in orange to open its choices under the sentence: Anywhere or In the black, and the least star rating. With
 **Story ratings** off, the rating is left out. Each story is a card with its pictures, its title, the Guardian core
-the story is written for, **Finished** once you have finished it, and a blurb saying why you might pick it. Every story
-can be picked whatever you own: where the story's backstory disagrees with your real ships, credits or ranks, the
+the story is written for, **Finished** once you have finished it, and a blurb saying why you might pick it. A
+character written in two versions shows the version for a Commander who is a man until **Your Commander is** is set, and
+then the version for your Commander. Every story can be picked whatever you own: where the story's backstory disagrees with your real ships, credits or ranks, the
 chapter writer goes by what is true now. A story's page adds the tone, the story in your words and why it sends you to
 a Guardian beacon.
 
