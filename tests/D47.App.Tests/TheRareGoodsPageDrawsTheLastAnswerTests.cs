@@ -90,6 +90,21 @@ public sealed class TheRareGoodsPageDrawsTheLastAnswerTests
         Dispatcher.UIThread.RunJobs();
     }
 
+    /// <summary>Waits out each page's opening search, whose waiting mark outlasts its answer.</summary>
+    private static async Task SettleAsync(params Control[] roots)
+    {
+        bool Running() => roots.SelectMany(root => root.GetVisualDescendants().OfType<RareGoodsPage>())
+            .Any(page => page.View == GalaxySearchView.Running);
+
+        for (var waited = 0; waited < 500 && Running(); waited++)
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Assert.False(Running());
+    }
+
     [AvaloniaFact]
     public void SearchOffersRareGoodsAfterSignals()
     {
@@ -109,6 +124,7 @@ public sealed class TheRareGoodsPageDrawsTheLastAnswerTests
         var (headset, headsetHost) = Shown(world, headset: true, openRoot: false);
 
         // The open page asked for its own list when it opened; the spoken one replaces it.
+        await SettleAsync(open, elsewhere, headset);
         var before = world.Board.Last(GalaxySearchKind.Rares);
         await world.AskAsync(("max_distance", "99999"), ("limit", "2"), ("order_by", "name"), ("order", "asc"));
         await WaitForAsync(world.Board, before);
@@ -136,6 +152,7 @@ public sealed class TheRareGoodsPageDrawsTheLastAnswerTests
     {
         var world = new World();
         var (panel, window) = Shown(world);
+        await SettleAsync(panel);
 
         await world.AskAsync(("max_distance", "99999"));
         Dispatcher.UIThread.RunJobs();
@@ -161,6 +178,7 @@ public sealed class TheRareGoodsPageDrawsTheLastAnswerTests
     {
         var world = new World();
         var (panel, window) = Shown(world);
+        await SettleAsync(panel);
 
         await world.AskAsync(("max_distance", "99999"));
         Dispatcher.UIThread.RunJobs();
