@@ -231,7 +231,7 @@ Every trigger is a comparison on a structured field rather than on a name:
 | Picture a new codex entry | the Commander saves their own picture (from a new capture, on the entry's page in the main window) for an entry whose `CodexEntry` with `IsNewEntry` true was logged in that region after the objective appeared, and the entry is on record | a picture for another entry, one saved before the entry was logged, one set from the Codex catalogue for a missing kind, or a **Re-crop** |
 | Picture a known codex entry | the Commander saves their own picture, after the objective appeared, for an entry on record in that region | a picture for a Missing entry, a **Re-crop**, or a picture the entry already had when the objective appeared |
 | Sell data | credits from `SellExplorationData`, `MultiSellExplorationData` and `SellOrganicData`, optionally one of the two kinds | anything else |
-| Salvage cargo | `CollectCargo`, optionally of one `Type` | the cargo's display name |
+| Salvage cargo | `CollectCargo`, one ton each, optionally of one `Type` | the cargo's display name |
 | Drop into a signal source | `USSDrop`, optionally of one `USSType` | the source's display name |
 | Rescue | `Count` in `SearchAndRescue`, optionally of one `Name` | anything else |
 | Reach an engineer stage | `EngineerProgress` for one `Engineer` at `Invited` or `Unlocked`, either form; an on-foot engineer appears only in the startup list | the engineer's display name |
@@ -1081,7 +1081,7 @@ reads the ratings of 0 to 100; while every rating but Crime's is still 50, a car
 weighs 75, and Crime weighs its rating. A career rated 0 is never drawn. In a comfort-zone chapter the first slot is a mission family never completed, else the least-done activity that passes
 the gates. The rest are drawn without replacement, with no two slots in one career while another career has a row
 left. Conflict and every illegal family need a place objective just before them; at most two place objectives may
-be in a chapter, counting those the chapter already has. Tons for sell and mine are 10 to 40, and for carriersell 10 to 20, capped at the cargo capacity of the ship aboard when it passes the row's gates, otherwise of the passing ship with the largest hold.
+be in a chapter, counting those the chapter already has. Tons for sell and mine are 10 to 40, and for carriersell 10 to 20, or 4 for Meta-Alloys, capped at the cargo capacity of the ship aboard when it passes the row's gates, otherwise of the passing ship with the largest hold.
 
 ### A chapter planned in code {#drawn-chapters}
 
@@ -1193,11 +1193,14 @@ Commanders can buy them there. It is a Trading activity, drawn against the other
 | Lavian Brandy | Lave Station in Lave | Leesti | Didi Vatermann |
 | Fujin Tea | Futen Spaceport in Fujin | Muang | Broo Tarquin |
 | Xihe Biomorphic Companions | Zhen Dock in Xihe | Yoru | Zacariah Nemo |
+| Meta-Alloys | the barnacle forest on Hyades Sector AQ-Y d81 C 2, at 9.3, -153.9 | Deciat | Felicity Farseer |
 
 The objective has four steps, and the card says how to do each one:
 
-1. **Get the goods.** Dock at the station that sells the rare good, or refine the Painite. The amount is 10 to 20 tons, and never
-   more than the ship's cargo capacity. The station may not have that much in stock, so it can take more than one visit.
+1. **Get the goods.** Dock at the station that sells the rare good, refine the Painite, or collect the Meta-Alloys with an SRV. The amount
+   is 10 to 20 tons, or 4 tons of Meta-Alloys, and never more than the ship's cargo capacity. The station may not have that much in
+   stock, so it can take more than one visit. For Meta-Alloys, break the barnacles' spikes with lasers; each `CollectCargo` of
+   Meta-Alloys counts one ton. Some barnacles have none, and the body is about 132,000 light seconds from the arrival star.
 2. **Load the carrier.** Dock at your carrier and transfer the goods to it. Only transfers to the carrier made while docked there count.
 3. **Park the carrier.** Jump it to the engineer's system. When it is there already, the step is done at once.
 4. **Open a sell order.** Set the goods to sell in Carrier Management. When the carrier's docking access is not open to all, the card
@@ -1207,8 +1210,9 @@ A good is drawn only when all of these hold, checked by `DrawGates.StockInReachA
 
 - the setting is on, and you own a fleet carrier that is not being decommissioned;
 - the carrier's system is known, and the engineer's system is within 500 light years of it, which is one jump;
-- the station that sells it, or a ring it is mined in, is within the chapter's reach;
-- a ship you own has cargo space and, for Painite, a mining laser and a refinery.
+- the station that sells it, the system of the barnacle forest, or a ring it is mined in, is within the chapter's reach;
+- a ship you own has cargo space and, for Painite, a mining laser and a refinery, or, for Meta-Alloys, an SRV bay;
+- you have not refused mining, for Painite, or launching the SRV, for Meta-Alloys, in that story.
 
 When the galaxy search is off or cannot place the carrier, the objective is not drawn. It is the first of the chapter's drawn
 activities. **Change objective** puts another in its place, and **Never ask this** on any of its steps stops it for that story.

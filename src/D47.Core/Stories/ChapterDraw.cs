@@ -228,9 +228,10 @@ public static class ChapterDraw
                 if (ChapterActivities.StocksCarrier(row))
                 {
                     var good = goods[random.Next(goods.Count)];
-                    var (carrying, hull) = fleet.Maker(row with { Gates = good.Gates });
+                    var stocking = row with { Gates = good.Gates, Min = good.Tons ?? row.Min, Max = good.Tons ?? row.Max };
+                    var (carrying, hull) = fleet.Maker(stocking);
 
-                    return new DrawnActivity(row.Kind, null, Count(row, carrying, random)) { Commodity = good.Symbol, Ship = hull };
+                    return new DrawnActivity(row.Kind, null, Count(stocking, carrying, random)) { Commodity = good.Symbol, Ship = hull };
                 }
 
                 var (maker, named) = fleet.Maker(row);

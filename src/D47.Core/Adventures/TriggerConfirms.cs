@@ -30,7 +30,7 @@ internal static class TriggerConfirms
         [TriggerKind.CodexPicture] = "a picture the Commander chose was saved for a codex entry — not what the picture shows",
         [TriggerKind.NewCodexPicture] = "a new codex entry was logged and the Commander saved a picture for it — not what the entry says or the picture shows",
         [TriggerKind.DataSale] = "credits' worth of exploration or organic data was sold — not who bought it or what it described",
-        [TriggerKind.Salvage] = "cargo canisters were picked up in space — not what they held beyond the cargo type named, or whose they were",
+        [TriggerKind.Salvage] = "cargo canisters or loose cargo were picked up, in space or on a surface — not what they held beyond the cargo type named, or whose they were",
         [TriggerKind.Uss] = "the ship dropped into signal sources — not who sent the signal or what was found there",
         [TriggerKind.Rescue] = "rescue items were handed in — not who was saved or how",
         [TriggerKind.Engineer] = "an engineer relationship reached a stage — not what the engineer said or did",

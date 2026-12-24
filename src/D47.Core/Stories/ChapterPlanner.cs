@@ -498,7 +498,7 @@ public static class ChapterPlanner
             return ([host.Trigger, activity], null);
         }
 
-        /// <summary>The steps that stock the carrier, or null when the good's station is closed or beyond the chapter's reach.</summary>
+        /// <summary>The steps that stock the carrier, or null when the good's station or site is closed or beyond the chapter's reach.</summary>
         public List<AdventureTrigger>? Stock(DrawnActivity slot)
         {
             if (CarrierStock.For(slot.Commodity) is not { System: not null } good)
@@ -508,11 +508,11 @@ public static class ChapterPlanner
 
             var steps = CarrierStock.Steps(good, slot.Count, slot.Ship);
 
-            if (good.Rare is { } rare)
+            if (good.SourcePosition is { } at)
             {
-                var stop = new Stop(steps[0], rare.Position, TagsOf(rare.System));
+                var stop = new Stop(steps[0], at, TagsOf(steps[0].System!));
 
-                if (Closed(stop.System) || ClosedMarket(rare.MarketId) || !Within(stop) || !InTravel(stop))
+                if (Closed(stop.System) || ClosedMarket(steps[0].MarketId) || !Within(stop) || !InTravel(stop))
                 {
                     return null;
                 }

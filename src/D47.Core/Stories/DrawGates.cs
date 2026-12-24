@@ -175,7 +175,7 @@ public static class DrawGates
 
     /// <summary>
     /// The goods the Commander's fleet carrier could be stocked with: it is owned, not being decommissioned and in a known system, the
-    /// engineer's system is within one jump of it, and the good's station, or a ring it is mined in, lies within a story's reach.
+    /// engineer's system is within one jump of it, and the good's station or site, or a ring it is mined in, lies within a story's reach.
     /// Empty when it cannot be told: no galaxy search, no known position, or the query failed.
     /// </summary>
     public static async Task<IReadOnlyList<StockGood>> StockInReachAsync(IGalaxyService? galaxy, CommanderGameState? game, ILogger logger, CancellationToken cancellationToken)
@@ -198,8 +198,8 @@ public static class DrawGates
 
             foreach (var good in CarrierStock.Goods.Where(good => EngineerDirectory.ByName(good.Engineer)?.DistanceFrom(carrierAt) <= CarrierStock.JumpRange))
             {
-                if (good.Rare is { } rare
-                    ? rare.Position.DistanceTo(here) <= radius
+                if (good.SourcePosition is { } source
+                    ? source.DistanceTo(here) <= radius
                     : await RingInReachAsync(search, RingMaterials.For(good.Symbol), system, radius, cancellationToken).ConfigureAwait(false))
                 {
                     goods.Add(good);

@@ -462,7 +462,8 @@ public static class AdventureFold
 
             TriggerKind.Salvage =>
                 journalEvent.Kind is "CollectCargo"
-                && SameType(trigger.Filter, raw.String("Type")),
+                && SameType(trigger.Filter, raw.String("Type"))
+                && SameCommodity(trigger.Commodity, raw.String("Type")),
 
             TriggerKind.Uss =>
                 journalEvent.Kind is "USSDrop"

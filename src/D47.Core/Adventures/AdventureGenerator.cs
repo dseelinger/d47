@@ -3325,6 +3325,7 @@ public sealed partial class AdventureGenerator(
             Filter = Trigger.Filter,
             Organic = Trigger.Organic,
             New = Trigger.New,
+            Carrier = Trigger.Carrier,
             System = Kind is TriggerKind.Uss or TriggerKind.Map or TriggerKind.Signal or TriggerKind.Organic or TriggerKind.CarrierPark && !string.IsNullOrWhiteSpace(Trigger.System) ? Trigger.System.Trim() : null,
             Engineer = Trigger.Engineer,
             Stage = Trigger.Stage,

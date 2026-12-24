@@ -87,7 +87,8 @@ public sealed class AStoryStocksTheFleetCarrierTests
     [InlineData(1, "Lavian Brandy loaded on your fleet carrier: 0 of 12 t", "Dock at your fleet carrier, open Inventory")]
     [InlineData(2, "Park your fleet carrier in", "In Carrier Management, open Navigation")]
     [InlineData(3, "Open a sell order for Lavian Brandy", "In Carrier Management, open Commodity Trading")]
-    public void EachStepSaysHowToDoIt(int step, string objective, string how)
+    [InlineData(0, "Meta-Alloys collected: 0 of 4 t", "Meta-Alloys grow on the barnacles at the barnacle forest on Hyades Sector AQ-Y d81 C 2", "metaalloys", 4)]
+    public void EachStepSaysHowToDoIt(int step, string objective, string how, string good = "lavianbrandy", int tons = 12)
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
@@ -97,7 +98,7 @@ public sealed class AStoryStocksTheFleetCarrierTests
 
         Assert.Null(surface.Book.Write("F1", chapter with
         {
-            Beats = [chapter.Beats[0] with { Steps = [new BeatStep { Trigger = CarrierStock.Steps(CarrierStock.For("lavianbrandy")!, 12, null)[step] }] }],
+            Beats = [chapter.Beats[0] with { Steps = [new BeatStep { Trigger = CarrierStock.Steps(CarrierStock.For(good)!, tons, null)[step] }] }],
         }));
 
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };
@@ -115,12 +116,12 @@ public sealed class AStoryStocksTheFleetCarrierTests
 
         Assert.Equal(step == 3, said.Text!.Contains("docking access", StringComparison.Ordinal));
         Assert.NotNull(Pressable(panel, "Never ask this"));
-        Save(window, $"stock-carrier-step-{step + 1}.png");
+        Save(window, $"stock-carrier-{good}-step-{step + 1}.png");
 
         ReadChapter(new Surface(window, panel, surface));
 
         Assert.NotNull(Starting(panel, how));
-        Save(window, $"stock-carrier-step-{step + 1}-chapter.png");
+        Save(window, $"stock-carrier-{good}-step-{step + 1}-chapter.png");
         window.Close();
     }
 }

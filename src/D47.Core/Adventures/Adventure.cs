@@ -80,7 +80,7 @@ public enum TriggerKind
     /// <summary>Credits from exploration and organic data sales.</summary>
     DataSale,
 
-    /// <summary><c>CollectCargo</c> events, optionally of one cargo type.</summary>
+    /// <summary><c>CollectCargo</c> events, one ton each, optionally of one cargo type.</summary>
     Salvage,
 
     /// <summary><c>USSDrop</c> events, optionally of one signal source type.</summary>
@@ -289,7 +289,7 @@ public sealed record AdventureTrigger
     /// <summary>For the mission kinds: the story's name for one mission; a <see cref="TriggerKind.MissionTaken"/> step binds it and the later steps refer to it.</summary>
     public string? Handle { get; init; }
 
-    /// <summary>The commodity sold, refined or loaded, compared as a folded symbol.</summary>
+    /// <summary>The commodity sold, refined, loaded, or collected for a stock objective, compared as a folded symbol.</summary>
     public string? Commodity { get; init; }
 
     /// <summary>The cargo, item, genus, category, signal, wreck or source type, the tech broker row an unlock beat waits for, the Power a pledge beat waits for, the suit mod, the name of what is rescued, or the war type (<c>war</c>, <c>civilwar</c> or <c>election</c>), that a counted beat is limited to.</summary>
@@ -313,7 +313,7 @@ public sealed record AdventureTrigger
     /// <summary>The hull of the owned ship that has what the objective needs, set when the ship aboard lacked it; null otherwise.</summary>
     public string? Ship { get; init; }
 
-    /// <summary>For <see cref="TriggerKind.Reach"/>: true when a fleet carrier stood in for the jump range, which the objective then does not name. For <see cref="TriggerKind.Dock"/> and <see cref="TriggerKind.Mine"/>: true on the first step of an objective that stocks the carrier.</summary>
+    /// <summary>For <see cref="TriggerKind.Reach"/>: true when a fleet carrier stood in for the jump range, which the objective then does not name. For <see cref="TriggerKind.Dock"/>, <see cref="TriggerKind.Mine"/> and <see cref="TriggerKind.Salvage"/>: true on the first step of an objective that stocks the carrier.</summary>
     public bool? Carrier { get; init; }
 
     /// <summary>The engineer an <see cref="TriggerKind.Engineer"/> beat waits on.</summary>
@@ -411,6 +411,7 @@ public sealed record AdventureTrigger
         TriggerKind.CodexPicture => $"save your own picture for {Counted("known codex entry", "known codex entries")}",
         TriggerKind.NewCodexPicture => $"log {Counted("new codex entry", "new codex entries")} and save your own picture for it",
         TriggerKind.DataSale => $"sell {Credits()} of {DataWord()} data",
+        TriggerKind.Salvage when Stories.CarrierStock.IsSource(this) => $"collect {Tons()} of {CommodityWord()}{AtSite()}",
         TriggerKind.Salvage => $"pick up {Counted(Cargo(one: true), Cargo(one: false))}",
         TriggerKind.Uss => $"drop into {Counted(Sources(one: true), Sources(one: false))}{In()}",
         TriggerKind.Rescue => $"hand in {Counted(Survivors(one: true), Survivors(one: false))}",
@@ -487,6 +488,7 @@ public sealed record AdventureTrigger
             TriggerKind.CodexPicture => $"saved your own picture for {Counted("known codex entry", "known codex entries")}",
             TriggerKind.NewCodexPicture => $"logged {Counted("new codex entry", "new codex entries")} and saved your own picture for it",
             TriggerKind.DataSale => $"sold {Credits()} of {DataWord()} data",
+            TriggerKind.Salvage when Stories.CarrierStock.IsSource(this) => $"collected {Tons()} of {CommodityWord()}{AtSite()}",
             TriggerKind.Salvage => $"picked up {Counted(Cargo(one: true), Cargo(one: false))}",
             TriggerKind.Uss => $"dropped into {Counted(Sources(one: true), Sources(one: false))}{In()}",
             TriggerKind.Rescue => $"handed in {Counted(Survivors(one: true), Survivors(one: false))}",
@@ -557,6 +559,7 @@ public sealed record AdventureTrigger
             TriggerKind.CodexPicture => $"Known codex entries pictured: {of}",
             TriggerKind.NewCodexPicture => $"New codex entries pictured: {of}",
             TriggerKind.DataSale => $"{Capital(DataWord())} data sold: {of} cr",
+            TriggerKind.Salvage when Stories.CarrierStock.IsSource(this) => $"{Capital(CommodityWord())} collected: {of} t",
             TriggerKind.Salvage => $"{Capital(Cargo(one: false))}: {of}",
             TriggerKind.Uss => $"{Capital(Sources(one: false))}: {of}",
             TriggerKind.Rescue => $"{Capital(Survivors(one: false))}: {of}",
@@ -623,6 +626,7 @@ public sealed record AdventureTrigger
             TriggerKind.CodexPicture => $"{of} known codex entries pictured.",
             TriggerKind.NewCodexPicture => $"{of} new codex entries pictured.",
             TriggerKind.DataSale => $"{of} cr of {DataWord()} data sold.",
+            TriggerKind.Salvage when Stories.CarrierStock.IsSource(this) => $"{of} t of {CommodityWord()} collected.",
             TriggerKind.Salvage => $"{of} {Cargo(one: false)} picked up.",
             TriggerKind.Uss => $"{of} {Sources(one: false)} entered.",
             TriggerKind.Rescue => $"{of} {Survivors(one: false)} handed in.",
@@ -747,6 +751,9 @@ public sealed record AdventureTrigger
 
     /// <summary>What the first step of a stock objective buys at its station; empty for any other dock.</summary>
     private string Buying() => Stories.CarrierStock.IsSource(this) ? $" and buy {Tons()} of {CommodityWord()}" : string.Empty;
+
+    /// <summary>Where the first step of a stock objective collects its good; empty for a good with no site.</summary>
+    private string AtSite() => Stories.CarrierStock.For(Commodity)?.Site is { } site ? $" at the {site.Place} on {site.Body}" : string.Empty;
 
     private string CommodityWord() =>
         string.IsNullOrWhiteSpace(Commodity)

@@ -19,6 +19,8 @@ public sealed class AnObjectiveStocksTheFleetCarrierTests
 
     private static readonly StockGood Painite = CarrierStock.For("painite")!;
 
+    private static readonly StockGood MetaAlloys = CarrierStock.For("metaalloys")!;
+
     private const string CarrierInLave =
         """{ "timestamp":"@", "event":"CarrierLocation", "CarrierType":"FleetCarrier", "CarrierID":3700000001, "StarSystem":"Lave", "SystemAddress":4, "BodyID":1 }""";
 
@@ -91,6 +93,53 @@ public sealed class AnObjectiveStocksTheFleetCarrierTests
 
         Assert.Empty(Fold(steps, refined).StepFires);
         Assert.Single(Fold(steps, refined, refined).StepFires);
+    }
+
+    private static string Collects(string type) =>
+        $$"""{ "timestamp":"@", "event":"CollectCargo", "Type":"{{type}}", "Stolen":false }""";
+
+    [Fact]
+    public void MetaAlloysAreCollectedATonAtATimeAndSoldAtDeciat()
+    {
+        var steps = CarrierStock.Steps(MetaAlloys, 4, null);
+
+        Assert.Equal([TriggerKind.Salvage, TriggerKind.CarrierLoad, TriggerKind.CarrierPark, TriggerKind.CarrierSell], steps.Select(step => step.Kind));
+        Assert.All(steps, step => Assert.True(step.IsResolved));
+        Assert.Equal("Deciat", steps[2].System);
+
+        string[] three = [CarrierInLave, Collects("MetaAlloys"), Collects("metaalloys"), Collects("$MetaAlloys_Name;"), Collects("Gold"), Collects("UnknownArtifact")];
+
+        Assert.Equal(3, Fold(steps, three).Counted);
+        Assert.Empty(Fold(steps, three).StepFires);
+
+        string[] four = [.. three, Collects("MetaAlloys")];
+
+        Assert.Single(Fold(steps, four).StepFires);
+        Assert.Equal(2, Fold(steps, [.. four, Docks(Mine), Transfers("metaalloys", 4)]).StepFires.Count);
+        Assert.Equal(2, Fold(steps, [.. four, Docks(Mine), Transfers("MetaAlloys", 4)]).StepFires.Count);
+
+        AdventureTrigger[] sell = [steps[3]];
+
+        Assert.Single(Fold(sell, CarrierInLeesti, Order("\"SaleOrder\":4, \"Price\":1", commodity: "metaalloys")).StepFires);
+        Assert.Single(Fold(sell, CarrierInLeesti, Order("\"SaleOrder\":4, \"Price\":1", commodity: "MetaAlloys")).StepFires);
+    }
+
+    [Fact]
+    public void TheMetaAlloysStepSaysWhereTheyAreAndHowToCollectThem()
+    {
+        var step = CarrierStock.Steps(MetaAlloys, 4, "Krait Phantom")[0];
+        var how = CarrierStock.HowTo(step)!;
+
+        Assert.All(
+            ["Hyades Sector AQ-Y d81 C 2 in Hyades Sector AQ-Y d81,", "9.3, -153.9", "132,000 light seconds", "Break the spikes with lasers", "with the SRV", "Some barnacles have none"],
+            said => Assert.Contains(said, how));
+        Assert.Contains(how, step.HandOff());
+        Assert.Equal("Hyades Sector AQ-Y d81", step.System);
+        Assert.Equal("collect 4 t of Meta-Alloys at the barnacle forest on Hyades Sector AQ-Y d81 C 2", step.Describe());
+        Assert.Equal("You collected 4 t of Meta-Alloys at the barnacle forest on Hyades Sector AQ-Y d81 C 2.", step.Done());
+        Assert.Equal("Meta-Alloys collected: 1 of 4 t", step.Progress(1));
+        Assert.Equal("1 of 4 t of Meta-Alloys collected.", step.Spoken(1));
+        Assert.Equal("Your Krait Phantom has the SRV bay and cargo space for this.", step.ShipSaid());
     }
 
     [Fact]
@@ -215,7 +264,7 @@ public sealed class AnObjectiveStocksTheFleetCarrierTests
     public void EveryGoodHasASourceAndAnEngineersSystem()
     {
         Assert.Equal(
-            ["Painite:Kuk", "Kamitra Cigars:Kuwemaki", "Lavian Brandy:Leesti", "Fujin Tea:Muang", "Xihe Biomorphic Companions:Yoru"],
+            ["Painite:Kuk", "Kamitra Cigars:Kuwemaki", "Lavian Brandy:Leesti", "Fujin Tea:Muang", "Xihe Biomorphic Companions:Yoru", "Meta-Alloys:Deciat"],
             CarrierStock.Goods.Select(good => $"{good.Name}:{good.System}"));
     }
 }

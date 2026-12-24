@@ -47,8 +47,8 @@ public sealed class AChapterStocksTheCarrierOnlyWhereItCanTests
     [Fact]
     public async Task EveryGoodIsInReachFromTheBubbleWithACarrierThere()
     {
-        Assert.Equal(CarrierStock.Goods.Select(good => good.Symbol), await InReach(InLave(), new Galaxy()));
-        Assert.Equal(CarrierStock.Goods.Select(good => good.Symbol), await InReach(InLave("Elsewhere"), new Galaxy { CarrierAt = new StarPosition(0, 0, 0) }));
+        Assert.Equal(CarrierStock.Goods.Select(good => good.Symbol), await InReach(InLave(here: "0,0,-50"), new Galaxy()));
+        Assert.Equal(CarrierStock.Goods.Select(good => good.Symbol), await InReach(InLave("Elsewhere", here: "0,0,-50"), new Galaxy { CarrierAt = new StarPosition(0, 0, 0) }));
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public sealed class AChapterStocksTheCarrierOnlyWhereItCanTests
         Assert.Equal(["painite"], away);
     }
 
-    private static IReadOnlyList<DrawnActivity> Draw(uint seed, IReadOnlyList<StockGood>? stock, bool kit = true, int cargo = 16, IReadOnlyList<string>? refused = null) =>
+    private static IReadOnlyList<DrawnActivity> Draw(uint seed, IReadOnlyList<StockGood>? stock, bool kit = true, int cargo = 16, IReadOnlyList<string>? refused = null, bool srv = true) =>
         ChapterDraw.Draw(
             CareerWeights.From(null, CareerStatistics.Empty),
             RankState.Empty,
@@ -82,12 +82,16 @@ public sealed class AChapterStocksTheCarrierOnlyWhereItCanTests
             {
                 Type = "python",
                 CargoCapacity = cargo,
-                Modules = kit ? [new ShipModule("Slot", "hpt_mininglaser_fixed_small", true, 100, 1), new ShipModule("Slot", "int_refinery_size1_class1", true, 100, 1)] : [],
+                Modules =
+                [
+                    .. kit ? [new ShipModule("Slot", "hpt_mininglaser_fixed_small", true, 100, 1), new ShipModule("Slot", "int_refinery_size1_class1", true, 100, 1)] : Array.Empty<ShipModule>(),
+                    .. srv ? [new ShipModule("Slot", "int_buggybay_size2_class1", true, 100, 1)] : Array.Empty<ShipModule>(),
+                ],
             },
             odyssey: true, [], refused, false, CareerStatistics.Empty, 0, seed, stock: stock);
 
-    private static List<DrawnActivity> Stocked(IReadOnlyList<StockGood>? stock, bool kit = true, int cargo = 16, IReadOnlyList<string>? refused = null) =>
-        [.. Enumerable.Range(0, 1500).SelectMany(seed => Draw((uint)seed, stock, kit, cargo, refused)).Where(slot => slot.Kind == TriggerKind.CarrierSell)];
+    private static List<DrawnActivity> Stocked(IReadOnlyList<StockGood>? stock, bool kit = true, int cargo = 16, IReadOnlyList<string>? refused = null, bool srv = true) =>
+        [.. Enumerable.Range(0, 1500).SelectMany(seed => Draw((uint)seed, stock, kit, cargo, refused, srv)).Where(slot => slot.Kind == TriggerKind.CarrierSell)];
 
     [Fact]
     public void WithNoGoodsTheDrawIsTheSameForTheSameSeed()
@@ -106,14 +110,63 @@ public sealed class AChapterStocksTheCarrierOnlyWhereItCanTests
         var drawn = Stocked(CarrierStock.Goods);
 
         Assert.Equal(CarrierStock.Goods.Select(good => good.Symbol).Order(), drawn.Select(slot => slot.Commodity!).Distinct().Order());
-        Assert.All(drawn, slot => Assert.InRange(slot.Count, 10, 16));
-        Assert.All(Stocked(CarrierStock.Goods, cargo: 200), slot => Assert.InRange(slot.Count, 10, 20));
+        Assert.All(drawn.Where(slot => slot.Commodity != "metaalloys"), slot => Assert.InRange(slot.Count, 10, 16));
+        Assert.All(Stocked(CarrierStock.Goods, cargo: 200).Where(slot => slot.Commodity != "metaalloys"), slot => Assert.InRange(slot.Count, 10, 20));
         Assert.All(Stocked(CarrierStock.Goods, cargo: 4), slot => Assert.Equal(4, slot.Count));
 
         Assert.DoesNotContain(Stocked(CarrierStock.Goods, kit: false), slot => slot.Commodity == "painite");
         Assert.DoesNotContain(Stocked(CarrierStock.Goods, refused: ["mine"]), slot => slot.Commodity == "painite");
         Assert.Empty(Stocked(CarrierStock.Goods, cargo: 0));
         Assert.Empty(Stocked(CarrierStock.Goods, refused: ["carriersell"]));
+    }
+
+    [Fact]
+    public void MetaAlloysAreFourTonsAndNeedAnSrvBayAndCargoSpaceOnOneShip()
+    {
+        IReadOnlyList<StockGood> alloys = [CarrierStock.For("metaalloys")!];
+
+        Assert.All(Stocked(alloys, cargo: 200), slot => Assert.Equal(("metaalloys", 4), (slot.Commodity, slot.Count)));
+        Assert.All(Stocked(alloys, cargo: 2), slot => Assert.Equal(2, slot.Count));
+        Assert.NotEmpty(Stocked(alloys, kit: false));
+        Assert.Empty(Stocked(alloys, srv: false));
+        Assert.Empty(Stocked(alloys, cargo: 0));
+        Assert.Empty(Stocked(alloys, refused: ["srv"]));
+        Assert.Empty(CarrierStock.Drawable(alloys, [ActivityGate.BuggyBay, ActivityGate.Cargo], null));
+        Assert.Single(CarrierStock.Drawable(alloys, [ActivityGate.None, ActivityGate.BuggyBay | ActivityGate.Cargo], null));
+    }
+
+    [Fact]
+    public async Task TheReachOfMetaAlloysIsMeasuredToTheForestsSystem()
+    {
+        // The carrier is in the bubble; the Commander is near the forest and far from every station, then the other way about.
+        var galaxy = new Galaxy { CarrierAt = new StarPosition(0, 0, 0), Rings = false };
+
+        Assert.Equal(["metaalloys"], await InReach(InLave("Elsewhere", here: "-83,-82,-500"), galaxy));
+        Assert.DoesNotContain("metaalloys", await InReach(InLave("Elsewhere", here: "75,48,200"), galaxy));
+        Assert.DoesNotContain("metaalloys", await InReach(InLave("Elsewhere", here: "-83,-82,-244"), new Galaxy { CarrierAt = new StarPosition(5000, 0, 0) }));
+    }
+
+    [Fact]
+    public void ThePlannerSendsTheCommanderToTheForestFirst()
+    {
+        var slot = new DrawnActivity(TriggerKind.CarrierSell, null, 4) { Commodity = "metaalloys" };
+        var inputs = PlannerWorld.Inputs(PlannerWorld.Bounty, slot) with { Position = new StarPosition(-83, -82, -240) };
+        var places = new ChapterPlaces
+        {
+            Systems =
+            [
+                new ChapterSystem("Fixture Alpha", 2, new StarPosition(-80, -82, -240)),
+                new ChapterSystem("Fixture Beta", 3, new StarPosition(-83, -78, -240)),
+                new ChapterSystem("Fixture Gamma", 4, new StarPosition(-83, -82, -230)),
+            ],
+        };
+        var result = ChapterPlanner.Plan(inputs, places, 7);
+        var plan = result.Plan ?? throw new InvalidOperationException(result.Refusal?.Text);
+
+        Assert.Equal(CarrierStock.Steps(CarrierStock.For("metaalloys")!, 4, null), plan.Objectives[0].Steps);
+        Assert.DoesNotContain(
+            ChapterPlanner.Plan(inputs with { Position = new StarPosition(100, 48, 70) }, NearLave(), 7).Plan?.Objectives.SelectMany(objective => objective.Steps) ?? [],
+            CarrierStock.IsStep);
     }
 
     [Fact]
