@@ -1862,10 +1862,11 @@ Jump plotted for LTT 7786, Commander Fixture. We will be under way on your order
 We've arrived at LTT 7786, Commander Fixture.
 ```
 
-The arrival line is said when the carrier is seen at its booked destination, whether or not you are
-aboard, and only within ten minutes of the booked departure. A carrier first seen there at a later
-login clears the booking without a line. One jump gets one arrival line. A squadron carrier is not
-announced, and nothing is said while d47 is catching up on a journal it did not watch being written.
+Aboard, the arrival line is said when the jump ends. Away from the carrier, it is said a little over a
+minute after the carrier leaves. It is said only when the carrier is seen at its booked destination
+within ten minutes of the booked departure. A carrier first seen there at a later login clears the
+booking without a line. One jump gets one arrival line. A squadron carrier is not announced, and
+nothing is said while d47 is catching up on a journal it did not watch being written.
 
 #### Carrier fuel {#carrier-fuel}
 

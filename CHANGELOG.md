@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: when you are aboard your own carrier, the captain announces its arrival once, when the jump ends. Before, the captain also said it had arrived as the jump began. When you are away from the carrier, the captain says it has arrived a little over a minute after it leaves.
+
 Fixed: your carrier captain no longer answers a completed carrier jump by saying they cannot confirm the arrival. The captain now says the carrier has arrived and names the system. A reworded callout that mentions the game state is not spoken, and the written line is said instead.
 
 Fixed: asking for the closest Stronghold Carrier of a Power, such as "closest Stronghold Carrier for Jerome Archer", finds that Power's carriers whether or not you are pledged to it. Before, D47 could name the nearest Stronghold system, which may have no carrier, and the station search refused a Power you are not pledged to. When you cannot dock there, the answer and the Station search page say which Power you need to be pledged to. A Stronghold Carrier search that names no Power still finds your own Power's carriers, and other searches still leave out carriers you cannot dock at.

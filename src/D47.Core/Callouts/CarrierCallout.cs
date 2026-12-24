@@ -30,6 +30,15 @@ public sealed class CarrierCallout : ICallout
     private DateTimeOffset? _bookedDeparture;
 
     /// <summary>
+    /// How long a <c>CarrierLocation</c> at the destination waits for the <c>CarrierJump</c> Elite writes about
+    /// a minute later when the Commander is aboard.
+    /// </summary>
+    private static readonly TimeSpan JumpEndWait = TimeSpan.FromSeconds(75);
+
+    /// <summary>The arrival waiting for its <c>CarrierJump</c>, whose carrier it is, and when to say it without one.</summary>
+    private (string System, string FrontierId, DateTimeOffset Due)? _waiting;
+
+    /// <summary>
     /// The Commander has dropped out of supercruise at their own carrier, and the tower tells the
     /// captain before the captain says anything to anyone (asked for 2026-08-21).
     /// </summary>
@@ -150,6 +159,7 @@ public sealed class CarrierCallout : ICallout
     {
         if (context.State is not { Carrier.Owned: true } state)
         {
+            _waiting = null;
             yield break;
         }
 
@@ -207,6 +217,8 @@ public sealed class CarrierCallout : ICallout
                 // The captain's business rather than the tower's: this is about the carrier itself moving,
                 // not about the Commander arriving.
                 case "CarrierJumpRequest":
+                    _waiting = null;
+
                     if (journalEvent.String("SystemName") is { Length: > 0 } destination)
                     {
                         _bookedSystem = destination;
@@ -244,17 +256,37 @@ public sealed class CarrierCallout : ICallout
                     _bookedSystem = null;
                     _bookedDeparture = null;
 
+                    _waiting = null;
+
                     if (!context.IsPriming && onTime && arrivedAt is { Length: > 0 })
                     {
-                        yield return Captain(
-                            ArrivalKey,
-                            string.Format(Pick(ArrivalKey, ArrivalLines), arrivedAt, Owner(state)));
+                        if (jumped)
+                        {
+                            yield return Arrived(arrivedAt, state);
+                        }
+                        else
+                        {
+                            _waiting = (arrivedAt, state.Identity.FrontierId, context.Now + JumpEndWait);
+                        }
                     }
 
                     break;
             }
         }
+
+        if (_waiting is { } waiting && context.Now >= waiting.Due)
+        {
+            _waiting = null;
+
+            if (!context.IsPriming && waiting.FrontierId == state.Identity.FrontierId)
+            {
+                yield return Arrived(waiting.System, state);
+            }
+        }
     }
+
+    private Announcement Arrived(string system, CommanderGameState state) =>
+        Captain(ArrivalKey, string.Format(Pick(ArrivalKey, ArrivalLines), system, Owner(state)));
 
     /// <summary>
     /// The callsign out of a supercruise target, which Elite writes as the carrier's name and its
