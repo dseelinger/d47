@@ -510,7 +510,7 @@ public static class BuiltinCapabilities
             colonisationProgress),
 
         // At the end of the run of ledgers, which is where the Commander put the tab itself (Phase 47).
-        AdventureCapability.Create(storySwitch, endingAnswer, beatRefusal, adventureDesk, storyRecapper, objectiveMark, storyChoice, objectiveCourse, navigation),
+        AdventureCapability.Create(storySwitch, endingAnswer, beatRefusal, adventureDesk, storyRecapper, objectiveMark, storyChoice, objectiveCourse, navigation, () => gameState.Active?.Carrier.Owned == true),
 
         SystemNameCapability.Create(() => gameState.Active),
         LoreCapability.Create(

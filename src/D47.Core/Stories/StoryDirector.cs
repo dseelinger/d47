@@ -478,6 +478,9 @@ public sealed class StoryDirector(
     /// <summary>Whether the Commander set their stories to raise the Goals areas they are furthest behind in.</summary>
     public Func<bool> RaiseWeakestAreas { get; set; } = () => false;
 
+    /// <summary>Whether the Commander set their stories to ask for goods sold from their fleet carrier.</summary>
+    public Func<bool> StockCarrier { get; set; } = () => false;
+
     /// <summary>How much the Commander likes each career, for the draw of a chapter's activities.</summary>
     public Func<Configuration.CareerRatingSettings?> Ratings { get; set; } = () => null;
 
@@ -2539,21 +2542,19 @@ public sealed class StoryDirector(
         bool sightseeing, CancellationToken cancellationToken)
     {
         var statistics = game?.Statistics ?? CareerStatistics.Empty;
-        var held = chapter.Beats
-            .SelectMany((beat, index) => beat.Steps.Select(step => (Trigger: step.Trigger, Index: index)))
-            .Select(step => (step.Trigger, step.Index, Row: ChapterActivities.Find(step.Trigger.Kind, step.Trigger.MissionFamily, step.Trigger.Organic)))
-            .Where(slot => slot.Row is not null)
-            .ToList();
+        var stock = (await StockInReachAsync(game, cancellationToken).ConfigureAwait(false)).Where(good => good.Rare is not { } rare || rare.MarketId != rewrite.ClosedMarketId).ToList();
+        var held = ChapterActivities.Drawn(chapter.Beats);
         var replacing = rewrite.ClosedMarketId is null;
         var others = held
             .Where(slot => slot.Index > rewrite.From || (slot.Index == rewrite.From && !replacing))
-            .Select(slot => new DrawnActivity(slot.Row!.Kind, slot.Row.Family, slot.Trigger.Count ?? slot.Row.Min) { Organic = slot.Trigger.Organic, PlaceBefore = slot.Row.PlaceBefore, Ship = slot.Trigger.Ship })
+            .Select(slot => slot.Slot)
+            .Where(slot => slot.Kind != TriggerKind.CarrierSell || stock.Any(good => good.Symbol == slot.Commodity))
             .ToList();
 
         if (rewrite is { Remark: null, ClosedMarketId: null } && held.Any(slot => slot.Index == rewrite.From))
         {
             var refused = story.Refused
-                .Concat(held.Where(slot => slot.Index != rewrite.From).Select(slot => RefusedActivities.Key(slot.Row!.Kind, slot.Row.Family)).OfType<string>())
+                .Concat(held.Where(slot => slot.Index != rewrite.From).Select(slot => RefusedActivities.Key(slot.Slot.Kind, slot.Slot.Family)).OfType<string>())
                 .ToList();
             var redrawn = ChapterDraw.Draw(
                 Weights(statistics),
@@ -2571,7 +2572,8 @@ public sealed class StoryDirector(
                 stateFamiliesInReach: await StateFamiliesInReachAsync(game, cancellationToken).ConfigureAwait(false),
                 warInReach: await WarInReachAsync(game, cancellationToken).ConfigureAwait(false),
                 front: await FrontInReachAsync(game, cancellationToken).ConfigureAwait(false),
-                others: DrawFleet.Others(game));
+                others: DrawFleet.Others(game),
+                stock: stock);
 
             others.AddRange(redrawn.Take(1));
         }
@@ -2593,6 +2595,12 @@ public sealed class StoryDirector(
 
     private Task<ChapterFront?> FrontInReachAsync(CommanderGameState? game, CancellationToken cancellationToken) =>
         DrawGates.FrontInReachAsync(Front?.Invoke(), Galaxy?.Invoke(), game, logger, cancellationToken);
+
+    /// <summary>The goods an objective may stock the carrier with; none while <see cref="StockCarrier"/> is off.</summary>
+    private Task<IReadOnlyList<StockGood>> StockInReachAsync(CommanderGameState? game, CancellationToken cancellationToken) =>
+        StockCarrier()
+            ? DrawGates.StockInReachAsync(Galaxy?.Invoke(), game, logger, cancellationToken)
+            : Task.FromResult<IReadOnlyList<StockGood>>([]);
 
     private Task<bool> WarInReachAsync(CommanderGameState? game, CancellationToken cancellationToken) =>
         DrawGates.WarInReachAsync(Galaxy?.Invoke(), game, logger, cancellationToken);
@@ -3426,6 +3434,9 @@ public sealed class StoryDirector(
             var front = drawing
                 ? await FrontInReachAsync(Game(), cancellationToken).ConfigureAwait(false)
                 : null;
+            var stock = drawing
+                ? await StockInReachAsync(Game(), cancellationToken).ConfigureAwait(false)
+                : [];
 
             for (var draft = 1; draft <= Drafts; draft++)
             {
@@ -3439,7 +3450,7 @@ public sealed class StoryDirector(
                 // A throw counts as a failure, so the tick does not start another paid write on every pass.
                 try
                 {
-                    attempt = await WriteAsync(frontierId, now, draft, attempt.Detail, attempt.Plan, stationsInReach, frontlineInReach, stateFamiliesInReach, warInReach, front, cancellationToken).ConfigureAwait(false);
+                    attempt = await WriteAsync(frontierId, now, draft, attempt.Detail, attempt.Plan, stationsInReach, frontlineInReach, stateFamiliesInReach, warInReach, front, stock, cancellationToken).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
@@ -3516,7 +3527,7 @@ public sealed class StoryDirector(
     private sealed record Attempt(string? Refusal, bool Retry = false, string? Detail = null, ChapterPlan? Plan = null);
 
     private async Task<Attempt> WriteAsync(
-        string? frontierId, DateTimeOffset now, int draftNumber, string? lastDraftRefused, ChapterPlan? plan, bool stationsInReach, bool frontlineInReach, IReadOnlySet<string>? stateFamiliesInReach, bool warInReach, ChapterFront? front, CancellationToken cancellationToken)
+        string? frontierId, DateTimeOffset now, int draftNumber, string? lastDraftRefused, ChapterPlan? plan, bool stationsInReach, bool frontlineInReach, IReadOnlySet<string>? stateFamiliesInReach, bool warInReach, ChapterFront? front, IReadOnlyList<StockGood> stock, CancellationToken cancellationToken)
     {
         if (stories.Current(frontierId) is not { State: StoryState.Running } story)
         {
@@ -3699,7 +3710,8 @@ public sealed class StoryDirector(
                 stateFamiliesInReach,
                 warInReach,
                 front,
-                DrawFleet.Others(game)) is { Count: > 0 } drawn
+                DrawFleet.Others(game),
+                stock) is { Count: > 0 } drawn
                 ? drawn
                 : null;
 

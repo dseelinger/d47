@@ -28,12 +28,14 @@ public static class RefusedActivities
             : kind.ToString().ToLowerInvariant();
     }
 
-    /// <summary>The key a step is refused under.</summary>
+    /// <summary>The key a step is refused under; every step of a stock objective has the key of its sell step.</summary>
     public static string? Key(AdventureTrigger trigger)
     {
         ArgumentNullException.ThrowIfNull(trigger);
 
-        return Key(trigger.Kind, trigger.MissionFamily, trigger.Event, ToolOf(trigger.Where));
+        return Stories.CarrierStock.IsStep(trigger)
+            ? Key(TriggerKind.CarrierSell, null)
+            : Key(trigger.Kind, trigger.MissionFamily, trigger.Event, ToolOf(trigger.Where));
     }
 
     /// <summary>The <c>Tool</c> value among an event step's field tests, or null.</summary>
@@ -151,6 +153,9 @@ public static class RefusedActivities
         TriggerKind.MissionAbandon => "abandon a mission they took",
         TriggerKind.Choice => "choose between options",
         TriggerKind.Event => "do what an event step asks",
+        TriggerKind.CarrierLoad => "load cargo on your fleet carrier",
+        TriggerKind.CarrierPark => "park your fleet carrier in a system",
+        TriggerKind.CarrierSell => "stock your fleet carrier for other Commanders",
         _ => kind.ToString().ToLowerInvariant(),
     };
 }

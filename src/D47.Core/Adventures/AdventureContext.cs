@@ -133,6 +133,7 @@ public static class AdventureContext
             TriggerKind.Rescue => $" {step.Trigger.RescueHowTo()}",
             TriggerKind.Bond => $" {AdventureTrigger.BondWhere}",
             TriggerKind.Mission or TriggerKind.MissionTaken when MissionHowTo.For(step.Trigger.MissionFamily) is { } line => $" {line}{(MissionHowTo.StatesLine(step.Trigger.MissionFamily) is { } states ? " " + states : string.Empty)}",
+            _ when Stories.CarrierStock.HowTo(step.Trigger) is { } stocking => $" {stocking}",
             _ => string.Empty,
         };
 

@@ -778,7 +778,7 @@ public static class AdventureFold
         }
 
         var watched = IsWatched(trigger.Kind);
-        var gained = Gained(trigger, journalEvent, observation, world);
+        var gained = Gained(trigger, journalEvent, observation, world, standing);
 
         if (watched ? gained == 0 || !trigger.IsResolved : !Matches(trigger, journalEvent, standing.SystemAddress, standing))
         {
@@ -797,8 +797,14 @@ public static class AdventureFold
 
         var fired = Fire(standing, journalEvent.Timestamp, journalEvent.Kind);
 
-        return trigger.Kind == TriggerKind.MissionTaken ? Bind(fired, trigger, journalEvent) : fired;
+        return trigger.Kind == TriggerKind.MissionTaken ? Bind(fired, trigger, journalEvent) : ParkedAlready(fired, journalEvent, world);
     }
+
+    /// <summary>The standing with a park step that has just become current fired too when the carrier is in its system already.</summary>
+    private static AdventureStanding ParkedAlready(AdventureStanding standing, JournalEvent journalEvent, AdventureWorld? world) =>
+        standing is { IsDone: false, CurrentTrigger: { Kind: TriggerKind.CarrierPark } park } && world?.IsCarrierIn(park.System) == true
+            ? Fire(standing, journalEvent.Timestamp, journalEvent.Kind)
+            : standing;
 
     /// <summary>The standing with the accepted mission bound to the trigger's handle.</summary>
     private static AdventureStanding Bind(AdventureStanding standing, AdventureTrigger trigger, JournalEvent accepted)
@@ -897,14 +903,35 @@ public static class AdventureFold
         && (standing.Current > from || (standing.Current == from && standing.CurrentStep >= standing.Adventure.RewrittenStep));
 
     private static bool IsWatched(TriggerKind kind) =>
-        kind is TriggerKind.SuitMod or TriggerKind.Livery or TriggerKind.CarrierJump or TriggerKind.Discover or TriggerKind.Footfall or TriggerKind.OnFootBond;
+        kind is TriggerKind.SuitMod or TriggerKind.Livery or TriggerKind.CarrierJump or TriggerKind.Discover or TriggerKind.Footfall or TriggerKind.OnFootBond
+            or TriggerKind.CarrierLoad or TriggerKind.CarrierPark or TriggerKind.CarrierSell;
 
-    private static int Gained(AdventureTrigger trigger, JournalEvent journalEvent, AdventureObservation observation, AdventureWorld? world) => trigger.Kind switch
+    private static int Gained(AdventureTrigger trigger, JournalEvent journalEvent, AdventureObservation observation, AdventureWorld? world, AdventureStanding standing) => trigger.Kind switch
     {
         TriggerKind.Footfall => world?.IsFirstFootfall(journalEvent) == true ? 1 : 0,
         TriggerKind.OnFootBond => journalEvent.Kind is "FactionKillBond" && world?.IsOnFoot == true ? 1 : 0,
+        TriggerKind.CarrierLoad => world?.CarrierId is { } carrier && standing.MarketId == carrier ? Loaded(trigger, journalEvent) : 0,
+        TriggerKind.CarrierPark => world?.IsCarrierIn(trigger.System) == true ? 1 : 0,
+        TriggerKind.CarrierSell => OpensSale(trigger, journalEvent, world) ? 1 : 0,
         _ => IsWatched(trigger.Kind) ? AdventureWatch.Amount(trigger, observation) : 0,
     };
+
+    /// <summary>The tons of the trigger's commodity a <c>CargoTransfer</c> moves to the carrier; the event names no carrier.</summary>
+    private static int Loaded(AdventureTrigger trigger, JournalEvent journalEvent) =>
+        journalEvent.Kind is "CargoTransfer"
+            ? journalEvent.Raw.Items("Transfers")
+                .Where(transfer => string.Equals(transfer.String("Direction"), "tocarrier", StringComparison.OrdinalIgnoreCase) && SameCommodity(trigger.Commodity, transfer.String("Type")))
+                .Sum(transfer => Math.Max(transfer.Int("Count") ?? 0, 0))
+            : 0;
+
+    /// <summary>Whether the event opens a sell order for the trigger's commodity on the Commander's own carrier.</summary>
+    private static bool OpensSale(AdventureTrigger trigger, JournalEvent journalEvent, AdventureWorld? world) =>
+        journalEvent.Kind is "CarrierTradeOrder"
+        && !AdventureWorld.IsSquadronCarrier(journalEvent)
+        && world?.CarrierId is { } carrier && journalEvent.Raw.Long("CarrierID") == carrier
+        && !journalEvent.Raw.Bool("CancelTrade")
+        && journalEvent.Raw.Int("SaleOrder") >= 1
+        && SameCommodity(trigger.Commodity, journalEvent.Raw.String("Commodity"));
 
     /// <summary>The first of the step's <c>failsOn</c> triggers this event would count toward, as evaluated with a count of one.</summary>
     private static AdventureTrigger? FailedOn(BeatStep beat, AdventureStanding standing, JournalEvent journalEvent, AdventureObservation observation, AdventureWorld? world)
@@ -919,7 +946,7 @@ public static class AdventureFold
             }
 
             if (IsWatched(trigger.Kind)
-                ? trigger.IsResolved && Gained(trigger, journalEvent, observation, world) > 0
+                ? trigger.IsResolved && Gained(trigger, journalEvent, observation, world, standing) > 0
                 : Matches(trigger, journalEvent, standing.SystemAddress, standing))
             {
                 return trigger;

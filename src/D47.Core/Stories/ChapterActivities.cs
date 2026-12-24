@@ -47,7 +47,7 @@ public sealed record DrawableActivity(
     public string? Key => RefusedActivities.Key(Kind, Family);
 
     /// <summary>Whether the count is tons capped at the cargo capacity.</summary>
-    public bool IsTons => Kind is TriggerKind.Sell or TriggerKind.Mine;
+    public bool IsTons => Kind is TriggerKind.Sell or TriggerKind.Mine or TriggerKind.CarrierSell;
 
     /// <summary>Whether the count is credits, in steps of <see cref="ChapterActivities.CreditStep"/>.</summary>
     public bool IsCredits => Kind == TriggerKind.DataSale;
@@ -144,6 +144,35 @@ public static class ChapterActivities
     /// <summary>Whether the row works for the campaign's chosen front: the faction objective, drawn only while a front is in reach and never matched back to a step.</summary>
     public static bool NeedsFront(DrawableActivity activity) => activity.Kind == TriggerKind.Faction;
 
+    /// <summary>Whether the row stocks the Commander's fleet carrier with a <see cref="StockGood"/>: drawn only with one in reach, and never asked for by name.</summary>
+    public static bool StocksCarrier(DrawableActivity activity) => activity.Kind == TriggerKind.CarrierSell;
+
+    /// <summary>
+    /// The activities the objectives of <paramref name="beats"/> hold, each with its step's trigger, its objective's index and the slot
+    /// it was drawn as. A stock objective is one activity, on its sell step.
+    /// </summary>
+    public static IReadOnlyList<(AdventureTrigger Trigger, int Index, DrawnActivity Slot)> Drawn(IReadOnlyList<AdventureBeat> beats)
+    {
+        ArgumentNullException.ThrowIfNull(beats);
+
+        return
+        [
+            .. beats
+                .SelectMany((beat, index) => beat.Steps.Select(step => (step.Trigger, Index: index, Beat: beat)))
+                .Where(step => step.Trigger.Kind == TriggerKind.CarrierSell || !CarrierStock.IsStep(step.Trigger))
+                .Select(step => (step.Trigger, step.Index, step.Beat, Row: Find(step.Trigger.Kind, step.Trigger.MissionFamily, step.Trigger.Organic)))
+                .Where(step => step.Row is not null)
+                .Select(step => (step.Trigger, step.Index, StocksCarrier(step.Row!)
+                    ? CarrierStock.Slot(step.Row!, step.Trigger, step.Beat)
+                    : new DrawnActivity(step.Row!.Kind, step.Row.Family, step.Trigger.Count ?? step.Row.Min)
+                    {
+                        Organic = step.Trigger.Organic,
+                        PlaceBefore = step.Row.PlaceBefore,
+                        Ship = step.Trigger.Ship,
+                    })),
+        ];
+    }
+
     /// <summary>Whether the row can only be done after docking at a station with Frontline Solutions in a system at war: the on-foot bond.</summary>
     public static bool NeedsFrontline(DrawableActivity activity) => activity.Kind == TriggerKind.OnFootBond;
 
@@ -229,6 +258,7 @@ public static class ChapterActivities
             new(TriggerKind.Conflict, null, Career.Combat, ActivityGate.Danger, 1, 2, PlaceBefore: true),
             new(TriggerKind.Faction, null, Career.Combat, ActivityGate.None, 1, 3),
             new(TriggerKind.Sell, null, Career.Trading, ActivityGate.Cargo, 10, 40),
+            new(TriggerKind.CarrierSell, null, Career.Trading, ActivityGate.Cargo, 10, 20),
             new(TriggerKind.Mine, null, Career.Mining, ActivityGate.MiningKit | ActivityGate.Cargo, 10, 40),
             new(TriggerKind.Map, null, Career.Exploration, ActivityGate.SurfaceScanner, 2, 5),
             new(TriggerKind.Signal, null, Career.Exploration, ActivityGate.None, 2, 4),

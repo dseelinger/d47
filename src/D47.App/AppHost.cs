@@ -3637,6 +3637,7 @@ public sealed class AppHost : IDisposable
         storyDirector.Game = () => gameState.Active;
         storyDirector.Ratings = () => settings.Current.CareerRatings;
         storyDirector.RaiseWeakestAreas = () => settings.Current.RaiseWeakestAreas;
+        storyDirector.StockCarrier = () => settings.Current.StockCarrier;
         storyDirector.SetGender = gender => settings.Replace(
             "the Commander's gender changed", current => current with { CommanderGender = gender });
         storyDirector.Choices = () => settings.Current.StoryVoices;

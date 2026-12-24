@@ -9,14 +9,15 @@ public static class TeamBeats
 {
     /// <summary>The kinds this class decides; every other kind is always allowed.</summary>
     public static readonly IReadOnlyList<TriggerKind> Kinds =
-        [TriggerKind.CarrierBuy, TriggerKind.CarrierJump, TriggerKind.Wing, TriggerKind.Multicrew, TriggerKind.Squadron, TriggerKind.SquadronFound, TriggerKind.Pledge, TriggerKind.PowerRank];
+        [TriggerKind.CarrierBuy, TriggerKind.CarrierJump, TriggerKind.Wing, TriggerKind.Multicrew, TriggerKind.Squadron, TriggerKind.SquadronFound, TriggerKind.Pledge, TriggerKind.PowerRank,
+         TriggerKind.CarrierLoad, TriggerKind.CarrierPark, TriggerKind.CarrierSell];
 
     /// <summary>Why a beat of this kind cannot stand for this Commander, or null when it can.</summary>
     public static string? Why(TriggerKind kind, bool ownsCarrier, bool inSquadron, long? credits, PowerplayPledge? pledge = null) => kind switch
     {
         TriggerKind.CarrierBuy when ownsCarrier => "the Commander already owns a fleet carrier",
         TriggerKind.CarrierBuy when !Holds(credits, ChapterFit.CarrierBuyNeeded) => Short(ChapterFit.CarrierBuyNeeded),
-        TriggerKind.CarrierJump when !ownsCarrier => "the Commander owns no fleet carrier",
+        TriggerKind.CarrierJump or TriggerKind.CarrierLoad or TriggerKind.CarrierPark or TriggerKind.CarrierSell when !ownsCarrier => "the Commander owns no fleet carrier",
         TriggerKind.Squadron when inSquadron => "the Commander is already in a squadron",
         TriggerKind.SquadronFound when inSquadron => "the Commander is already in a squadron",
         TriggerKind.SquadronFound when !Holds(credits, ChapterFit.SquadronFoundNeeded) => Short(ChapterFit.SquadronFoundNeeded),

@@ -71,6 +71,9 @@ public sealed record D47Settings
     /// <summary>Whether a stock story's chapters take a step in the Goals area the Commander is furthest behind in.</summary>
     public bool RaiseWeakestAreas { get; init; }
 
+    /// <summary>Whether a stock story's chapters may ask the Commander to sell engineer unlock goods from their fleet carrier.</summary>
+    public bool StockCarrier { get; init; }
+
     public ListeningSettings Listening { get; init; } = new();
 
     public VrSettings Vr { get; init; } = new();
@@ -214,6 +217,9 @@ public sealed record CommanderSettings
 
     /// <summary>This Commander's <see cref="D47Settings.RaiseWeakestAreas"/>.</summary>
     public bool? RaiseWeakestAreas { get; init; }
+
+    /// <summary>This Commander's <see cref="D47Settings.StockCarrier"/>.</summary>
+    public bool? StockCarrier { get; init; }
 }
 
 /// <summary>How much the Commander likes each career, 0 to 100.</summary>

@@ -66,6 +66,8 @@ public static class AdventureCapability
 
     public const string RaiseWeakestAreasKey = "adventures.raiseWeakestAreas";
 
+    public const string StockCarrierKey = "adventures.stockCarrier";
+
     public const string RatingKeyPrefix = "adventures.rating.";
 
     private const string RatingsGroup = "What you like doing";
@@ -316,7 +318,8 @@ public static class AdventureCapability
         ObjectiveMark? objectiveMark = null,
         StoryChoice? storyChoice = null,
         ObjectiveCourse? objectiveCourse = null,
-        NavigationSurface? navigation = null) => new()
+        NavigationSurface? navigation = null,
+        Func<bool>? ownsCarrier = null) => new()
     {
         Id = Id,
         Group = "Knowledge",
@@ -457,6 +460,40 @@ public static class AdventureCapability
                 Binding = SettingBinding.Toggle(
                     s => s.RaiseWeakestAreas,
                     (s, on) => s with { RaiseWeakestAreas = on }),
+            },
+            new SettingRow
+            {
+                Key = StockCarrierKey,
+                AppliesWhen = _ => ownsCarrier?.Invoke() == true,
+                Exercise =
+                    "With a Commander who owns a fleet carrier, open the Stories tab, settings strip, and find Stock my carrier in "
+                    + "stories (off by default), under Raise my weakest areas. It is not there for a Commander with no carrier. Turn it on "
+                    + "with the carrier within 500 light years of Kuk, Kuwemaki, Leesti, Muang or Yoru: a later chapter of a stock story "
+                    + "may have an objective of four steps, to get goods, load them on the carrier, park it in the engineer's system and "
+                    + "open a sell order. Turn it off, or say \"stop stocking my carrier in stories\": no new chapter asks for it. The "
+                    + "model cannot do this: it is refused if it asks.",
+                Label = "Stock my carrier in stories",
+                Help =
+                    "A chapter of a stock story may ask you to sell the goods an engineer's unlock needs from your fleet carrier, so other "
+                    + "Commanders can buy them where the engineer is. The objective has four steps: get 10 to 20 tons, load them on "
+                    + "the carrier, park the carrier in the engineer's system, and open a sell order. You set the price.\n\n"
+                    + "The goods are Painite for Selene Jean, Kamitra Cigars for Hera Tani, Lavian Brandy for Didi Vatermann, Fujin Tea for Broo "
+                    + "Tarquin and Xihe Biomorphic Companions for Zacariah Nemo. It is asked for only when your carrier can reach the engineer in "
+                    + "one jump and you can reach the goods. Say \"stock my carrier in stories\" or \"stop stocking my carrier in stories\".",
+                Kind = SettingKind.Toggle,
+                DocsAnchor = "stock-carrier",
+                Scope = SettingScope.Commander,
+
+                // It steers what the story asks of the Commander; a model may not set it.
+                Protected = true,
+                Commands =
+                [
+                    new SettingCommandPhrase("stock my carrier in stories", "true"),
+                    new SettingCommandPhrase("stop stocking my carrier in stories", "false"),
+                ],
+                Binding = SettingBinding.Toggle(
+                    s => s.StockCarrier,
+                    (s, on) => s with { StockCarrier = on }),
             },
             .. Ratings.Select(CareerRatingRow),
         ],

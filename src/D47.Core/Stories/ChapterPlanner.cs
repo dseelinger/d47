@@ -222,7 +222,7 @@ public static class ChapterPlanner
             most - content));
         var stops = rewriting ? mostStops : fewestStops + random.Next(mostStops - fewestStops + 1);
 
-        var middle = inputs.Slots.Select(slot => new Item(PlannedPurpose.Activity, slot)).ToList();
+        var middle = inputs.Slots.Where(slot => slot.Kind != TriggerKind.CarrierSell).Select(slot => new Item(PlannedPurpose.Activity, slot)).ToList();
 
         if (sight && seeing is null)
         {
@@ -233,6 +233,9 @@ public static class ChapterPlanner
         {
             middle.Insert(random.Next(middle.Count + 1), new Item(PlannedPurpose.Stop, null) { Needed = stop < fewestStops });
         }
+
+        // The goods' station was found within reach of where the chapter starts, so the objective that stocks the carrier comes first.
+        middle.InsertRange(0, inputs.Slots.Where(slot => slot.Kind == TriggerKind.CarrierSell).Select(slot => new Item(PlannedPurpose.Activity, slot)));
 
         var planning = new Planning(inputs, places, random);
         var built = new List<(PlannedPurpose Purpose, List<AdventureTrigger> Steps)>();
@@ -251,6 +254,7 @@ public static class ChapterPlanner
         {
             var (steps, refusal) = item.Purpose switch
             {
+                PlannedPurpose.Activity when item.Slot!.Kind == TriggerKind.CarrierSell => planning.Stock(item.Slot) is { } stocking ? (stocking, null) : planning.Stop(needed: true),
                 PlannedPurpose.Activity => planning.Activity(item.Slot!),
                 PlannedPurpose.Sight => planning.Sight(),
                 _ => planning.Stop(item.Needed),
@@ -492,6 +496,31 @@ public static class ChapterPlanner
             Move(host);
 
             return ([host.Trigger, activity], null);
+        }
+
+        /// <summary>The steps that stock the carrier, or null when the good's station is closed or beyond the chapter's reach.</summary>
+        public List<AdventureTrigger>? Stock(DrawnActivity slot)
+        {
+            if (CarrierStock.For(slot.Commodity) is not { System: not null } good)
+            {
+                return null;
+            }
+
+            var steps = CarrierStock.Steps(good, slot.Count, slot.Ship);
+
+            if (good.Rare is { } rare)
+            {
+                var stop = new Stop(steps[0], rare.Position, TagsOf(rare.System));
+
+                if (Closed(stop.System) || ClosedMarket(rare.MarketId) || !Within(stop) || !InTravel(stop))
+                {
+                    return null;
+                }
+
+                Move(stop);
+            }
+
+            return [.. steps];
         }
 
         /// <summary>

@@ -93,7 +93,7 @@ public static class AdventureValidation
         ["arrive", "dock", "land", "scan", "rank", "board", "beacon", "bounty", "bond", "mission", "sell", "mine",
          "onfoot", "collect", "organic", "map", "signal", "wreck", "codex", "datasale", "salvage", "uss", "rescue", "engineer", "srv", "crew", "suitmod", "livery",
          "carrierbuy", "carrierjump", "wing", "multicrew", "squadron", "squadronfound", "conflict", "faction", "reach", "boost", "discover", "footfall", "contribute", "claim", "unlock", "pledge", "powerrank", "site",
-         "missiontaken", "missiondestination", "missioncomplete", "missionabandon", "choice", "event", "codexpicture", "newcodexpicture", "onfootbond"];
+         "missiontaken", "missiondestination", "missioncomplete", "missionabandon", "choice", "event", "codexpicture", "newcodexpicture", "onfootbond", "carrierload", "carrierpark", "carriersell"];
 
     /// <summary>The stars a boost beat may be limited to.</summary>
     public static IReadOnlyList<string> CodexFilters { get; } = ["Biology", "StellarBodies", "Civilisations", "Guardian"];
@@ -325,6 +325,22 @@ public static class AdventureValidation
                         problems.AddRange(MissionFamilyProblems(stepWhere, step.Trigger));
                         break;
 
+                    case TriggerKind.CarrierPark:
+                        if (string.IsNullOrWhiteSpace(step.Trigger.System))
+                        {
+                            problems.Add($"{stepWhere} parks the carrier nowhere: it names no system.");
+                        }
+
+                        break;
+
+                    case TriggerKind.CarrierSell:
+                        if (string.IsNullOrWhiteSpace(step.Trigger.Commodity))
+                        {
+                            problems.Add($"{stepWhere} opens a sell order for nothing: it names no commodity.");
+                        }
+
+                        break;
+
                 }
             }
         }
@@ -380,6 +396,11 @@ public static class AdventureValidation
         if (trigger.Kind == TriggerKind.Faction && string.IsNullOrWhiteSpace(trigger.Faction))
         {
             yield return $"{where} works for no faction: it names none.";
+        }
+
+        if (trigger.Kind == TriggerKind.CarrierLoad && string.IsNullOrWhiteSpace(trigger.Commodity))
+        {
+            yield return $"{where} loads nothing on the carrier: it names no commodity.";
         }
 
         if (trigger.Kind == TriggerKind.Conflict

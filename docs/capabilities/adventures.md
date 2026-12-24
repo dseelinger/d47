@@ -241,6 +241,9 @@ Every trigger is a comparison on a structured field rather than on a name:
 | Change livery | a `Loadout` whose cosmetic slots (`PaintJob`, `Decal1` to `Decal3`, `ShipName0`, `ShipName1`, `ShipID0`, `ShipID1`, `EngineColour`, `WeaponColour`, `StringLights`, `VesselVoice`, `Bobble01` to `Bobble10`, `ShipKit*`) differ from the previous `Loadout` for the same `ShipID` | anything else |
 | Buy a fleet carrier | a `CarrierBuy` event, not for a squadron carrier | anything else |
 | Jump the fleet carrier | a `CarrierLocation` whose `SystemAddress` differs from the last one seen for the same `CarrierID`, for a carrier whose `CarrierType` is not `SquadronCarrier` | the carrier's name |
+| Load the fleet carrier | the `Count` of each entry in a `CargoTransfer`'s `Transfers` whose `Direction` is `tocarrier` and whose `Type` is the commodity, while docked at the Commander's own fleet carrier | a transfer to the ship or the SRV, or one made while docked anywhere else |
+| Park the fleet carrier | a `CarrierLocation` in the named system for the Commander's own fleet carrier; or, when the last `CarrierLocation` already put it there, the first event after the objective becomes current | a squadron carrier's `CarrierLocation` |
+| Open a sell order | a `CarrierTradeOrder` for the Commander's own fleet carrier with that `Commodity` and a `SaleOrder` of 1 or more | a `PurchaseOrder`, a `CancelTrade`, or a squadron carrier's order |
 | Join a wing | `WingJoin` or `WingAdd` events | the other player's name |
 | Join another Commander's crew | `JoinACrew` events | the captain's name |
 | Join a squadron | a `JoinedSquadron` event | the squadron's name |
@@ -262,7 +265,7 @@ Every trigger is a comparison on a structured field rather than on a name:
 Only a stock story's chapter one uses the beacon trigger, as its last objective, and you cannot add one on the
 form. The three site objectives are not authorable either.
 
-Every trigger after the seventh is counted except the engineer stage, the beacon-reach objective, the tech broker unlock, the PowerPlay pledge and rank, the site objectives, and the once kinds (carrier buy, squadron, squadron founding and system claim), which each fire once. A counted objective fires when its total reaches its count, and only what happens
+Every trigger after the seventh is counted except the engineer stage, the beacon-reach objective, the tech broker unlock, the PowerPlay pledge and rank, the site objectives, and the once kinds (carrier buy, carrier park, carrier sell order, squadron, squadron founding and system claim), which each fire once. A counted objective fires when its total reaches its count, and only what happens
 after the objective before it has fired counts. It has no place of its own; a chapter that needs it done
 somewhere puts an arrive or dock objective there first. The card shows the running total, such as "Kill bonds
 for LTT 7786 Labour: 3 of 8", and a catch-up after d47 was closed rebuilds it from the journal. The ship's core also says
@@ -289,6 +292,7 @@ A suit mod or livery change is seen when the next `SuitLoadout` or `Loadout` is 
 | `squadronfound` (once) | 20,000,000 credits at the last load: the 10,000,000 it costs and a reserve of the same; and not in a squadron |
 | `pledge` (once) | the journal has said whether the Commander is pledged, and they are not; the Power is one of the twelve spelled as the galaxy search's `power` filter, or none for any |
 | `powerrank` | pledged, and the asked rank is above the rank held |
+| `carrierload` (counted), `carrierpark` and `carriersell` (once) | a fleet carrier owned; only as steps of the objective in [Stock my carrier in stories](#stock-carrier), whose conditions also apply |
 
 A Commander is in a squadron from a `SquadronStartup`, `JoinedSquadron` or `SquadronCreated` until a `LeftSquadron`, `KickedFromSquadron` or `DisbandedSquadron`, or until the next `LoadGame` without a `SquadronStartup`. A wing or multicrew objective needs another player, so the writer is told the Commander can refuse it, and neither is ever the comfort-zone activity.
 The form offers the first six kinds and shows any other objective without changing it. A text filter ignores case and any `$…;` wrapping, so `Tritium` and `tritium` are one type, and `Thargoid` matches `$SAA_SignalType_Thargoid;`. An engineer objective at `Invited` is also met by `Unlocked`, and by the startup list that names every engineer. An on-foot engineer is written only in that startup list, so an engineer objective naming one fires at the first login after the stage is reached, not at the moment.
@@ -1023,7 +1027,7 @@ replaced in a rewrite, so the same inputs give the same activities.
 | Career | Kinds | Mission families |
 | --- | --- | --- |
 | Combat | bounty, bond, onfootbond, conflict | Massacre, Assassinate, OnFoot_Massacre, OnFoot_Onslaught, OnFoot_Assassination, OnFoot_Defence |
-| Trading | sell | Courier, Delivery, Collect, OnFoot_Delivery, OnFoot_Collect |
+| Trading | sell, carriersell | Courier, Delivery, Collect, OnFoot_Delivery, OnFoot_Collect |
 | Mining | mine | Mining |
 | Exploration | map, signal, codex, newcodexpicture, codexpicture, wreck, uss, srv, datasale (cartographic) | none |
 | Exobiology | organic, datasale (organic) | none |
@@ -1042,12 +1046,13 @@ An activity is excluded unless the Commander and one ship they own pass its gate
 | `int_detailedsurfacescanner` | map |
 | `int_buggybay` | srv |
 | `int_passengercabin` or `int_mkii_passengercabin` | the Passengers families |
-| Cargo capacity above zero | sell, salvage, Delivery, Collect, Mining, Smuggle, Piracy |
+| Cargo capacity above zero | sell, carriersell, salvage, Delivery, Collect, Mining, Smuggle, Piracy |
 | Odyssey | every OnFoot family, onfootbond, organic, and the Exobiology data sale |
 | Combat rank 3 and three engineered modules on one owned ship | bond, conflict, Massacre, Assassinate |
 | Mercenary rank 2 | the OnFoot combat families |
 | A station within reach | bounty, bond, conflict, sell, both data sales, rescue, every Mission family |
 | A station with Frontline Solutions in a system at war, within reach | onfootbond |
+| [Stock my carrier in stories](#stock-carrier) on, and a good the carrier can be stocked with | carriersell |
 
 The station gate is checked once per chapter, before the draw. `StoryDirector` asks the galaxy search for fixed stations
 within the chapter's reach of the Commander's system (300 light years or more, or the span reach in a span) and counts one that
@@ -1076,7 +1081,7 @@ reads the ratings of 0 to 100; while every rating but Crime's is still 50, a car
 weighs 75, and Crime weighs its rating. A career rated 0 is never drawn. In a comfort-zone chapter the first slot is a mission family never completed, else the least-done activity that passes
 the gates. The rest are drawn without replacement, with no two slots in one career while another career has a row
 left. Conflict and every illegal family need a place objective just before them; at most two place objectives may
-be in a chapter, counting those the chapter already has. Tons for sell and mine are 10 to 40, capped at the cargo capacity of the ship aboard when it passes the row's gates, otherwise of the passing ship with the largest hold.
+be in a chapter, counting those the chapter already has. Tons for sell and mine are 10 to 40, and for carriersell 10 to 20, capped at the cargo capacity of the ship aboard when it passes the row's gates, otherwise of the passing ship with the largest hold.
 
 ### A chapter planned in code {#drawn-chapters}
 
@@ -1172,6 +1177,42 @@ another area can give a step. An area is passed over when:
 
 With no step to give, the chapter is drawn as usual. While the setting is on no chapter is a comfort-zone chapter, so a chapter
 never has two such asks. A chapter with a drawn activity for an area has no event step.
+
+### Stock my carrier in stories {#stock-carrier}
+
+**Stock my carrier in stories** is a checkbox in the Stories settings, under **Raise my weakest areas**. It is there only while
+you own a fleet carrier. It is off until you turn it on, and kept per Commander. Say "stock my carrier in stories" or "stop
+stocking my carrier in stories"; the model cannot change it. With it on, a chapter of a stock story may be drawn an
+objective to sell the goods an engineer's unlock asks for from your fleet carrier, parked where that engineer is, so other
+Commanders can buy them there. It is a Trading activity, drawn against the others by your **Career ratings**.
+
+| Goods | Where you get them | The carrier is parked in | Engineer |
+| --- | --- | --- | --- |
+| Painite | mined with a laser in Metallic or Metal Rich rings | Kuk | Selene Jean |
+| Kamitra Cigars | Hammel Terminal in Kamitra | Kuwemaki | Hera Tani |
+| Lavian Brandy | Lave Station in Lave | Leesti | Didi Vatermann |
+| Fujin Tea | Futen Spaceport in Fujin | Muang | Broo Tarquin |
+| Xihe Biomorphic Companions | Zhen Dock in Xihe | Yoru | Zacariah Nemo |
+
+The objective has four steps, and the card says how to do each one:
+
+1. **Get the goods.** Dock at the station that sells the rare good, or refine the Painite. The amount is 10 to 20 tons, and never
+   more than the ship's cargo capacity. The station may not have that much in stock, so it can take more than one visit.
+2. **Load the carrier.** Dock at your carrier and transfer the goods to it. Only transfers to the carrier made while docked there count.
+3. **Park the carrier.** Jump it to the engineer's system. When it is there already, the step is done at once.
+4. **Open a sell order.** Set the goods to sell in Carrier Management. When the carrier's docking access is not open to all, the card
+   also says to open it. d47 names no price; you choose it.
+
+A good is drawn only when all of these hold, checked by `DrawGates.StockInReachAsync` before the draw:
+
+- the setting is on, and you own a fleet carrier that is not being decommissioned;
+- the carrier's system is known, and the engineer's system is within 500 light years of it, which is one jump;
+- the station that sells it, or a ring it is mined in, is within the chapter's reach;
+- a ship you own has cargo space and, for Painite, a mining laser and a refinery.
+
+When the galaxy search is off or cannot place the carrier, the objective is not drawn. It is the first of the chapter's drawn
+activities. **Change objective** puts another in its place, and **Never ask this** on any of its steps stops it for that story.
+With the setting off, or with no carrier, chapters are drawn as if the objective did not exist.
 
 ### What you like doing {#career-ratings}
 

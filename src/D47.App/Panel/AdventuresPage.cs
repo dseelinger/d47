@@ -369,6 +369,11 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
             body.Children.Add(Trigger($"Next: {next}.", Here(), standing.CurrentTrigger?.System, Copy()));
         }
 
+        if (HowTo(standing, _surface.State()) is { } how)
+        {
+            body.Children.Add(how);
+        }
+
         if (_surface.Book.IsStirring(_surface.Commander(), adventure.Key))
         {
             body.Children.Add(new WaitingState(WaitForm.Body, "Composing…"));
@@ -557,6 +562,11 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         if (next is not null)
         {
             page.Children.Add(Trigger(Sentence(next), Here(), standing.CurrentTrigger?.System, Copy()));
+
+            if (HowTo(standing, _surface.State()) is { } how)
+            {
+                page.Children.Add(how);
+            }
         }
 
         var drawnFor = _surface.Commander();
@@ -1708,6 +1718,10 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
 
     internal static TextBlock Text(string text, double size, string key = ThemeManager.WhiteKey) =>
         Typeset.Text(text, size, key, wrap: true);
+
+    /// <summary>How to do the current step of an objective that stocks the fleet carrier, or null for any other step.</summary>
+    internal static Control? HowTo(AdventureStanding? standing, D47.Core.Journal.CommanderGameState? state) =>
+        standing?.CurrentTrigger is { } trigger && D47.Core.Stories.CarrierStock.HowTo(trigger, state?.Carrier) is { } how ? Muted(how) : null;
 
     internal static TextBlock Muted(string text) => Text(text, TypeScale.Body, ThemeManager.GreyKey);
 

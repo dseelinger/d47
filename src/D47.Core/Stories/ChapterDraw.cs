@@ -32,6 +32,9 @@ public sealed record DrawnActivity(TriggerKind Kind, string? Family, int Count)
     /// <summary>For a tool run slot: the phrase the Commander says to run the tool.</summary>
     public string? Say { get; init; }
 
+    /// <summary>For a carrier stock slot: the good's symbol, one of <see cref="CarrierStock.Goods"/>.</summary>
+    public string? Commodity { get; init; }
+
     /// <summary>The hull of the owned ship that can do it when the ship aboard cannot, or null.</summary>
     public string? Ship { get; init; }
 }
@@ -131,7 +134,7 @@ public static class ChapterDraw
     /// is how many place objectives the chapter already must have. A comfort chapter's first slot is the least-done activity that
     /// passes the gates, counting ties from row <paramref name="comfortFirst"/>; a mission family in <paramref name="neverCompleted"/>
     /// that passes the gates takes that slot first. With <paramref name="stationsInReach"/> false, rows that need a station are
-    /// never drawn, and with <paramref name="frontlineInReach"/> false, so is the on-foot bond row, and with <paramref name="warInReach"/> false, so is the space bond row. The faction row is drawn only with a <paramref name="front"/>, which it works for. A mission family that requires faction states is drawn only when <paramref name="stateFamiliesInReach"/> holds it; null does not gate. <paramref name="limits"/> holds each slot's limit by index: a limited slot draws only rows its limit accepts,
+    /// never drawn, and with <paramref name="frontlineInReach"/> false, so is the on-foot bond row, and with <paramref name="warInReach"/> false, so is the space bond row. The faction row is drawn only with a <paramref name="front"/>, which it works for, and the carrier stock row only with a good in <paramref name="stock"/> that a ship can get. A mission family that requires faction states is drawn only when <paramref name="stateFamiliesInReach"/> holds it; null does not gate. <paramref name="limits"/> holds each slot's limit by index: a limited slot draws only rows its limit accepts,
     /// unless that leaves no row the gates allow, when it draws from the whole table. A slot whose rows are all drawn takes the
     /// first later slot's rows that are not. No event slot is drawn while a limit holds.
     /// </summary>
@@ -157,7 +160,8 @@ public static class ChapterDraw
         IReadOnlySet<string>? stateFamiliesInReach = null,
         bool warInReach = true,
         ChapterFront? front = null,
-        IReadOnlyList<OwnedShip>? others = null)
+        IReadOnlyList<OwnedShip>? others = null,
+        IReadOnlyList<StockGood>? stock = null)
     {
         ArgumentNullException.ThrowIfNull(weights);
         ArgumentNullException.ThrowIfNull(ship);
@@ -165,7 +169,8 @@ public static class ChapterDraw
         ArgumentNullException.ThrowIfNull(statistics);
 
         var fleet = DrawFleet.Of(ranks, ship, odyssey, others);
-        var all = ChapterActivities.All.Where(row => weights.Weight(row.Career) > 0 && Drawable(row, fleet.Held, stationsInReach, refused, frontlineInReach, stateFamiliesInReach, warInReach, front is not null)).ToList();
+        var goods = CarrierStock.Drawable(stock, fleet.Held, refused);
+        var all = ChapterActivities.All.Where(row => weights.Weight(row.Career) > 0 && Drawable(row, fleet.Held, stationsInReach, refused, frontlineInReach, stateFamiliesInReach, warInReach, front is not null, goods.Count > 0)).ToList();
         var pools = Enumerable.Range(0, Math.Max(1, slots))
             .Select(slot => limits?.ElementAtOrDefault(slot) is { } limit && all.Where(limit).ToList() is { Count: > 0 } limited ? limited : all)
             .ToList();
@@ -220,6 +225,14 @@ public static class ChapterDraw
 
         var result = drawn.Select(row =>
             {
+                if (ChapterActivities.StocksCarrier(row))
+                {
+                    var good = goods[random.Next(goods.Count)];
+                    var (carrying, hull) = fleet.Maker(row with { Gates = good.Gates });
+
+                    return new DrawnActivity(row.Kind, null, Count(row, carrying, random)) { Commodity = good.Symbol, Ship = hull };
+                }
+
                 var (maker, named) = fleet.Maker(row);
 
                 return ForFront(new DrawnActivity(row.Kind, row.Family, Count(row, maker, random)) { Organic = row.Organic, PlaceBefore = row.PlaceBefore, Ship = named }, front);
@@ -239,12 +252,12 @@ public static class ChapterDraw
         return result;
     }
 
-    /// <summary>Whether <see cref="Draw"/> may draw <paramref name="row"/>: one entry of <paramref name="held"/>, the gates each ship passes, holds all its gates, it needs no station out of reach, it needs no Frontline Solutions station out of reach, it needs no war out of reach, a front row needs <paramref name="frontInReach"/>, a state-gated mission family is in <paramref name="stateFamiliesInReach"/> (null does not gate), and it is not refused.</summary>
-    public static bool Drawable(DrawableActivity row, IReadOnlyList<ActivityGate> held, bool stationsInReach, IReadOnlyList<string>? refused, bool frontlineInReach = true, IReadOnlySet<string>? stateFamiliesInReach = null, bool warInReach = true, bool frontInReach = false)
+    /// <summary>Whether <see cref="Draw"/> may draw <paramref name="row"/>: one entry of <paramref name="held"/>, the gates each ship passes, holds all its gates, it needs no station out of reach, it needs no Frontline Solutions station out of reach, it needs no war out of reach, a front row needs <paramref name="frontInReach"/>, the carrier stock row needs <paramref name="stockInReach"/>, a state-gated mission family is in <paramref name="stateFamiliesInReach"/> (null does not gate), and it is not refused.</summary>
+    public static bool Drawable(DrawableActivity row, IReadOnlyList<ActivityGate> held, bool stationsInReach, IReadOnlyList<string>? refused, bool frontlineInReach = true, IReadOnlySet<string>? stateFamiliesInReach = null, bool warInReach = true, bool frontInReach = false, bool stockInReach = false)
     {
         ArgumentNullException.ThrowIfNull(row);
 
-        return held.Any(each => ChapterActivities.Passes(row, each)) && (frontInReach || !ChapterActivities.NeedsFront(row)) && (stationsInReach || !ChapterActivities.NeedsStation(row)) && (frontlineInReach || !ChapterActivities.NeedsFrontline(row)) && (warInReach || !ChapterActivities.NeedsWar(row))
+        return held.Any(each => ChapterActivities.Passes(row, each)) && (frontInReach || !ChapterActivities.NeedsFront(row)) && (stockInReach || !ChapterActivities.StocksCarrier(row)) && (stationsInReach || !ChapterActivities.NeedsStation(row)) && (frontlineInReach || !ChapterActivities.NeedsFrontline(row)) && (warInReach || !ChapterActivities.NeedsWar(row))
             && (stateFamiliesInReach is null || !ChapterActivities.NeedsStateInReach(row) || stateFamiliesInReach.Contains(row.Family!)) && !RefusedActivities.Refuses(refused, row.Kind, row.Family);
     }
 

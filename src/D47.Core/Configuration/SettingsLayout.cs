@@ -981,7 +981,7 @@ public static class SettingsLayout
         new SettingsTabPlace(
             "fleet-ships", "loadout.ships", true, "Commander › Assets › Ships", [E("ships.remembered"), E("ships.art"), E("ships.hullgpu")]),
         new SettingsTabPlace(
-            "adventures", "adventures", true, "Stories", [E("adventures.storyDownloads"), E("adventures.storyRatings"), E("adventures.castReactions"), E("adventures.raiseWeakestAreas"), F(IsCareerRatingFamily)]),
+            "adventures", "adventures", true, "Stories", [E("adventures.storyDownloads"), E("adventures.storyRatings"), E("adventures.castReactions"), E("adventures.raiseWeakestAreas"), E("adventures.stockCarrier"), F(IsCareerRatingFamily)]),
         new SettingsTabPlace(
             "fleet-carrier",
             "loadout.carrier",

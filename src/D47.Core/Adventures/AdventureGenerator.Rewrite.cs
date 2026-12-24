@@ -21,7 +21,7 @@ public sealed partial class AdventureGenerator
 
     /// <summary>
     /// The new objectives for <paramref name="ask"/>'s rewrite. A dock whose station has its docks offline moves to the nearest open
-    /// station within reach and the rest is kept, unless the objective holds an on-foot kill bond, which needs Frontline Solutions.
+    /// station within reach and the rest is kept, unless the objective holds an on-foot kill bond, which needs Frontline Solutions, or buys a rare good, which one station sells.
     /// Otherwise, or when no open station is found, the planner builds the objectives from the current one to the end: as many as
     /// it replaces where it can, with their labels, the refused objective's place and activity left out.
     /// </summary>
@@ -35,6 +35,7 @@ public sealed partial class AdventureGenerator
         if (rewrite.ClosedMarketId is { } closed
             && current.Steps[step].Trigger is { Kind: TriggerKind.Dock, System: { } system } dock && dock.MarketId == closed
             && current.Steps.All(other => other.Trigger.Kind != TriggerKind.OnFootBond)
+            && !CarrierStock.IsSource(dock)
             && galaxy() is { } search)
         {
             var resolver = new AdventureResolver(search, facts.Standings) { ClosedMarketId = closed, Time = Time };

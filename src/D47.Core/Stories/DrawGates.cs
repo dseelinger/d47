@@ -174,6 +174,62 @@ public static class DrawGates
     }
 
     /// <summary>
+    /// The goods the Commander's fleet carrier could be stocked with: it is owned, not being decommissioned and in a known system, the
+    /// engineer's system is within one jump of it, and the good's station, or a ring it is mined in, lies within a story's reach.
+    /// Empty when it cannot be told: no galaxy search, no known position, or the query failed.
+    /// </summary>
+    public static async Task<IReadOnlyList<StockGood>> StockInReachAsync(IGalaxyService? galaxy, CommanderGameState? game, ILogger logger, CancellationToken cancellationToken)
+    {
+        if (galaxy is not { } search
+            || game?.Location is not { StarSystem: { Length: > 0 } system, StarPos: { } here }
+            || game.Carrier is not { Owned: true, IsSquadron: false, PendingDecommission: false, StarSystem: { Length: > 0 } parked })
+        {
+            return [];
+        }
+
+        var radius = AdventureGenerator.Radius(AdventureReach.Session, game.Ship.MaxJumpRange, carrier: true);
+
+        try
+        {
+            var carrierAt = string.Equals(parked, system, StringComparison.OrdinalIgnoreCase)
+                ? here
+                : await search.PositionAsync(parked, cancellationToken).ConfigureAwait(false);
+            var goods = new List<StockGood>();
+
+            foreach (var good in CarrierStock.Goods.Where(good => EngineerDirectory.ByName(good.Engineer)?.DistanceFrom(carrierAt) <= CarrierStock.JumpRange))
+            {
+                if (good.Rare is { } rare
+                    ? rare.Position.DistanceTo(here) <= radius
+                    : await RingInReachAsync(search, RingMaterials.For(good.Symbol), system, radius, cancellationToken).ConfigureAwait(false))
+                {
+                    goods.Add(good);
+                }
+            }
+
+            return goods;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "The galaxy search could not place the fleet carrier or a ring to mine, so no objective stocks the carrier");
+            return [];
+        }
+    }
+
+    private static async Task<bool> RingInReachAsync(IGalaxyService search, IReadOnlyList<RingMaterial> rows, string system, double radius, CancellationToken cancellationToken)
+    {
+        foreach (var type in rows.OrderBy(row => row.Rank).Select(row => row.RingType).Distinct(StringComparer.Ordinal))
+        {
+            if (BodyQuery.TryParse(new BodyRequest { ReferenceSystem = system, RingType = type, MaxDistance = radius, Size = 1 }, out var query, out _)
+                && (await search.FindBodiesAsync(query, cancellationToken).ConfigureAwait(false)).Bodies.Count > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// The state-gated mission families with a ranked station in a story's reach whose system has a faction in a required state.
     /// Empty when it cannot be told: no galaxy search, no known position, or the query failed.
     /// </summary>

@@ -46,6 +46,7 @@ public class CommanderScopeTests
                     SearchAndRescueRating = 80,
                     CrimeRating = 80,
                     RaiseWeakestAreas = true,
+                    StockCarrier = true,
                 },
             ],
         };

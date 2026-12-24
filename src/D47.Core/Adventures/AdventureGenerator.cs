@@ -1467,7 +1467,7 @@ public sealed partial class AdventureGenerator(
     /// <summary>A drawable activity a changed objective may ask for, by the id the change step names it with.</summary>
     private sealed record DrawableChoice(string Id, DrawableActivity Row, string Phrase);
 
-    /// <summary>The activities a changed objective may ask for: every row of <see cref="ChapterActivities"/> not refused or barred, and no crime when the Commander refused crime.</summary>
+    /// <summary>The activities a changed objective may ask for: every row of <see cref="ChapterActivities"/> but the carrier stock, not refused or barred, and no crime when the Commander refused crime.</summary>
     private static IReadOnlyList<DrawableChoice> Drawable(AdventureAsk ask)
     {
         var refused = ask.Story?.Refused ?? ask.Barred ?? [];
@@ -1475,7 +1475,8 @@ public sealed partial class AdventureGenerator(
         return
         [
             .. ChapterActivities.All
-                .Where(row => !RefusedActivities.Refuses(refused, row.Kind, row.Family)
+                .Where(row => !ChapterActivities.StocksCarrier(row)
+                    && !RefusedActivities.Refuses(refused, row.Kind, row.Family)
                     && !(ask.CrimeRefused && row.Kind == TriggerKind.Mission && (MissionFamilies.IsIllegal(row.Family) || CrimeObjectives.IsFamily(row.Family))))
                 .Select(row => (Row: row, Key: RefusedActivities.Key(row.Kind, row.Family)))
                 .Where(pair => pair.Key is not null)
@@ -3324,7 +3325,7 @@ public sealed partial class AdventureGenerator(
             Filter = Trigger.Filter,
             Organic = Trigger.Organic,
             New = Trigger.New,
-            System = Kind is TriggerKind.Uss or TriggerKind.Map or TriggerKind.Signal or TriggerKind.Organic && !string.IsNullOrWhiteSpace(Trigger.System) ? Trigger.System.Trim() : null,
+            System = Kind is TriggerKind.Uss or TriggerKind.Map or TriggerKind.Signal or TriggerKind.Organic or TriggerKind.CarrierPark && !string.IsNullOrWhiteSpace(Trigger.System) ? Trigger.System.Trim() : null,
             Engineer = Trigger.Engineer,
             Stage = Trigger.Stage,
             Rank = Kind == TriggerKind.PowerRank ? Trigger.Rank : null,

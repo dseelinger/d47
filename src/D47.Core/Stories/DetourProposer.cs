@@ -74,7 +74,7 @@ public sealed class DetourProposer(
     [
         "arrive", "dock",
         .. Enum.GetValues<TriggerKind>()
-            .Where(kind => AdventureTrigger.IsCountedKind(kind) && kind != TriggerKind.Event)
+            .Where(kind => AdventureTrigger.IsCountedKind(kind) && kind is not (TriggerKind.Event or TriggerKind.CarrierLoad))
             .Select(kind => kind.ToString().ToLowerInvariant()),
     ];
 

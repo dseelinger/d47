@@ -187,6 +187,15 @@ public enum TriggerKind
 
     /// <summary><c>FactionKillBond</c> events earned on foot, from a <c>Disembark</c> or <c>DropshipDeploy</c> until the next <c>Embark</c>.</summary>
     OnFootBond,
+
+    /// <summary>Tons of one <see cref="AdventureTrigger.Commodity"/> a <c>CargoTransfer</c> moves to the Commander's fleet carrier while docked at it.</summary>
+    CarrierLoad,
+
+    /// <summary>The Commander's fleet carrier is in <see cref="AdventureTrigger.System"/>, by name. Not counted, not authorable.</summary>
+    CarrierPark,
+
+    /// <summary>A <c>CarrierTradeOrder</c> that opens a sell order for one <see cref="AdventureTrigger.Commodity"/> on the Commander's fleet carrier. Not counted, not authorable.</summary>
+    CarrierSell,
 }
 
 /// <summary>One field of an event and the value it has to hold.</summary>
@@ -268,7 +277,7 @@ public sealed record AdventureTrigger
 
     public string? Body { get; init; }
 
-    /// <summary>How many events, or tons for <see cref="TriggerKind.Sell"/>, <see cref="TriggerKind.Mine"/> and <see cref="TriggerKind.Contribute"/>, a counted beat waits for.</summary>
+    /// <summary>How many events, or tons for <see cref="TriggerKind.Sell"/>, <see cref="TriggerKind.Mine"/>, <see cref="TriggerKind.Contribute"/> and <see cref="TriggerKind.CarrierLoad"/>, a counted beat waits for. For a <see cref="TriggerKind.Dock"/> that starts a stock objective: the tons to buy there.</summary>
     public int? Count { get; init; }
 
     /// <summary>The faction a bond is awarded by or a mission is completed for, the side a conflict is fought for, or the faction a faction beat works for, as the journal spells it.</summary>
@@ -280,7 +289,7 @@ public sealed record AdventureTrigger
     /// <summary>For the mission kinds: the story's name for one mission; a <see cref="TriggerKind.MissionTaken"/> step binds it and the later steps refer to it.</summary>
     public string? Handle { get; init; }
 
-    /// <summary>The commodity sold or refined, compared as a folded symbol.</summary>
+    /// <summary>The commodity sold, refined or loaded, compared as a folded symbol.</summary>
     public string? Commodity { get; init; }
 
     /// <summary>The cargo, item, genus, category, signal, wreck or source type, the tech broker row an unlock beat waits for, the Power a pledge beat waits for, the suit mod, the name of what is rescued, or the war type (<c>war</c>, <c>civilwar</c> or <c>election</c>), that a counted beat is limited to.</summary>
@@ -304,7 +313,7 @@ public sealed record AdventureTrigger
     /// <summary>The hull of the owned ship that has what the objective needs, set when the ship aboard lacked it; null otherwise.</summary>
     public string? Ship { get; init; }
 
-    /// <summary>For <see cref="TriggerKind.Reach"/>: true when a fleet carrier stood in for the jump range, which the objective then does not name.</summary>
+    /// <summary>For <see cref="TriggerKind.Reach"/>: true when a fleet carrier stood in for the jump range, which the objective then does not name. For <see cref="TriggerKind.Dock"/> and <see cref="TriggerKind.Mine"/>: true on the first step of an objective that stocks the carrier.</summary>
     public bool? Carrier { get; init; }
 
     /// <summary>The engineer an <see cref="TriggerKind.Engineer"/> beat waits on.</summary>
@@ -334,13 +343,13 @@ public sealed record AdventureTrigger
     public static bool IsMissionHandleKind(TriggerKind kind) =>
         kind is TriggerKind.MissionTaken or TriggerKind.MissionDestination or TriggerKind.MissionComplete or TriggerKind.MissionAbandon;
 
-    /// <summary>Whether this kind is met by one event and carries nothing else.</summary>
+    /// <summary>Whether this kind is met by one event and sends the Commander's ship to no place.</summary>
     public static bool IsOnceKind(TriggerKind kind) =>
-        kind is TriggerKind.CarrierBuy or TriggerKind.Squadron or TriggerKind.SquadronFound or TriggerKind.Claim;
+        kind is TriggerKind.CarrierBuy or TriggerKind.Squadron or TriggerKind.SquadronFound or TriggerKind.Claim or TriggerKind.CarrierPark or TriggerKind.CarrierSell;
 
     /// <summary>Whether the ids this kind matches on are all present.</summary>
     public bool IsResolved => IsCounted
-        ? Count >= 1 && (Kind != TriggerKind.Faction || !string.IsNullOrWhiteSpace(Faction)) && (Kind != TriggerKind.Event || !string.IsNullOrWhiteSpace(Event))
+        ? Count >= 1 && (Kind != TriggerKind.Faction || !string.IsNullOrWhiteSpace(Faction)) && (Kind != TriggerKind.Event || !string.IsNullOrWhiteSpace(Event)) && (Kind != TriggerKind.CarrierLoad || !string.IsNullOrWhiteSpace(Commodity))
         : Kind switch
     {
         TriggerKind.Engineer => !string.IsNullOrWhiteSpace(Engineer) && EngineerStages.Rank(Stage) > 0,
@@ -364,6 +373,8 @@ public sealed record AdventureTrigger
             _ => false,
         },
         TriggerKind.CarrierBuy or TriggerKind.Squadron or TriggerKind.SquadronFound or TriggerKind.Claim or TriggerKind.Choice => true,
+        TriggerKind.CarrierPark => !string.IsNullOrWhiteSpace(System),
+        TriggerKind.CarrierSell => !string.IsNullOrWhiteSpace(Commodity),
         _ => false,
     };
 
@@ -371,7 +382,7 @@ public sealed record AdventureTrigger
     public string Describe() => Kind switch
     {
         TriggerKind.Arrive => $"arrive at {System ?? Address(SystemAddress)}",
-        TriggerKind.Dock => $"dock at {Station ?? Market(MarketId)}{In()}",
+        TriggerKind.Dock => $"dock at {Station ?? Market(MarketId)}{In()}{Buying()}",
         TriggerKind.Land => $"land on {Body ?? Address(SystemAddress, BodyId)}{In()}",
         TriggerKind.Scan => $"scan {Body ?? Address(SystemAddress, BodyId)}{In()}",
         TriggerKind.Rank => $"reach {Careers.RankSaid(Career, Rank)}",
@@ -428,6 +439,9 @@ public sealed record AdventureTrigger
         TriggerKind.MissionDestination => $"go to the destination of the {Handle?.Trim()} mission",
         TriggerKind.MissionComplete => $"complete the {Handle?.Trim()} mission",
         TriggerKind.MissionAbandon => $"abandon the {Handle?.Trim()} mission",
+        TriggerKind.CarrierLoad => $"load {Tons()} of {CommodityWord()} on your fleet carrier",
+        TriggerKind.CarrierPark => $"park your fleet carrier in {System?.Trim()}",
+        TriggerKind.CarrierSell => $"open a sell order for {CommodityWord()} on your fleet carrier",
         TriggerKind.Choice => "say which option you choose",
         TriggerKind.Event => Task?.Trim() ?? Event?.Trim() ?? "wait for an event",
         _ => Kind.ToString(),
@@ -503,6 +517,9 @@ public sealed record AdventureTrigger
             TriggerKind.MissionDestination => $"reached the destination of the {Handle?.Trim()} mission",
             TriggerKind.MissionComplete => $"completed the {Handle?.Trim()} mission",
             TriggerKind.MissionAbandon => $"abandoned the {Handle?.Trim()} mission",
+            TriggerKind.CarrierLoad => $"loaded {Tons()} of {CommodityWord()} on your fleet carrier",
+            TriggerKind.CarrierPark => $"parked your fleet carrier in {System?.Trim()}",
+            TriggerKind.CarrierSell => $"opened a sell order for {CommodityWord()} on your fleet carrier",
             _ => null,
         };
 
@@ -558,13 +575,14 @@ public sealed record AdventureTrigger
             TriggerKind.Contribute => string.IsNullOrWhiteSpace(Commodity)
                 ? $"Tons delivered to construction sites: {of}"
                 : $"Tons of {CommodityWord()} delivered to construction sites: {of}",
+            TriggerKind.CarrierLoad => $"{Capital(CommodityWord())} loaded on your fleet carrier: {of} t",
             TriggerKind.Event => $"{Capital(Describe())}: {of}",
             _ => $"{Capital(CommodityWord())} refined: {of} t",
         };
     }
 
     /// <summary>Whether this kind counts tons or credits, which are said at each quarter of the count rather than at every increase.</summary>
-    private bool CountsInQuarters => Kind is TriggerKind.Sell or TriggerKind.Mine or TriggerKind.Contribute or TriggerKind.DataSale;
+    private bool CountsInQuarters => Kind is TriggerKind.Sell or TriggerKind.Mine or TriggerKind.Contribute or TriggerKind.DataSale or TriggerKind.CarrierLoad;
 
     /// <summary>Whether a total rising from <paramref name="before"/> to <paramref name="after"/> is said: every increase, or for tons and credits a new quarter of the count.</summary>
     public bool SpeaksAt(int before, int after)
@@ -623,6 +641,7 @@ public sealed record AdventureTrigger
             TriggerKind.Contribute => string.IsNullOrWhiteSpace(Commodity)
                 ? $"{of} t delivered to construction sites."
                 : $"{of} t of {CommodityWord()} delivered to construction sites.",
+            TriggerKind.CarrierLoad => $"{of} t of {CommodityWord()} loaded on your fleet carrier.",
             TriggerKind.Event => $"{of}, {Describe()}.",
             _ => $"{Progress(done)}.",
         };
@@ -651,6 +670,9 @@ public sealed record AdventureTrigger
             ? $"Next: {Describe()}, counted from now. {Progress(0)}."
             : $"Next: {Describe()}."),
         TriggerKind.Bond => $"Next: {Describe()}, counted from now. {Progress(0)}. {BondWhere}",
+        _ when Stories.CarrierStock.HowTo(this) is { } stocking => IsCounted
+            ? $"Next: {Describe()}, counted from now. {Progress(0)}. {stocking}"
+            : $"Next: {Describe()}. {stocking}",
         _ when IsCounted => $"Next: {Describe()}, counted from now. {Progress(0)}.",
         _ => $"Next: {Describe()}.",
     });
@@ -667,6 +689,8 @@ public sealed record AdventureTrigger
 
         var gates = Kind == TriggerKind.Event
             ? Stories.ChapterActivities.EventGates(Event)
+            : Stories.CarrierStock.IsSource(this)
+            ? Stories.CarrierStock.For(Commodity)?.Gates ?? Stories.ActivityGate.None
             : (Stories.ChapterActivities.Find(Kind, MissionFamily, Organic)?.Gates ?? Stories.ActivityGate.None) & Stories.ChapterActivities.ShipGates;
 
         return Stories.ChapterActivities.ShipHas(gates) is { } has ? $"Your {Ship.Trim()} has the {has} for this." : null;
@@ -721,9 +745,13 @@ public sealed record AdventureTrigger
         ? $" at {station}"
         : MarketId is { } market ? $" at market {market.ToString(CultureInfo.InvariantCulture)}" : string.Empty;
 
+    /// <summary>What the first step of a stock objective buys at its station; empty for any other dock.</summary>
+    private string Buying() => Stories.CarrierStock.IsSource(this) ? $" and buy {Tons()} of {CommodityWord()}" : string.Empty;
+
     private string CommodityWord() =>
         string.IsNullOrWhiteSpace(Commodity)
             ? "any commodity"
+            : Stories.CarrierStock.IsStep(this) && Stories.CarrierStock.For(Commodity) is { } good ? good.Name
             : Commodity.TrimStart().StartsWith('$') ? Journal.JournalJson.Symbol(Commodity) ?? Commodity.Trim() : Commodity.Trim();
 
     /// <summary>"courier missions" for <c>Mission_Courier</c>, "missions" for any.</summary>

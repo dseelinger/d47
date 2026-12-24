@@ -133,7 +133,7 @@ public static class GoalClimb
         return ladder switch
         {
             "Combat" => row.Kind is TriggerKind.Bounty or TriggerKind.Bond or TriggerKind.Conflict || IsMission(row, CombatMissions),
-            "Trade" => row.Career is Career.Trading or Career.Mining or Career.Passengers or Career.SearchAndRescue,
+            "Trade" => row.Career is Career.Trading or Career.Mining or Career.Passengers or Career.SearchAndRescue && !ChapterActivities.StocksCarrier(row),
             "Explore" => row.Kind is TriggerKind.Discover or TriggerKind.Map or TriggerKind.Footfall || row is { Kind: TriggerKind.DataSale, Organic: false },
             "Exobiologist" => row.Kind == TriggerKind.Organic || row is { Kind: TriggerKind.DataSale, Organic: true },
             "Soldier" => row.Kind == TriggerKind.OnFootBond || IsMission(row, SoldierMissions),

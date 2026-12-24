@@ -20,6 +20,7 @@ public static class CommanderScope
         {
             CommanderGender = Read(overlay.CommanderGender, defaults.CommanderGender),
             RaiseWeakestAreas = overlay.RaiseWeakestAreas ?? defaults.RaiseWeakestAreas,
+            StockCarrier = overlay.StockCarrier ?? defaults.StockCarrier,
             Llm = stored.Llm with
             {
                 AboutMe = Read(overlay.AboutMe, defaults.Llm.AboutMe),
@@ -80,6 +81,7 @@ public static class CommanderScope
             },
             CareerRatings = stored.CareerRatings,
             RaiseWeakestAreas = stored.RaiseWeakestAreas,
+            StockCarrier = stored.StockCarrier,
         };
 
         if (fid is not { Length: > 0 })
@@ -141,6 +143,7 @@ public static class CommanderScope
             SearchAndRescueRating = overlay.SearchAndRescueRating ?? pending.SearchAndRescueRating,
             CrimeRating = overlay.CrimeRating ?? pending.CrimeRating,
             RaiseWeakestAreas = overlay.RaiseWeakestAreas ?? pending.RaiseWeakestAreas,
+            StockCarrier = overlay.StockCarrier ?? pending.StockCarrier,
         };
 
         if (updated == overlay)
@@ -241,6 +244,11 @@ public static class CommanderScope
             updated = updated with { RaiseWeakestAreas = next.RaiseWeakestAreas };
         }
 
+        if (next.StockCarrier != effective.StockCarrier)
+        {
+            updated = updated with { StockCarrier = next.StockCarrier };
+        }
+
         return updated;
     }
 
@@ -273,6 +281,7 @@ public static class CommanderScope
             Without(stored, fid, overlay with { SearchAndRescueRating = null }),
             Without(stored, fid, overlay with { CrimeRating = null }),
             Without(stored, fid, overlay with { RaiseWeakestAreas = null }),
+            Without(stored, fid, overlay with { StockCarrier = null }),
         ];
     }
 
@@ -300,7 +309,8 @@ public static class CommanderScope
                     && updated.PassengersRating is null
                     && updated.SearchAndRescueRating is null
                     && updated.CrimeRating is null
-                    && updated.RaiseWeakestAreas is null;
+                    && updated.RaiseWeakestAreas is null
+                    && updated.StockCarrier is null;
 
         return stored with { Commanders = empty ? [.. others] : [.. others, updated] };
     }

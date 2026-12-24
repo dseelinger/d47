@@ -24,6 +24,7 @@ public class TheAcknowledgementSaysWhatTheCommanderDidTests
         Handle = "the long haul",
         Engineer = "Felicity Farseer",
         Stage = "Unlocked",
+        Commodity = kind is TriggerKind.CarrierLoad or TriggerKind.CarrierSell ? "painite" : null,
         SiteName = "Site 7",
         Filter = kind switch
         {

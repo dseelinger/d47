@@ -62,6 +62,9 @@ internal static class TriggerConfirms
         [TriggerKind.MissionAbandon] = "that mission was abandoned, expired or failed — not why",
         [TriggerKind.Choice] = "the Commander said which option they chose — not that they did it",
         [TriggerKind.Event] = "that event happened as many times as the count, with those fields — not why, where, or what followed",
+        [TriggerKind.CarrierLoad] = "tons of that commodity were moved to the Commander's fleet carrier while docked at it — not where they came from, what they cost or who will buy them",
+        [TriggerKind.CarrierPark] = "the Commander's fleet carrier is in that system — not when it came there, why, or who visits it",
+        [TriggerKind.CarrierSell] = "a sell order for that commodity was opened on the Commander's fleet carrier — not its price, or that anyone has bought from it",
     };
 
     private const string StockBeacon = "the Ancient Key was collected at a Guardian beacon in that system, and the story's Guardian cores came aboard with it — not what the data says";

@@ -290,6 +290,12 @@ public partial class SettingsView : UserControl, D47.App.Panel.IFilterablePage, 
             settings.Changed -= OnSettingsChanged;
             settings.Changed += OnSettingsChanged;
 
+            // A row can appear on game state, which raises no settings change.
+            if (_tabPlaceId is not null)
+            {
+                Dispatcher.UIThread.Post(Refresh);
+            }
+
             if (vrHost is not null)
             {
                 vrHost.AnchorsChanged -= OnAnchorsChanged;

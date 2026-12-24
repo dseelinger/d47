@@ -172,7 +172,8 @@ public static class TestSurface
         Func<SpeechCapability.SpeechSurface, SpeechCapability.SpeechSurface>? speech = null,
         Func<ListeningCapability.ListeningSurface, ListeningCapability.ListeningSurface>? listening = null,
         Func<bool>? musicMaintainer = null,
-        Func<int>? musicRejectCount = null)
+        Func<int>? musicRejectCount = null,
+        GameStateStore? gameState = null)
     {
         var paths = new AppPaths(root ?? Path.Combine(FakeRoot, Guid.NewGuid().ToString("N")));
 
@@ -185,7 +186,7 @@ public static class TestSurface
         var registry = CapabilityRegistry.Build(BuiltinCapabilities.All(
             paths,
             new NoopVerbosity(),
-            new GameStateStore(),
+            gameState ?? new GameStateStore(),
             settings,
             new LlmAvailabilityState(providerConfigured: false),
             new SpendTracker(),

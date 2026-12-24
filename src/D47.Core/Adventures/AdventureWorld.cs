@@ -43,6 +43,12 @@ public sealed record AdventureWorld
     /// <summary>Whether the Commander is on foot: from a <c>Disembark</c> or <c>DropshipDeploy</c> to the next <c>Embark</c>, or as a system entry's <c>OnFoot</c> says.</summary>
     public bool IsOnFoot { get; init; }
 
+    /// <summary>The id of the Commander's own fleet carrier, which is also its market id; never a squadron's.</summary>
+    public long? CarrierId { get; init; }
+
+    /// <summary>The system the Commander's own fleet carrier is in.</summary>
+    public string? CarrierSystem { get; init; }
+
     public AdventureWorld Apply(JournalEvent journalEvent)
     {
         ArgumentNullException.ThrowIfNull(journalEvent);
@@ -57,6 +63,8 @@ public sealed record AdventureWorld
                 return this with { IsOnFoot = true };
             case "Embark":
                 return this with { IsOnFoot = false };
+            case "CarrierLocation" or "CarrierBuy" when !IsSquadronCarrier(journalEvent) && journalEvent.Long("CarrierID") is { } carrier:
+                return this with { CarrierId = carrier, CarrierSystem = journalEvent.String(journalEvent.Kind == "CarrierBuy" ? "Location" : "StarSystem") ?? CarrierSystem };
         }
 
         if (!BodyScans.IsSystemEntry(journalEvent))
@@ -74,6 +82,18 @@ public sealed record AdventureWorld
         var names = journalEvent.Raw.Long("SystemAddress") is { } address ? Names.SetItem(address, name) : Names;
 
         return withBodies with { System = name, Names = names, Standings = Standings.Apply(journalEvent) };
+    }
+
+    /// <summary>Whether the Commander's own fleet carrier is in <paramref name="system"/>.</summary>
+    public bool IsCarrierIn(string? system) =>
+        !string.IsNullOrWhiteSpace(system) && string.Equals(CarrierSystem, system.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether <paramref name="journalEvent"/> says it is about a squadron's carrier.</summary>
+    public static bool IsSquadronCarrier(JournalEvent journalEvent)
+    {
+        ArgumentNullException.ThrowIfNull(journalEvent);
+
+        return string.Equals(journalEvent.String("CarrierType"), "SquadronCarrier", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Whether <paramref name="journalEvent"/> is a <c>Disembark</c> that took the first footfall on its body.</summary>
