@@ -803,8 +803,6 @@ public sealed record CalloutSettings
 
     public bool NotableShepherdMoon { get; init; } = true;
 
-    public bool NotableNestedMoon { get; init; } = true;
-
     public bool NotableEccentricOrbit { get; init; } = true;
 
     public bool NotableFastRotator { get; init; } = true;

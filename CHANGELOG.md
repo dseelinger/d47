@@ -8,6 +8,16 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: with personality on, more of D47's lines come in your core's own words about half the time: long hyperspace tunnels, arrivals at home, your carrier or your stored ships, rival Power territory, ship transfers, F and G stars, a first footfall, and the short line when you reach a story objective. The names and numbers stay the same, and the written line is said when there is no language model or it does not answer in time.
+
+Changed: about half the replies to ship controls, such as "gear down", are in your core's own words. The language model writes a dozen of them at a time in the background, so a command never waits for one. The first command after D47 starts, or after you change core, gets one of the fixed replies.
+
+Changed: on entering a no-fire zone you are told to keep weapons stowed in a ship or SRV, and holstered on foot. With personality on, the station's controller or your own carrier's tower may word the notice differently. A wording that leaves out the zone or the weapons, or gets them wrong, is not said.
+
+Changed: new wording for five callouts. A station your ship does not fit: "Hutton Orbital does not have a landing pad size to accommodate your current ship." Arriving at a star nobody has sold data on: "Congratulations. You have discovered a new system." A target Spansh has no record of: "Next jump: undiscovered system." A target without a full scan: "Next system has 25 unscanned bodies.", without the number when Spansh has no body count. A first footfall: "Congratulations. You are the first human to set foot on this body."
+
+Removed: D47 no longer says that a scanned body is a moon of a moon, and the Moons of moons switch is gone from Settings › Your core › Exploring.
+
 Fixed: D47 no longer says you owe a faction a bounty or fine you have already paid. Since Law and Disorder, Elite writes the payment to the journal in a new form that D47 did not read, so the reminder came back in every system where that faction was present. A payment to a faction now clears what you owe it on every ship and on foot, and payments you have already made are found when D47 starts. They are also in your credit transactions, under fines and bounties paid, with what you paid to a Power.
 
 Changed: when you arrive in a system, D47 names Military Grade Alloys, Military Supercapacitors, Improvised Components, Pharmaceutical Isolators and the Proto materials for high grade emissions only when the faction that controls the system is in the state that produces them, in an Independent or Alliance system. Before, a minority faction at war was enough, so D47 named materials you would rarely find there. Core Dynamics Composites, Proprietary Composites and Imperial Shielding are named as before.

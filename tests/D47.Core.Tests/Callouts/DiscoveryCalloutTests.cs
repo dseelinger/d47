@@ -44,7 +44,7 @@ public class DiscoveryCalloutTests
         var said = Assert.Single(new DiscoveryCallout().Examine(Context(AutoScan(wasDiscovered: false))));
 
         Assert.Equal("discovery.1234", said.Key);
-        Assert.Contains("Undiscovered system", said.Text, StringComparison.Ordinal);
+        Assert.Equal("Congratulations. You have discovered a new system.", said.Text);
     }
 
     [Fact]

@@ -23,7 +23,7 @@ public sealed class DiscoveryCallout : ICallout
 
             yield return new Announcement(
                 $"discovery.{systemAddress}",
-                "Undiscovered system. Nobody has sold data on this star yet.");
+                "Congratulations. You have discovered a new system.");
         }
     }
 

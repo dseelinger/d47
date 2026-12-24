@@ -89,13 +89,8 @@ public sealed class NotableBodiesTests
         Assert.Empty(Kinds(Body("M", 6) with { Parents = [("Planet", 5)], SemiMajorAxis = 500 }));
 
     [Fact]
-    public void AMoonOfAMoonIsNested()
-    {
-        Assert.Equal(
-            [NotableKind.NestedMoon],
-            Kinds(Body() with { Parents = [("Planet", 2), ("Planet", 3), ("Star", 0)] }));
-        Assert.Empty(Kinds(Body() with { Parents = [("Planet", 2), ("Star", 0)] }));
-    }
+    public void AMoonOfAMoonIsNotNotable() =>
+        Assert.Empty(Kinds(Body() with { Parents = [("Planet", 2), ("Planet", 3), ("Star", 0)] }));
 
     [Theory]
     [InlineData(0.8, true)]
@@ -188,7 +183,7 @@ public sealed class NotableBodiesTests
         };
 
         Assert.Equal(
-            [NotableKind.NestedMoon, NotableKind.EccentricOrbit, NotableKind.LandableAtmosphere],
+            [NotableKind.EccentricOrbit, NotableKind.LandableAtmosphere],
             Kinds(body));
     }
 

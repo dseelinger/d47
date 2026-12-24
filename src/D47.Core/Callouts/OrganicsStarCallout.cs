@@ -7,6 +7,9 @@ public sealed class OrganicsStarCallout : ICallout
 {
     private readonly HashSet<long> _said = [];
 
+    /// <summary>Every F and G star key starts with this.</summary>
+    public const string KeyPrefix = "organicsStars.";
+
     public string Id => "organicsStars";
 
     public IEnumerable<Announcement> Examine(CalloutContext context)
@@ -27,7 +30,7 @@ public sealed class OrganicsStarCallout : ICallout
             }
 
             yield return new Announcement(
-                $"organicsStars.{systemAddress}",
+                $"{KeyPrefix}{systemAddress}",
                 $"Class {letter} star. Worth a full scan for organics.");
         }
     }

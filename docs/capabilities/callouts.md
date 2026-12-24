@@ -456,7 +456,7 @@ Before the trip, when the station you are heading for has no pad your ship fits,
 once ([#2782](https://github.com/dseelinger/d47/issues/2782)). It is on by default.
 
 ```text
-Hutton Orbital has no large pad. The Type-9 needs one.
+Hutton Orbital does not have a landing pad size to accommodate your current ship.
 ```
 
 It is said at two moments: when a station becomes your selected target, and when you accept a mission
@@ -510,6 +510,8 @@ A little conversation during a longer-than-usual jump. It starts once you are ac
 hyperspace, not when the drive begins charging — throttle up and cancel and you will hear
 nothing.
 
+With personality on and a language model set, about half of these lines are said in your core's own words instead, keeping every name and number.
+
 #### Arrivals {#arrival}
 
 Your home system, where your carrier is, and ships you have stored where you have just arrived:
@@ -517,6 +519,8 @@ Your home system, where your carrier is, and ships you have stored where you hav
 ```text
 Home. Welcome back to Shinrarta Dezhra.
 ```
+
+With personality on and a language model set, about half of these lines are said in your core's own words instead, keeping every name and number.
 
 #### Criminal systems {#criminal-system}
 
@@ -595,6 +599,9 @@ words rather than the lecture:
 ```text
 Hostile territory. Be on guard.
 ```
+
+With personality on and a language model set, about half of these lines are said in your core's own words instead, keeping every name and number. It stays a warning and
+takes no humor.
 
 One name is trimmed for the ear: the journal writes *A. Lavigny-Duval*,
 and a voice reading "A." is reading punctuation, so she is spoken as *Lavigny-Duval*.
@@ -1293,8 +1300,10 @@ supercruise jump. A cancelled jump followed by a new one may say it again.
 The first time you step onto a body whose scan has not yet recorded a footfall there:
 
 ```text
-First footfall on Smojue EB-O d6-37 AB 1 b.
+Congratulations. You are the first human to set foot on this body.
 ```
+
+With personality on and a language model set, about half of these lines are said in your core's own words instead, keeping every name and number.
 
 Elite writes no event for a first footfall; Directive 47 infers it from `WasFootfalled` on the
 body's `Scan` and the `Disembark` that follows it. A second `Disembark` on the same body says
@@ -1348,7 +1357,7 @@ When you scan a body with a rare trait, in the FSS, the discovery scan or the De
 Scanner:
 
 ```text
-Smojue EB-O d6-37 AB 1 b: a moon of a moon, on a highly eccentric orbit.
+Smojue EB-O d6-37 AB 1 b: on a highly eccentric orbit.
 ```
 
 Each trait is said once per body, at most three to a line, rarest first. A later scan can complete a
@@ -1358,7 +1367,6 @@ recorded and not said. Each trait has its own switch under the callout:
 
 - **Colliding binaries**: two bodies sharing a barycentre whose orbits touch at their closest.
 - **Shepherd moons**: a moon whose orbit lies inside its parent's rings.
-- **Moons of moons**: a body with two planets among its parents.
 - **Eccentric orbits**: an eccentricity of 0.8 or more.
 - **Fast rotators**: not tidally locked, turning once in under six hours.
 - **Wide rings**: a ring wider than ten times the body's radius.
@@ -1586,7 +1594,7 @@ See [Guardian logs](guardian-logs.md).
 On arrival, the game auto-scans the star you jumped to:
 
 ```text
-Undiscovered system. Nobody has sold data on this star yet.
+Congratulations. You have discovered a new system.
 ```
 
 `WasDiscovered` is false until a Commander sells data on the star — it means nobody has sold it, not
@@ -1617,6 +1625,8 @@ of the arrival star triggers:
 Class F star. Worth a full scan for organics.
 ```
 
+With personality on and a language model set, about half of these lines are said in your core's own words instead, keeping every name and number.
+
 In a sample of 322,892 fully scanned systems, F and G systems had a body with four or more organic
 signals about twice as often as K systems. Undiscovered means nobody has sold data on the star, which
 does not prove that no organics were logged there. It is said once per system, whether or not
@@ -1629,8 +1639,8 @@ Spansh about it once per session. When Spansh has no record of it, D47 plays a s
 before the jump:
 
 ```text
-Next jump: no record on Spansh.
-After this jump: no record on Spansh.
+Next jump: undiscovered system.
+After this jump: undiscovered system.
 ```
 
 The second line is said while a hyperspace jump is under way, when the target is the hop after the
@@ -1645,18 +1655,17 @@ jump has started or you have arrived by the time Spansh answers. Replace the chi
 
 Off by default. With **Unscanned targets** on, a targeted system that Spansh holds without a full scan
 is said before the jump, under the same rules as **Unrecorded targets**: once per system per session,
-no chime, nothing from a populated system or about a system you have visited, and "After this jump:"
-in place of "Next jump:" while a hyperspace jump is under way:
+no chime, nothing from a populated system or about a system you have visited, and "The system after
+this jump" in place of "Next system" while a hyperspace jump is under way:
 
 ```text
-Next jump: on record, nothing scanned.
-Next jump: on record, no full scan.
-Next jump: on record, 3 of 28 bodies scanned.
+Next system has 25 unscanned bodies.
+Next system has unscanned bodies.
 ```
 
 Nothing is said when the known bodies reach the body count, or when the system is populated. Most
-Spansh records outside inhabited space carry no body count, so D47 can say a full scan is not on
-record but often cannot say how many bodies are left. Each row silences only its own line.
+Spansh records outside inhabited space carry no body count, so D47 often leaves
+the number out. Each row silences only its own line.
 
 #### Picking up where you left off {#continuity}
 
@@ -1884,6 +1893,8 @@ from the transfer: the event's timestamp plus its transfer time.
 ```text
 Your Type-6 Transporter has arrived at Jameson Memorial.
 ```
+
+With personality on and a language model set, about half of these lines are said in your core's own words instead, keeping every name and number.
 
 The line uses the ship's own name where the fleet has one. It is said once. A transfer still in
 transit when d47 restarts is announced on time; one that fell due before d47 finished catching up on

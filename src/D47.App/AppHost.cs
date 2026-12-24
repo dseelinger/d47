@@ -2670,6 +2670,14 @@ public sealed class AppHost : IDisposable
         // at one surface rather than two that could disagree about what is reachable.
         ActionSurface actionSurface;
 
+        Core.Actions.Acknowledgements? acknowledgements = null;
+        acknowledgements = new Core.Actions.Acknowledgements
+        {
+            Writer = () => late.Host?.Writer.AcknowledgementWriter,
+            WrittenPercent = () => settings.Current.Llm.RewordPercent,
+            Low = core => _ = late.Host?.Writer.WriteAcknowledgementsAsync(core, acknowledgements!),
+        };
+
         var webAppClient = new D47.App.Web.WebAppClient(OpenWithShell, loggerFactory.CreateLogger<D47.App.Web.WebAppClient>());
         var webApp = new D47.Core.Web.WebAppLink(
             () => settings.Current,
@@ -2831,6 +2839,7 @@ public sealed class AppHost : IDisposable
                 },
                 actionSurface = new ActionSurface
                 {
+                    Acknowledgements = acknowledgements,
                     Binds = () => services.Binds.Current,
 
                     Status = () => status.Current,

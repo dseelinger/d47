@@ -1009,7 +1009,7 @@ this."* — is reworded by your language model in the voice of whoever the key s
 pirate, a patrol officer, a cruise liner's captain, or station traffic control. It keeps its
 attitude, so a pirate's threat is still a threat, and it keeps its listener. That sends the line to your language model
 provider. A message another player typed is never reworded and never reaches the model, and the
-comms panel shows Elite's wording either way. No-fire zone notices are said in d47's own words and are never sent to the language model.
+comms panel shows Elite's wording either way. No-fire zone notices are said in d47's own words. Entering one, you are told to keep weapons stowed in a ship or SRV, and holstered on foot. With personality on, the station's controller or your own carrier's tower may word it differently; a wording that leaves out the zone or the weapons, or gets them wrong, is dropped and d47's own is said.
 
 **An NPC that remarks on repeating itself then goes silent.** Elite's NPCs cycle a few canned lines, and a patrol or a pirate can say the same one many times. Each speaker's line is spoken twice. The third time, the speaker says a short remark in its own voice about repeating itself, written by your language model with personality on and taken from a small fixed pool without it. After the remark, every later canned line from that speaker is silent, whatever it says, and a restart of d47 does not reset the counts. The speaker stays silent until that speaker has sent no canned line for five minutes of journal time, or you jump. The remark is always put to your language model when personality is on and a model is set. Station notices, your own carrier and player messages are never counted.
 

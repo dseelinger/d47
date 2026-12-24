@@ -299,8 +299,7 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
             _waiting.RemoveAll(other => other.IsStep && other.FrontierId == moment.FrontierId && other.Adventure.Key == moment.Adventure.Key && other.Position < moment.Position);
             _waiting.Add(moment with { At = context.Now });
 
-            // And the acknowledgement, now, with no settle and no model behind it — see <see
-            // cref="AdventureAcks"/> for why it is split off from the beat at all.
+            // And the acknowledgement, now, with no settle: <see cref="AdventureAcks"/>, in the core's words or as written.
             if (!moment.IsOpening && !moment.IsFailure && !context.InOperation)
             {
                 yield return new Announcement($"{AckPrefix}{moment.Adventure.Key}.{moment.Beat}{(moment.Step is { } step ? "." + step.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)}", Acknowledgement(moment, _acks++))

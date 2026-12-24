@@ -8,6 +8,9 @@ namespace D47.Core.Callouts;
 /// </summary>
 public sealed class RivalTerritoryCallout : ICallout
 {
+    /// <summary>Every rival-territory key starts with this.</summary>
+    public const string KeyPrefix = "territory.rival.";
+
     public string Id => "rival-territory";
 
     /// <summary>How long an attack keeps this quiet after the last sign of it.</summary>
@@ -94,7 +97,7 @@ public sealed class RivalTerritoryCallout : ICallout
             ? $"{SaidName(power)} controls this system, and you fly for {SaidName(state!.Pledge.Power!)}. You are exposed here."
             : "Hostile territory. Be on guard.";
 
-        yield return new Announcement($"territory.rival.{location.StarSystem}", text)
+        yield return new Announcement($"{KeyPrefix}{location.StarSystem}", text)
         {
             Cue = AlertCue.RivalTerritory,
             Cooldown = Cooldown,

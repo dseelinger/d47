@@ -5,6 +5,9 @@ namespace D47.Core.Callouts;
 /// <summary>Where you have just arrived (Phase 8, "Recognize where you have arrived" and "Home System").</summary>
 public sealed class ArrivalCallout : ICallout
 {
+    /// <summary>Every arrival key starts with this.</summary>
+    public const string KeyPrefix = "arrival.";
+
     public string Id => "arrival";
 
     /// <summary>The flying Commander's home system, as they typed it; read at each arrival.</summary>
@@ -46,7 +49,7 @@ public sealed class ArrivalCallout : ICallout
 
         if (HomeSystem?.Invoke() is { Length: > 0 } home && string.Equals(system, home, StringComparison.OrdinalIgnoreCase))
         {
-            yield return new Announcement("arrival.home", $"Home. Welcome back to {system}.")
+            yield return new Announcement(KeyPrefix + "home", $"Home. Welcome back to {system}.")
             {
                 Cooldown = TimeSpan.FromMinutes(5),
             };
@@ -57,7 +60,7 @@ public sealed class ArrivalCallout : ICallout
         {
             var name = carrier.Name ?? carrier.CallSign;
 
-            yield return new Announcement("arrival.carrier", $"{name} is here.")
+            yield return new Announcement(KeyPrefix + "carrier", $"{name} is here.")
             {
                 Cooldown = TimeSpan.FromMinutes(5),
             };
@@ -73,7 +76,7 @@ public sealed class ArrivalCallout : ICallout
                 ? $"{stored[0].Describe()} is stored here."
                 : $"{stored.Length} of your ships are stored here.";
 
-            yield return new Announcement("arrival.ships", what)
+            yield return new Announcement(KeyPrefix + "ships", what)
             {
                 Cooldown = TimeSpan.FromMinutes(5),
             };

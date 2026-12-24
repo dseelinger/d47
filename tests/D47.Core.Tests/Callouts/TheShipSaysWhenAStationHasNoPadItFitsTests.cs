@@ -94,8 +94,7 @@ public class TheShipSaysWhenAStationHasNoPadItFitsTests
 
         var line = Assert.Single(Tick(callout, Flying("type9"), Selecting("Hutton Orbital")));
 
-        Assert.StartsWith("Hutton Orbital has no large pad. The ", line);
-        Assert.EndsWith(" needs one.", line);
+        Assert.Equal("Hutton Orbital does not have a landing pad size to accommodate your current ship.", line);
     }
 
     [Fact]
@@ -105,7 +104,7 @@ public class TheShipSaysWhenAStationHasNoPadItFitsTests
 
         var line = Assert.Single(Tick(callout, Flying("python"), Selecting("Outpost One")));
 
-        Assert.StartsWith("Outpost One has no medium pad.", line);
+        Assert.Equal("Outpost One does not have a landing pad size to accommodate your current ship.", line);
     }
 
     [Fact]
@@ -212,7 +211,7 @@ public class TheShipSaysWhenAStationHasNoPadItFitsTests
 
         var line = Assert.Single(Tick(callout, Flying("type9"), Selecting(null), events: Accepted("Hutton Orbital")));
 
-        Assert.StartsWith("Hutton Orbital has no large pad.", line);
+        Assert.Equal("Hutton Orbital does not have a landing pad size to accommodate your current ship.", line);
     }
 
     [Fact]

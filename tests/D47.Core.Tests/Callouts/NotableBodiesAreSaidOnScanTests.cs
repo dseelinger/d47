@@ -16,7 +16,7 @@ public class NotableBodiesAreSaidOnScanTests
         """;
 
     private const string Eccentric = """"
-        ,"Parents":[{"Planet":2},{"Planet":1},{"Star":0}],"Eccentricity":0.9
+        ,"Parents":[{"Planet":2},{"Planet":1},{"Star":0}],"Eccentricity":0.9,"RotationPeriod":7200.0
         """";
 
     private static readonly string Ringed = Scan(
@@ -50,7 +50,7 @@ public class NotableBodiesAreSaidOnScanTests
         var scan = Scan(3, "AB 1 b", Eccentric);
 
         Assert.Equal(
-            ["S AB 1 b: a moon of a moon, on a highly eccentric orbit."],
+            ["S AB 1 b: on a highly eccentric orbit, turning once every 2 hours."],
             Said(new NotableBodyCallout(), Commander(scan), scan));
     }
 
@@ -60,7 +60,7 @@ public class NotableBodiesAreSaidOnScanTests
         var scan = Scan(3, "AB 1 b", Eccentric);
         var callout = new NotableBodyCallout { Criterion = kind => kind != NotableKind.EccentricOrbit };
 
-        Assert.Equal(["S AB 1 b: a moon of a moon."], Said(callout, Commander(scan), scan));
+        Assert.Equal(["S AB 1 b: turning once every 2 hours."], Said(callout, Commander(scan), scan));
     }
 
     [Fact]
@@ -114,13 +114,14 @@ public class NotableBodiesAreSaidOnScanTests
     {
         var scan = Scan(3, "AB 1 b", """
             ,"Parents":[{"Planet":2},{"Planet":1},{"Star":0}],"Eccentricity":0.9,"RotationPeriod":7200.0,"Radius":100.0
+            ,"Landable":true,"Atmosphere":"thin argon atmosphere"
             ,"Rings":[{"Name":"S AB 1 b A Ring","RingClass":"eRingClass_Rocky","InnerRad":1000.0,"OuterRad":100000.0}]
             """);
 
         var said = Assert.Single(Said(new NotableBodyCallout(), Commander(scan), scan));
 
         Assert.Equal(
-            "S AB 1 b: a moon of a moon, on a highly eccentric orbit, turning once every 2 hours.",
+            "S AB 1 b: on a highly eccentric orbit, turning once every 2 hours, with very wide rings.",
             said);
     }
 }

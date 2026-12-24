@@ -91,6 +91,13 @@ public sealed class Rewording(RewordChance chance, ILogger? logger)
         }
 
         if (said is not null
+            && StationNotices.Normalise(announcement.MessageKey) is { } notice
+            && !StationNotices.Keeps(notice, announcement.OnFoot, said))
+        {
+            said = null;
+        }
+
+        if (said is not null
             && announcement.Liaison is { Systems.Count: > 0 } briefing
             && briefing.Systems.Any(system => !said.Contains(system, StringComparison.OrdinalIgnoreCase)))
         {

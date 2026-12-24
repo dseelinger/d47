@@ -173,6 +173,11 @@ Two or three words — *"Aye."*, *"Done."*, *"Acknowledged."*, *"Aye, gear down.
 same one twice running. Which key was pressed is not part of it. You asked for the gear, not for a
 report on the keyboard.
 
+With personality on and a language model set, about half of these are in your core's own words. Your
+language model writes a dozen at a time in the background, from your core's character alone, so a
+command never waits for one. The first command after D47 starts, or after you change core, is always
+answered with one of the fixed replies above, and so is every command to a stock core.
+
 The key is still in the log, and in the result the AI reads:
 
 ```text

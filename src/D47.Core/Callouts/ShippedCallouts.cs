@@ -558,7 +558,6 @@ public static class ShippedCallouts
     {
         D47.Core.Knowledge.NotableKind.CollidingBinary => callouts.NotableCollidingBinary,
         D47.Core.Knowledge.NotableKind.ShepherdMoon => callouts.NotableShepherdMoon,
-        D47.Core.Knowledge.NotableKind.NestedMoon => callouts.NotableNestedMoon,
         D47.Core.Knowledge.NotableKind.EccentricOrbit => callouts.NotableEccentricOrbit,
         D47.Core.Knowledge.NotableKind.FastRotator => callouts.NotableFastRotator,
         D47.Core.Knowledge.NotableKind.WideRings => callouts.NotableWideRings,

@@ -1,8 +1,8 @@
 namespace D47.Core.Callouts;
 
 /// <summary>
-/// d47's own lines for Frontier's no-fire zone notices. They are never sent to a language model.
-/// Each line holds an <c>{0}</c> slot for the form of address.
+/// d47's own lines for Frontier's no-fire zone notices, spoken as written or put to a model as the line to vary.
+/// Each line holds an <c>{0}</c> slot for the form of address; an entered line holds <c>{1}</c> for how weapons are kept.
 /// </summary>
 public static class StationNotices
 {
@@ -15,14 +15,14 @@ public static class StationNotices
 
     public static readonly IReadOnlyList<string> EnteredLines =
     [
-        "You are now inside the no-fire zone, {0}. Hold your fire.",
-        "You have entered the no-fire zone, {0}. Weapons are to be held.",
-        "Inside the no-fire zone now, {0}. Hold your weapons.",
-        "You've crossed into the no-fire zone, {0}. Hold all weapons.",
-        "Welcome inside the no-fire zone, {0}. No shooting from here on.",
-        "No-fire zone entered, {0}. Hold your fire until you leave it.",
-        "{0}, that's the no-fire zone and you are inside it. Weapons held.",
-        "You are inside the no-fire zone, {0}. Hold your guns holstered.",
+        "You are now inside the no-fire zone, {0}. Keep weapons {1}.",
+        "You have entered the no-fire zone, {0}. Keep your weapons {1}.",
+        "Inside the no-fire zone now, {0}. Weapons stay {1}.",
+        "You've crossed into the no-fire zone, {0}. Keep all weapons {1}.",
+        "Welcome inside the no-fire zone, {0}. Weapons are to stay {1}.",
+        "No-fire zone entered, {0}. Keep weapons {1} until you leave it.",
+        "{0}, that's the no-fire zone and you are inside it. Keep weapons {1}.",
+        "You are inside the no-fire zone, {0}. Keep those weapons {1}.",
     ];
 
     public static readonly IReadOnlyList<string> ExitedLines =
@@ -67,6 +67,34 @@ public static class StationNotices
 
         return previous == index ? (index + 1) % count : index;
     }
+
+    /// <summary>How weapons are kept inside the zone: holstered on foot, stowed in a ship or vehicle.</summary>
+    public static string WeaponsKept(bool onFoot) => onFoot ? "holstered" : "stowed";
+
+    /// <summary>Phrases that turn a notice into a different order, or say the opposite of what happened.</summary>
+    private static readonly string[] Wrong =
+        ["not entered", "live", "keep out", "keep clear", "not permitted", "no exit", "disengage"];
+
+    private static readonly string[] Leaving = ["left", "leaving", "clear", "out of", "outside", "behind"];
+
+    /// <summary>
+    /// Whether a model's rewording still says which way the boundary was crossed and, on the way in, how weapons are kept.
+    /// </summary>
+    public static bool Keeps(string normalisedKey, bool onFoot, string said)
+    {
+        ArgumentNullException.ThrowIfNull(said);
+
+        if (!Has(said, "fire zone") || Wrong.Any(wrong => Has(said, wrong)))
+        {
+            return false;
+        }
+
+        return normalisedKey == Entered
+            ? Has(said, onFoot ? "holster" : "stow") && !Has(said, onFoot ? "stow" : "holster")
+            : Leaving.Any(word => Has(said, word)) && !Has(said, "holster") && !Has(said, "stow");
+    }
+
+    private static bool Has(string said, string wanted) => said.Contains(wanted, StringComparison.OrdinalIgnoreCase);
 
     public static IReadOnlyList<string> PoolFor(string normalisedKey) =>
         normalisedKey == Entered ? EnteredLines : ExitedLines;

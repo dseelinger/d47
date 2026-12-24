@@ -18,12 +18,12 @@ public class OnlySomeLinesAreSaidInCharacterTests
     }
 
     /// <summary>
-    /// Every routine callout that is not the carrier's and not ambient goes out as authored too.
+    /// A routine callout with no brief of its own goes out as authored too.
     /// </summary>
     [Theory]
     [InlineData("fuel.low")]
     [InlineData("route.progress")]
-    [InlineData("arrival.home")]
+    [InlineData("discovery.42")]
     [InlineData("materials.full")]
     [InlineData("prospector.content")]
     [InlineData("checklist.step")]

@@ -17,8 +17,7 @@ public sealed class PadTooSmallCallout(ILogger<PadTooSmallCallout> logger) : ICa
         string? SystemName,
         string Station,
         PadSize Needed,
-        string ShipKey,
-        string ShipName);
+        string ShipKey);
 
     // Tick thread only.
     private readonly List<Pending> _waiting = [];
@@ -61,7 +60,6 @@ public sealed class PadTooSmallCallout(ILogger<PadTooSmallCallout> logger) : ICa
 
         var shipKey = ShipKey(state);
         var needed = state.Ship.IsKnown ? NeededPad(state.Ship.Type) : null;
-        var shipName = state.Ship.Type is { Length: > 0 } type ? EliteSpecifications.HullSaid(type) : null;
 
         var current = Combine(selected, shipKey);
 
@@ -78,20 +76,20 @@ public sealed class PadTooSmallCallout(ILogger<PadTooSmallCallout> logger) : ICa
                 _announced = null;
             }
 
-            if (selected is { } target && needed is { } size && shipKey is not null && shipName is not null)
+            if (selected is { } target && needed is { } size && shipKey is not null)
             {
-                _waiting.Add(new Pending(true, target.System, null, target.Name, size, shipKey, shipName));
+                _waiting.Add(new Pending(true, target.System, null, target.Name, size, shipKey));
             }
         }
 
-        if (needed is { } missionPad && shipKey is not null && shipName is not null)
+        if (needed is { } missionPad && shipKey is not null)
         {
             foreach (var journalEvent in context.Events)
             {
                 if (journalEvent.Kind == "MissionAccepted"
                     && Mission.Of(journalEvent) is { DestinationStation: { Length: > 0 } station, DestinationSystem: { Length: > 0 } system })
                 {
-                    _waiting.Add(new Pending(false, null, system, station, missionPad, shipKey, shipName));
+                    _waiting.Add(new Pending(false, null, system, station, missionPad, shipKey));
                 }
             }
         }
@@ -154,19 +152,19 @@ public sealed class PadTooSmallCallout(ILogger<PadTooSmallCallout> logger) : ICa
     }
 
     /// <summary>The line for a ship needing <paramref name="needed"/>, or null where the station has a pad it fits or is not known to lack one.</summary>
-    internal static string? Warning(StarSystemProfile? profile, string station, PadSize needed, string shipName)
+    internal static string? Warning(StarSystemProfile? profile, string station, PadSize needed)
     {
         var found = profile?.Stations.FirstOrDefault(candidate =>
             string.Equals(candidate.Name, station, StringComparison.OrdinalIgnoreCase)
             && candidate.Kind is not (StationKind.FleetCarrier or StationKind.Settlement));
 
         return found?.LargestPad is { } largest && largest < needed
-            ? $"{found.Name} has no {needed.ToString().ToLowerInvariant()} pad. The {shipName} needs one."
+            ? $"{found.Name} does not have a landing pad size to accommodate your current ship."
             : null;
     }
 
     private static string? WarningFor(StarSystemProfile? profile, Pending entry) =>
-        Warning(profile, entry.Station, entry.Needed, entry.ShipName);
+        Warning(profile, entry.Station, entry.Needed);
 
     private static (long System, string Name)? SelectedStation(GameStatus status) =>
         status.IsKnown && status.Destination is { Body: not 0, Name: { Length: > 0 } name } destination

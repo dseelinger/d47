@@ -127,7 +127,7 @@ public class ATargetWithNoRecordIsSaidBeforeTheJumpTests
 
         var said = Assert.Single(Tick(callout, Commander(), TargetEvent));
 
-        Assert.Equal("Next jump: no record on Spansh.", said.Text);
+        Assert.Equal("Next jump: undiscovered system.", said.Text);
         Assert.Equal($"unrecorded-target.{Target}", said.Key);
         Assert.Equal(AlertCue.NoRecord, said.Cue);
         Assert.Equal(CalloutUrgency.Routine, said.Urgency);
@@ -231,7 +231,7 @@ public class ATargetWithNoRecordIsSaidBeforeTheJumpTests
 
         var said = Assert.Single(Tick(callout, Commander(), JumpToOther, TargetEvent));
 
-        Assert.Equal("After this jump: no record on Spansh.", said.Text);
+        Assert.Equal("After this jump: undiscovered system.", said.Text);
     }
 
     [Fact]
@@ -271,10 +271,11 @@ public class ATargetWithNoRecordIsSaidBeforeTheJumpTests
     }
 
     [Theory]
-    [InlineData(0, null, "Next jump: on record, nothing scanned.")]
-    [InlineData(0, 28, "Next jump: on record, nothing scanned.")]
-    [InlineData(5, null, "Next jump: on record, no full scan.")]
-    [InlineData(3, 28, "Next jump: on record, 3 of 28 bodies scanned.")]
+    [InlineData(0, null, "Next system has unscanned bodies.")]
+    [InlineData(0, 28, "Next system has 28 unscanned bodies.")]
+    [InlineData(5, null, "Next system has unscanned bodies.")]
+    [InlineData(3, 28, "Next system has 25 unscanned bodies.")]
+    [InlineData(27, 28, "Next system has 1 unscanned body.")]
     public void ARecordWithoutAFullScanIsSaidWithNoCue(int known, int? count, string line)
     {
         var callout = Callout(Holding(new SystemSurvey("Faraway", count, known, 0)), noRecord: true, unscanned: true);
@@ -310,7 +311,7 @@ public class ATargetWithNoRecordIsSaidBeforeTheJumpTests
 
         var said = Assert.Single(Tick(callout, Commander(), JumpToOther, TargetEvent));
 
-        Assert.Equal("After this jump: on record, 3 of 28 bodies scanned.", said.Text);
+        Assert.Equal("The system after this jump has 25 unscanned bodies.", said.Text);
     }
 
     [Fact]
@@ -333,7 +334,7 @@ public class ATargetWithNoRecordIsSaidBeforeTheJumpTests
         Assert.Empty(Tick(Callout(partial, noRecord: true, unscanned: false), Commander(), TargetEvent));
 
         var said = Assert.Single(Tick(Callout(new FakeSystems(), noRecord: true, unscanned: false), Commander(), TargetEvent));
-        Assert.Equal("Next jump: no record on Spansh.", said.Text);
+        Assert.Equal("Next jump: undiscovered system.", said.Text);
     }
 
     [Fact]
@@ -342,7 +343,7 @@ public class ATargetWithNoRecordIsSaidBeforeTheJumpTests
         Assert.Empty(Tick(Callout(new FakeSystems(), noRecord: false, unscanned: true), Commander(), TargetEvent));
 
         var said = Assert.Single(Tick(Callout(Holding(new SystemSurvey("Faraway", 28, 3, 0)), noRecord: false, unscanned: true), Commander(), TargetEvent));
-        Assert.Equal("Next jump: on record, 3 of 28 bodies scanned.", said.Text);
+        Assert.Equal("Next system has 25 unscanned bodies.", said.Text);
     }
 
     [Fact]

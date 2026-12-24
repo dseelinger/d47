@@ -7,7 +7,6 @@ public enum NotableKind
 {
     CollidingBinary,
     ShepherdMoon,
-    NestedMoon,
     EccentricOrbit,
     FastRotator,
     WideRings,
@@ -41,11 +40,6 @@ public static class NotableBodies
         if (IsShepherd(body, system))
         {
             traits.Add(new NotableTrait(NotableKind.ShepherdMoon));
-        }
-
-        if (body.Parents.Count(parent => parent.Kind == "Planet") >= 2)
-        {
-            traits.Add(new NotableTrait(NotableKind.NestedMoon));
         }
 
         if (body.Eccentricity >= EccentricityThreshold)

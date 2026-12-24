@@ -9,7 +9,7 @@ namespace D47.Core.Callouts;
 /// <summary>A system targeted for a jump that the galaxy record lacks, or holds without a full scan, said before the jump.</summary>
 public sealed class UnrecordedTargetCallout(ILogger<UnrecordedTargetCallout> logger) : ICallout
 {
-    private const string NoRecordSaid = "no record on Spansh.";
+    private const string NoRecordSaid = "undiscovered system.";
 
     private enum Outcome
     {
@@ -104,12 +104,12 @@ public sealed class UnrecordedTargetCallout(ILogger<UnrecordedTargetCallout> log
                 continue;
             }
 
-            var opening = _jumpingTo is null ? "Next jump" : "After this jump";
-
             if (answer.Outcome == Outcome.NoRecord)
             {
                 if (SaysNoRecord())
                 {
+                    var opening = _jumpingTo is null ? "Next jump" : "After this jump";
+
                     yield return new Announcement($"unrecorded-target.{address}", $"{opening}: {NoRecordSaid}")
                     {
                         Cue = AlertCue.NoRecord,
@@ -118,7 +118,9 @@ public sealed class UnrecordedTargetCallout(ILogger<UnrecordedTargetCallout> log
             }
             else if (answer.Outcome == Outcome.Recorded && SaysUnscanned() && Unscanned(answer.Survey) is { } unscanned)
             {
-                yield return new Announcement($"unscanned-target.{address}", $"{opening}: {unscanned}");
+                var system = _jumpingTo is null ? "Next system" : "The system after this jump";
+
+                yield return new Announcement($"unscanned-target.{address}", $"{system} has {unscanned}.");
             }
         }
     }
@@ -130,14 +132,12 @@ public sealed class UnrecordedTargetCallout(ILogger<UnrecordedTargetCallout> log
             return null;
         }
 
-        if (survey.KnownBodies == 0)
+        return (survey.BodyCount - survey.KnownBodies) switch
         {
-            return "on record, nothing scanned.";
-        }
-
-        return survey.BodyCount is { } total
-            ? $"on record, {survey.KnownBodies} of {total} bodies scanned."
-            : "on record, no full scan.";
+            null => "unscanned bodies",
+            1 => "1 unscanned body",
+            var left => $"{left} unscanned bodies",
+        };
     }
 
     private void Ask(CommanderGameState? state, long address)

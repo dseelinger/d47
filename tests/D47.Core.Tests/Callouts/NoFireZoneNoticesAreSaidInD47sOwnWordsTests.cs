@@ -69,9 +69,8 @@ public class NoFireZoneNoticesAreSaidInD47sOwnWordsTests
             Assert.True(
                 new[] { "entered", "inside", "crossed into" }.Any(w => line.Contains(w, StringComparison.OrdinalIgnoreCase)),
                 line);
-            Assert.True(
-                new[] { "hold", "held", "no shooting" }.Any(w => line.Contains(w, StringComparison.OrdinalIgnoreCase)),
-                line);
+            Assert.Contains("weapons", line, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("{1}", line, StringComparison.Ordinal);
         }
     }
 
@@ -91,15 +90,28 @@ public class NoFireZoneNoticesAreSaidInD47sOwnWordsTests
     [Theory]
     [InlineData(Entered)]
     [InlineData(Exited)]
-    public void AStationNoticeIsAPoolLineAndNeverGoesToTheModel(string key)
+    public void AStationNoticeIsAPoolLineThatAModelMayVary(string key)
     {
         var read = Reader().Read(Notice(key, "Jameson Memorial"));
 
         Assert.NotNull(read);
         var pool = key == Entered ? StationNotices.EnteredLines : StationNotices.ExitedLines;
-        Assert.Contains(read.Text, pool.Select(l => string.Format(System.Globalization.CultureInfo.InvariantCulture, l, "pilot")));
-        Assert.Null(FlavourBriefs.For(read, personalityEnabled: true));
+        Assert.Contains(read.Text, pool.Select(l => string.Format(System.Globalization.CultureInfo.InvariantCulture, l, "pilot", "stowed")));
+        Assert.NotNull(FlavourBriefs.For(read, personalityEnabled: true));
+        Assert.Null(FlavourBriefs.For(read, personalityEnabled: false));
         Assert.Contains("No fire zone", read.Transcript, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true, "holstered", "stowed")]
+    [InlineData(false, "stowed", "holstered")]
+    public void WeaponsAreHolsteredOnFootAndStowedAboard(bool onFoot, string said, string unsaid)
+    {
+        var read = Reader().Read(Notice(Entered, "Jameson Memorial"), onFoot);
+
+        Assert.NotNull(read);
+        Assert.Contains(said, read.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(unsaid, read.Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -111,7 +123,7 @@ public class NoFireZoneNoticesAreSaidInD47sOwnWordsTests
         Assert.Equal(IncomingMessages.CarrierCannedKey, read.Key);
         Assert.Contains("Commander Seelinger", read.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("pilot", read.Text, StringComparison.Ordinal);
-        Assert.Null(FlavourBriefs.For(read, personalityEnabled: true));
+        Assert.Contains(read.Text, FlavourBriefs.For(read, personalityEnabled: true)!.Instruction, StringComparison.Ordinal);
     }
 
     [Theory]

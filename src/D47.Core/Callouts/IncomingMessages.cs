@@ -145,7 +145,7 @@ public sealed partial class IncomingMessages : ICallout
                 continue;
             }
 
-            if (Read(journalEvent) is { } message)
+            if (Read(journalEvent, context.Status.OnFoot) is { } message)
             {
                 yield return message;
             }
@@ -164,11 +164,12 @@ public sealed partial class IncomingMessages : ICallout
 
     private readonly Dictionary<string, int> lastNotice = new(StringComparer.Ordinal);
 
-    public Announcement? Read(JournalEvent journalEvent) =>
-        ReadCore(journalEvent) is { } read ? InOwnWords(read, journalEvent.Timestamp) : null;
+    /// <param name="onFoot">Whether the Commander is on foot, which decides how a no-fire zone notice names weapons.</param>
+    public Announcement? Read(JournalEvent journalEvent, bool onFoot = false) =>
+        ReadCore(journalEvent) is { } read ? InOwnWords(read, journalEvent.Timestamp, onFoot) : null;
 
     /// <summary>A no-fire zone notice is said from d47's own pool, never Elite's wording.</summary>
-    private Announcement InOwnWords(Announcement read, DateTimeOffset at)
+    private Announcement InOwnWords(Announcement read, DateTimeOffset at, bool onFoot)
     {
         if (StationNotices.Normalise(read.MessageKey) is not { } key)
         {
@@ -188,7 +189,12 @@ public sealed partial class IncomingMessages : ICallout
             ? CommanderAddress.Said(CommanderName)
             : StationNotices.StationAddress;
 
-        return read with { Text = string.Format(System.Globalization.CultureInfo.InvariantCulture, pool[index], address) };
+        return read with
+        {
+            Text = string.Format(
+                System.Globalization.CultureInfo.InvariantCulture, pool[index], address, StationNotices.WeaponsKept(onFoot)),
+            OnFoot = onFoot,
+        };
     }
 
     private Announcement? ReadCore(JournalEvent journalEvent)

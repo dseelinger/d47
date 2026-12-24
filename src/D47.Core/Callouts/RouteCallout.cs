@@ -164,6 +164,8 @@ public sealed class RouteCallout(ILogger? logger = null) : ICallout
 /// </summary>
 public sealed class LongJumpCallout : ICallout
 {
+    public const string Key = "jump.long";
+
     public string Id => "hyperspace-tunnel-delay";
 
     /// <summary>Configurable, defaulting to the 20 seconds the checklist specifies.</summary>
@@ -207,7 +209,7 @@ public sealed class LongJumpCallout : ICallout
         var destination = context.State?.Location.JumpDestination;
 
         yield return new Announcement(
-            "jump.long",
+            Key,
             destination is null
                 ? $"That is a long one. {(int)elapsed.TotalSeconds} seconds in the tunnel so far."
                 : $"A long crossing to {destination}. {(int)elapsed.TotalSeconds} seconds so far.");

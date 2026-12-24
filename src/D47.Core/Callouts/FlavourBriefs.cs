@@ -103,7 +103,9 @@ public static class FlavourBriefs
             return null;
         }
 
-        if (IsProceduralNotice(announcement.Key))
+        if (IsProceduralNotice(announcement.Key)
+            || StationNotices.IsNotice(announcement.MessageKey)
+            || announcement.Key.StartsWith(RivalTerritoryCallout.KeyPrefix, StringComparison.Ordinal))
         {
             return null;
         }
@@ -145,9 +147,19 @@ public static class FlavourBriefs
         ArgumentNullException.ThrowIfNull(announcement);
 
         // A module's text is spoken as the module sent it and never handed to a model.
-        if (!personalityEnabled || StationNotices.IsNotice(announcement.MessageKey) || Modules.ModuleSpeechCallout.Owns(announcement.Key))
+        if (!personalityEnabled || Modules.ModuleSpeechCallout.Owns(announcement.Key))
         {
             return null;
+        }
+
+        if (StationNotices.Normalise(announcement.MessageKey) is { } notice)
+        {
+            return ZoneNotice(announcement, notice);
+        }
+
+        if (Occasions.FirstOrDefault(entry => announcement.Key.StartsWith(entry.KeyPrefix, StringComparison.Ordinal)) is (_, { } aim))
+        {
+            return Occasion(announcement.Text, aim);
         }
 
         // **Somebody else's words are never handed to a model.** The exemptions are the keys IncomingMessages
@@ -706,6 +718,52 @@ public static class FlavourBriefs
 
         return null;
     }
+
+    /// <summary>
+    /// The ship's lines about a moment that a core says in its own words, and what each is for. An aim stays clear of the
+    /// words of its line: <see cref="ModelReasoning"/> refuses a reply that repeats three of the brief's own.
+    /// </summary>
+    private static readonly (string KeyPrefix, string Aim)[] Occasions =
+    [
+        (LongJumpCallout.Key, "Small talk while the Commander waits."),
+        (ArrivalCallout.KeyPrefix, "News for the Commander, who has just turned up."),
+        (RivalTerritoryCallout.KeyPrefix, "A caution to the Commander. It must still warn, and it must name whoever the line names."),
+        (ShipTransferCallout.Key, "A delivery notice for the Commander."),
+        (OrganicsStarCallout.KeyPrefix, "A tip for an explorer. Keep the letter."),
+        (Adventures.AdventureCallout.AckPrefix, "Brief praise, eight words or fewer unless the line is longer."),
+        (FootfallCallout.KeyPrefix, "Congratulate the Commander warmly, and keep that nobody came before them."),
+    ];
+
+    private static FlavourBrief Occasion(string text, string aim) => new()
+    {
+        Instruction =
+            $"{aim} Put this in your own voice, freshly worded: \"{text}\" Leave every name and number in it "
+            + "unchanged and add no facts. One sentence, or two when the line has two. Do not ask a question.",
+        NeedsPersona = true,
+        NeedsGameState = false,
+        NeedsAboutMe = true,
+        NeedsScenario = true,
+    };
+
+    /// <summary>A no-fire zone notice, said by the station's controller or the Commander's own tower.</summary>
+    private static FlavourBrief ZoneNotice(Announcement announcement, string notice) => new()
+    {
+        Speaker = announcement.Voice == VoiceRole.TowerControl
+            ? "You are the tower controller aboard the Commander's fleet carrier. You are a professional, not a "
+              + "character: brief, competent and human. Never mention being an AI."
+            : CannedSpeakers.For(CannedSpeakers.StationFamily),
+        Instruction =
+            (notice == StationNotices.Entered
+                ? "A pilot has crossed your boundary inward. Tell them, freshly worded, building on this order: "
+                  + $"\"keep weapons {StationNotices.WeaponsKept(announcement.OnFoot)}\". "
+                : "A pilot has crossed your boundary outward. Tell them, freshly worded, and give no order. ")
+            + $"The standard wording is \"{announcement.Text}\" Use the name \"no-fire zone\" for the area, and address "
+            + "the pilot only as the standard wording does. Add no threat and no other fact. One or two short sentences.",
+        NeedsPersona = false,
+        NeedsGameState = false,
+        NeedsAboutMe = false,
+        NeedsScenario = false,
+    };
 
     /// <summary>The Narrator's brief: the Commander's story told in the third person, from the texts they wrote.</summary>
     public static FlavourBrief Narration { get; } = new()

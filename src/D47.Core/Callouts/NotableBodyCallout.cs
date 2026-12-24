@@ -82,7 +82,6 @@ public sealed class NotableBodyCallout : ICallout
     {
         NotableKind.CollidingBinary => $"in a colliding binary with {trait.Detail}",
         NotableKind.ShepherdMoon => "orbiting inside its parent's rings",
-        NotableKind.NestedMoon => "a moon of a moon",
         NotableKind.EccentricOrbit => "on a highly eccentric orbit",
         NotableKind.FastRotator => SpinPhrase(trait.Detail),
         NotableKind.WideRings => "with very wide rings",

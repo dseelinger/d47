@@ -181,6 +181,48 @@ internal sealed class LineWriter
             location: () => GameState.Active?.Location);
     }
 
+    /// <summary>How long a stock of ship control acknowledgements may spend being written.</summary>
+    private static readonly TimeSpan AcknowledgementsBudget = TimeSpan.FromSeconds(30);
+
+    /// <summary>The core whose model may write ship control acknowledgements, or null when none may.</summary>
+    internal string? AcknowledgementWriter =>
+        Turns.Provider is not null && Settings.Current.Llm.PersonalityEnabled && !Personas.Current.Stock
+            ? Personas.Current.Id
+            : null;
+
+    /// <summary>Writes a stock of ship control acknowledgements in the core's voice, off the calling thread.</summary>
+    internal Task WriteAcknowledgementsAsync(string core, D47.Core.Actions.Acknowledgements stock) => Task.Run(async () =>
+    {
+        string? reply = null;
+
+        try
+        {
+            if (AcknowledgementWriter == core)
+            {
+                using var budget = new CancellationTokenSource(AcknowledgementsBudget);
+
+                reply = await FlavourTurn.AskAsync(
+                    Turns.Provider,
+                    Turns.BackgroundModel,
+                    Personas.RenderBlock(personalityEnabled: true),
+                    null,
+                    D47.Core.Actions.Acknowledgements.Instruction,
+                    gameState: null,
+                    Spend,
+                    PriceTable.Default,
+                    _logger,
+                    purpose: SpendPurposes.RewordedCallout,
+                    budget.Token).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "The ship control acknowledgements could not be written");
+        }
+
+        stock.Supply(core, reply);
+    });
+
     private async Task<FlavourReply> RememberingAsync(string speaker, bool directed, Task<FlavourReply> ask)
     {
         var reply = await ask.ConfigureAwait(false);

@@ -67,17 +67,17 @@ public class TheFloorReachesTheBackgroundCallsAndOnlyThemTests
     }
 
     /// <summary>
-    /// Thirteen callers, all of them carrying no conversation history and already declaring a cold prefix —
+    /// Fourteen callers, all of them carrying no conversation history and already declaring a cold prefix —
     /// which is what makes pointing them at a cheap model cost no cache at all.
     /// </summary>
     [Fact]
-    public void TheBackgroundModelIsReadByTheThirteenCallsTheCommanderIsNotWaitingOn()
+    public void TheBackgroundModelIsReadByTheFourteenCallsTheCommanderIsNotWaitingOn()
     {
         var readers = CodeLinesContaining("Turns.BackgroundModel")
             .Where(line => !line.StartsWith("Turns.BackgroundModel =", StringComparison.Ordinal))
             .ToList();
 
-        Assert.Equal(13, readers.Count);
+        Assert.Equal(14, readers.Count);
         Assert.All(readers, line => Assert.Equal("Turns.BackgroundModel,", line));
     }
 

@@ -341,7 +341,6 @@ public static class SettingsLayout
                                 E("callouts.notableBodies"),
                                 E("callouts.notableCollidingBinary", under: true),
                                 E("callouts.notableShepherdMoon", under: true),
-                                E("callouts.notableNestedMoon", under: true),
                                 E("callouts.notableEccentricOrbit", under: true),
                                 E("callouts.notableFastRotator", under: true),
                                 E("callouts.notableWideRings", under: true),

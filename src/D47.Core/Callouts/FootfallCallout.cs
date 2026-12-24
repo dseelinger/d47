@@ -5,6 +5,9 @@ namespace D47.Core.Callouts;
 /// <summary>The first footfall on a body, marked in its scan by "Keep each body's scan in game state" (#202).</summary>
 public sealed class FootfallCallout : ICallout
 {
+    /// <summary>Every first-footfall key starts with this.</summary>
+    public const string KeyPrefix = "footfall.";
+
     public string Id => "footfall";
 
     public IEnumerable<Announcement> Examine(CalloutContext context)
@@ -26,8 +29,8 @@ public sealed class FootfallCallout : ICallout
             }
 
             yield return new Announcement(
-                $"footfall.{systemAddress}.{bodyId}",
-                $"First footfall on {scan.BodyName}.");
+                $"{KeyPrefix}{systemAddress}.{bodyId}",
+                "Congratulations. You are the first human to set foot on this body.");
         }
     }
 }

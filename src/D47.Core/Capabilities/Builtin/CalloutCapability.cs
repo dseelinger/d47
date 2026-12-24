@@ -63,7 +63,6 @@ public static class CalloutCapability
     public const string NotableBodiesKey = "callouts.notableBodies";
     public const string NotableCollidingBinaryKey = "callouts.notableCollidingBinary";
     public const string NotableShepherdMoonKey = "callouts.notableShepherdMoon";
-    public const string NotableNestedMoonKey = "callouts.notableNestedMoon";
     public const string NotableEccentricOrbitKey = "callouts.notableEccentricOrbit";
     public const string NotableFastRotatorKey = "callouts.notableFastRotator";
     public const string NotableWideRingsKey = "callouts.notableWideRings";
@@ -744,8 +743,8 @@ public static class CalloutCapability
                 DiscoveryKey,
                 "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
                 + "open Settings › Your core › Exploring, group Exploration callouts, and find Undiscovered "
-                + "systems (on by default). Arrive at a star nobody has sold data on: D47 says the system is "
-                + "undiscovered. Say \"stop calling out undiscovered systems\": the row shows off and that is no "
+                + "systems (on by default). Arrive at a star nobody has sold data on: D47 says you have "
+                + "discovered a new system. Say \"stop calling out undiscovered systems\": the row shows off and that is no "
                 + "longer said. Say \"start calling out undiscovered systems\" and the row shows on. The row is "
                 + "absent while Speak without being asked is off.",
                 "Undiscovered systems",
@@ -775,7 +774,7 @@ public static class CalloutCapability
                 "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
                 + "open Settings › Your core › Exploring, group Exploration callouts, and find Unrecorded targets "
                 + "(on by default). From an unpopulated system, target a system you have never visited that Spansh "
-                + "has no record of: D47 plays a chime and says \"Next jump: no record on Spansh.\" Say \"stop "
+                + "has no record of: D47 plays a chime and says \"Next jump: undiscovered system.\" Say \"stop "
                 + "calling out unrecorded targets\": the row shows off and that is no longer said. Say \"start "
                 + "calling out unrecorded targets\" and the row shows on. The row is absent while Speak without "
                 + "being asked is off.",
@@ -791,8 +790,8 @@ public static class CalloutCapability
                 "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
                 + "open Settings › Your core › Exploring, group Exploration callouts, and find Unscanned targets "
                 + "(off by default). Turn it on. From an unpopulated system, target a system you have never visited "
-                + "that Spansh holds without a full scan: D47 says \"Next jump: on record, no full scan.\" or a "
-                + "line naming how many bodies are scanned. Say \"stop calling out unscanned targets\": the row "
+                + "that Spansh holds without a full scan: D47 says \"Next system has 25 unscanned "
+                + "bodies.\", without the number when Spansh has no body count. Say \"stop calling out unscanned targets\": the row "
                 + "shows off and that is no longer said. Say \"start calling out unscanned targets\" and the row "
                 + "shows on. The row is absent while Speak without being asked is off.",
                 "Unscanned targets",
@@ -871,7 +870,7 @@ public static class CalloutCapability
                 "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
                 + "open Settings › Your core › Exploring, group Exploration callouts, and find Notable bodies (on "
                 + "by default). Scan a body with an unusual trait: D47 says the trait. This is the switch for the "
-                + "eight rows under it; with it off they disappear. Say \"stop calling out notable bodies\": the "
+                + "seven rows under it; with it off they disappear. Say \"stop calling out notable bodies\": the "
                 + "row shows off and that is no longer said. Say \"start calling out notable bodies\" and the row "
                 + "shows on. The row is absent while Speak without being asked is off.",
                 "Notable bodies",
@@ -911,22 +910,6 @@ public static class CalloutCapability
                 "shepherd moons",
                 s => s.Callouts.NotableShepherdMoon,
                 (s, v) => s with { Callouts = s.Callouts with { NotableShepherdMoon = v } },
-                appliesWhen: s => s.Callouts.NotableBodies),
-
-            Toggle(
-                NotableNestedMoonKey,
-                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
-                + "open Settings › Your core › Exploring, group Exploration callouts, and find Moons of moons (on "
-                + "by default). Scan a moon whose parent is itself a moon: D47 says so. Say \"stop calling out "
-                + "moons of moons\": the row shows off and that is no longer said. Say \"start calling out moons of "
-                + "moons\" and the row shows on. The row is absent while Speak without being asked is off. The row "
-                + "appears only while Notable bodies is on.",
-                "Moons of moons",
-                "A moon whose parent is itself a moon.",
-                "notable-bodies",
-                "moons of moons",
-                s => s.Callouts.NotableNestedMoon,
-                (s, v) => s with { Callouts = s.Callouts with { NotableNestedMoon = v } },
                 appliesWhen: s => s.Callouts.NotableBodies),
 
             Toggle(

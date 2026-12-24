@@ -241,8 +241,7 @@ public class AdventureTellingTests
     // ---- the acknowledgements ------------------------------------------------------------------
 
     /// <summary>
-    /// Ten of them, short, and the pool wraps — the whole design is that they cost no model call and
-    /// almost no synthesis, because they exist to arrive before anything else does.
+    /// Ten of them, short, and the pool wraps. One is said as written, or put to the model as the line to vary.
     /// </summary>
     [Fact]
     public void TheAcknowledgementsAreTenShortLinesAndTheIndexWraps()
@@ -256,8 +255,8 @@ public class AdventureTellingTests
     }
 
     /// <summary>
-    /// The acknowledgement's key must not sit under the beat's prefix, or <c>FlavourBriefs</c> sends it
-    /// through the model round trip it exists to arrive ahead of.
+    /// The acknowledgement's key must not sit under the beat's prefix, or <c>FlavourBriefs</c> gives it the
+    /// beat's brief.
     /// </summary>
     [Fact]
     public void TheAcknowledgementKeyIsNotABeatKey()

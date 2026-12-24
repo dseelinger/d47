@@ -66,7 +66,7 @@ public class FootfallCalloutTests
 
         var said = Assert.Single(new FootfallCallout().Examine(JournalScript.Context(state, false, disembark)));
 
-        Assert.Contains(BodyName, said.Text, StringComparison.Ordinal);
+        Assert.Equal("Congratulations. You are the first human to set foot on this body.", said.Text);
     }
 
     [Fact]
