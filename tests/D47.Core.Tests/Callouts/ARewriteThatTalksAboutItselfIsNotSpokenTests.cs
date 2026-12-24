@@ -49,6 +49,38 @@ public class ARewriteThatTalksAboutItselfIsNotSpokenTests
         Assert.False(FlavourBriefs.MayBeSpoken(line));
     }
 
+    /// <summary>The captain's reply to an arrival line, with the system name changed.</summary>
+    internal const string ArrivalRefusal =
+        "I'm not able to confirm that we've arrived at LTT 7786. The game state I've been given doesn't include "
+        + "our position, so I can't say where we are. If you can see the arrival in the cockpit or on the "
+        + "navigation panel, that will tell you more than I can.";
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Say this in your own words, once: \"We've arrived at LTT 7786, Commander.\"")]
+    public void AModelRefusingToConfirmTheArrivalIsNotSaid(string? prompt)
+    {
+        Assert.False(FlavourBriefs.MayBeSpoken(ArrivalRefusal, prompt));
+    }
+
+    [Theory]
+    [InlineData("The game state says pad nine.")]
+    [InlineData("Nothing in the GAME STATE, Commander.")]
+    [InlineData("Game state: docked.")]
+    public void ALineNamingTheGameStateIsNotSaid(string line)
+    {
+        Assert.False(FlavourBriefs.MayBeSpoken(line));
+    }
+
+    [Theory]
+    [InlineData("The rank stands in the ledger as the game states it.")]
+    [InlineData("I've been given pad nine.")]
+    [InlineData("The schedule is posted, and I am not able to confirm it.")]
+    public void AnOrdinaryLineNearARefusalIsSaid(string line)
+    {
+        Assert.True(FlavourBriefs.MayBeSpoken(line));
+    }
+
     /// <summary>Lines that use the same words innocently are still said.</summary>
     [Theory]
     [InlineData("Clearance given, Commander.")]

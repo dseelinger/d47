@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using D47.Core.Audio;
 using D47.Core.Capabilities.Builtin;
 using D47.Core.Conversation;
@@ -41,7 +42,7 @@ public sealed record FlavourBrief
 /// Which callouts get said in character, and what the model is asked (Phase 11, "with varied LLM
 /// arrival and departure responses").
 /// </summary>
-public static class FlavourBriefs
+public static partial class FlavourBriefs
 {
     /// <summary>
     /// What a core is asked when it introduces itself, or null when the authored line is to be said
@@ -679,6 +680,28 @@ public static class FlavourBriefs
                 };
             }
 
+            // Worded clear of what a captain would say: ModelReasoning refuses a reply that repeats three of
+            // the brief's own words.
+            if (announcement.Key == CarrierCallout.ArrivalKey)
+            {
+                return new FlavourBrief
+                {
+                    Speaker = speaker,
+                    Instruction =
+                        "This is a fact: the jump this carrier made is complete, and it is in the "
+                        + "system named in the authored line below. Say one short thing telling "
+                        + "the owner so, as something you know. Keep the system name exactly as "
+                        + "given. Invent no other facts: no crew names, no fuel figures, no "
+                        + "events, no details of the system. Address the owner exactly as this "
+                        + "authored line does, and treat it as a register sample rather than a "
+                        + $"script: \"{announcement.Text}\"",
+                    NeedsPersona = false,
+                    NeedsGameState = false,
+                    NeedsAboutMe = false,
+                    NeedsScenario = true,
+                };
+            }
+
             // A canned line Elite sent from the Commander's own carrier (#248): Frontier's string, allowed
             // near a model precisely because no player wrote it — see IncomingMessages, where the $-key is
             // what proves that.
@@ -872,7 +895,12 @@ public static class FlavourBriefs
     public static bool MayBeSpoken(string? line, string? prompt = null) =>
         !string.IsNullOrWhiteSpace(line)
         && !TalkingAboutItself.Any(said => line.Contains(said, StringComparison.OrdinalIgnoreCase))
+        && !GameState().IsMatch(line)
         && !ModelReasoning.Shows(line, prompt);
+
+    /// <summary>"game state" as whole words, so "the game states it" does not match.</summary>
+    [GeneratedRegex(@"\bgame\s+state\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex GameState();
 
     /// <summary>Which situation an ambient announcement was about, from its key.</summary>
     public static AmbientSituation SituationOf(string key) =>
