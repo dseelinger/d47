@@ -67,6 +67,7 @@ public class CreditTransactionsAreFoldedFromJournalsTests
         { "PayBounties", "\"Amount\":35", CreditKind.Fines, -35 },
         { "PayFines", "\"Amount\":36", CreditKind.Fines, -36 },
         { "PayLegacyFines", "\"Amount\":37", CreditKind.Fines, -37 },
+        { "CrimeBountyPayoff", "\"Jurisdictions\":[{\"Type\":\"Faction\",\"Bounty\":300,\"Fine\":20},{\"Type\":\"Power\",\"Bounty\":80,\"Fine\":0}]", CreditKind.Fines, -400 },
         { "NpcCrewPaidWage", "\"Amount\":38", CreditKind.Crew, -38 },
         { "CrewHire", "\"Cost\":39", CreditKind.Crew, -39 },
         { "SellSuit", "\"Price\":40", CreditKind.OnFoot, 40 },
@@ -122,6 +123,10 @@ public class CreditTransactionsAreFoldedFromJournalsTests
         Assert.Equal([70L, -30L], ledger.Entries.Select(entry => entry.Amount));
         Assert.All(ledger.Entries, entry => Assert.Equal(CreditKind.CarrierBank, entry.Kind));
     }
+
+    [Fact]
+    public void ABountyPayoffIsAmongTheEventsReadFromEarlierJournals() =>
+        Assert.Contains("CrimeBountyPayoff", (IReadOnlySet<string>)CreditLedger.Reads);
 
     [Fact]
     public void AnEventWithZeroAmountOrNoFieldRecordsNothing()

@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: D47 no longer says you owe a faction a bounty or fine you have already paid. Since Law and Disorder, Elite writes the payment to the journal in a new form that D47 did not read, so the reminder came back in every system where that faction was present. A payment to a faction now clears what you owe it on every ship and on foot, and payments you have already made are found when D47 starts. They are also in your credit transactions, under fines and bounties paid, with what you paid to a Power.
+
 Changed: when you arrive in a system, D47 names Military Grade Alloys, Military Supercapacitors, Improvised Components, Pharmaceutical Isolators and the Proto materials for high grade emissions only when the faction that controls the system is in the state that produces them, in an Independent or Alliance system. Before, a minority faction at war was enough, so D47 named materials you would rarely find there. Core Dynamics Composites, Proprietary Composites and Imperial Shielding are named as before.
 
 Added: when you dock at a station with a material trader, and trading a material down there would leave you with more units than before, D47 says "You can trade materials down for more here. Visit the material trader." It is not repeated within 20 minutes. The Material trader reminders switch, on by default, is in Settings › Your core › Mining and materials, or say "stop calling out material trader reminders".

@@ -1,6 +1,7 @@
 # Frontier's Law and Disorder update
 
-**Status: shipped on 9 December 2026.** No journal from the shipped build has been read.
+**Status: shipped on 9 December 2026.** A bounty and its payment have been read from a journal of the
+shipped build (see **Seen in a journal**).
 Where Frontier's release notes (REL) say nothing, the text below is still the announcement as it was
 read on 2026-10-19, and has not been checked against the shipped game.
 
@@ -18,7 +19,20 @@ Issues: [#2784](https://github.com/dseelinger/d47/issues/2784) (reading the crim
 | GNU | Galnet News Update, "19 October 3312", YouTube. The maintainer supplied the transcript on 2026-10-19. |
 | MOP | [Massively Overpowered, 2026-10-15: "Elite Dangerous wants crime to actually pay for players with its December Law and Disorder update"][MOP], which cites Frontier's September developer log. |
 
-Only REL is a Frontier document here. No journal event names or fields are known.
+Only REL is a Frontier document here.
+
+## Seen in a journal
+
+From game version 4.5.0.2, read on 23 December 2026:
+
+- A station scan of a ship carrying wanted passengers writes `CommitCrime` with `CrimeType`
+  `passengerWanted` and one `Jurisdictions` entry each for the faction and the controlling Power, both
+  `Confirmed`. `DockingDenied` follows with `Reason` `WantedLocally`.
+- Paying at an Administrative Contact writes `CrimeBountyPayoff`, with `WasGlobalPayoff` and
+  `Jurisdictions`. Each entry has `Type`, `Name`, `CrimeTier`, `Bounty` and `Fine`, and a `FactionID` or
+  a `PowerID`. It names no ship and has no total. The Power's bounty is charged in addition to the
+  faction's.
+- `WasGlobalPayoff` was 0 for a payment to one jurisdiction. A payment of all debts has not been seen.
 
 ## What shipped
 
@@ -181,9 +195,9 @@ game writes, most of all on the crime journal events and `Status.json` fields.
 - **Hot modules.** `ModuleStore` reads `Hot` from `StoredModules` and appends ", hot", and
   `StoredModulesPage` has a Hot column. A missing field reads as false, so both go quiet rather than
   failing.
-- **The fines and bounties ledger.** `OutstandingCrimes` tracks `CommitCrime` against
-  `PayFines`/`PayBounties` per faction, and `OutstandingCrimesCallout` warns on arrival. A payment
-  that covers every jurisdiction, the six tiers, unpaid fines not becoming bounties and the Record
+- **The fines and bounties ledger.** `OutstandingCrimes` tracks `CommitCrime` against `PayFines`,
+  `PayBounties` and `CrimeBountyPayoff` per faction, and `OutstandingCrimesCallout` warns on arrival.
+  Debts to a Power are not tracked. The six tiers, unpaid fines not becoming bounties and the Record
   Cleaner all change what it should say. Pinned by `UnpaidFinesAreSaidOnArrivalTests`.
 
 ### Check

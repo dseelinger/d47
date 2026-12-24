@@ -66,6 +66,99 @@ public class UnpaidFinesAreSaidOnArrivalTests
     private static string Jurisdiction(string name, string amount, bool confirmed, string type = "Faction") =>
         $$"""{"Type":"{{type}}","Name":"{{name}}","FactionID":1,{{amount}},"Confirmed":{{confirmed.ToString().ToLowerInvariant()}},"Hostile":false}""";
 
+    private static string Payoff(string at, params string[] entries) =>
+        $$"""{"timestamp":"2026-09-05T{{at}}Z","event":"CrimeBountyPayoff","WasGlobalPayoff":0,"Jurisdictions":[{{string.Join(',', entries)}}]}""";
+
+    private static string Paid(string name, long bounty, long fine = 0, string type = "Faction") =>
+        $$"""{"Type":"{{type}}","Name":"{{name}}","FactionID":1,"CrimeTier":2,"Bounty":{{bounty}},"Fine":{{fine}}}""";
+
+    [Fact]
+    public void APayoffClearsTheFactionsBountyAndSilencesIt()
+    {
+        var crimes = Ledger(
+            Load(2),
+            Jurisdictions("10:05:00", Jurisdiction(Sirius, "\"Bounty\":400", true)),
+            Payoff("10:20:00", Paid(Sirius, 400)));
+
+        Assert.Empty(crimes.Owed(Fid, 2));
+        Assert.Empty(Arrive(crimes, Jump(Sirius)));
+    }
+
+    [Fact]
+    public void APayoffClearsTheFactionOnEveryShipAndOnFoot()
+    {
+        var crimes = Ledger(
+            Load(2),
+            Crime(Sirius, "dumpingDangerous", "\"Fine\":150", "10:05:00"),
+            Crime(Sirius, "onFoot_murder", "\"Bounty\":1000", "10:06:00"),
+            Swap(7, "10:10:00"),
+            Jurisdictions("10:15:00", Jurisdiction(Sirius, "\"Bounty\":400", true)),
+            Payoff("10:20:00", Paid(Sirius, 1400, 150)));
+
+        Assert.Empty(crimes.Owed(Fid, 7));
+        Assert.Equal(0, crimes.OtherShipsOwing(Fid, 7));
+    }
+
+    [Fact]
+    public void APayoffClearsEachFactionItNamesAndNoOther()
+    {
+        const string Unpaid = "Unpaid Faction";
+
+        var crimes = Ledger(
+            Load(2),
+            Jurisdictions(
+                "10:05:00",
+                Jurisdiction(Sirius, "\"Bounty\":400", true),
+                Jurisdiction(Turner, "\"Bounty\":500", true),
+                Jurisdiction(Unpaid, "\"Bounty\":600", true)),
+            Payoff("10:20:00", Paid(Sirius, 400), Paid(Turner, 500)));
+
+        Assert.Equal(Unpaid, Assert.Single(crimes.Owed(Fid, 2)).Faction);
+    }
+
+    [Fact]
+    public void APayoffToAPowerClearsNoFaction()
+    {
+        var crimes = Ledger(
+            Load(2),
+            Jurisdictions("10:05:00", Jurisdiction(Sirius, "\"Bounty\":400", true)),
+            Payoff("10:20:00", Paid(Sirius, 400, type: "Power")));
+
+        Assert.Equal(400, Assert.Single(crimes.Owed(Fid, 2)).Bounties);
+    }
+
+    [Fact]
+    public void ACrimeAfterAPayoffIsOwed()
+    {
+        var crimes = Ledger(
+            Load(2),
+            Jurisdictions("10:05:00", Jurisdiction(Sirius, "\"Bounty\":400", true)),
+            Payoff("10:20:00", Paid(Sirius, 400)),
+            Jurisdictions("10:30:00", Jurisdiction(Sirius, "\"Bounty\":700", true)));
+
+        Assert.Equal(700, Assert.Single(crimes.Owed(Fid, 2)).Bounties);
+    }
+
+    [Fact]
+    public void APayoffInAnEarlierJournalClearsTheDebtAfterARestart()
+    {
+        var files = new MemoryFileSystem();
+        var old = Path.Combine(JournalFolder, "Journal.2026-09-01T100000.01.log");
+        files.WriteLines(
+            old,
+            [
+                Load(2),
+                Jurisdictions("10:05:00", Jurisdiction(Sirius, "\"Bounty\":400", true)),
+                Payoff("10:20:00", Paid(Sirius, 400)),
+            ]);
+
+        var crimes = new OutstandingCrimes(files, NullLogger.Instance);
+        crimes.Apply([Parse(Load(2, "11:00:00"))]);
+        crimes.FoldHistory([old], TestContext.Current.CancellationToken);
+
+        Assert.Empty(Arrive(crimes, Jump(Sirius)));
+    }
+
     [Fact]
     public void AConfirmedJurisdictionIsSaidOnArrival()
     {

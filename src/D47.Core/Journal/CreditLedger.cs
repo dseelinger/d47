@@ -53,6 +53,7 @@ public sealed record CreditLedger
         "BookDropship", "BookTaxi", "BuyAmmo", "BuyDrones", "BuyExplorationData", "BuyMicroResources", "BuySuit",
         "BuyTradeData", "BuyWeapon", "CancelDropship", "CancelTaxi", "CarrierBankTransfer", "CarrierBuy",
         "ColonisationConstructionDepot", "ColonisationContribution", "Commander", "CommunityGoalReward", "CrewHire",
+        "CrimeBountyPayoff",
         "EngineerContribution", "Fileheader", "FetchRemoteModule", "LoadGame", "MarketBuy", "MarketSell",
         "MissionAbandoned", "MissionCompleted", "MissionFailed", "ModuleBuy", "ModuleBuyAndStore", "ModuleRetrieve",
         "ModuleSell", "ModuleSellRemote", "ModuleStore", "MultiSellExplorationData", "NewCommander",
@@ -293,6 +294,8 @@ public sealed record CreditLedger
                 return [Out(CreditKind.Rebuy, e.Long("Cost"))];
             case "PayBounties" or "PayFines" or "PayLegacyFines":
                 return [Out(CreditKind.Fines, e.Long("Amount"))];
+            case "CrimeBountyPayoff":
+                return [Out(CreditKind.Fines, e.Items("Jurisdictions").Sum(paid => (paid.Long("Bounty") ?? 0) + (paid.Long("Fine") ?? 0)))];
 
             case "NpcCrewPaidWage":
                 return [Out(CreditKind.Crew, e.Long("Amount"))];

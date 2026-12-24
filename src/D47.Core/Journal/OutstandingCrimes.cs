@@ -46,6 +46,7 @@ public sealed class OutstandingCrimes(IFileSystem fileSystem, ILogger logger)
         Crime,
         Fines,
         Bounties,
+        Payoff,
         Death,
         Sold,
     }
@@ -278,6 +279,17 @@ public sealed class OutstandingCrimes(IFileSystem fileSystem, ILogger logger)
                         Clear(debts, entry, fines: false, bounties: true);
                         break;
 
+                    case Kind.Payoff:
+                        // CrimeBountyPayoff names no ship, so it clears the faction on every ship and on foot.
+                        foreach (var owed in debts.Keys
+                                     .Where(owed => string.Equals(owed.Faction, entry.Faction, StringComparison.OrdinalIgnoreCase))
+                                     .ToList())
+                        {
+                            debts.Remove(owed);
+                        }
+
+                        break;
+
                     case Kind.Death or Kind.Sold:
                         foreach (var owed in debts.Keys.Where(owed => owed.Ship == entry.ShipId).ToList())
                         {
@@ -340,7 +352,7 @@ public sealed class OutstandingCrimes(IFileSystem fileSystem, ILogger logger)
 
     private static readonly JournalLineFilter Reads = JournalLineFilter.Events(
         "Commander", "NewCommander", "LoadGame", "Loadout", "ShipyardSwap", "ShipyardNew", "ShipyardSell",
-        "CommitCrime", "PayFines", "PayBounties", "Died");
+        "CommitCrime", "PayFines", "PayBounties", "CrimeBountyPayoff", "Died");
 
     private void Fold(JournalEvent journalEvent, Reading reading)
     {
@@ -425,6 +437,19 @@ public sealed class OutstandingCrimes(IFileSystem fileSystem, ILogger logger)
                     jurisdiction.Long("Fine") ?? 0,
                     jurisdiction.Long("Bounty") ?? 0,
                     All: false);
+            }
+
+            yield break;
+        }
+
+        if (journalEvent.Kind == "CrimeBountyPayoff")
+        {
+            foreach (var jurisdiction in journalEvent.Items("Jurisdictions"))
+            {
+                if (jurisdiction.String("Type") == "Faction" && jurisdiction.String("Name") is { Length: > 0 } paidTo)
+                {
+                    yield return new Entry(journalEvent.Timestamp, ++_order, Kind.Payoff, paidTo, null, 0, 0, All: false);
+                }
             }
 
             yield break;

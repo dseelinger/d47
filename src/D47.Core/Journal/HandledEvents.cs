@@ -61,6 +61,7 @@ public static class HandledEvents
         "CrewAssign",
         "CrewFire",
         "CrewHire",
+        "CrimeBountyPayoff",
         "CrimeVictim",
         "DataScanned",
         "Died",
