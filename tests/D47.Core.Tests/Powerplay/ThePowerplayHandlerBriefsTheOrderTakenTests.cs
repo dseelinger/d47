@@ -347,7 +347,7 @@ public sealed class ThePowerplayHandlerBriefsTheOrderTakenTests
         var brief = PowerplayHandler.Brief(line);
 
         Assert.Equal(
-            "You are the field coordinator for Li Yong-Rui, a galactic Power, speaking over comms to the Commander, a pilot pledged to Li Yong-Rui. "
+            "You are the field coordinator for \"Li Yong-Rui\", a galactic Power, speaking over comms to the Commander, a pilot pledged to \"Li Yong-Rui\". "
             + "Your manner is brisk and commercial; you speak of contracts, margins and Sirius.",
             brief.Speaker);
         Assert.Contains(line.Text, brief.Instruction, StringComparison.Ordinal);

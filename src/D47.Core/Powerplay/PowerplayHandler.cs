@@ -200,7 +200,11 @@ public static class PowerplayHandler
             HandlerBeat.Assignments);
     }
 
-    /// <summary>The brief the model writes a handler line from: the part, the manner, the facts and the rules the line keeps.</summary>
+    /// <summary>
+    /// The brief the model writes a handler line from: the part, the manner, the facts and the rules the line keeps. The
+    /// Power and the facts are in quotation marks, since <see cref="ModelReasoning"/> refuses a reply that repeats the
+    /// words outside them.
+    /// </summary>
     public static FlavourBrief Brief(PowerplayHandlerLine line)
     {
         ArgumentNullException.ThrowIfNull(line);
@@ -215,10 +219,10 @@ public static class PowerplayHandler
         return new FlavourBrief
         {
             Speaker =
-                $"You are the {line.Part} for {line.Power}, a galactic Power, speaking over comms to the Commander, a pilot "
-                + $"pledged to {line.Power}. Your manner is {line.Manner}.",
+                $"You are the {line.Part} for \"{line.Power}\", a galactic Power, speaking over comms to the Commander, a pilot "
+                + $"pledged to \"{line.Power}\". Your manner is {line.Manner}.",
             Instruction =
-                $"{Asking(line.Beat)} The facts, which are all you know: {line.Text} {rules} "
+                $"{Asking(line.Beat)} The facts, which are all you know: \"{line.Text}\" {rules} "
                 + "Say it in two or three short sentences, as yourself. Mention no game, developer or AI.",
             NeedsPersona = false,
             NeedsGameState = false,
@@ -251,10 +255,10 @@ public static class PowerplayHandler
 
     private static string Asking(HandlerBeat beat) => beat switch
     {
-        HandlerBeat.Merits => "The Commander has earned merits since taking this order. Acknowledge it.",
+        HandlerBeat.Merits => "Briefly acknowledge the Commander's merits.",
         HandlerBeat.Standing => "What the Commander is defending has changed. Tell them.",
-        HandlerBeat.CycleReport => "The Powerplay cycle has ended. Report it to the Commander.",
-        HandlerBeat.Assignments => "The Commander has just had this week's Powerplay assignments read. Explain them: what each involves, where it counts and why.",
+        HandlerBeat.CycleReport => "Deliver the closing report to the Commander.",
+        HandlerBeat.Assignments => "The Commander has just been read a list of tasks. Explain them: what each involves, where it counts and why.",
         _ => "The Commander has just taken this order. Brief them: what it is, why, and what to do.",
     };
 
