@@ -61,6 +61,17 @@ public sealed class AChaptersPlacesAreGatheredWithTheirFactsTests
     }
 
     [Fact]
+    public async Task EachSystemOfAMissionToTwoIsAStop()
+    {
+        var generator = Generator(state: State(
+            """{ "timestamp":"2026-11-01T10:06:00Z", "event":"MissionAccepted", "Name":"Mission_Sightseeing", "DestinationSystem":"Fixture Alpha$MISSIONUTIL_MULTIPLE_FINAL_SEPARATOR;Fixture Second", "MissionID":4700009 }"""));
+
+        var places = await generator.ChapterPlacesAsync(new AdventureAsk(Story: Story), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["Fixture Alpha", "Fixture Second"], places.Missions.Where(stop => stop.MissionId == 4700009).Select(stop => stop.System));
+    }
+
+    [Fact]
     public async Task TheGatheredPlacesGiveAPlan()
     {
         var generator = Generator();
@@ -72,11 +83,11 @@ public sealed class AChaptersPlacesAreGatheredWithTheirFactsTests
         Assert.Equal("Fixture Alpha", result.Plan!.Objectives.SelectMany(objective => objective.Steps).Single(step => step.Kind == TriggerKind.Map).System);
     }
 
-    private static CommanderGameState State()
+    private static CommanderGameState State(params string[] more)
     {
         var store = new GameStateStore();
 
-        foreach (var line in EmbeddedFixture.Lines("planner.Journal.2026-11-01T100000.01.log"))
+        foreach (var line in EmbeddedFixture.Lines("planner.Journal.2026-11-01T100000.01.log").Concat(more))
         {
             Assert.True(JournalEvent.TryParse(line, NullLogger.Instance, out var journalEvent));
             store.Apply(journalEvent!);
@@ -85,9 +96,9 @@ public sealed class AChaptersPlacesAreGatheredWithTheirFactsTests
         return store.Active!;
     }
 
-    private static AdventureGenerator Generator(Galaxy? galaxy = null)
+    private static AdventureGenerator Generator(Galaxy? galaxy = null, CommanderGameState? state = null)
     {
-        var state = State();
+        state ??= State();
         galaxy ??= new Galaxy();
 
         return new AdventureGenerator(() => null, () => null, () => null, () => null, () => null, () => state, () => galaxy, () => null, null, null, NullLogger.Instance);
@@ -124,7 +135,12 @@ public sealed class AChaptersPlacesAreGatheredWithTheirFactsTests
         public int SystemSearches { get; private set; }
 
         public Task<StarPosition?> PositionAsync(string system, CancellationToken cancellationToken) =>
-            Task.FromResult<StarPosition?>(system == "Fixture Second" ? new StarPosition(125, 0, 0) : null);
+            Task.FromResult<StarPosition?>(system switch
+            {
+                "Fixture Second" => new StarPosition(125, 0, 0),
+                "Fixture Alpha" => new StarPosition(110, 0, 0),
+                _ => null,
+            });
 
         public override Task<GalaxySearchResult> SearchAsync(GalaxyQuery query, CancellationToken cancellationToken)
         {

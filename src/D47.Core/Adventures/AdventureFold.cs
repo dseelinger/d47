@@ -12,7 +12,7 @@ public sealed record AdventureFailure(int Beat, DateTimeOffset At, string Reason
 public sealed record StepFire(int Beat, int Step, DateTimeOffset At, string By);
 
 /// <summary>The mission a <see cref="TriggerKind.MissionTaken"/> step bound: its id and where it goes.</summary>
-public sealed record MissionBinding(long MissionId, string? DestinationSystem, string? DestinationStation);
+public sealed record MissionBinding(long MissionId, IReadOnlyList<string> DestinationSystems, string? DestinationStation);
 
 /// <summary>A surface settlement from an <c>ApproachSettlement</c>: its market and the body it is on.</summary>
 public sealed record SurfacePort(long MarketId, int BodyId);
@@ -386,7 +386,7 @@ public static class AdventureFold
             TriggerKind.MissionDestination =>
                 Bound(trigger, standing) is { } destination
                 && (journalEvent.Kind is "FSDJump" or "Location" or "CarrierJump"
-                        && Named(destination.DestinationSystem, raw.String("StarSystem"))
+                        && destination.DestinationSystems.Any(system => Named(system, raw.String("StarSystem")))
                     || journalEvent.Kind is "Docked" && (Named(destination.DestinationStation, raw.String("StationName"))
                         || Named(destination.DestinationStation, raw.Named("StationName")))
                     || journalEvent.Kind is "ApproachSettlement" && (Named(destination.DestinationStation, raw.String("Name"))
@@ -808,7 +808,7 @@ public static class AdventureFold
             return standing;
         }
 
-        var binding = new MissionBinding(mission.Id, mission.DestinationSystem, mission.DestinationStation);
+        var binding = new MissionBinding(mission.Id, mission.DestinationSystems, mission.DestinationStation);
 
         return standing with { Handles = new Dictionary<string, MissionBinding>(standing.Handles) { [handle.Trim()] = binding } };
     }

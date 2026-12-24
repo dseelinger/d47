@@ -231,6 +231,32 @@ public class TheMissionsPaneRanksAsTheBoardSpeaksTests
         window.Close();
     }
 
+    [AvaloniaTheory]
+    [InlineData("Sol", "Alpha")]
+    [InlineData("Alpha", "Beta")]
+    [InlineData("Beta", "Alpha")]
+    public void AMissionToTwoSystemsLinksBothAndPlotsTheFirstTheCommanderIsNotIn(string here, string plotted)
+    {
+        var plots = new Plots();
+        var (window, panel) = Open(
+            State(
+                (TimeSpan.FromHours(-3), """{"event":"MissionAccepted","MissionID":1,"Name":"Mission_Sightseeing","LocalisedName":"See the sights","DestinationSystem":"Alpha$MISSIONUTIL_MULTIPLE_FINAL_SEPARATOR;Beta"}"""),
+                (TimeSpan.FromHours(-1), $$"""{"event":"Location","StarSystem":"{{here}}","Docked":false}""")),
+            Registry(plots));
+        var page = Page(panel);
+
+        Assert.True(Shows(page, "Alpha"));
+        Assert.True(Shows(page, "Beta"));
+        Assert.True(Shows(page, "ALPHA AND BETA"));
+        Assert.DoesNotContain(page.GetVisualDescendants().OfType<TextBlock>(), block => block.Text?.Contains("MISSIONUTIL", StringComparison.OrdinalIgnoreCase) == true);
+
+        Press(page.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Plot to hand-in")));
+
+        Assert.Equal([plotted], plots.Systems);
+
+        window.Close();
+    }
+
     [AvaloniaFact]
     public void AHandInHereMissionHasNoPlotTile()
     {

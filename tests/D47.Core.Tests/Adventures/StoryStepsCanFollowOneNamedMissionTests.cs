@@ -54,7 +54,9 @@ public sealed class StoryStepsCanFollowOneNamedMissionTests
 
         var binding = Assert.Single(standing.Handles);
         Assert.Equal("parcel", binding.Key);
-        Assert.Equal(new MissionBinding(MissionId, "Kweleutahe", "Merchiston Dock"), binding.Value);
+        Assert.Equal(MissionId, binding.Value.MissionId);
+        Assert.Equal(["Kweleutahe"], binding.Value.DestinationSystems);
+        Assert.Equal("Merchiston Dock", binding.Value.DestinationStation);
         Assert.Equal(1, standing.CurrentStep);
     }
 

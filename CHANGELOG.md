@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: a sightseeing mission that names two systems is read as going to both. Spoken answers and the Missions page say "to Alpha and Beta", where before the page showed the two names joined by a code from the journal. On the Missions page each system is its own link, and Plot to hand-in and the copy button use the first one you are not in. The galaxy map marks both systems, the warning that a trip is tight for its deadline uses the one furthest from you, and a story objective to reach the mission's destination completes in either.
+
 Fixed: when you are aboard your own carrier, the captain announces its arrival once, when the jump ends. Before, the captain also said it had arrived as the jump began. When you are away from the carrier, the captain says it has arrived a little over a minute after it leaves.
 
 Fixed: your carrier captain no longer answers a completed carrier jump by saying they cannot confirm the arrival. The captain now says the carrier has arrived and names the system. A reworded callout that mentions the game state is not spoken, and the written line is said instead.

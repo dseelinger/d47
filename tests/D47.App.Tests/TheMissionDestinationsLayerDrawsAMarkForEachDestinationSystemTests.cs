@@ -73,6 +73,26 @@ public class TheMissionDestinationsLayerDrawsAMarkForEachDestinationSystemTests
     }
 
     [AvaloniaFact]
+    public void AMissionToTwoSystemsIsMarkedAtBoth()
+    {
+        const string Other = "Bubble 4";
+        var game = Played();
+        Accept(game, 1, Visited + "$MISSIONUTIL_MULTIPLE_FINAL_SEPARATOR;" + Other);
+
+        var page = Opened(game);
+        var marks = MissionMarks(page);
+
+        Assert.Equal([Other, Visited], marks.Select(mark => mark.Star.Name).Order());
+        Assert.Equal(string.Empty, UnplacedLine(page));
+
+        foreach (var mark in marks)
+        {
+            page.Map().TapAt(mark.At);
+            Assert.Equal(["MISSION: Courier 1"], page.StripKinds());
+        }
+    }
+
+    [AvaloniaFact]
     public void CompletingAMissionRemovesItsMarkOnTheNextTick()
     {
         var game = Played();

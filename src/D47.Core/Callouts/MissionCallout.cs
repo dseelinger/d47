@@ -235,10 +235,10 @@ public sealed class MissionCallout : ICallout
         return said.Count > 0 ? string.Join(' ', said) : null;
     }
 
-    /// <summary>Queues a distance lookup to the mission's destination; the answer is said on a later tick.</summary>
+    /// <summary>Queues a distance lookup to each of the mission's destination systems; the answer is said on a later tick.</summary>
     private void StartTripCheck(JournalEvent journalEvent, CalloutContext context)
     {
-        if (Mission.Of(journalEvent) is not { DestinationSystem: { Length: > 0 } destination, Expiry: { } expiry } mission
+        if (Mission.Of(journalEvent) is not { DestinationSystems: { Count: > 0 } destinations, Expiry: { } expiry } mission
             || context.State?.Location.StarSystem is not { Length: > 0 } from
             || context.State.Ship.MaxJumpRange is not > 0
             || Galaxy() is not { } galaxy)
@@ -254,14 +254,18 @@ public sealed class MissionCallout : ICallout
             return;
         }
 
-        Dispatch(() => CheckTrip(galaxy, mission.Id, from, destination, range, left));
+        Dispatch(() => CheckTrip(galaxy, mission.Id, from, destinations, range, left));
     }
 
-    private async Task CheckTrip(IGalaxyService galaxy, long id, string from, string destination, double range, TimeSpan left)
+    /// <summary>Judges the trip by the destination furthest from <paramref name="from"/>; one with no known position is left out.</summary>
+    private async Task CheckTrip(IGalaxyService galaxy, long id, string from, IReadOnlyList<string> destinations, double range, TimeSpan left)
     {
         try
         {
-            if (await galaxy.DistanceAsync(from, destination, CancellationToken.None).ConfigureAwait(false) is not { } distance)
+            var distances = await Task.WhenAll(destinations.Select(async system =>
+                (System: system, LightYears: await galaxy.DistanceAsync(from, system, CancellationToken.None).ConfigureAwait(false)))).ConfigureAwait(false);
+
+            if (distances.MaxBy(entry => entry.LightYears) is not (var destination, { } distance))
             {
                 return;
             }
@@ -275,7 +279,7 @@ public sealed class MissionCallout : ICallout
         }
         catch (Exception ex)
         {
-            Log.LogWarning(ex, "Could not measure the trip to {Destination} for mission {MissionId}", destination, id);
+            Log.LogWarning(ex, "Could not measure the trip to {Destination} for mission {MissionId}", string.Join(", ", destinations), id);
         }
     }
 
@@ -365,7 +369,7 @@ public sealed class MissionCallout : ICallout
 
         if (tightest.HasDetail)
         {
-            if ((tightest.DestinationStation ?? tightest.DestinationSystem) is { } destination)
+            if ((tightest.DestinationStation ?? tightest.DestinationSystemsSaid) is { } destination)
             {
                 said.Append($", to {destination}");
             }
@@ -392,7 +396,7 @@ public sealed class MissionCallout : ICallout
         var commodity = mission.CommodityLocalised ?? mission.Commodity;
         var aboard = $"All {mission.Count} tons of {commodity} aboard.";
         var key = $"{ReadyKey}.{mission.Id}";
-        var system = mission.DestinationSystem;
+        var system = mission.NextSystemFrom(where?.StarSystem);
         var station = mission.DestinationStation;
 
         if (system is not { Length: > 0 })
@@ -400,18 +404,18 @@ public sealed class MissionCallout : ICallout
             return new Announcement(key, aboard);
         }
 
-        var here = string.Equals(where?.StarSystem, system, StringComparison.OrdinalIgnoreCase);
+        var here = mission.IsBoundFor(where?.StarSystem);
 
         if (!here)
         {
             Offer?.Open(mission.Id, system);
-            var place = station is { Length: > 0 } ? $"Hand in at {station} in {system}." : $"Hand-in is in {system}.";
+            var place = station is { Length: > 0 } ? $"Hand in at {station} in {mission.DestinationSystemsSaid}." : $"Hand-in is in {mission.DestinationSystemsSaid}.";
             return new Announcement(key, $"{aboard} {place} Say plot it to set the course.");
         }
 
         if (station is not { Length: > 0 })
         {
-            return new Announcement(key, $"{aboard} Hand-in is in {system}.");
+            return new Announcement(key, $"{aboard} Hand-in is in {mission.DestinationSystemsSaid}.");
         }
 
         return where is { Docked: true } && string.Equals(where.StationName, station, StringComparison.OrdinalIgnoreCase)

@@ -14,7 +14,7 @@ internal static class MissionTargetAnswer
 
         var targets = (board?.Missions ?? [])
             .Where(Names)
-            .GroupBy(mission => (mission.Target!, mission.DestinationSystem), TargetKey.Comparer)
+            .GroupBy(mission => (mission.Target!, mission.DestinationSystemsSaid), TargetKey.Comparer)
             .Select(group => group.First())
             .ToList();
 
@@ -36,16 +36,17 @@ internal static class MissionTargetAnswer
     private static bool Names(Mission mission) =>
         mission.Target is { Length: > 0 } target
         && !target.StartsWith('$')
-        && mission.DestinationSystem is not null
+        && mission.DestinationSystems.Count > 0
         && !mission.AtSettlement;
 
     private static string Line(Mission mission, JournalLocation location, SystemVisit visit)
     {
-        var system = mission.DestinationSystem!;
+        var bound = mission.IsBoundFor(location.StarSystem);
+        var system = bound ? location.StarSystem! : mission.NextSystemFrom(location.StarSystem)!;
         var who = mission.TargetTypeLocalised is { } type ? $"{type} {mission.Target}" : $"Target {mission.Target}";
-        var said = $"{who} is in {system}.";
+        var said = $"{who} is in {mission.DestinationSystemsSaid}.";
 
-        if (!string.Equals(location.StarSystem, system, StringComparison.OrdinalIgnoreCase))
+        if (!bound)
         {
             return location.StarSystem is { } here
                 ? $"{said} We are in {here}: go to {system} first."

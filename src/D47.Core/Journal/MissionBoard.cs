@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
+using D47.Core.Capabilities.Builtin;
 
 namespace D47.Core.Journal;
 
@@ -8,7 +10,7 @@ public sealed record MissionCargo(int Collected, int Delivered, int Total);
 /// <summary>One live mission. Everything but the id and name comes from its <c>MissionAccepted</c>.</summary>
 /// <param name="Id">The journal's <c>MissionID</c>.</param>
 /// <param name="Name">The internal name as written, such as <c>Mission_Courier</c>.</param>
-public sealed record Mission(long Id, string Name)
+public sealed partial record Mission(long Id, string Name)
 {
     public string? LocalisedName { get; init; }
 
@@ -29,7 +31,11 @@ public sealed record Mission(long Id, string Name)
     /// <summary>Whether the destination is a settlement on a surface rather than a station or a system.</summary>
     public bool AtSettlement { get; init; }
 
-    public string? DestinationSystem { get; init; }
+    /// <summary>The systems it goes to, in the journal's order: none where it names none, two for some sightseeing missions.</summary>
+    public IReadOnlyList<string> DestinationSystems { get; init; } = [];
+
+    /// <summary>The destination systems joined in words, such as "Alpha and Beta", or null; not a name to look up or plot.</summary>
+    public string? DestinationSystemsSaid => DestinationSystems.Count == 0 ? null : MissionTypes.JoinAnd(DestinationSystems);
 
     /// <summary>The station, or the settlement for an on-foot mission.</summary>
     public string? DestinationStation { get; init; }
@@ -63,13 +69,29 @@ public sealed record Mission(long Id, string Name)
 
     public string Title => LocalisedName ?? Name;
 
-    public string? Destination => (DestinationStation, DestinationSystem) switch
+    public string? Destination => (DestinationStation, DestinationSystemsSaid) switch
     {
-        ({ } station, { } system) => $"{station}, {system}",
-        (null, { } system) => system,
+        ({ } station, { } systems) => $"{station}, {systems}",
+        (null, { } systems) => systems,
         ({ } station, null) => station,
         _ => null,
     };
+
+    /// <summary>Whether <paramref name="system"/> is one of the destination systems.</summary>
+    public bool IsBoundFor(string? system) =>
+        system is not null && DestinationSystems.Contains(system, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The first destination system that is not <paramref name="here"/>, or the first where there is no other; null without one.</summary>
+    public string? NextSystemFrom(string? here) =>
+        DestinationSystems.FirstOrDefault(system => !string.Equals(system, here, StringComparison.OrdinalIgnoreCase))
+        ?? DestinationSystems.FirstOrDefault();
+
+    /// <summary>The system names in a journal destination field, which joins several with a separator token.</summary>
+    internal static IReadOnlyList<string> SystemsIn(string? field) =>
+        field is null ? [] : [.. SystemSeparator().Split(field).Where(name => !string.IsNullOrWhiteSpace(name))];
+
+    [GeneratedRegex(@"\$MISSIONUTIL_MULTIPLE_\w*SEPARATOR;", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SystemSeparator();
 
     /// <summary>
     /// The mission a <c>MissionAccepted</c> or <c>MissionCompleted</c> describes, or null without a
@@ -91,7 +113,7 @@ public sealed record Mission(long Id, string Name)
             TargetType = Text(journalEvent.String("TargetType")),
             TargetTypeLocalised = Text(journalEvent.String("TargetType_Localised")),
             AtSettlement = Text(journalEvent.String("DestinationSettlement")) is not null,
-            DestinationSystem = Text(journalEvent.String("DestinationSystem")),
+            DestinationSystems = SystemsIn(journalEvent.String("DestinationSystem")),
             DestinationStation = Text(journalEvent.String("DestinationStation"))
                 ?? Text(journalEvent.String("DestinationSettlement")),
             Commodity = JournalJson.Symbol(journalEvent.String("Commodity")),
@@ -120,7 +142,7 @@ public sealed record Mission(long Id, string Name)
     {
         Expiry = live.Expiry ?? Expiry,
         PassengerMission = PassengerMission || live.PassengerMission,
-        DestinationSystem = live.Redirected ? live.DestinationSystem : DestinationSystem,
+        DestinationSystems = live.Redirected ? live.DestinationSystems : DestinationSystems,
         DestinationStation = live.Redirected ? live.DestinationStation : DestinationStation,
         Redirected = Redirected || live.Redirected,
         Cargo = live.Cargo ?? Cargo,
@@ -222,7 +244,7 @@ public sealed record MissionBoard
         "MissionAccepted" => Accept(journalEvent),
         "MissionRedirected" => Change(journalEvent, mission => mission with
         {
-            DestinationSystem = Text(journalEvent.String("NewDestinationSystem")),
+            DestinationSystems = Mission.SystemsIn(journalEvent.String("NewDestinationSystem")),
             DestinationStation = Text(journalEvent.String("NewDestinationStation")),
             Redirected = true,
         }),

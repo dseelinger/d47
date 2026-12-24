@@ -203,14 +203,14 @@ public static class AstrometricsCapability
 
     public static string DescribeMissionDestinations(MissionBoard missions)
     {
-        var bound = missions.Missions.Where(mission => mission.DestinationSystem is not null).ToList();
+        var bound = missions.Missions.Where(mission => mission.DestinationSystems.Count > 0).ToList();
 
         if (bound.Count == 0)
         {
             return "You have no active missions with a destination.";
         }
 
-        var systems = bound.Select(mission => mission.DestinationSystem!).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        var systems = bound.SelectMany(mission => mission.DestinationSystems).Distinct(StringComparer.OrdinalIgnoreCase).Count();
 
         return $"You have {bound.Count} active {(bound.Count == 1 ? "mission" : "missions")} bound for {systems} {(systems == 1 ? "system" : "systems")}.";
     }

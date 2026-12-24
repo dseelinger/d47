@@ -87,7 +87,7 @@ public sealed class PadTooSmallCallout(ILogger<PadTooSmallCallout> logger) : ICa
             foreach (var journalEvent in context.Events)
             {
                 if (journalEvent.Kind == "MissionAccepted"
-                    && Mission.Of(journalEvent) is { DestinationStation: { Length: > 0 } station, DestinationSystem: { Length: > 0 } system })
+                    && Mission.Of(journalEvent) is { DestinationStation: { Length: > 0 } station, DestinationSystems: [var system] })
                 {
                     _waiting.Add(new Pending(false, null, system, station, missionPad, shipKey));
                 }

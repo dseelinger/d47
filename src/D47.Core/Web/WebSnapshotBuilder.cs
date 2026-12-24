@@ -219,7 +219,7 @@ public static class WebSnapshotBuilder
             Faction = Text(mission.Faction),
             TargetFaction = Text(mission.TargetFaction),
             DestinationStation = Text(mission.DestinationStation),
-            DestinationSystem = Text(mission.DestinationSystem),
+            DestinationSystem = Text(mission.DestinationSystemsSaid),
             Expiry = mission.Expiry,
             Reward = mission.Reward,
             Cargo = mission.Cargo is { } cargo ? new WebMissionCargo(cargo.Collected, cargo.Delivered, cargo.Total) : null,

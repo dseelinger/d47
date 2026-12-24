@@ -1051,13 +1051,13 @@ public sealed partial class GalaxyMapPage : UserControl
 
         if (Shows(StarChartKind.MissionDestinations) && commander is not null)
         {
-            var bound = commander.Missions.Missions.Where(mission => mission.DestinationSystem is { Length: > 0 });
+            var bound = commander.Missions.Missions.SelectMany(mission => mission.DestinationSystems.Select(system => (Mission: mission, System: system)));
 
-            foreach (var system in bound.GroupBy(mission => mission.DestinationSystem!, StringComparer.OrdinalIgnoreCase))
+            foreach (var system in bound.GroupBy(entry => entry.System, StringComparer.OrdinalIgnoreCase))
             {
                 if (PositionIn(system.Key) is { } at)
                 {
-                    marks.Add(new GalaxyMapMark(GalaxyMapMarkKind.Mission, system.Key, at, [.. system.Select(MissionLabel)]));
+                    marks.Add(new GalaxyMapMark(GalaxyMapMarkKind.Mission, system.Key, at, [.. system.Select(entry => MissionLabel(entry.Mission))]));
                 }
                 else
                 {

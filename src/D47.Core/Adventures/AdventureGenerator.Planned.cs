@@ -735,7 +735,7 @@ public sealed partial class AdventureGenerator
     private static Mission? MissionAt(AdventureTrigger trigger, Facts facts) =>
         trigger.Kind is TriggerKind.Arrive or TriggerKind.Dock && trigger.System is { } system
             ? (facts.Missions ?? []).FirstOrDefault(mission =>
-                string.Equals(mission.DestinationSystem, system, StringComparison.OrdinalIgnoreCase)
+                mission.IsBoundFor(system)
                 && (trigger.Kind == TriggerKind.Arrive || mission.DestinationStation is not { Length: > 0 } station || string.Equals(station, trigger.Station, StringComparison.OrdinalIgnoreCase)))
             : null;
 

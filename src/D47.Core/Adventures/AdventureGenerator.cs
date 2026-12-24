@@ -2145,16 +2145,16 @@ public sealed partial class AdventureGenerator(
     private async Task<(IReadOnlyList<ChapterMissionStop> Stops, IReadOnlyList<StationSummary> Stations, IReadOnlyList<long> Closed)> MissionStopsAsync(
         IGalaxyService search, Facts facts, CancellationToken cancellationToken, List<string> notes)
     {
-        var held = (facts.Missions ?? []).Where(mission => mission.DestinationSystem is { Length: > 0 }).ToList();
+        var held = (facts.Missions ?? []).SelectMany(mission => mission.DestinationSystems.Select(system => (Mission: mission, System: system))).ToList();
 
         if (held.Count == 0 || facts.Position is not { } start)
         {
             return ([], [], []);
         }
 
-        var read = await Task.WhenAll(held.Select(async mission =>
+        var read = await Task.WhenAll(held.Select(async bound =>
         {
-            var destination = mission.DestinationSystem!;
+            var (mission, destination) = bound;
             var resolver = new AdventureResolver(search, facts.Standings) { ClosedMarketId = facts.ClosedMarketId, Time = Time };
 
             try

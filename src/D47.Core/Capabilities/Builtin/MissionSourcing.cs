@@ -37,8 +37,7 @@ internal static class MissionSourcing
         var needs = Needs(state!, collect, out var aboard);
 
         var handIns = collect
-            .Where(mission => mission.DestinationSystem is not null)
-            .Select(mission => (Station: mission.DestinationStation ?? mission.DestinationSystem!, System: mission.DestinationSystem!))
+            .SelectMany(mission => mission.DestinationSystems.Select(system => (Station: mission.DestinationStation ?? system, System: system)))
             .Distinct()
             .ToList();
 

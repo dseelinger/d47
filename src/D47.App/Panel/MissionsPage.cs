@@ -179,7 +179,7 @@ public sealed class MissionsPage : UserControl, IPageSummary, IFilterablePage
 
     private bool Matches(Mission mission) =>
         _query.Length == 0
-        || new[] { mission.Title, mission.Faction, mission.DestinationStation, mission.DestinationSystem }
+        || new[] { mission.Title, mission.Faction, mission.DestinationStation, mission.DestinationSystemsSaid }
             .Any(text => text?.Contains(_query, StringComparison.OrdinalIgnoreCase) == true);
 
     private void Draw()
@@ -383,13 +383,12 @@ public sealed class MissionsPage : UserControl, IPageSummary, IFilterablePage
     /// <summary><c>STATION · SYSTEM</c>, or whichever of the two is known.</summary>
     private static string? HandIn(Mission mission)
     {
-        string[] parts = [.. new[] { mission.DestinationStation, mission.DestinationSystem }.OfType<string>()];
+        string[] parts = [.. new[] { mission.DestinationStation, mission.DestinationSystemsSaid }.OfType<string>()];
         return parts.Length == 0 ? null : string.Join(" · ", parts);
     }
 
     private static bool Here(Mission mission, JournalLocation location) =>
-        mission.DestinationSystem is { Length: > 0 } system
-        && string.Equals(system, location.StarSystem, StringComparison.OrdinalIgnoreCase);
+        mission.IsBoundFor(location.StarSystem);
 
     private static bool Soon(Mission mission, DateTimeOffset now) =>
         mission.Expiry is { } expiry && expiry > now && expiry - now < MissionBoard.SoonWindow;
@@ -485,7 +484,7 @@ public sealed class MissionsPage : UserControl, IPageSummary, IFilterablePage
         return detail;
     }
 
-    /// <summary>HAND IN HERE where the Commander is docked at it; else the copy glyph and the plot tile for another system.</summary>
+    /// <summary>HAND IN HERE where the Commander is docked at it; else the copy glyph and the plot tile for the first destination system the Commander is not in.</summary>
     private Control? Actions(Mission mission, JournalLocation location)
     {
         if (!mission.HasDetail)
@@ -503,7 +502,7 @@ public sealed class MissionsPage : UserControl, IPageSummary, IFilterablePage
                 : null;
         }
 
-        if (mission.DestinationSystem is not { Length: > 0 } system)
+        if (mission.NextSystemFrom(location.StarSystem) is not { } system)
         {
             return null;
         }
@@ -572,11 +571,14 @@ public sealed class MissionsPage : UserControl, IPageSummary, IFilterablePage
             block.Inlines!.Add(Ink(station, ThemeManager.WhiteKey));
         }
 
-        if (mission.DestinationSystem is { } system)
+        for (var i = 0; i < mission.DestinationSystems.Count; i++)
         {
+            var system = mission.DestinationSystems[i];
+
             if (block.Inlines!.Count > 0)
             {
-                block.Inlines.Add(Ink(" · ", ThemeManager.GreyKey));
+                var separator = i == 0 ? " · " : i == mission.DestinationSystems.Count - 1 ? " and " : ", ";
+                block.Inlines.Add(Ink(separator, ThemeManager.GreyKey));
             }
 
             var name = new TextBlock { Text = system, FontSize = TypeScale.Small };
