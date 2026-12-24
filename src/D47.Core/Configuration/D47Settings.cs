@@ -1020,7 +1020,7 @@ public sealed record LlmSettings
     /// The chance, 0-100, that a flavour line is put to the model rather than spoken as written.
     /// Clamped where it is read; ambient remarks ignore it and are always reworded (#214).
     /// </summary>
-    public int RewordPercent { get; init; } = 50;
+    public int RewordPercent { get; init; } = 75;
 
     /// <summary>The Commander's story, in their own words, kept between sessions.</summary>
     public string? AboutMe { get; init; }

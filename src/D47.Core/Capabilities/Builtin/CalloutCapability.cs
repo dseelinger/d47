@@ -14,6 +14,10 @@ public static class CalloutCapability
     // and since one is protected and the other is not, anything matching keys by prefix reads the pair as a
     // protected row being offered to the model.
     public const string EnabledKey = "callouts.enabled";
+
+    /// <summary>How often a line that can be varied is reworded: <see cref="LlmSettings.RewordPercent"/>.</summary>
+    public const string VariationsKey = "callouts.variations";
+
     public const string DangerKey = "callouts.danger";
     public const string FuelKey = "callouts.fuel";
     public const string ApproachHazardKey = "callouts.approachHazard";
@@ -226,6 +230,41 @@ public static class CalloutCapability
                 Binding = SettingBinding.Toggle(
                     s => s.Callouts.Enabled,
                     (s, on) => s with { Callouts = s.Callouts with { Enabled = on } }),
+            },
+            new()
+            {
+                Key = VariationsKey,
+                Exercise =
+                    "With a language model set, Personality on and a core other than COVAS aboard, open Settings › Your "
+                    + "core › Callouts, group All callouts, and set Variations to 0. Say \"gear down\" and \"gear up\" "
+                    + "several times: every reply is a fixed one, such as \"Aye.\" Set it to 100 and repeat: after the "
+                    + "first reply they come in the core's own words. The row is absent while Speak without being asked "
+                    + "is off, and greyed out while Personality is off.",
+                Label = "Variations",
+                Help = "How often your language model rewords a line that can be varied. The rest are spoken as written. "
+                    + "Some lines, such as idle remarks and the Narrator, are always reworded. A higher number makes more "
+                    + "language model calls.",
+                Kind = SettingKind.Number,
+                DefaultDisplay = D47Settings.Defaults.Llm.RewordPercent.ToString(CultureInfo.InvariantCulture),
+                DocsAnchor = "variations",
+                Minimum = 0,
+                Maximum = 100,
+                Unit = "%",
+                AppliesWhen = s => s.Callouts.Enabled,
+                DisabledWhen = s => !s.Llm.PersonalityEnabled,
+                Binding = new SettingBinding
+                {
+                    Read = s => s.Llm.RewordPercent.ToString(CultureInfo.InvariantCulture),
+                    Write = (s, v) => s with
+                    {
+                        Llm = s.Llm with
+                        {
+                            RewordPercent = int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var percent)
+                                ? Math.Clamp(percent, 0, 100)
+                                : s.Llm.RewordPercent,
+                        },
+                    },
+                },
             },
         };
 

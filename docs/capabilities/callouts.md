@@ -510,7 +510,7 @@ A little conversation during a longer-than-usual jump. It starts once you are ac
 hyperspace, not when the drive begins charging — throttle up and cancel and you will hear
 nothing.
 
-With personality on and a language model set, about half of these lines are said in your core's own words instead, keeping every name and number.
+With personality on and a language model set, many of these lines are said in your core's own words instead, keeping every name and number. [Variations](#variations) sets how often.
 
 #### Arrivals {#arrival}
 
@@ -520,7 +520,7 @@ Your home system, where your carrier is, and ships you have stored where you hav
 Home. Welcome back to Shinrarta Dezhra.
 ```
 
-With personality on and a language model set, about half of these lines are said in your core's own words instead, keeping every name and number.
+With personality on and a language model set, many of these lines are said in your core's own words instead, keeping every name and number. [Variations](#variations) sets how often.
 
 #### Criminal systems {#criminal-system}
 
@@ -600,7 +600,7 @@ words rather than the lecture:
 Hostile territory. Be on guard.
 ```
 
-With personality on and a language model set, about half of these lines are said in your core's own words instead, keeping every name and number. It stays a warning and
+With personality on and a language model set, many of these lines are said in your core's own words instead, keeping every name and number. [Variations](#variations) sets how often. It stays a warning and
 takes no humor.
 
 One name is trimmed for the ear: the journal writes *A. Lavigny-Duval*,
@@ -1303,7 +1303,7 @@ The first time you step onto a body whose scan has not yet recorded a footfall t
 Congratulations. You are the first human to set foot on this body.
 ```
 
-With personality on and a language model set, about half of these lines are said in your core's own words instead, keeping every name and number.
+With personality on and a language model set, many of these lines are said in your core's own words instead, keeping every name and number. [Variations](#variations) sets how often.
 
 Elite writes no event for a first footfall; Directive 47 infers it from `WasFootfalled` on the
 body's `Scan` and the `Disembark` that follows it. A second `Disembark` on the same body says
@@ -1625,7 +1625,7 @@ of the arrival star triggers:
 Class F star. Worth a full scan for organics.
 ```
 
-With personality on and a language model set, about half of these lines are said in your core's own words instead, keeping every name and number.
+With personality on and a language model set, many of these lines are said in your core's own words instead, keeping every name and number. [Variations](#variations) sets how often.
 
 In a sample of 322,892 fully scanned systems, F and G systems had a body with four or more organic
 signals about twice as often as K systems. Undiscovered means nobody has sold data on the star, which
@@ -1895,7 +1895,7 @@ from the transfer: the event's timestamp plus its transfer time.
 Your Type-6 Transporter has arrived at Jameson Memorial.
 ```
 
-With personality on and a language model set, about half of these lines are said in your core's own words instead, keeping every name and number.
+With personality on and a language model set, many of these lines are said in your core's own words instead, keeping every name and number. [Variations](#variations) sets how often.
 
 The line uses the ship's own name where the fleet has one. It is said once. A transfer still in
 transit when d47 restarts is announced on time; one that fell due before d47 finished catching up on
@@ -2087,6 +2087,33 @@ While you are away, these lines are not spoken on a voice that charges; see
 
 > "stop calling things out"
 > "start calling things out"
+
+#### Variations {#variations}
+
+A percentage from 0 to 100, default 75. It is the chance that a line which can be varied is put to your
+language model and said in the speaker's own words; the rest are spoken as written. One setting covers
+the callouts that can be varied, such as the session greeting and kills, the stock lines that Elite's
+NPCs, stations and carrier crews say, and the replies to ship controls.
+
+At `0` none of those lines is put to the model. At `100` all of them are. A line is still spoken as
+written when no model is set, when the model does not answer within four seconds, or when its answer gets
+a fact wrong, so you may hear fewer reworded lines than the number says. Your core's own lines are also
+spoken as written while a stock core is aboard. A higher number makes more language model calls.
+
+Some lines are put to the model at every percentage, `0` included:
+
+- idle remarks, the Narrator and a speaker's remark on repeating themselves;
+- promotions, a codex entry that may be a first for its region, and notable ships;
+- the recap of your last session and the figures your core pays attention to;
+- briefings from your Power's handler and your campaign contacts, and a mission line tied to your story;
+- the stock lines your own carrier sends by radio.
+
+A message another player typed is never reworded, at any percentage, and neither is a callout that is
+always said as written, such as fuel, danger and route progress. A station's notice that you have entered
+or left the no-fire zone can be varied, and a wording that gets the notice wrong is not said.
+
+The row is hidden while **Speak without being asked** is off. It is greyed out while **Personality** is
+off, when every line is spoken as written.
 
 #### Route progress interval {#route-interval}
 

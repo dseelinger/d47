@@ -236,7 +236,10 @@ public static class SettingsLayout
                     [],
                     false,
                     [
-                        G("All callouts", "One switch for everything D47 says without being asked.", [E("callouts.enabled")]),
+                        G(
+                            "All callouts",
+                            "One switch for everything D47 says without being asked, and how often its lines are varied.",
+                            [E("callouts.enabled"), E("callouts.variations")]),
                         G(
                             "Plans and reminders",
                             "What the core says about your checklist and reminders, community goals, trades and what it pays attention to.",

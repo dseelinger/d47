@@ -271,6 +271,20 @@ public sealed class SettingsStore(AppPaths paths, IFileSystem files, ILogger<Set
                 settings.Trade.MaxPriceAgeHours);
         }
 
+        if (stamp
+            && published is { } current
+            && !VariationsDefaultShipped.IsNewerThan(current)
+            && (!ReleaseVersion.TryParse(previousVersion, out var earlier) || VariationsDefaultShipped.IsNewerThan(earlier))
+            && settings.Llm.RewordPercent == WhatVariationsUsedToDefaultTo)
+        {
+            settings = settings with { Llm = settings.Llm with { RewordPercent = new LlmSettings().RewordPercent } };
+
+            logger.LogInformation(
+                "The default for Variations changed; {Old} percent became {New}",
+                WhatVariationsUsedToDefaultTo,
+                settings.Llm.RewordPercent);
+        }
+
         if (stamp)
         {
             Save(settings);
@@ -284,6 +298,10 @@ public sealed class SettingsStore(AppPaths paths, IFileSystem files, ILogger<Set
     private static readonly ReleaseVersion StalenessDefaultShipped = new(1, 59, 1);
 
     private const int WhatPriceAgeUsedToDefaultTo = 720;
+
+    private static readonly ReleaseVersion VariationsDefaultShipped = new(1, 93, 6);
+
+    private const int WhatVariationsUsedToDefaultTo = 50;
 
     private static PersonaSettings WithoutShipName(PersonaSettings persona)
     {
