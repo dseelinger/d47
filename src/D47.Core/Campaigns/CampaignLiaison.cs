@@ -38,6 +38,9 @@ public sealed record CampaignLiaisonLine(
     /// <summary>The systems a rewrite must name, or none.</summary>
     public IReadOnlyList<string> Systems { get; init; } = [];
 
+    /// <summary>The page of D47 a rewrite must name, or null.</summary>
+    public string? Page { get; init; }
+
     /// <summary>The facts as one passage, which is also what is said when the model writes nothing.</summary>
     public string Text => string.Join(" ", Facts);
 }
@@ -55,6 +58,12 @@ public static partial class CampaignLiaison
     public const string NoShareRule =
         "Keep what the Commander did and what moved as two separate facts: never say how much of the change the Commander "
         + "caused, and give no share, ratio or percentage of it.";
+
+    /// <summary>The most conflicts the conflicts briefing names.</summary>
+    public const int MostConflictsNamed = 3;
+
+    /// <summary>The page that lists every conflict of the campaign faction.</summary>
+    public const string ConflictsPage = "BGS page";
 
     /// <summary>The rule a conflict line keeps.</summary>
     public const string DaysWonRule = "Measure the conflict in days won and in nothing else.";
@@ -267,39 +276,87 @@ public static partial class CampaignLiaison
     }
 
     /// <summary>
-    /// The briefing of every conflict the faction is in: wars and civil wars, then elections, active before pending within
-    /// each. Each states its type, system, status and opponent, with days won when the Commander has read the system and
-    /// the faction's stake when it has one.
+    /// The briefing of the faction's conflicts: how many there are, the closest <see cref="MostConflictsNamed"/>, active
+    /// before pending, and where to see them all. Each named conflict states its type, system, distance, status and opponent,
+    /// with days won when the Commander has read the system and the faction's stake when it has one.
+    /// <paramref name="lightYears"/> gives 0 for the system the Commander is in and null where the distance is not known.
     /// </summary>
     public static CampaignLiaisonLine Conflicts(
-        IReadOnlyList<FactionConflict> conflicts, string faction, string? government, Func<string, SinceTick>? sinceTick = null)
+        IReadOnlyList<FactionConflict> conflicts,
+        string faction,
+        string? government,
+        Func<string, SinceTick>? sinceTick = null,
+        Func<string, double?>? lightYears = null)
     {
         ArgumentNullException.ThrowIfNull(conflicts);
 
         var ordered = conflicts
-            .OrderBy(conflict => IsElection(conflict.Type))
-            .ThenByDescending(conflict => conflict.Active)
+            .Select(conflict => (Conflict: conflict, Away: lightYears?.Invoke(conflict.System)))
+            .OrderByDescending(entry => entry.Conflict.Active)
+            .ThenBy(entry => entry.Away ?? double.MaxValue)
+            .ThenBy(entry => entry.Conflict.System, StringComparer.OrdinalIgnoreCase)
             .ToList();
+        var named = ordered.Take(MostConflictsNamed).ToList();
+        var rest = ordered.Skip(MostConflictsNamed).ToList();
+        var total = $"{faction} is in {Count(ordered.Count, "conflict")}.";
+        var all = ordered.Count switch
+        {
+            1 => "It is",
+            2 => "Both are",
+            _ => $"All {ordered.Count} are",
+        };
 
         return new CampaignLiaisonLine(
             LiaisonBeat.Conflicts,
             faction,
             "liaison officer",
             MannerFor(government),
-            [.. ordered.Select(conflict => ConflictFact(conflict, faction, sinceTick))],
+            [
+                rest.Count > 0 ? $"{total} {Leading(named, rest)}:" : total,
+                .. named.Select(entry => ConflictFact(entry.Conflict, entry.Away, faction, sinceTick)),
+                $"{all} on the {ConflictsPage} of the Commander tab, under Fronts.",
+            ],
             Conflict: true)
         {
-            Systems = [.. ordered.Select(conflict => conflict.System).Distinct(StringComparer.OrdinalIgnoreCase)],
+            Systems = [.. named.Select(entry => entry.Conflict.System).Distinct(StringComparer.OrdinalIgnoreCase)],
+            Page = ConflictsPage,
         };
     }
 
-    private static string ConflictFact(FactionConflict conflict, string faction, Func<string, SinceTick>? sinceTick)
+    /// <summary>What the named conflicts are called: the closest three only when no conflict left out is known to be closer.</summary>
+    private static string Leading(
+        List<(FactionConflict Conflict, double? Away)> named, List<(FactionConflict Conflict, double? Away)> rest)
     {
+        if (named.Any(entry => entry.Away is null))
+        {
+            return "Three of them";
+        }
+
+        var furthest = named.Max(entry => entry.Away);
+
+        if (!rest.Any(entry => entry.Away < furthest))
+        {
+            return "The closest three";
+        }
+
+        return named.All(entry => entry.Conflict.Active) ? "The closest three active ones" : "Three of them";
+    }
+
+    private static string Where(string system, double? away) => away switch
+    {
+        null => $"In {system}",
+        <= 0 => $"In this system, {system}",
+        { } distance => $"In {system}, {Count((int)Math.Max(1, Math.Round(distance, MidpointRounding.AwayFromZero)), "light year")} away",
+    };
+
+    private static string ConflictFact(FactionConflict conflict, double? away, string faction, Func<string, SinceTick>? sinceTick)
+    {
+        var where = Where(conflict.System, away);
         var type = conflict.Type.ToLowerInvariant();
         var status = conflict.Active ? "active" : "pending";
         var fact = conflict.Kind == OpponentKind.Named
-            ? $"In {conflict.System}: {status} {type} against {conflict.Opponent}."
-            : $"In {conflict.System}: {status} {type}; opponent not yet known.";
+            ? $"{where}: {status} {type} against {conflict.Opponent}."
+            : $"{where}: {status} {type}; opponent not yet known.";
 
         if (conflict.Visited)
         {
@@ -310,8 +367,6 @@ public static partial class CampaignLiaison
 
         return conflict.OurStake.Length > 0 ? $"{fact} {faction}'s stake is {conflict.OurStake}." : fact;
     }
-
-    private static bool IsElection(string type) => type.Contains("election", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether work of <paramref name="kind"/> helps the faction on <paramref name="front"/>, by the rules its next action gives.</summary>
     public static bool Counts(Front front, BgsWorkKind kind, long amount)
@@ -334,7 +389,11 @@ public static partial class CampaignLiaison
         };
     }
 
-    /// <summary>The brief the model writes a Liaison line from: the part, the manner, the facts and the rules the line keeps.</summary>
+    /// <summary>
+    /// The brief the model writes a Liaison line from: the part, the manner, the facts and the rules the line keeps. The
+    /// faction and the facts are in quotation marks, since <see cref="ModelReasoning"/> refuses a reply that repeats the
+    /// words outside them.
+    /// </summary>
     public static FlavourBrief Brief(CampaignLiaisonLine line)
     {
         ArgumentNullException.ThrowIfNull(line);
@@ -357,10 +416,10 @@ public static partial class CampaignLiaison
         return new FlavourBrief
         {
             Speaker =
-                $"You are the {line.Part} for {line.Faction}, a minor faction, speaking over comms to the Commander, an "
+                $"You are the {line.Part} for \"{line.Faction}\", a minor faction, speaking over comms to the Commander, an "
                 + $"independent pilot working for the faction. Your manner is {line.Manner}.",
             Instruction =
-                $"{Asking(line.Beat)} The facts, which are all you know: {line.Text} {string.Join(" ", rules)} Say it in two or "
+                $"{Asking(line.Beat)} The facts, which are all you know: \"{line.Text}\" {string.Join(" ", rules)} Say it in two or "
                 + "three short sentences, as yourself. Mention no game, developer or AI.",
             NeedsPersona = false,
             NeedsGameState = false,
@@ -423,7 +482,10 @@ public static partial class CampaignLiaison
         LiaisonBeat.HandIn => "Acknowledge what the Commander has just handed in, briefly.",
         LiaisonBeat.FirstDayWon => "Acknowledge the first day won, briefly.",
         LiaisonBeat.MarginRestored => "Acknowledge that the margin is restored, briefly.",
-        LiaisonBeat.Conflicts => "Give the Commander the daily briefing on the faction's conflicts. Name every system.",
+        LiaisonBeat.Conflicts =>
+            "Give the day's briefing on conflicts. State the total first, then each system in the facts with the distance it is "
+            + "given, and finish with the place that lists everything. Leave out no system, and use the words "
+            + $"\"{ConflictsPage}\", \"Commander tab\" and \"Fronts\".",
         _ => "The front is over. Give the outcome, then the next front proposed.",
     };
 

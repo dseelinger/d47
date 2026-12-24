@@ -822,7 +822,7 @@ won, never influence. The Liaison speaks under a stock core, since it is not you
 fight, in supercruise or a jump, or in an Operation. What is already true when d47 starts is not said, except
 what the last tick owes: the request to fly in, the line saying the system is unchanged, or the dispatch. Three rows switch it by topic: War callouts, Election callouts and
 Other BGS callouts. A line about a war or civil war front is a war line, one about an election front is an election line,
-and the rest are other; the conflicts briefing names only the conflicts whose topic is on, and is not said when none is.
+and the rest are other; the conflicts briefing counts and names only the conflicts whose topic is on, naming three at most, and is not said when none is.
 The [Liaison voice](speech.md#liaison-voice) row picks its voice. Nothing is said while the campaign is off. See [The Liaison](campaign.md#the-liaison).
 
 #### BGS callouts: the Nemesis {#bgs-nemesis}

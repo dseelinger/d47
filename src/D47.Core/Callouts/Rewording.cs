@@ -98,8 +98,9 @@ public sealed class Rewording(RewordChance chance, ILogger? logger)
         }
 
         if (said is not null
-            && announcement.Liaison is { Systems.Count: > 0 } briefing
-            && briefing.Systems.Any(system => !said.Contains(system, StringComparison.OrdinalIgnoreCase)))
+            && announcement.Liaison is { } briefing
+            && (briefing.Systems.Any(system => !said.Contains(system, StringComparison.OrdinalIgnoreCase))
+                || (briefing.Page is { } page && !said.Contains(page, StringComparison.OrdinalIgnoreCase))))
         {
             said = null;
         }

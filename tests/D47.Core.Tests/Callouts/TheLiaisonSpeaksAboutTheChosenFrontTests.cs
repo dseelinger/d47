@@ -109,7 +109,7 @@ public sealed class TheLiaisonSpeaksAboutTheChosenFrontTests
 
         Assert.NotNull(brief);
         Assert.False(brief.NeedsPersona);
-        Assert.Contains("liaison officer for Kestrel Reach Compact", brief.Speaker, StringComparison.Ordinal);
+        Assert.Contains("liaison officer for \"Kestrel Reach Compact\"", brief.Speaker, StringComparison.Ordinal);
         Assert.Contains(said.Text, brief.Instruction, StringComparison.Ordinal);
     }
 

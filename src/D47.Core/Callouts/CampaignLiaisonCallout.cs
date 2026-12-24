@@ -249,20 +249,40 @@ public sealed class CampaignLiaisonCallout(NearbyFight fight) : ICallout
             return;
         }
 
-        conflicts = [.. conflicts.Where(conflict => TopicOn(BgsTopics.OfConflict(conflict.Type)))];
+        if (conflicts.Any(IsOn))
+        {
+            _pending.Add(new Pending(LiaisonBeat.Conflicts, now) { Tick = tick ?? now });
+        }
+    }
+
+    private bool IsOn(FactionConflict conflict) => TopicOn(BgsTopics.OfConflict(conflict.Type));
+
+    /// <summary>The conflicts briefing from where the Commander is now, or null with no conflict whose topic is on.</summary>
+    private CampaignLiaisonLine? ConflictsLine(FactionReport report, string faction, CommanderGameState state)
+    {
+        var conflicts = FactionConflictRows.Of(report, state.Standings).Where(IsOn).ToList();
 
         if (conflicts.Count == 0)
         {
-            return;
+            return null;
         }
 
-        Func<string, SinceTick>? sinceTick = tick is { } since ? system => state.Standings.Since(system, since) : null;
+        Func<string, SinceTick>? sinceTick = LastTick() is { } since ? system => state.Standings.Since(system, since) : null;
 
-        _pending.Add(new Pending(LiaisonBeat.Conflicts, now)
+        return CampaignLiaison.Conflicts(conflicts, faction, report.Government, sinceTick, system => LightYears(report, state.Location, system));
+    }
+
+    /// <summary>Light years from <paramref name="here"/> to the system: 0 when it is the same system, null when either position is not known.</summary>
+    private static double? LightYears(FactionReport report, JournalLocation here, string system)
+    {
+        if (here.StarPos is not { } from)
         {
-            Line = CampaignLiaison.Conflicts(conflicts, held.Faction, report.Government, sinceTick),
-            Tick = tick ?? now,
-        });
+            return null;
+        }
+
+        return string.Equals(here.StarSystem, system, StringComparison.OrdinalIgnoreCase)
+            ? 0
+            : report.Systems.FirstOrDefault(place => string.Equals(place.Name, system, StringComparison.OrdinalIgnoreCase))?.Position?.DistanceTo(from);
     }
 
     /// <summary>The pending beats that can be said now, in the order they arose; an outcome waits for the next front.</summary>
@@ -318,8 +338,18 @@ public sealed class CampaignLiaisonCallout(NearbyFight fight) : ICallout
                     break;
 
                 case LiaisonBeat.Conflicts:
-                    line = pending.Line;
-                    Campaigns!.NoteConflictsBriefed(id, pending.Tick);
+                    if (held.Report is not { } report)
+                    {
+                        continue;
+                    }
+
+                    line = ConflictsLine(report, faction, state);
+
+                    if (line is not null)
+                    {
+                        Campaigns!.NoteConflictsBriefed(id, pending.Tick);
+                    }
+
                     break;
 
                 default:
