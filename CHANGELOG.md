@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: say "route my passenger missions" to hear the stops of your accepted passenger missions in the shortest flying order that hands each one in before it expires. A sightseeing mission has a stop for each system it names and then goes back to the station that issued it, and a system you have scanned a tourist beacon in is left out. Missions to the same station share a stop, and D47 names any mission it expects to be late. Say "plot the first passenger stop" to set the first one in the galaxy map.
+
 Added: when you accept a mission whose passengers are wanted, D47 says so at once and names the mission: "The passengers for Transport Mira Voss are wanted. A security scan can put a bounty on you." It is part of the Mission hand-ins and expiry callout, on by default.
 
 Changed: the Liaison's conflicts briefing after each BGS tick names at most three of your campaign faction's conflicts, instead of every one. It says how many there are, then names the closest three with their distances, active before pending, and says that all of them are on the BGS page of the Commander tab, under Fronts.

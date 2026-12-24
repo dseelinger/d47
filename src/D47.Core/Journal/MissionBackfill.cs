@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using D47.Core.Persona;
 using D47.Core.Storage;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -13,7 +14,18 @@ namespace D47.Core.Journal;
 public static class MissionBackfill
 {
     private static readonly JournalLineFilter Reads =
-        JournalLineFilter.Events("CargoDepot", "Commander", "LoadGame", "NewCommander").OrPrefix("Mission");
+        JournalLineFilter.Events("CargoDepot", "NewCommander").OrPrefix("Mission");
+
+    private static readonly JournalLineFilter Logins = JournalLineFilter.Events("Commander", "LoadGame");
+
+    private static readonly JournalLineFilter Arrivals = JournalLineFilter.Events("Location", "FSDJump", "CarrierJump");
+
+    private static readonly JournalLineFilter Docks = JournalLineFilter.Events("Docked", "Undocked");
+
+    private static readonly JournalLineFilter Scans = JournalLineFilter.Events("DataScanned");
+
+    /// <summary>One kept event and the Commander logged in when it was written, or null where the file has not said.</summary>
+    private readonly record struct Kept(string? Commander, JournalEvent Event);
 
     public static IReadOnlyDictionary<string, MissionBoard> FromHistory(
         IFileSystem files,
@@ -53,7 +65,7 @@ public static class MissionBackfill
         ArgumentNullException.ThrowIfNull(read);
 
         // Newest first; folded oldest-first once the search ends.
-        var kept = new List<IReadOnlyList<JournalEvent>>();
+        var kept = new List<IReadOnlyList<Kept>>();
 
         string? commander = null;
         HashSet<long>? wanted = null;
@@ -89,6 +101,7 @@ public static class MissionBackfill
 
                 var accepted = kept
                     .SelectMany(file => file)
+                    .Select(entry => entry.Event)
                     .Where(journalEvent => journalEvent.Kind == "MissionAccepted")
                     .Select(journalEvent => journalEvent.Long("MissionID"))
                     .ToHashSet();
@@ -116,7 +129,7 @@ public static class MissionBackfill
             opened++;
             kept.Add(found);
 
-            foreach (var journalEvent in found)
+            foreach (var (_, journalEvent) in found)
             {
                 if (journalEvent.Kind == "MissionAccepted" && journalEvent.Long("MissionID") is { } id)
                 {
@@ -137,8 +150,13 @@ public static class MissionBackfill
 
         for (var i = kept.Count - 1; i >= 0; i--)
         {
-            foreach (var journalEvent in kept[i])
+            foreach (var (by, journalEvent) in kept[i])
             {
+                if (by is not null && by != commander && GuardianCores.IsTouristBeaconScan(journalEvent))
+                {
+                    continue;
+                }
+
                 if (journalEvent.Kind == "NewCommander")
                 {
                     if (journalEvent.String("FID") == commander)
@@ -160,24 +178,44 @@ public static class MissionBackfill
             live,
             wanted?.Count ?? 0);
 
-        boards[commander] = board;
+        // The live journal supplies the visit.
+        boards[commander] = board with { Visit = SystemVisit.None };
         return boards;
     }
 
     /// <summary>
     /// The mission events in one file whose line passes <paramref name="mentions"/> and whose event passes
-    /// <paramref name="keep"/>, with the file's last snapshot and the Commander logged in before it; null
-    /// where the file cannot be read to its end.
+    /// <paramref name="keep"/>, and its tourist beacon scans, with the file's last snapshot and the Commander logged in
+    /// before it; null where the file cannot be read to its end. The events that say where the Commander is come before
+    /// each accept and scan, and at the end of the file.
     /// </summary>
-    private static List<JournalEvent>? Parse(
+    private static List<Kept>? Parse(
         IEnumerable<string> lines,
         Func<string, bool> mentions,
         Func<JournalEvent, bool> keep,
         out JournalEvent? snapshot,
         out string? commander)
     {
-        var events = new List<JournalEvent>();
+        var events = new List<Kept>();
         string? current = null;
+
+        // Kept as text and parsed only when an event needs them, since most are superseded first.
+        string? arrival = null;
+        string? dock = null;
+
+        void Place()
+        {
+            foreach (var line in (string?[])[arrival, dock])
+            {
+                if (line is not null && JournalEvent.TryParse(line, NullLogger.Instance, out var placed) && placed is not null)
+                {
+                    events.Add(new Kept(current, placed));
+                }
+            }
+
+            arrival = null;
+            dock = null;
+        }
 
         snapshot = null;
         commander = null;
@@ -189,7 +227,20 @@ public static class MissionBackfill
                 var line = raw.Trim();
 
                 // Tested as text first, since most lines are none of these.
-                if (line.Length == 0 || !Reads.Matches(line) || !mentions(line))
+                if (Arrivals.Matches(line))
+                {
+                    arrival = line;
+                    dock = null;
+                    continue;
+                }
+
+                if (Docks.Matches(line))
+                {
+                    dock = line;
+                    continue;
+                }
+
+                if (!Logins.Matches(line) && !Scans.Matches(line) && !(Reads.Matches(line) && mentions(line)))
                 {
                     continue;
                 }
@@ -202,6 +253,13 @@ public static class MissionBackfill
                 if (journalEvent.Kind is "Commander" or "LoadGame" && journalEvent.String("FID") is { Length: > 0 } fid)
                 {
                     current = fid;
+                    continue;
+                }
+
+                if (GuardianCores.IsTouristBeaconScan(journalEvent))
+                {
+                    Place();
+                    events.Add(new Kept(current, journalEvent));
                     continue;
                 }
 
@@ -219,9 +277,16 @@ public static class MissionBackfill
 
                 if (keep(journalEvent))
                 {
-                    events.Add(journalEvent);
+                    if (journalEvent.Kind == "MissionAccepted")
+                    {
+                        Place();
+                    }
+
+                    events.Add(new Kept(current, journalEvent));
                 }
             }
+
+            Place();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

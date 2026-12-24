@@ -119,6 +119,34 @@ faction, cargo, destination, progress, time left and reward. "Where do I source 
 order with what to buy at each, then the hand-in stations, the total light years, what could not be
 found, and how many full loads it is.
 
+> "route my passenger missions"
+> "best route for my passenger missions"
+
+```text
+You have four passenger missions, 3 stops, 61.4 ly. In flying order:
+  1. Hand in at Example Port (Alpha), 12.1 ly: 9 Tourists Seeking Transport, 6 Refugees Seeking Transport.
+  2. See the sights at Beta, 20.3 ly: Mira Voss Seeks Sightseeing Adventure.
+  3. Hand in at Sample Terminal (Gamma), 29.0 ly: Mira Voss Seeks Sightseeing Adventure, 4 Pilgrims Seeking Transport.
+Say 'plot the first passenger stop' to set it in the galaxy map.
+```
+
+The order is the shortest one that hands every passenger mission in before it expires. When no order does,
+it is the one with the fewest late missions, and the answer names each mission it expects to be late. The
+time is an estimate: five minutes a jump at your ship's jump range. Without a known jump range the order
+does not allow for expiry, and the answer says so. With more than 8 stops D47 takes the nearest stop next
+each time instead, and the order does not allow for expiry; the answer says that too.
+
+A sightseeing mission has a stop for each system it names, in either order, then its hand-in at the station
+that issued it. A system is left out once you have scanned a tourist beacon there since accepting the
+mission. If you have scanned one in every system and Elite has not sent you back yet, all of them are stops
+again, because a system can have more than one beacon. Once Elite gives a mission a new destination, that is
+its only stop.
+
+System positions are looked up on Spansh by name. A system it does not know goes last, with its distance
+unknown. When the lookup fails, the stops are listed by expiry without distances. "Plot the first passenger
+stop" plots the first stop after an answer, until you plot or clear a route in the game; it is not offered
+when that stop is in the system you are in.
+
 > "what kinds of missions are there"
 > "where would I find a disable mission"
 
@@ -151,10 +179,11 @@ after you accept them." and then reads your board.
 Reads the Commander's accepted missions: up to three, ranked by what can be acted on, each with its
 destination and time left, then a count of the rest and the total reward. With `all` set it lists every
 mission, one line each, with its faction, cargo, destination, progress, time left and reward. With
-`where_to_buy` set it says where to buy the cargo of the collect missions: the buy stops in flying order with what to buy at each, then the hand-in stations, the total light years, what could not be found, and how many full loads it is.
+`where_to_buy` set it says where to buy the cargo of the collect missions: the buy stops in flying order with what to buy at each, then the hand-in stations, the total light years, what could not be found, and how many full loads it is. With `passenger_route` set it gives the stops of the passenger missions in
+flying order, with the light years to each, and names any mission it expects to be late.
 
 ```json
-{"type":"object","properties":{"all":{"type":"boolean","description":"Set when the Commander asks about a particular mission, or about more than the three most urgent; lists every mission, one line each, in the same order."},"offered":{"type":"boolean","description":"Set when the Commander asks which missions to take; the answer then says that missions on offer at a station are not in the journal."},"where_to_buy":{"type":"boolean","description":"Set when the Commander asks where to source the cargo for their collect missions; the answer is the buy stops in order, then the hand-in stations."}},"required":[],"additionalProperties":false}
+{"type":"object","properties":{"all":{"type":"boolean","description":"Set when the Commander asks about a particular mission, or about more than the three most urgent; lists every mission, one line each, in the same order."},"offered":{"type":"boolean","description":"Set when the Commander asks which missions to take; the answer then says that missions on offer at a station are not in the journal."},"passenger_route":{"type":"boolean","description":"Set when the Commander asks what order to fly their passenger or sightseeing missions in; the answer is the stops in flying order with the light years to each."},"where_to_buy":{"type":"boolean","description":"Set when the Commander asks where to source the cargo for their collect missions; the answer is the buy stops in order, then the hand-in stations."}},"required":[],"additionalProperties":false}
 ```
 
 #### `get_mission_types`

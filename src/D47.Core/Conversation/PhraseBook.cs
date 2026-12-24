@@ -139,6 +139,11 @@ public sealed class PhraseBook
                 .Select(phrase => Dynamic(registry, phrase, NavigationCapability.Id, "plot_course", null)));
 
         entries.AddRange(
+            PassengerStopOffer.EveryPhrase
+                .Where(phrase => !claimed.Contains(phrase))
+                .Select(phrase => Dynamic(registry, phrase, NavigationCapability.Id, "plot_course", null)));
+
+        entries.AddRange(
             HandInOffer.EveryPhrase
                 .Where(phrase => !claimed.Contains(phrase))
                 .Select(phrase => Dynamic(registry, phrase, NavigationCapability.Id, "plot_course", null)));

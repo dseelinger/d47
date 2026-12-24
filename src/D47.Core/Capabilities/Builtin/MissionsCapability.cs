@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using D47.Core.Configuration;
+using D47.Core.Conversation;
 using D47.Core.Journal;
 using D47.Core.Knowledge;
 
@@ -25,11 +26,16 @@ public static class MissionsCapability
     private static readonly IReadOnlyDictionary<string, string> Sourcing =
         new Dictionary<string, string>(StringComparer.Ordinal) { ["where_to_buy"] = "true" };
 
+    private static readonly IReadOnlyDictionary<string, string> PassengerRoute =
+        new Dictionary<string, string>(StringComparer.Ordinal) { ["passenger_route"] = "true" };
+
     public static CapabilityDescriptor Create(
         Func<CommanderGameState?> state,
         Func<DateTimeOffset> now,
         ITradePlanService? trade = null,
-        SettingsService? settings = null) => new()
+        SettingsService? settings = null,
+        IStarSystemService? starSystems = null,
+        PassengerStopOffer? passengerStop = null) => new()
     {
         Id = Id,
         Group = "Ship",
@@ -54,13 +60,15 @@ public static class MissionsCapability
                 Name = Tool,
                 Exercise =
                     "Say \"read the mission board\". The reply gives up to three accepted missions by urgency "
-                    + "with destination and time left, then a count of the rest and the total reward.",
+                    + "with destination and time left, then a count of the rest and the total reward. "
+                    + "Say \"route my passenger missions\" to hear the stops of the passenger missions in flying order.",
                 Description =
                     "Read the Commander's accepted missions: up to three, ranked by what can be acted on "
                     + "(expiring within the hour, then handed in at the docked station, then soonest expiry), "
                     + "each with its destination and time left, then a count of the rest and the total reward. "
                     + "Set all to list every mission with its faction, cargo, destination, progress, time left and reward. "
-                    + "Set where_to_buy to say where to buy the cargo of the collect missions, in flying order, ending at the hand-in stations.",
+                    + "Set where_to_buy to say where to buy the cargo of the collect missions, in flying order, ending at the hand-in stations. "
+                    + "Set passenger_route to put the stops of the passenger missions in the shortest flying order that hands each in before it expires.",
                 Parameters =
                 [
                     ToolParameter.Flag(
@@ -75,6 +83,10 @@ public static class MissionsCapability
                         "where_to_buy",
                         "Set when the Commander asks where to source the cargo for their collect missions; "
                             + "the answer is the buy stops in order, then the hand-in stations."),
+                    ToolParameter.Flag(
+                        "passenger_route",
+                        "Set when the Commander asks what order to fly their passenger or sightseeing missions in; "
+                            + "the answer is the stops in flying order with the light years to each."),
                 ],
                 Commands =
                 [
@@ -83,10 +95,14 @@ public static class MissionsCapability
                     new ToolCommandPhrase("what missions are on offer", Offered),
                     new ToolCommandPhrase("read the mission board"),
                     new ToolCommandPhrase("where do i source my missions", Sourcing),
+                    new ToolCommandPhrase("route my passenger missions", PassengerRoute),
+                    new ToolCommandPhrase("best route for my passenger missions", PassengerRoute),
                 ],
                 Handler = async (arguments, cancellationToken) =>
                     arguments.TryGetBoolean("where_to_buy", out var sourcing) && sourcing
                         ? ToolResult.Ok(await MissionSourcing.AnswerAsync(state(), trade, settings, cancellationToken).ConfigureAwait(false))
+                        : arguments.TryGetBoolean("passenger_route", out var routing) && routing
+                        ? ToolResult.Ok(await PassengerRouting.AnswerAsync(state(), Clock(now()), starSystems, passengerStop, cancellationToken).ConfigureAwait(false))
                         : ToolResult.Ok(Describe(
                             state(),
                             now(),
@@ -145,10 +161,13 @@ public static class MissionsCapability
         ],
     };
 
+    /// <summary>The time, or null where no clock is wired.</summary>
+    private static DateTimeOffset? Clock(DateTimeOffset now) => now == DateTimeOffset.MinValue ? null : now;
+
     public static string Describe(CommanderGameState? state, DateTimeOffset now, bool offered = false, bool all = false)
     {
         var missions = state?.Missions.Missions ?? [];
-        var clock = now == DateTimeOffset.MinValue ? (DateTimeOffset?)null : now;
+        var clock = Clock(now);
         var said = new StringBuilder();
 
         if (offered)
@@ -305,8 +324,9 @@ public static class MissionsCapability
         _ => "Third",
     };
 
-    private static string Number(int count) => count switch
+    internal static string Number(int count) => count switch
     {
+        1 => "one",
         2 => "two",
         3 => "three",
         4 => "four",

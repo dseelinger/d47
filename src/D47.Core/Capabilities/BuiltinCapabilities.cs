@@ -324,6 +324,9 @@ public static class BuiltinCapabilities
         // The standing offer to plot a neutron route's first waypoint.
         Conversation.NeutronOffer? neutronOffer = null,
 
+        // The standing offer to plot a passenger route's first stop.
+        Conversation.PassengerStopOffer? passengerStop = null,
+
         // Hands a Commander pick to the tick thread, which writes game state.
         Action<Journal.CommanderIdentity>? pickCommander = null,
 
@@ -597,7 +600,7 @@ public static class BuiltinCapabilities
             backfillGoals ?? (() => null),
             now ?? (() => DateTimeOffset.MinValue)),
 
-        MissionsCapability.Create(() => gameState.Active, now ?? (() => DateTimeOffset.MinValue), trade, settings),
+        MissionsCapability.Create(() => gameState.Active, now ?? (() => DateTimeOffset.MinValue), trade, settings, starSystems, passengerStop),
 
         PowerplayCapability.Create(
             () => gameState.Active,

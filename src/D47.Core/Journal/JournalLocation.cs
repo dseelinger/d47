@@ -201,7 +201,7 @@ public sealed record JournalLocation(string? StarSystem, string? Body, bool Dock
     private const string ColonisationShipPrefix = "$EXT_PANEL_ColonisationShip;";
 
     /// <summary>The station's name, with the colonisation ship's untranslated token removed and the localised name preferred.</summary>
-    private static string? Station(JournalEvent journalEvent) =>
+    internal static string? Station(JournalEvent journalEvent) =>
         journalEvent.String("StationName") is { } name
         && name.StartsWith(ColonisationShipPrefix, StringComparison.Ordinal)
             ? name[ColonisationShipPrefix.Length..].TrimStart(' ')

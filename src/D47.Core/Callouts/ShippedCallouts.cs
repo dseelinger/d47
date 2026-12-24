@@ -62,6 +62,8 @@ public static class ShippedCallouts
 
         public NeutronOffer? NeutronOffer { get; init; }
 
+        public PassengerStopOffer? PassengerStop { get; init; }
+
         public required MarketBook MarketBook { get; init; }
 
         public required RoutePlanBook PlanBook { get; init; }
@@ -203,7 +205,7 @@ public static class ShippedCallouts
             .Add(new FuelReachCallout(loggers.CreateLogger<FuelReachCallout>()))
             .Add(new RebuyCallout())
             .Add(new FighterBayCrewCallout(loggers.CreateLogger<FighterBayCrewCallout>()))
-            .Add(new RouteCallout(loggers.CreateLogger<RouteCallout>()) { Offer = sources.NeutronOffer })
+            .Add(new RouteCallout(loggers.CreateLogger<RouteCallout>()) { Offer = sources.NeutronOffer, PassengerStop = sources.PassengerStop })
             .Add(new LongJumpCallout())
             .Add(new ArrivalCallout())
             .Add(new CriminalSystemCallout())

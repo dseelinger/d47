@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using D47.Core.Capabilities.Builtin;
+using D47.Core.Persona;
 
 namespace D47.Core.Journal;
 
@@ -66,6 +67,16 @@ public sealed partial record Mission(long Id, string Name)
 
     /// <summary>When it was accepted, or null where no accept has been read.</summary>
     public DateTimeOffset? AcceptedAt { get; init; }
+
+    /// <summary>The station the Commander was docked at when they accepted it, or null where the journal did not show one.</summary>
+    public StationPlace? IssuedAt { get; init; }
+
+    /// <summary>
+    /// Whether it carries passengers to see systems and back: it names systems and no station. A redirect to its
+    /// hand-in ends that.
+    /// </summary>
+    public bool IsSightseeing =>
+        PassengerMission && !Redirected && DestinationStation is null && DestinationSystems.Count > 0;
 
     /// <summary>Whether its <c>MissionAccepted</c> was read; without it only the name is known.</summary>
     public bool HasDetail => AcceptedAt is not null;
@@ -188,6 +199,30 @@ public sealed record MissionBoard
     /// <summary>The Commander's current visit to a system, for finding a mission target there.</summary>
     public SystemVisit Visit { get; init; } = SystemVisit.None;
 
+    /// <summary>When a tourist beacon was last scanned in each system, by system name.</summary>
+    public IReadOnlyDictionary<string, DateTimeOffset> BeaconScans { get; init; } =
+        new Dictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The systems a sightseeing mission has still to visit: those with no tourist beacon scanned since it was accepted,
+    /// or every one where each has a scan, since a system can have several beacons.
+    /// </summary>
+    public IReadOnlyList<string> SightsLeft(Mission mission)
+    {
+        ArgumentNullException.ThrowIfNull(mission);
+
+        if (!mission.IsSightseeing)
+        {
+            return [];
+        }
+
+        var left = mission.DestinationSystems
+            .Where(system => !(BeaconScans.TryGetValue(system, out var scanned) && scanned >= mission.AcceptedAt))
+            .ToList();
+
+        return left.Count > 0 ? left : mission.DestinationSystems;
+    }
+
     public Mission? For(long id) => Missions.FirstOrDefault(mission => mission.Id == id);
 
     /// <summary>The missions with an expiry, soonest first, then those without.</summary>
@@ -241,7 +276,26 @@ public sealed record MissionBoard
 
     public MissionBoard Apply(JournalEvent journalEvent) => journalEvent.InOperation
         ? ApplyMission(journalEvent)
-        : ApplyMission(journalEvent) with { Visit = Visit.Apply(journalEvent) };
+        : ApplyMission(journalEvent) with { Visit = Visit.Apply(journalEvent), BeaconScans = Scanned(journalEvent) };
+
+    private IReadOnlyDictionary<string, DateTimeOffset> Scanned(JournalEvent journalEvent) =>
+        Visit.System is { Length: > 0 } system && GuardianCores.IsTouristBeaconScan(journalEvent)
+            ? Latest(BeaconScans, [new(system, journalEvent.Timestamp)])
+            : BeaconScans;
+
+    private static Dictionary<string, DateTimeOffset> Latest(
+        IReadOnlyDictionary<string, DateTimeOffset> scans,
+        IEnumerable<KeyValuePair<string, DateTimeOffset>> others)
+    {
+        var latest = new Dictionary<string, DateTimeOffset>(scans, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var (system, at) in others)
+        {
+            latest[system] = latest.TryGetValue(system, out var known) && known > at ? known : at;
+        }
+
+        return latest;
+    }
 
     private MissionBoard ApplyMission(JournalEvent journalEvent) => journalEvent.Kind switch
     {
@@ -273,9 +327,11 @@ public sealed record MissionBoard
     {
         ArgumentNullException.ThrowIfNull(live);
 
+        var scans = Latest(BeaconScans, live.BeaconScans);
+
         if (!live.IsKnown)
         {
-            return this with { Visit = live.Visit };
+            return this with { Visit = live.Visit, BeaconScans = scans };
         }
 
         var merged = live.Missions
@@ -289,7 +345,7 @@ public sealed record MissionBoard
             merged.AddRange(Missions.Where(mission => live.For(mission.Id) is null && !live.Ended.Contains(mission.Id)));
         }
 
-        return live with { Missions = merged };
+        return live with { Missions = merged, BeaconScans = scans };
     }
 
     private MissionBoard Accept(JournalEvent journalEvent)
@@ -300,6 +356,7 @@ public sealed record MissionBoard
         }
 
         var id = accepted.Id;
+        accepted = accepted with { IssuedAt = Visit.Dock };
 
         return this with
         {

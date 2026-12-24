@@ -145,7 +145,10 @@ public class SetCourseForMyCarrierTests
         var neutron = new NeutronOffer();
         neutron.Open("Waypoint 0");
 
-        return [.. Commands(Parked), .. CommunityGoalCourse.Phrases(lastFound), .. handIn.Phrases(), .. neutron.Phrases(), .. HomeCourse.Phrases(() => "Kestrel Reach")];
+        var passengers = new PassengerStopOffer();
+        passengers.Open("Sol");
+
+        return [.. Commands(Parked), .. CommunityGoalCourse.Phrases(lastFound), .. handIn.Phrases(), .. neutron.Phrases(), .. passengers.Phrases(), .. HomeCourse.Phrases(() => "Kestrel Reach")];
     }
 
     /// <summary>
