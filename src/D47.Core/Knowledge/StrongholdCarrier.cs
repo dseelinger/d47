@@ -6,7 +6,7 @@ public static class StrongholdCarrier
     /// <summary>The name every Stronghold Carrier carries, and Ardent's word for its type once read.</summary>
     public const string Name = "Stronghold Carrier";
 
-    /// <summary>The Powerplay state of a system that holds a Stronghold Carrier.</summary>
+    /// <summary>The Powerplay state of every system with a Stronghold Carrier. Not every Stronghold has one.</summary>
     public const string PowerState = "Stronghold";
 
     /// <summary>A station named Stronghold Carrier in a Stronghold system.</summary>

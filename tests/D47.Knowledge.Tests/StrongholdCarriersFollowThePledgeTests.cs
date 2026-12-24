@@ -166,14 +166,45 @@ public class StrongholdCarriersFollowThePledgeTests
     }
 
     [Fact]
-    public async Task APledgedCarrierSearchNamingAnotherPowerSendsNothingAndSaysWhy()
+    public async Task ACarrierSearchNamingAPowerReturnsItsCarriersUnpledgedAndPledgedToAnotherPower()
+    {
+        foreach (var pledge in new[] { PowerplayPledge.Unpledged, Archer })
+        {
+            var held = new Held();
+
+            var result = await Search(pledge, "Stronghold carrier", "Zemina Torval", held);
+
+            Assert.Equal(1, held.Calls);
+            Assert.Contains("Stronghold Carrier/Zemina Torval", Names(result));
+            Assert.Null(result.Refusal);
+            Assert.Equal(0, result.LeftOut);
+            Assert.Equal("You need to be pledged to Zemina Torval to dock there.", result.Docking);
+
+            var body = SpanshRequest.Stations(held.Last!);
+
+            Assert.Contains("\"system_controlling_power\":{\"value\":[\"Zemina Torval\"]}", body, StringComparison.Ordinal);
+            Assert.DoesNotContain("Jerome Archer", body, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task ACarrierSearchNamingThePledgedPowerSaysNothingAboutDocking()
+    {
+        Assert.Null((await Search(Archer, "Stronghold carrier", "Jerome Archer")).Docking);
+        Assert.Null((await Search(Archer, "Stronghold carrier")).Docking);
+    }
+
+    [Fact]
+    public async Task ACarrierSearchNamingSeveralPowersSendsThemAll()
     {
         var held = new Held();
 
-        var result = await Search(Archer, "Stronghold carrier", "Zemina Torval", held);
+        var result = await Search(Archer, "Stronghold carrier", "Zemina Torval, Jerome Archer", held);
 
-        Assert.Equal(0, held.Calls);
-        Assert.Equal("You can dock only at Jerome Archer's Stronghold Carriers.", result.Refusal);
+        Assert.Contains("Stronghold Carrier/Zemina Torval", Names(result));
+        Assert.Contains("Stronghold Carrier/Jerome Archer", Names(result));
+        Assert.Contains("Zemina Torval", SpanshRequest.Stations(held.Last!), StringComparison.Ordinal);
+        Assert.Equal("You can dock only at the carriers of the Power you are pledged to.", result.Docking);
     }
 
     [Fact]

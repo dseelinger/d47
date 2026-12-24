@@ -167,7 +167,8 @@ public static class GalaxyCapability
                 Description =
                     "Find star systems matching some criteria, nearest first unless order_by says otherwise. Filters: "
                     + $"{GalaxyFilters.Names(GalaxySearchKind.Systems)}, and no others. Ranges take one number for an upper "
-                    + "bound (\"20\"), a minimum with a trailing dash (\"200-\"), or two separated by a dash (\"10-50\").",
+                    + "bound (\"20\"), a minimum with a trailing dash (\"200-\"), or two separated by a dash (\"10-50\"). "
+                    + "A Stronghold system may have no Stronghold Carrier; search_stations finds carriers.",
                 Parameters =
                 [
                     ToolParameter.Text(
@@ -207,7 +208,7 @@ public static class GalaxyCapability
                         "One or more, comma-separated: "
                             + $"{string.Join(", ", StationQuery.StationTypeNames)}. "
                             + "Stronghold carrier is searched on its own, with no other type, and finds "
-                            + "only the pledged Power's carriers."),
+                            + "the named power's carriers, or the pledged Power's when none is named."),
                     MinPadParameter,
                     MaxStationDistanceParameter,
                     ToolParameter.Text(
@@ -1275,6 +1276,10 @@ public static class GalaxyCapability
             : null;
     }
 
+    /// <summary>What the model reads after a search for Stronghold systems.</summary>
+    private const string StrongholdsWithoutCarriers =
+        " A Stronghold does not always have a Stronghold Carrier; search_stations finds them.";
+
     private static async Task<ToolResult> SearchAsync(
         IGalaxyService? galaxy,
         Func<string?> currentSystem,
@@ -1357,7 +1362,11 @@ public static class GalaxyCapability
 
             Answered(searches, remember, "search_systems", posting);
 
-            return ToolResult.Ok(said) with { Page = PageRef.Search(GalaxySearchKind.Systems) };
+            var strongholds = query.Criteria.Any(criterion =>
+                criterion.Filter.Name == "power_state"
+                && criterion.Choices.Contains(StrongholdCarrier.PowerState, StringComparer.OrdinalIgnoreCase));
+
+            return (strongholds ? ToolResult.Ok(said + StrongholdsWithoutCarriers, said) : ToolResult.Ok(said)) with { Page = PageRef.Search(GalaxySearchKind.Systems) };
         }
         catch (GalaxyUnavailableException ex)
         {
@@ -1524,12 +1533,15 @@ public static class GalaxyCapability
                     result.Stations.Count > 0 ? result.Stations[0].Name : null);
             }
 
+            var docking = result.Stations.Count > 0 ? result.Docking : null;
+
             var said = FactionNotes(corrected, result.Stations.Count == 0 ? unknown : [], known)
                        + DescribeStations(result, query)
                        + LeftOutSaid(result.LeftOut, result.Pledged)
                        + StockLeftOutSaid(result.StockLeftOut, query.Ship)
                        + LimitRefused(askedLimit)
-                       + ReportAgeSaid(reportAge);
+                       + ReportAgeSaid(reportAge)
+                       + (docking is null ? string.Empty : $" {docking}");
 
             var posting = new GalaxySearchPosting(
                 GalaxySearchKind.Stations,
@@ -1537,7 +1549,7 @@ public static class GalaxyCapability
                 result.Reference,
                 result,
                 said,
-                now?.Invoke() ?? DateTimeOffset.UtcNow) { Pages = query.Page, More = result.More };
+                now?.Invoke() ?? DateTimeOffset.UtcNow) { Notes = docking ?? string.Empty, Pages = query.Page, More = result.More };
 
             Answered(searches, remember, "search_stations", posting);
 

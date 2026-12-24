@@ -10,6 +10,8 @@
 
 Fixed: your carrier captain no longer answers a completed carrier jump by saying they cannot confirm the arrival. The captain now says the carrier has arrived and names the system. A reworded callout that mentions the game state is not spoken, and the written line is said instead.
 
+Fixed: asking for the closest Stronghold Carrier of a Power, such as "closest Stronghold Carrier for Jerome Archer", finds that Power's carriers whether or not you are pledged to it. Before, D47 could name the nearest Stronghold system, which may have no carrier, and the station search refused a Power you are not pledged to. When you cannot dock there, the answer and the Station search page say which Power you need to be pledged to. A Stronghold Carrier search that names no Power still finds your own Power's carriers, and other searches still leave out carriers you cannot dock at.
+
 Changed: with personality on, more of D47's lines come in your core's own words about half the time: long hyperspace tunnels, arrivals at home, your carrier or your stored ships, rival Power territory, ship transfers, F and G stars, a first footfall, and the short line when you reach a story objective. The names and numbers stay the same, and the written line is said when there is no language model or it does not answer in time.
 
 Changed: about half the replies to ship controls, such as "gear down", are in your core's own words. The language model writes a dozen of them at a time in the background, so a command never waits for one. The first command after D47 starts, or after you change core, gets one of the fixed replies.

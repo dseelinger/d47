@@ -70,15 +70,31 @@ public sealed class TheStationsSearchPageDrawsTheLastAnswerTests
             Task.FromResult(new PowerplayNeighbourhood(0, []));
     }
 
+    private static readonly StationSearchResult ArcherCarrier = new(
+        "LTT 7786",
+        1,
+        [
+            new StationSummary
+            {
+                Name = "Stronghold Carrier",
+                SystemName = "TZ Arietis",
+                ControllingPower = "Jerome Archer",
+                PowerState = "Stronghold",
+                Distance = 29.8,
+            },
+        ]);
+
     /// <summary>The service behind the real search_stations tool, recording the query it was given.</summary>
     private sealed class Galaxy : StubGalaxyService
     {
         public List<StationQuery> Asked { get; } = [];
 
+        public StationSearchResult Answer { get; init; } = TwoStations;
+
         public override Task<StationSearchResult> FindStationsAsync(StationQuery query, CancellationToken cancellationToken)
         {
             Asked.Add(query);
-            return Task.FromResult(TwoStations);
+            return Task.FromResult(Answer);
         }
 
     }
@@ -89,6 +105,15 @@ public sealed class TheStationsSearchPageDrawsTheLastAnswerTests
             : base(new Systems())
         {
             Registry = CapabilityRegistry.Build([GalaxyCapability.Create(Galaxy, () => "LTT 7786", Settings, searches: Board)]);
+        }
+
+        /// <summary>A world whose carrier searches go through the pledge filter.</summary>
+        public World(StationSearchResult answer, PowerplayPledge pledge)
+            : base(new Systems())
+        {
+            Galaxy = new Galaxy { Answer = answer };
+            Registry = CapabilityRegistry.Build(
+                [GalaxyCapability.Create(new StationPowerFilter(Galaxy, () => pledge), () => "LTT 7786", Settings, searches: Board)]);
         }
 
         public Galaxy Galaxy { get; } = new();
@@ -438,6 +463,23 @@ public sealed class TheStationsSearchPageDrawsTheLastAnswerTests
 
         using var frame = window.CaptureRenderedFrame()!;
         frame.SaveCapture("search-stations.png");
+
+        window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ANamedPowersCarriersAreDrawnWithThePledgeDockingNeeds(bool headset)
+    {
+        var world = new World(ArcherCarrier, PowerplayPledge.Unpledged);
+        var (panel, window) = Shown(world, headset);
+
+        Page(panel).Run(new Dictionary<string, string> { ["station_type"] = "Stronghold carrier", ["power"] = "Jerome Archer" });
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Single(Rows(panel));
+        Assert.Contains("You need to be pledged to Jerome Archer to dock there.", VisibleText(panel));
 
         window.Close();
     }

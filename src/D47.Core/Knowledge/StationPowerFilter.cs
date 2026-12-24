@@ -2,7 +2,10 @@ using D47.Core.Journal;
 
 namespace D47.Core.Knowledge;
 
-/// <summary>A galaxy service whose station answers leave out Stronghold Carriers the Commander cannot dock at.</summary>
+/// <summary>
+/// A galaxy service whose station answers leave out Stronghold Carriers the Commander cannot dock at, unless the
+/// search is for Stronghold Carriers and names the Power.
+/// </summary>
 public sealed class StationPowerFilter(IGalaxyService inner, Func<PowerplayPledge?> pledge) : IGalaxyService
 {
     private const int OverAsk = 3;
@@ -11,23 +14,42 @@ public sealed class StationPowerFilter(IGalaxyService inner, Func<PowerplayPledg
     public const string UnpledgedCarriers =
         "Stronghold Carriers dock only Commanders pledged to their Power, and you are not pledged.";
 
+    /// <summary>What an answer to a search naming several Powers' Stronghold Carriers says about docking.</summary>
+    public const string SeveralPowersCarriers =
+        "You can dock only at the carriers of the Power you are pledged to.";
+
     public async Task<StationSearchResult> FindStationsAsync(StationQuery query, CancellationToken cancellationToken)
     {
         var power = pledge()?.Power is { Length: > 0 } pledged ? pledged : null;
 
         if (query.StrongholdCarriers)
         {
+            var named = query.Criteria
+                .Where(criterion => criterion.Filter.Name == "power")
+                .SelectMany(criterion => criterion.Choices)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (named.Count > 0)
+            {
+                var carriers = await inner.FindStationsAsync(query, cancellationToken).ConfigureAwait(false);
+
+                return carriers with { Pledged = power is not null, Docking = DockingSaid(named, power) };
+            }
+
             if (power is null)
             {
-                return Refused(UnpledgedCarriers);
+                return new StationSearchResult(null, 0, []) { Refusal = UnpledgedCarriers };
             }
 
-            if (OnlyThatPower(query, power) is not { } narrowed)
+            query = query with
             {
-                return Refused($"You can dock only at {power}'s Stronghold Carriers.");
-            }
-
-            query = narrowed;
+                Criteria =
+                [
+                    .. query.Criteria,
+                    new GalaxyCriterion { Filter = GalaxyFilters.Find("power")!, Choices = [power] },
+                ],
+            };
         }
 
         // Page 1 asks for three times Size so dropped carriers do not leave it short; a later page asks for
@@ -77,40 +99,11 @@ public sealed class StationPowerFilter(IGalaxyService inner, Func<PowerplayPledg
         };
     }
 
-    private static StationSearchResult Refused(string sentence) =>
-        new(null, 0, []) { Refusal = sentence };
-
-    /// <summary>The query restricted to <paramref name="power"/>'s systems, or null when its own power filter excludes that Power.</summary>
-    private static StationQuery? OnlyThatPower(StationQuery query, string power)
-    {
-        var named = query.Criteria.Where(criterion => criterion.Filter.Name == "power").ToList();
-
-        if (named.Count == 0)
-        {
-            return query with
-            {
-                Criteria =
-                [
-                    .. query.Criteria,
-                    new GalaxyCriterion { Filter = GalaxyFilters.Find("power")!, Choices = [power] },
-                ],
-            };
-        }
-
-        if (named.Any(criterion => !criterion.Choices.Contains(power, StringComparer.OrdinalIgnoreCase)))
-        {
-            return null;
-        }
-
-        return query with
-        {
-            Criteria =
-            [
-                .. query.Criteria.Except(named),
-                .. named.Select(criterion => criterion with { Choices = [power] }),
-            ],
-        };
-    }
+    /// <summary>What to say about docking at the <paramref name="named"/> Powers' carriers; null when the one named is the pledged Power.</summary>
+    private static string? DockingSaid(IReadOnlyList<string> named, string? pledged) =>
+        named.Count > 1 ? SeveralPowersCarriers
+        : string.Equals(named[0], pledged, StringComparison.OrdinalIgnoreCase) ? null
+        : $"You need to be pledged to {named[0]} to dock there.";
 
     public Task<GalaxySearchResult> SearchAsync(GalaxyQuery query, CancellationToken cancellationToken) =>
         inner.SearchAsync(query, cancellationToken);

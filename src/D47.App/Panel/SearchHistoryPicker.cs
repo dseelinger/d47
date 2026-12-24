@@ -88,6 +88,9 @@ public static class SearchHistoryPicker
                 result,
                 Total(entry) == 0 ? "Nothing matched this search." : string.Empty,
                 entry.AskedAt)
+            {
+                Notes = result is StationSearchResult { Stations.Count: > 0, Docking: { } docking } ? docking : string.Empty,
+            }
             : null;
 
     /// <summary>The arguments that ask an entry's question again: <c>near</c>, if left out, is the stored reference.</summary>

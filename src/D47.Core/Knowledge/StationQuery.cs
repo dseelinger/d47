@@ -256,6 +256,9 @@ public sealed record StationSearchResult(
     /// <summary>Whether the Commander was pledged to a Power when the answer was made.</summary>
     public bool Pledged { get; init; }
 
+    /// <summary>What to say about docking at the carriers of the Powers a Stronghold carrier search named, or null.</summary>
+    public string? Docking { get; init; }
+
     /// <summary>Why nothing was searched, when the search could not be answered.</summary>
     public string? Refusal { get; init; }
 

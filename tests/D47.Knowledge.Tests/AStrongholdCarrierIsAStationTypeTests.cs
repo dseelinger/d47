@@ -144,12 +144,14 @@ public class AStrongholdCarrierIsAStationTypeTests
     }
 
     [Fact]
-    public async Task ACarrierSearchPledgedToAnotherPowerIsRefusedAndNothingIsSent()
+    public async Task ACarrierSearchPledgedToAnotherPowerReturnsTheNamedPowersCarrier()
     {
         var result = await Run(Carriers("Zemina Torval"));
 
-        Assert.Empty(result.Stations);
-        Assert.Equal("You can dock only at Jerome Archer's Stronghold Carriers.", result.Refusal);
+        Assert.Contains(result.Stations, station => station is { IsStrongholdCarrier: true, ControllingPower: "Zemina Torval" });
+        Assert.Null(result.Refusal);
+        Assert.Equal(0, result.LeftOut);
+        Assert.Equal("You need to be pledged to Zemina Torval to dock there.", result.Docking);
     }
 
     [Fact]

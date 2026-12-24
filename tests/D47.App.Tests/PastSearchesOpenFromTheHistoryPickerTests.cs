@@ -198,6 +198,28 @@ public sealed class PastSearchesOpenFromTheHistoryPickerTests
     }
 
     [AvaloniaFact]
+    public void AStoredCarrierSearchStillSaysWhoCanDock()
+    {
+        const string docking = "You need to be pledged to Jerome Archer to dock there.";
+        var world = new World();
+        var entry = SearchHistoryEntry.Of(
+            "search_stations",
+            new Dictionary<string, string> { ["station_type"] = "Stronghold carrier", ["power"] = "Jerome Archer" },
+            "Sol",
+            null,
+            OneStation with { Docking = docking },
+            DateTimeOffset.UtcNow);
+        world.History.Add(entry);
+        var (panel, window) = Shown(world, SystemSearchPage.RootKey);
+
+        Choose(OpenPicker(panel), entry.Id);
+
+        Assert.Contains(docking, VisibleText(panel));
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void ChoosingASystemOpensTheSystemPageOnThatAddress()
     {
         var world = new World();

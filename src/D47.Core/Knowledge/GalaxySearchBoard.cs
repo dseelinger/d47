@@ -111,7 +111,7 @@ public sealed record GalaxySearchPosting(
     string Answer,
     DateTimeOffset AskedAt)
 {
-    /// <summary>The sentences <see cref="Answer"/> opens with that are about how the search was read, such as a corrected faction name.</summary>
+    /// <summary>The sentences <see cref="Answer"/> opens or ends with that a page draws with the results, such as a corrected faction name or who can dock.</summary>
     public string Notes { get; init; } = string.Empty;
 
     /// <summary>How many pages of the search <see cref="Result"/> holds.</summary>
