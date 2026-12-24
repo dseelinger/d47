@@ -51,6 +51,9 @@ public sealed partial record Mission(long Id, string Name)
 
     public bool PassengerMission { get; init; }
 
+    /// <summary>Whether the journal marks its passengers as wanted; their type does not tell.</summary>
+    public bool PassengersWanted { get; init; }
+
     public long? Reward { get; init; }
 
     /// <summary>From the latest <c>Missions</c> snapshot where one has listed it, else from the accept.</summary>
@@ -121,6 +124,7 @@ public sealed partial record Mission(long Id, string Name)
             Count = journalEvent.Int("Count"),
             PassengerCount = journalEvent.Int("PassengerCount"),
             PassengerMission = journalEvent.Int("PassengerCount") is > 0,
+            PassengersWanted = journalEvent.Bool("PassengerWanted"),
             Reward = journalEvent.Long("Reward"),
             Expiry = ParseExpiry(journalEvent.String("Expiry")),
             AcceptedAt = journalEvent.Timestamp,

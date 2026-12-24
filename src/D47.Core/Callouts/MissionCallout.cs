@@ -192,8 +192,8 @@ public sealed class MissionCallout : ICallout
     }
 
     /// <summary>
-    /// A mission's cargo against the hold and a collect mission's commodity against the docked market, with the running
-    /// story's aside. With an aside and no facts the line has no text, for the model to write.
+    /// Wanted passengers, or a mission's cargo against the hold and a collect mission's commodity against the docked
+    /// market, with the running story's aside. With an aside and no facts the line has no text, for the model to write.
     /// </summary>
     private Announcement? Accepted(JournalEvent journalEvent, CommanderGameState? state)
     {
@@ -212,6 +212,11 @@ public sealed class MissionCallout : ICallout
 
     private string? Facts(Mission mission, CommanderGameState? state)
     {
+        if (mission.PassengersWanted)
+        {
+            return $"The passengers for {mission.Title} are wanted. A security scan can put a bounty on you.";
+        }
+
         if (mission is not { CommodityLocalised: { } commodity, Count: > 0 and var count } || mission.PassengerMission)
         {
             return null;

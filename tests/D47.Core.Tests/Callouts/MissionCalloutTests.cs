@@ -5,6 +5,7 @@ using D47.Core.Journal;
 using D47.Core.Tests.Journal;
 using D47.Core.Knowledge;
 using D47.Core.Storage;
+using D47.Core.Stories;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -194,6 +195,109 @@ public class MissionCalloutTests
         Assert.True(new CalloutSettings().Missions);
         Assert.Equal("missions", new MissionCallout().Id);
         Assert.Equal("callouts.missions", CalloutCapability.MissionsKey);
+    }
+
+    private static JournalEvent Passengers(long id, string title, params (string Key, object? Value)[] more) =>
+        Event("MissionAccepted",
+        [
+            ("MissionID", id),
+            ("Name", "Mission_PassengerBulk"),
+            ("LocalisedName", title),
+            ("DestinationSystem", "Sol"),
+            ("DestinationStation", "Jameson Memorial"),
+            ("PassengerCount", 6),
+            .. more,
+        ]);
+
+    private static string WantedLine(string title) =>
+        $"The passengers for {title} are wanted. A security scan can put a bounty on you.";
+
+    [Fact]
+    public void AcceptingWantedPassengersSaysSoOnceByTitleWhateverTheirType()
+    {
+        var callout = new MissionCallout();
+        var state = DockedWithHold(64);
+        var accept = Passengers(1, "Transport Mira Voss", ("PassengerVIPs", false), ("PassengerType", "Refugee"), ("PassengerWanted", true));
+
+        Assert.Equal(
+            "The passengers for Transport Mira Voss are wanted. A security scan can put a bounty on you.",
+            Assert.Single(Run(callout, state, Start, false, accept)).Text);
+
+        state.Apply(accept);
+        Assert.Empty(Run(callout, state, Start.AddSeconds(1)));
+    }
+
+    [Fact]
+    public void PassengersNotMarkedWantedSayNothing()
+    {
+        Assert.Empty(Run(new MissionCallout(), DockedWithHold(64), Start, false,
+            Passengers(1, "Transport 1", ("PassengerVIPs", true), ("PassengerType", "Criminal"), ("PassengerWanted", false)),
+            Passengers(2, "Transport 2", ("PassengerVIPs", true), ("PassengerType", "Criminal"))));
+    }
+
+    [Fact]
+    public void TwoWantedMissionsAreEachSaidByTitle()
+    {
+        var said = Run(new MissionCallout(), DockedWithHold(64), Start, false,
+            Passengers(1, "Transport Mira Voss", ("PassengerWanted", true)),
+            Passengers(2, "Transport Teo Brandt", ("PassengerWanted", true)));
+
+        Assert.Equal([WantedLine("Transport Mira Voss"), WantedLine("Transport Teo Brandt")], said.Select(line => line.Text));
+        Assert.Equal(2, said.Select(line => line.Key).Distinct().Count());
+    }
+
+    [Fact]
+    public void WantedPassengersAcceptedBeforeD47StartedAreNotSaid()
+    {
+        var callout = new MissionCallout();
+        var accept = Passengers(1, "Transport Mira Voss", ("PassengerWanted", true));
+        var state = Commander(accept);
+
+        Assert.Empty(Run(callout, state, Start, true, accept));
+        Assert.Empty(Run(callout, state, Start.AddSeconds(1)));
+    }
+
+    [Fact]
+    public void GoodsAPassengerAsksForAddNoHoldLine()
+    {
+        (string, object?)[] goods = [("Commodity", "$Gold_Name;"), ("Commodity_Localised", "Gold"), ("Count", 99)];
+
+        Assert.Empty(Run(new MissionCallout(), DockedWithHold(64), Start, false, Passengers(1, "Transport 1", goods)));
+        Assert.Equal(
+            WantedLine("Transport 2"),
+            Assert.Single(Run(new MissionCallout(), DockedWithHold(64), Start, false, Passengers(2, "Transport 2", [.. goods, ("PassengerWanted", true)]))).Text);
+    }
+
+    [Fact]
+    public void AStoryAsideKeepsTheWantedWarningAsItsFact()
+    {
+        var callout = new MissionCallout { StoryAsides = new StoryMissionAsides { Excerpt = () => "The story so far." } };
+
+        var line = Assert.Single(Run(callout, DockedWithHold(64), Start, false, Passengers(1, "Transport Mira Voss", ("PassengerWanted", true))));
+
+        Assert.Equal(WantedLine("Transport Mira Voss"), line.Text);
+        Assert.NotNull(line.StoryAside);
+        Assert.Contains(line.Text, FlavourBriefs.For(line, personalityEnabled: true)!.Instruction);
+    }
+
+    [Fact]
+    public void WithMissionCalloutsOffWantedPassengersAreNotSaid()
+    {
+        var (engine, settings) = ShippedCatalogue.Build();
+        var state = DockedWithHold(64);
+
+        List<string> Said(JournalEvent accept)
+        {
+            engine.Tick(new CalloutContext(Start, false, state, GameStatus.Unknown, NavRoute.None, [accept]));
+            return [.. engine.Drain().Select(line => line.Text)];
+        }
+
+        Assert.Contains(WantedLine("Transport 1"), Said(Passengers(1, "Transport 1", ("PassengerWanted", true))));
+
+        settings.Replace("test", current => current with { Callouts = current.Callouts with { Missions = false } });
+        ShippedCallouts.Apply(engine, settings, Start);
+
+        Assert.DoesNotContain(WantedLine("Transport 2"), Said(Passengers(2, "Transport 2", ("PassengerWanted", true))));
     }
 
     private static JournalEvent Gold(long id, string kind = "Mission_Mining", int count = 20) =>

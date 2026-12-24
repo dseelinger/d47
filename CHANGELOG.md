@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: when you accept a mission whose passengers are wanted, D47 says so at once and names the mission: "The passengers for Transport Mira Voss are wanted. A security scan can put a bounty on you." It is part of the Mission hand-ins and expiry callout, on by default.
+
 Fixed: a sightseeing mission that names two systems is read as going to both. Spoken answers and the Missions page say "to Alpha and Beta", where before the page showed the two names joined by a code from the journal. On the Missions page each system is its own link, and Plot to hand-in and the copy button use the first one you are not in. The galaxy map marks both systems, the warning that a trip is tight for its deadline uses the one furthest from you, and a story objective to reach the mission's destination completes in either.
 
 Added: **Variations**, under Settings › Your core › Callouts, sets how often D47's lines are reworded by your language model instead of spoken as written, from 0 to 100 percent. It covers callouts, the radio lines of Elite's NPCs, stations and carrier crews, and replies to ship controls. Some lines, such as idle remarks and the Narrator, are always reworded. The default is now 75 percent, up from 50, and an install that has the old default moves to 75, so more lines are reworded and D47 makes more language model calls. Set it to 50 for the old amount.
