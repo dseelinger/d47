@@ -629,6 +629,8 @@
       </Style>
     </ControlTheme>
 
+    <controls:TextBoxMenu x:Key="D47.TextBoxMenu" />
+
     <!--
       Text entry: a 1px A outline on all four sides over no ground, White text, a Grey2 placeholder and
       a Line selection. Focus turns the outline Cyan; disabled turns it Grey2. The error and warning
@@ -640,6 +642,7 @@
       work; only the brushes, sizing and the corner radius are d47's.
     -->
     <ControlTheme x:Key="{x:Type TextBox}" TargetType="TextBox">
+      <Setter Property="ContextFlyout" Value="{StaticResource D47.TextBoxMenu}" />
       <Setter Property="Foreground" Value="{DynamicResource D47.White}" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="CaretBrush" Value="{DynamicResource D47.A}" />

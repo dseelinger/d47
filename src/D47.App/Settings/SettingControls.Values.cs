@@ -775,7 +775,7 @@ internal sealed partial class SettingControls
         return (control, () =>
         {
             // Not while the Commander is typing in it: leaving the box saves what they typed.
-            if (!box.IsFocused)
+            if (!box.IsFocused && !TextBoxMenu.IsOpenOn(box))
             {
                 var stored = host.Settings.Read(row.Key) ?? string.Empty;
 
