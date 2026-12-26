@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Security;
+using System.Security.Authentication;
 using D47.App.Media;
 using D47.Core.Audio;
 using Xunit;
@@ -158,6 +160,31 @@ public class APodcastEpisodeIsReadInRangesTests
     }
 
     [Fact]
+    public void ARejectedCertificateIsNotTriedAgainAndNamesTheShowsServer()
+    {
+        var server = new FakeServer(_ => throw Tls(new HttpRangeStream.CertificateRejectedException(SslPolicyErrors.RemoteCertificateNameMismatch)));
+        var time = new SkippingTime();
+
+        var failure = Assert.ThrowsAny<IOException>(() => Open(server, time));
+
+        Assert.Equal("The show's server has an invalid security certificate. Only the show can fix that.", failure.Message);
+        Assert.Equal([Enclosure], server.Requests);
+        Assert.Empty(time.Pauses);
+    }
+
+    [Fact]
+    public void AnotherTlsFailureIsStillTriedAgain()
+    {
+        var server = new FakeServer(_ => throw Tls(new AuthenticationException("handshake failure")));
+        var time = new SkippingTime();
+
+        var failure = Assert.Throws<IOException>(() => Open(server, time));
+
+        Assert.NotEqual(HttpRangeStream.BadCertificate, failure.Message);
+        Assert.NotEmpty(time.Pauses);
+    }
+
+    [Fact]
     public void AnEpisodeTrackRequestsNothingUntilItPlaysAndKeepsThirtySecondsAhead()
     {
         var server = new FakeServer(request => Partial(request, _episode));
@@ -168,6 +195,9 @@ public class APodcastEpisodeIsReadInRangesTests
         Assert.Equal(TimeSpan.FromSeconds(30), track.ReadAhead);
         Assert.Empty(server.Requests);
     }
+
+    private static HttpRequestException Tls(AuthenticationException inner) =>
+        new(HttpRequestError.SecureConnectionError, "The SSL connection could not be established, see inner exception.", inner);
 
     private static HttpRangeStream Open(FakeServer server, TimeProvider? time = null) =>
         HttpRangeStream.Open(new HttpClient(server), Enclosure, time ?? new SkippingTime());

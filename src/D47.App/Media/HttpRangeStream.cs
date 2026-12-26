@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Security;
+using System.Security.Authentication;
 using D47.Core.Audio;
 
 namespace D47.App.Media;
@@ -9,11 +11,14 @@ namespace D47.App.Media;
 /// a GET with a Range header. The first request follows redirects and later ranges go to the URL it ended at; a 403
 /// or 410 from that URL asks the enclosure again, once. A server that ignores Range gives a stream that cannot seek,
 /// read from the start. A request that fails or is cut short is tried again with backoff for up to
-/// <see cref="RetryFor"/>, then the read throws <see cref="IOException"/>. Reads must not overlap.
+/// <see cref="RetryFor"/>, then the read throws <see cref="IOException"/>. A server whose certificate is not valid is
+/// asked once. Reads must not overlap.
 /// </summary>
 internal sealed class HttpRangeStream : Stream
 {
     internal const int BufferBytes = 1 << 20;
+
+    internal const string BadCertificate = "The show's server has an invalid security certificate. Only the show can fix that.";
 
     internal static readonly TimeSpan RetryFor = TimeSpan.FromSeconds(20);
 
@@ -93,7 +98,13 @@ internal sealed class HttpRangeStream : Stream
     /// <summary>A client that keeps no cookies and has no overall timeout; a stalled request is bounded instead.</summary>
     internal static HttpClient CreateClient()
     {
-        var client = new HttpClient(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = true })
+        var handler = new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = true };
+
+        // Accepts what the default check accepts; throwing marks a rejected certificate apart from other TLS failures.
+        handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, errors) =>
+            errors == SslPolicyErrors.None ? true : throw new CertificateRejectedException(errors);
+
+        var client = new HttpClient(handler)
         {
             Timeout = Timeout.InfiniteTimeSpan,
         };
@@ -340,7 +351,14 @@ internal sealed class HttpRangeStream : Stream
             request.Headers.Range = new RangeHeaderValue(from, last);
         }
 
-        return _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).GetAwaiter().GetResult();
+        try
+        {
+            return _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).GetAwaiter().GetResult();
+        }
+        catch (HttpRequestException ex) when (ex.InnerException is CertificateRejectedException)
+        {
+            throw new RefusedException(BadCertificate, ex);
+        }
     }
 
     /// <summary>Discards <paramref name="count"/> bytes, for an answer that starts before the range asked for.</summary>
@@ -405,5 +423,9 @@ internal sealed class HttpRangeStream : Stream
     }
 
     /// <summary>An answer that trying again will not change.</summary>
-    private sealed class RefusedException(string message) : IOException(message);
+    private sealed class RefusedException(string message, Exception? inner = null) : IOException(message, inner);
+
+    /// <summary>The server's certificate did not pass validation.</summary>
+    internal sealed class CertificateRejectedException(SslPolicyErrors errors)
+        : AuthenticationException($"The server's certificate was rejected: {errors}.");
 }

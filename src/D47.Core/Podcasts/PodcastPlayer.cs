@@ -44,6 +44,8 @@ public sealed class PodcastPlayer
 
     private const string NotStarted = "The episode has not started yet.";
 
+    private const string NotPlayed = " could not be played. ";
+
     private const string CannotSkip = "The episode cannot skip yet.";
 
     private readonly AudioArbiter _audio;
@@ -251,7 +253,7 @@ public sealed class PodcastPlayer
         }
         catch (Exception)
         {
-            return $"{episode.Title} could not be played. {playback.Failure ?? "It could not be opened."}";
+            return $"{episode.Title}{NotPlayed}{playback.Failure ?? "It could not be opened."}";
         }
 
         if (!canSeek)
@@ -370,9 +372,10 @@ public sealed class PodcastPlayer
 
     public string SkipForward() => Skip(SkipBy);
 
-    /// <summary>Whether <paramref name="sentence"/> says a transport action did nothing, as opposed to reporting it done.</summary>
+    /// <summary>Whether <paramref name="sentence"/> says an action did nothing or an episode did not open, as opposed to reporting it done.</summary>
     public static bool Refused(string sentence) =>
         sentence is NothingPlaying or NotStarted or CannotSkip or FromStartOnlySentence
+        || sentence.Contains(NotPlayed, StringComparison.Ordinal)
         || (sentence.StartsWith("Only ", StringComparison.Ordinal) && sentence.EndsWith(" left.", StringComparison.Ordinal));
 
     /// <summary>Moves the playing episode to <paramref name="to"/>, clamped to its length.</summary>

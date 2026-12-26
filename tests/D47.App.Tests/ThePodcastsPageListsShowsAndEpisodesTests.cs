@@ -47,9 +47,11 @@ public class ThePodcastsPageListsShowsAndEpisodesTests
 
         public PodcastsHost Host { get; }
 
+        public SilentSink Sink { get; } = new();
+
         public Fixture(bool fail = false)
         {
-            var arbiter = new AudioArbiter(new SilentSink(), NullLogger<AudioArbiter>.Instance).Start();
+            var arbiter = new AudioArbiter(Sink, NullLogger<AudioArbiter>.Instance).Start();
             var music = new AmbientMusic(arbiter, () => CueLibrary.Load());
             var player = new PodcastPlayer(arbiter, music, episode => new MusicTrack(episode.Id, () => throw new IOException("no audio")), new MemoryFileSystem(), @"C:\d47\listening.json", NullLogger<PodcastPlayer>.Instance, work => work());
 
@@ -403,6 +405,38 @@ public class ThePodcastsPageListsShowsAndEpisodesTests
         Assert.True(Top(level, page) >= Top(tiles[0], page) - 1);
         Assert.True(Top(tiles[0], page) > Top(seek, page));
         Assert.Equal(4, PodcastsPage.BigEpisodesPerPage);
+
+        window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnEpisodeThatFailsToOpenSaysWhyWhileItIsStillInTheSlot(bool big)
+    {
+        var fixture = new Fixture();
+        var panel = new PanelView { DataContext = new PanelViewModel() };
+        var page = new PodcastsPage(fixture.Host, panel.Nav, big: big);
+        var window = new Window { Content = page, Width = 1280, Height = 900 };
+
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Click(page.GetVisualDescendants().OfType<Button>().First(button => button.Name == PodcastsPage.EpisodeName));
+
+        Assert.Throws<IOException>(() => fixture.Sink.Track!.Open());
+
+        var line = page.GetVisualDescendants().OfType<D47.App.Controls.StatusLine>().First();
+        Assert.True(SpinWait.SpinUntil(
+            () =>
+            {
+                Dispatcher.UIThread.RunJobs();
+                return line.Text is not null;
+            },
+            TimeSpan.FromSeconds(10)));
+
+        Assert.NotNull(fixture.Host.Player.State);
+        Assert.Equal("Episode a could not be played. no audio", line.Text);
+        window.SaveFrame(big ? "podcasts-failed-big.png" : "podcasts-failed-desktop.png");
 
         window.Close();
     }

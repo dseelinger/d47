@@ -11,7 +11,14 @@ internal sealed class SilentSink : IAudioSink
 
     public IRenderReferenceTap ReferenceTap { get; } = new SilentTap();
 
-    public void Play(PlaybackRequest request) => _playing.Add(request.Id);
+    /// <summary>The track last asked for, or null when none has been.</summary>
+    public MusicTrack? Track { get; private set; }
+
+    public void Play(PlaybackRequest request)
+    {
+        _playing.Add(request.Id);
+        Track = request.Track ?? Track;
+    }
 
     /// <summary>Completes everything in flight, and everything that starts because of it.</summary>
     public void FinishEverything()
