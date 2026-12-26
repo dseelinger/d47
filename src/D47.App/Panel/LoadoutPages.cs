@@ -1526,6 +1526,12 @@ public static class LoadoutPages
     private static void Natural(
         TextBlock cell, string module, string head, IReadOnlyList<string> effects, bool bold, bool gear, bool gated)
     {
+        // Without a supplied width the column does not go narrower than the words.
+        if (module == Core.Ships.SlotPlan.LeaveEmptyWords)
+        {
+            return;
+        }
+
         void Supply() => TableGrid.SetNaturalWidth(cell, NaturalWidth(cell, module, head, effects, bold, gear, gated));
 
         cell.PropertyChanged += (_, change) =>

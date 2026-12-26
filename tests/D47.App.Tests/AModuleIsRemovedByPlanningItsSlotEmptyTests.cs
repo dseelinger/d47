@@ -112,6 +112,39 @@ public class AModuleIsRemovedByPlanningItsSlotEmptyTests
         bench.Window.Close();
     }
 
+    /// <summary>The PLAN column stops narrowing before it cuts "leave empty" short.</summary>
+    [AvaloniaTheory]
+    [InlineData(1400, true)]
+    [InlineData(1100, true)]
+    [InlineData(900, false)]
+    [InlineData(620, false)]
+    [InlineData(512, false)]
+    public void ANarrowPaneShowsAllOfLeaveEmpty(double width, bool besideASlot)
+    {
+        var bench = OnTheShip();
+        bench.Ships.LeaveEmpty(Build(bench).Id, Slot);
+
+        if (besideASlot)
+        {
+            bench.OpenASlot("Thrusters");
+        }
+
+        bench.Window.Width = width;
+        Dispatcher.UIThread.RunJobs();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Dispatcher.UIThread.RunJobs();
+        Capture(bench, $"slot-planned-empty-{width:0}.png");
+
+        var row = bench.Row(Hardpoint);
+        var cell = row.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == SlotPlan.LeaveEmptyWords);
+        var right = cell.TranslatePoint(new Point(cell.Bounds.Width, 0), row)!.Value.X;
+
+        Assert.False(Assert.Single(cell.TextLayout.TextLines).HasCollapsed);
+        Assert.True(right <= row.Bounds.Width, $"the cell ends at {right:0} in a {row.Bounds.Width:0} px row");
+
+        bench.Window.Close();
+    }
+
     [AvaloniaFact]
     public void ACoreInternalAndAnEmptySlotAreGreyedWithTheirReasons()
     {
