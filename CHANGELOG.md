@@ -12,6 +12,8 @@ Fixed: your Power's handler speaks lines reworded by your language model more of
 
 Fixed: right-clicking a text box opens a menu with Cut, Copy, Paste and Select all, each with its shortcut. An item you cannot use is greyed. A box you are typing in stays open and keeps what you typed while the menu is up.
 
+Fixed: the To buy list on a ship's page no longer leaves out planned modules without saying so. A "(free)" module, such as Mk II Vessel Hangar (free), is on the list at its own price, the route searches for the standard module, and the page says the free one may not be in stock there. Armour, and the few other modules D47 cannot search for, are named and counted in the cost. Before, a plan with only modules like these showed no To buy list at all.
+
 Added: say "route my passenger missions" to hear the stops of your accepted passenger missions in the shortest flying order that hands each one in before it expires. A sightseeing mission has a stop for each system it names and then goes back to the station that issued it, and a system you have scanned a tourist beacon in is left out. Missions to the same station share a stop, and D47 names any mission it expects to be late. Say "plot the first passenger stop" to set the first one in the galaxy map.
 
 Added: when you accept a mission whose passengers are wanted, D47 says so at once and names the mission: "The passengers for Transport Mira Voss are wanted. A security scan can put a bounty on you." It is part of the Mission hand-ins and expiry callout, on by default.

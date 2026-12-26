@@ -21,13 +21,12 @@ public sealed record OutfittingPlotter(
     /// <summary>The to-buy block for a build, or null when it needs nothing bought.</summary>
     public LoadoutToBuy? For(ShipBuild build, ShipPurchases purchases, long? balance = null)
     {
-        if (purchases.Items.Count == 0)
+        if (purchases.Items.Count == 0 && purchases.Unsearchable.Count == 0)
         {
             return null;
         }
 
-        var names = purchases.Items.Select(purchase => purchase.Item.Display).ToList();
-        var kinds = names.Distinct(StringComparer.Ordinal).ToList();
+        var kinds = purchases.Items.Select(purchase => purchase.Item.Display).Distinct(StringComparer.Ordinal).ToList();
         var subhead = !build.IsOwned
             ? purchases.StorageChecked ? "The hull, and planned modules not in storage" : "The hull, and planned modules"
             : purchases.StorageChecked
@@ -38,12 +37,12 @@ public sealed record OutfittingPlotter(
 
         return new LoadoutToBuy(
             subhead,
-            Summary(names),
+            Summary(purchases.Names),
             $"Plots from {from}, within {RouteCapability.OutfittingDistance} ly, and opens the route on Astrometrics › Plan.",
             purchases.StorageChecked,
             ShipPurchasePrice.Of(purchases),
             balance,
-            Plot: async (reportAgeHours, cancellationToken) =>
+            Plot: kinds.Count == 0 ? null : async (reportAgeHours, cancellationToken) =>
             {
                 var before = Plans.Last(RoutePlanKind.Outfitting);
 
@@ -67,7 +66,11 @@ public sealed record OutfittingPlotter(
                     stored?.Outfitting is { } route ? ShortLine(route) : result.Content,
                     result.IsError,
                     stored is not null ? RoutingPages.ResultCrumb(RoutePlanKind.Outfitting, stored.Headline) : null);
-            });
+            })
+        {
+            CannotSearchFor = purchases.CannotSearchFor,
+            Free = [.. purchases.Items.Where(purchase => purchase.Free).Select(purchase => purchase.Name).Distinct(StringComparer.Ordinal)],
+        };
     }
 
     /// <summary>Plots <paramref name="route"/> again for the items not in <paramref name="bought"/>, start, radius, pad and storage flag.</summary>
@@ -163,7 +166,7 @@ public sealed record OutfittingPlotter(
 /// <param name="StorageChecked">False until module storage has been seen.</param>
 /// <param name="Price">What the items cost at list price.</param>
 /// <param name="Balance">The Commander's balance; null until the journal has given one.</param>
-/// <param name="Plot">Plots the route for reports no older than the given hours (0 for any age) and says what happened.</param>
+/// <param name="Plot">Plots the route for reports no older than the given hours (0 for any age) and says what happened; null when nothing on the list can be searched for.</param>
 public sealed record LoadoutToBuy(
     string Subhead,
     string Summary,
@@ -171,7 +174,14 @@ public sealed record LoadoutToBuy(
     bool StorageChecked,
     ShipPurchasePrice Price,
     long? Balance,
-    Func<int, CancellationToken, Task<LoadoutToBuyOutcome>> Plot);
+    Func<int, CancellationToken, Task<LoadoutToBuyOutcome>>? Plot)
+{
+    /// <summary>The listed modules d47 cannot search for, each once.</summary>
+    public IReadOnlyList<string> CannotSearchFor { get; init; } = [];
+
+    /// <summary>The listed "(free)" modules, each once.</summary>
+    public IReadOnlyList<string> Free { get; init; } = [];
+}
 
 /// <summary>What a plot said (a short line when it stored a new plan), and the result page to open then.</summary>
 public sealed record LoadoutToBuyOutcome(string Said, bool IsError, D47.Core.Interface.NavCrumb? Open);

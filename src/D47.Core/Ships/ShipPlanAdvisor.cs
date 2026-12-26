@@ -634,13 +634,19 @@ public sealed class ShipPlanAdvisor(
     {
         var purchases = ShipPlanService.ToBuy(build, state);
         var price = ShipPurchasePrice.Of(purchases);
-        var count = purchases.Items.Count;
+        var count = purchases.Items.Count + purchases.Unsearchable.Count;
 
         text.AppendLine("What the To buy list costs (computed by d47; answers \"what will this cost\" and \"can I afford this\"):");
 
         foreach (var name in purchases.Removed)
         {
             text.AppendLine(RemovedSentence(name));
+        }
+
+        if (purchases.CannotSearchFor is { Count: > 0 } unsearchable)
+        {
+            text.AppendLine(
+                $"On the To buy list, but d47 cannot search for a station that sells {(unsearchable.Count == 1 ? "it" : "them")}: {And(unsearchable)}.");
         }
 
         if (count == 0)

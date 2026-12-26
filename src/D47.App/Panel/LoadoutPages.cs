@@ -2555,19 +2555,51 @@ public sealed class ItemPage : LoadoutPage
         Grid.SetColumn(cancel, 3);
         plot.VerticalAlignment = VerticalAlignment.Bottom;
         row.Children.Add(summary);
-        row.Children.Add(age);
-        row.Children.Add(plot);
-        row.Children.Add(cancel);
+
+        if (toBuy.Plot is not null)
+        {
+            row.Children.Add(age);
+            row.Children.Add(plot);
+            row.Children.Add(cancel);
+        }
 
         var block = new StackPanel { Spacing = 6, Margin = new Thickness(0, 0, 0, 10) };
         block.Children.Add(ListRow.Head("To buy"));
         block.Children.Add(subhead);
         block.Children.Add(row);
-        block.Children.Add(LoadoutPages.Muted(toBuy.Hint));
+
+        if (toBuy.Plot is not null)
+        {
+            block.Children.Add(LoadoutPages.Muted(toBuy.Hint));
+        }
 
         foreach (var control in ToBuyCost(toBuy))
         {
             block.Children.Add(control);
+        }
+
+        if (toBuy.CannotSearchFor is { Count: > 0 } unsearchable)
+        {
+            block.Children.Add(new Notice(NoticeLevel.Warning, inline: true)
+            {
+                Name = "ToBuyCannotSearch",
+                Label = "NOT SEARCHED FOR",
+                Text = $"D47 cannot search for {Listed(unsearchable)}."
+                       + (toBuy.Plot is null ? string.Empty : $" The route leaves {(unsearchable.Count == 1 ? "it" : "them")} out."),
+            });
+        }
+
+        if (toBuy.Free is { Count: > 0 } free)
+        {
+            var one = free.Count == 1;
+
+            block.Children.Add(new Notice(NoticeLevel.Warning, inline: true)
+            {
+                Name = "ToBuyFree",
+                Label = one ? "FREE MODULE" : "FREE MODULES",
+                Text = $"The route finds stations selling the standard {(one ? "module" : "modules")}. "
+                       + $"{Listed(free)} may not be in stock there.",
+            });
         }
 
         if (!toBuy.StorageChecked)
@@ -2616,6 +2648,10 @@ public sealed class ItemPage : LoadoutPage
         return block;
     }
 
+    /// <summary>"A", "A and B" or "A, B and C".</summary>
+    private static string Listed(IReadOnlyList<string> names) =>
+        names.Count <= 1 ? string.Concat(names) : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
+
     /// <summary>The cost tiles, the list-price line and the not-priced notice for a To buy block.</summary>
     private static List<Control> ToBuyCost(LoadoutToBuy toBuy)
     {
@@ -2662,9 +2698,7 @@ public sealed class ItemPage : LoadoutPage
 
             var listed = rest > 0
                 ? $"{string.Join(", ", shown)} and {rest} more"
-                : shown.Count <= 1
-                    ? string.Concat(shown)
-                    : $"{string.Join(", ", shown.Take(shown.Count - 1))} and {shown[^1]}";
+                : Listed(shown);
 
             var why = price.ArxOnly
                 .Select(hull => $"{hull} is ARX early access only until you own one.")
@@ -2695,7 +2729,7 @@ public sealed class ItemPage : LoadoutPage
     /// <summary>Plots, then opens the stored plan on Astrometrics › Plan when the plot stored a new one.</summary>
     private async Task PlotToBuy(LoadoutToBuy toBuy)
     {
-        if (_plotting is not null)
+        if (_plotting is not null || toBuy.Plot is not { } plot)
         {
             return;
         }
@@ -2712,7 +2746,7 @@ public sealed class ItemPage : LoadoutPage
         {
             var token = _plotting.Token;
 
-            await Waiting.While(_plotWaiting, _waitSound, async () => outcome = await toBuy.Plot(_toBuyAge.Value, token).ConfigureAwait(true))
+            await Waiting.While(_plotWaiting, _waitSound, async () => outcome = await plot(_toBuyAge.Value, token).ConfigureAwait(true))
                 .ConfigureAwait(true);
 
             _plotSaid = outcome!.Said;

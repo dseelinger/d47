@@ -52,7 +52,7 @@ public class AShipPageRoutesToBuyWhatItsPlanStillNeedsTests
     private sealed record Bench(
         ItemPage Page, PanelNavigator Nav, Outfitters Galaxy, RoutePlanBook Plans, string BuildId, ShipsMode Mode, OutfittingPlotter Plotter);
 
-    private static Bench Set(bool twoScoops = false, bool located = true, long? balance = null, bool unpricedModule = false, string hull = "Python")
+    private static Bench Set(bool twoScoops = false, bool located = true, long? balance = null, bool unpricedModule = false, string hull = "Python", params SlotPlan[] plans)
     {
         var folder = TempFolders.Create("d47-ship-to-buy");
         var settings = TestSurface.Settings();
@@ -72,16 +72,21 @@ public class AShipPageRoutesToBuyWhatItsPlanStillNeedsTests
         }
 
         var galaxy = new Outfitters();
-        var plans = new RoutePlanBook(Path.Combine(folder, "route-plans.json"), new MemoryFileSystem(), NullLogger<RoutePlanBook>.Instance);
+        var book = new RoutePlanBook(Path.Combine(folder, "route-plans.json"), new MemoryFileSystem(), NullLogger<RoutePlanBook>.Instance);
 
         var registry = CapabilityRegistry.Build(
-            [RouteCapability.Create(null, null, () => game.Active, settings, plans, galaxy: galaxy)]);
+            [RouteCapability.Create(null, null, () => game.Active, settings, book, galaxy: galaxy)]);
 
         var checklists = TestSurface.Checklists(folder, () => game.Active);
 
         var ships = TestSurface.ShipPlans(checklists, folder, () => game.Active);
 
-        var build = ships.Intend(hull)!;
+        var build = plans.Length > 0 ? ships.BuildFor(21, hull) : ships.Intend(hull)!;
+
+        foreach (var plan in plans)
+        {
+            ships.Plan(build.Id, plan);
+        }
 
         if (hull == "Python")
         {
@@ -102,10 +107,10 @@ public class AShipPageRoutesToBuyWhatItsPlanStillNeedsTests
         AssetsNav.Pages(nav, (LoadoutPages.FleetRoot, "Ships"));
         nav.Register(PanelTab.Astrometrics, new NavCrumb(RoutingPages.PlanRoot, "Plan"));
 
-        var plotter = new OutfittingPlotter(registry, plans, () => game.Active?.Location.StarSystem);
+        var plotter = new OutfittingPlotter(registry, book, () => game.Active?.Location.StarSystem);
         var mode = new ShipsMode(ships, checklists, () => game.Active, outfitting: plotter);
 
-        return new Bench(new ItemPage(mode, nav, build.Id, prompts: null), nav, galaxy, plans, build.Id, mode, plotter);
+        return new Bench(new ItemPage(mode, nav, build.Id, prompts: null), nav, galaxy, book, build.Id, mode, plotter);
     }
 
     private static Button Plot(Control root) =>
@@ -378,6 +383,66 @@ public class AShipPageRoutesToBuyWhatItsPlanStillNeedsTests
         }
 
         Assert.Equal(["Python", "6A Fuel Scoop"], Assert.Single(bench.Galaxy.Asked).Items.Select(item => item.Display));
+    }
+
+    private const string Explorer = "explorer_nx";
+
+    private static readonly SlotPlan FreeHangar =
+        new("Slot03_Size5", Module: "Mk II Vessel Hangar (free)") { Variant = "int_fighterbaymk2_size5_class1_free" };
+
+    private static readonly SlotPlan Armour =
+        new("Armour", Module: "Caspian Explorer Mk II Ablative Military Grade Composite") { Variant = "explorer_nx_armour_grade3" };
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFreeModuleIsAskedForByItsStandardNameAndArmourIsLeftOutOfTheRoute(bool armour)
+    {
+        using var kit = AppLook.ControlKit();
+        var bench = Set(hull: Explorer, plans: armour ? [Armour, FreeHangar] : [FreeHangar]);
+        var window = Show(bench.Page);
+        var texts = Texts(bench.Page);
+
+        Assert.Contains(Cr(armour ? EliteSpecifications.Module(Armour.Variant)!.Cost!.Value : 0), texts);
+        Assert.Contains(
+            "The route finds stations selling the standard module. 5D Mk II Vessel Hangar (free) may not be in stock there.",
+            texts);
+        Assert.Equal(
+            armour,
+            texts.Contains("D47 cannot search for Caspian Explorer Mk II Ablative Military Grade Composite. The route leaves it out."));
+
+        using (var frame = window.CaptureRenderedFrame()!)
+        {
+            frame.SaveCapture($"ship-to-buy-free{(armour ? "-and-armour" : string.Empty)}.png");
+        }
+
+        Plot(bench.Page).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+
+        for (var wait = 0; wait < 200 && bench.Nav.Tab != PanelTab.Astrometrics; wait++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(["5D Mk II Vessel Hangar"], Assert.Single(bench.Galaxy.Asked).Items.Select(item => item.Display));
+    }
+
+    [AvaloniaFact]
+    public void AListOfOnlyArmourNamesItAndHasNoButton()
+    {
+        using var kit = AppLook.ControlKit();
+        var bench = Set(hull: Explorer, plans: Armour);
+        var window = Show(bench.Page);
+        var texts = Texts(bench.Page);
+
+        Assert.Contains("1 item to buy: Caspian Explorer Mk II Ablative Military Grade Composite.", texts);
+        Assert.Contains("D47 cannot search for Caspian Explorer Mk II Ablative Military Grade Composite.", texts);
+        Assert.Contains(Cr(EliteSpecifications.Module(Armour.Variant)!.Cost!.Value), texts);
+        Assert.DoesNotContain(texts, text => text.StartsWith("Plots from", StringComparison.Ordinal));
+        Assert.DoesNotContain(bench.Page.GetVisualDescendants().OfType<Button>(), button => button.Name == "PlotToBuy");
+
+        using var frame = window.CaptureRenderedFrame()!;
+        frame.SaveCapture("ship-to-buy-armour.png");
     }
 
     [AvaloniaFact]

@@ -329,7 +329,11 @@ its slot nor in module storage. It names three items and counts the rest. **Plot
 plots a route from your system and opens it on Astrometrics › Plan. The page then says how many stops there
 are, which one is first and how far it is, with **Open the route** to open it again. The block also gives what the list costs at list price: the hull with its stock fitting, and each planned
 module at its own price, with nothing back for the modules they replace. Your balance sits beside the cost, and a third tile says what is
-left after buying, or how far short you are. Items D47 has no price for are named in a notice and left out of the figure, and with one
+left after buying, or how far short you are. A "(free)" module is searched for by its
+standard name, and its price is still that of the free one. The block then says that
+the route finds stations selling the standard module and that the free one may not be in stock there. Modules D47 cannot search for, armour
+among them, are named in a notice, and the route leaves them out. When nothing on the list can be searched for there
+is no button. Items D47 has no price for are named in a notice and left out of the figure, and with one
 unpriced the comparison is left out. Opening module storage takes what you have stored off the
 list, and until D47 has seen your storage the block says **STORAGE NOT CHECKED**. The mini panel does not
 show the block.

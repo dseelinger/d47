@@ -711,6 +711,7 @@ public sealed class ShipPlanService(
         var fitted = build.ShipId is { } shipId ? FittedModules(shipId, game) : [];
         var items = new List<ShipPurchase>();
         var removed = new List<string>();
+        var unsearchable = new List<UnsearchablePurchase>();
 
         if (!build.IsOwned && OutfittingItem.TryParse(build.HullName, out var hull, out _))
         {
@@ -747,10 +748,17 @@ public sealed class ShipPlanService(
                 ? size.ToString(CultureInfo.InvariantCulture) + rating
                 : null;
 
-            var held = unclaimed.FindIndex(stored =>
-                Knowledge.Catalogue.Relax(stored.Name) == Knowledge.Catalogue.Relax(name)
-                && (wantedClass is null || stored.Class is null
-                    || string.Equals(stored.Class, wantedClass, StringComparison.OrdinalIgnoreCase)));
+            var held = plan.Variant is { Length: > 0 } exact
+                ? unclaimed.FindIndex(stored => string.Equals(stored.Symbol, exact, StringComparison.OrdinalIgnoreCase))
+                : -1;
+
+            if (held < 0)
+            {
+                held = unclaimed.FindIndex(stored =>
+                    Knowledge.Catalogue.Relax(stored.Name) == Knowledge.Catalogue.Relax(name)
+                    && (wantedClass is null || stored.Class is null
+                        || string.Equals(stored.Class, wantedClass, StringComparison.OrdinalIgnoreCase)));
+            }
 
             if (held >= 0)
             {
@@ -768,16 +776,24 @@ public sealed class ShipPlanService(
                 continue;
             }
 
-            var display = wantedClass is null ? name : $"{wantedClass} {name}";
+            var free = name.EndsWith(ShipPurchase.FreeSuffix, StringComparison.OrdinalIgnoreCase);
+            var standard = free ? name[..^ShipPurchase.FreeSuffix.Length].TrimEnd() : name;
+            var display = wantedClass is null ? standard : $"{wantedClass} {standard}";
+            var symbol = plan.Variant ?? specification?.Symbol;
 
             if ((specification?.Mount is { } mount && OutfittingItem.TryParse($"{display} {mount}", out var item, out _))
                 || OutfittingItem.TryParse(display, out item, out _))
             {
-                items.Add(new ShipPurchase(item, plan.Variant ?? specification?.Symbol, plan.Slot));
+                items.Add(new ShipPurchase(item, symbol, plan.Slot) { Free = free });
+            }
+            else
+            {
+                unsearchable.Add(new UnsearchablePurchase(
+                    wantedClass is null ? name : $"{wantedClass} {name}", symbol, plan.Slot));
             }
         }
 
-        return new ShipPurchases(items, storage.IsKnown) { Removed = removed };
+        return new ShipPurchases(items, storage.IsKnown) { Removed = removed, Unsearchable = unsearchable };
     }
 
     /// <summary>What is fitted on a ship right now, live where it is the one the Commander is aboard and

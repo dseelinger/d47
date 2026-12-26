@@ -3,6 +3,7 @@ using D47.Core.Journal;
 using D47.Core.Knowledge;
 using D47.Core.Ships;
 using D47.Core.Storage;
+using D47.Core.Tests.Conversation;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -274,6 +275,88 @@ public class WhatAShipPlanStillNeedsToBuyTests
         Assert.True(purchase.Item.IsShip);
         Assert.Equal("Python", purchase.Item.Display);
         Assert.Null(purchase.Slot);
+    }
+
+    private static SlotPlan PlanFor(ModuleSpecification module) =>
+        new("Slot03_Size5", Module: module.Name) { Variant = module.Symbol };
+
+    [Fact]
+    public void EveryModuleNotRemovedIsListedOrNamed()
+    {
+        var build = new Bench().Owned();
+        var dropped = new List<string>();
+
+        foreach (var module in EliteSpecifications.Modules.Where(module => !module.IsRemoved))
+        {
+            var result = ShipPlanService.ToBuy(build with { Slots = [PlanFor(module)] }, null);
+
+            if (result.Items.Count + result.Unsearchable.Count != 1)
+            {
+                dropped.Add(module.Symbol);
+            }
+        }
+
+        Assert.Empty(dropped);
+    }
+
+    [Fact]
+    public void AFreeModuleIsSearchedForByItsStandardNameAtItsOwnPrice()
+    {
+        var bench = new Bench();
+        var result = bench.Ships.ToBuy(bench.Owned(PlanFor(EliteSpecifications.Module("int_fighterbaymk2_size5_class1_free")!)));
+        var purchase = Assert.Single(result.Items);
+        var price = ShipPurchasePrice.Of(result);
+
+        Assert.Equal("5D Mk II Vessel Hangar", purchase.Item.Display);
+        Assert.Equal("5D Mk II Vessel Hangar (free)", purchase.Name);
+        Assert.Empty(result.Unsearchable);
+        Assert.Equal(0, price.Total);
+        Assert.True(price.AllPriced);
+    }
+
+    [Fact]
+    public void AFreeModuleInStorageIsNotListed()
+    {
+        const string Hangar = "int_fighterbaymk2_size5_class1_free";
+        var bench = new Bench(stored: StoredItem(Hangar, "$Int_FighterBayMk2_Size5_Class1_Name; (Free)"));
+        var result = bench.Ships.ToBuy(bench.Owned(PlanFor(EliteSpecifications.Module(Hangar)!)));
+
+        Assert.Empty(result.Items);
+        Assert.Empty(result.Unsearchable);
+    }
+
+    [Fact]
+    public void AModuleNoSearchKnowsIsNamedAndPricedWhereTheTableHasAPrice()
+    {
+        var bench = new Bench();
+        var armour = EliteSpecifications.Module("explorer_nx_armour_grade3")!;
+        var result = bench.Ships.ToBuy(bench.Owned(
+            PlanFor(armour) with { Slot = "Armour" },
+            PlanFor(EliteSpecifications.Module("hpt_scanjammer")!) with { Slot = "TinyHardpoint1" }));
+        var price = ShipPurchasePrice.Of(result);
+
+        Assert.Empty(result.Items);
+        Assert.Equal(["Caspian Explorer Mk II Ablative Military Grade Composite", "0F Scanner Scrambler"], result.CannotSearchFor);
+        Assert.Equal(armour.Cost!.Value, price.Total);
+        Assert.Equal(["0F Scanner Scrambler"], price.Unpriced);
+    }
+
+    [Fact]
+    public async Task TheAdviserIsToldWhatCannotBeSearchedForAndNotThatNothingIsLeft()
+    {
+        var bench = new Bench();
+        var build = bench.Owned(PlanFor(EliteSpecifications.Module("explorer_nx_armour_grade3")!) with { Slot = "Armour" });
+        var model = new ScriptedReplies("""{"kind":"question","reply":"It is armour."}""");
+        var advisor = new ShipPlanAdvisor(() => model, () => "high-model", () => null, () => null, () => null, null, null, NullLogger.Instance);
+
+        await advisor.AdviseAsync(build, [], "what is left to buy", TestContext.Current.CancellationToken);
+
+        Assert.Contains(
+            "d47 cannot search for a station that sells it: Caspian Explorer Mk II Ablative Military Grade Composite.",
+            model.Requests[0],
+            StringComparison.Ordinal);
+        Assert.Contains("The To buy list costs at most", model.Requests[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("Nothing is left to buy.", model.Requests[0], StringComparison.Ordinal);
     }
 
     [Fact]

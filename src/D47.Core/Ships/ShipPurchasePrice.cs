@@ -14,7 +14,7 @@ public sealed record ShipPurchasePrice(long Total, int Priced, IReadOnlyList<str
     /// <summary>The names in <see cref="Unpriced"/> that are unowned ARX early-access hulls.</summary>
     public IReadOnlyList<string> ArxOnly { get; init; } = [];
 
-    /// <summary>Prices each item: a hull at its cost plus its stock modules, a module at its cost.</summary>
+    /// <summary>Prices each item: a hull at its cost plus its stock modules, a module at its cost, searchable or not.</summary>
     public static ShipPurchasePrice Of(ShipPurchases purchases)
     {
         ArgumentNullException.ThrowIfNull(purchases);
@@ -42,7 +42,20 @@ public sealed record ShipPurchasePrice(long Total, int Priced, IReadOnlyList<str
             }
             else
             {
-                unpriced.Add(purchase.Item.Display);
+                unpriced.Add(purchase.Name);
+            }
+        }
+
+        foreach (var module in purchases.Unsearchable)
+        {
+            if (ModuleCost(module.Symbol) is { } value)
+            {
+                total += value;
+                priced++;
+            }
+            else
+            {
+                unpriced.Add(module.Name);
             }
         }
 
