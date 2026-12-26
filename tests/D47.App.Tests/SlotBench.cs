@@ -23,16 +23,19 @@ namespace D47.App.Tests;
 /// <summary>A Loadout tab holding one Python and one Maverick suit, driven by real mouse presses.</summary>
 internal sealed class SlotBench
 {
-    private SlotBench(Window window, PanelView panel, OnFootPlanService kit)
+    private SlotBench(Window window, PanelView panel, ShipPlanService ships, OnFootPlanService kit)
     {
         Window = window;
         Panel = panel;
+        Ships = ships;
         Kit = kit;
     }
 
     public Window Window { get; }
 
     public PanelView Panel { get; }
+
+    public ShipPlanService Ships { get; }
 
     public OnFootPlanService Kit { get; }
 
@@ -53,7 +56,7 @@ internal sealed class SlotBench
         panel.Nav.Show(PanelTabNames.AssetsRoot);
         Dispatcher.UIThread.RunJobs();
 
-        return new SlotBench(window, panel, kit);
+        return new SlotBench(window, panel, ships, kit);
     }
 
     private static CommanderGameState Flying()

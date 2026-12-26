@@ -41,7 +41,10 @@ public sealed record SlotPlan(
 
     /// <summary>Whether anything is actually wanted here, or the line is an empty shell.</summary>
     public bool IsEmpty =>
-        Blueprint is null && Grade == 0 && Experimental is null && Module is null;
+        !HasEngineering && Module is null;
+
+    /// <summary>Whether a blueprint, a grade or an experimental effect is planned.</summary>
+    public bool HasEngineering => Blueprint is not null || Grade != 0 || Experimental is not null;
 
     /// <summary>The name of the planned module where the game no longer has it, else null.</summary>
     public string? RemovedModule()

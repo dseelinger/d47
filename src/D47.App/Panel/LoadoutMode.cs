@@ -449,6 +449,14 @@ public interface ILoadoutMode
     /// <summary>Takes a slot's plan out.</summary>
     void Clear(string item, string slot);
 
+    /// <summary>Whether this slot's plan has engineering apart from its module, or null for a mode that plans none apart.</summary>
+    bool? HasEngineering(string item, string slot) => null;
+
+    /// <summary>Takes the engineering out of a slot's plan and keeps its module.</summary>
+    void ClearEngineering(string item, string slot)
+    {
+    }
+
     /// <summary>The phrase for what the Commander is looking at, per level.</summary>
     string SayAtIndex { get; }
 

@@ -299,7 +299,7 @@ public sealed partial class GalaxyMapPage : UserControl
         if (!_headset)
         {
             _map.MenuAsked += OpenMenu;
-            AddHandler(PointerPressedEvent, (_, e) => CloseMenuOutside(e), Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+            AddHandler(PointerPressedEvent, (_, e) => _menu.CloseOutside(e), Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         }
 
         Refresh();
@@ -373,7 +373,7 @@ public sealed partial class GalaxyMapPage : UserControl
             _expeditions.Changed -= OnExpeditionsChanged;
         }
 
-        CloseMenu();
+        _menu.Close();
     }
 
     private void OnExpeditionsChanged()
@@ -1202,7 +1202,7 @@ public sealed partial class GalaxyMapPage : UserControl
         switch (e.Key)
         {
             case Keys.Escape when _menu.IsVisible:
-                CloseMenu();
+                _menu.Close();
                 break;
             case Keys.Left:
                 Step(view => view.Pan(-1, 0));
@@ -1535,7 +1535,7 @@ public sealed partial class GalaxyMapPage : UserControl
 
     private void Moved()
     {
-        CloseMenu();
+        _menu.Close();
         _framing.SelectedIndex = -1;
         Zoom();
     }

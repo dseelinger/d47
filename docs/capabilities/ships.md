@@ -206,6 +206,10 @@ your checklist only when you promote it.
 
 Double-clicking a slot row on a ship's page opens the same prompt as **Plan this slot** (or **Change the plan**).
 
+Right-clicking a slot row in the window opens a menu with **Plan this slot** (or **Change the plan**),
+**Remove the planned engineering**, which keeps the planned module, and **Clear the plan**. A row you
+cannot use is greyed and says why. The slot's own page has the same actions.
+
 That separation is what lets you rearrange a build without your checklist reordering itself under
 you, and reorder your checklist without the build forgetting what you decided.
 

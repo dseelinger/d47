@@ -215,6 +215,13 @@ public static class LoadoutPages
 
     // ------------------------------------------------------------------ shared drawing
 
+    internal const string PlanSlot = "Plan this slot";
+    internal const string ChangePlan = "Change the plan";
+    internal const string RemoveEngineering = "Remove the planned engineering";
+    internal const string ClearPlan = "Clear the plan";
+    internal const string NoEngineeringReason = "No engineering is planned here.";
+    internal const string NoPlanReason = "Nothing is planned here.";
+
     /// <summary>Marks the row or card the other pane is drawing.</summary>
     internal const string ShowingClass = "showing";
 
@@ -2043,7 +2050,18 @@ public sealed class ItemPage : LoadoutPage
         // The page, with a layer above it for the thing being carried.
         _overlay = new Canvas { IsHitTestVisible = false };
 
-        Content = new Avalonia.Controls.Panel { Children = { root, _overlay } };
+        Content = new Avalonia.Controls.Panel { Children = { root, _overlay, _menu } };
+
+        // Bubbles from the page's scroller and from the slot table's sideways one.
+        AddHandler(ScrollViewer.ScrollChangedEvent, (_, args) =>
+        {
+            if (args.OffsetDelta != default)
+            {
+                _menu.Close();
+            }
+        });
+        AddHandler(PointerWheelChangedEvent, (_, _) => _menu.Close(), RoutingStrategies.Tunnel, handledEventsToo: true);
+        SizeChanged += (_, _) => _menu.Close();
 
         Refresh();
     }
@@ -2063,6 +2081,7 @@ public sealed class ItemPage : LoadoutPage
 
         HullPicture.SizeChosen -= OnSizeChosen;
         ShipArtStore.Arrived -= ArtArrived;
+        _menu.Close();
     }
 
     private void OnSizeChosen() => Dispatcher.UIThread.Post(() =>
@@ -2221,6 +2240,7 @@ public sealed class ItemPage : LoadoutPage
         Offer();
         Draw();
         Arrange();
+        FollowMenu();
     }
 
     /// <summary>Redraws the presses only when their labels change, so a refresh leaves a press being pressed alone.</summary>
@@ -2482,6 +2502,7 @@ public sealed class ItemPage : LoadoutPage
 
             Draggable(control, row);
             PlansOnDoubleClick(control, row, crumb);
+            OpensMenu(control, row, crumb);
 
             table.Children.Add(control);
         }
@@ -2848,6 +2869,108 @@ public sealed class ItemPage : LoadoutPage
 
     private string? _pressedSlot;
 
+    /// <summary>A right-click on a row, in the window, opens the slot's menu at the pointer.</summary>
+    private void OpensMenu(Control control, LoadoutRow row, NavCrumb crumb)
+    {
+        if (_prompts is null)
+        {
+            return;
+        }
+
+        var slot = LoadoutPages.SplitSlot(row.Key).Slot;
+
+        control.ContextRequested += (_, args) =>
+        {
+            if (!Capped || _dragging is not null)
+            {
+                return;
+            }
+
+            // A request from the keyboard has no position. A press released off its own row opens nothing.
+            if (!args.TryGetPosition(this, out var at))
+            {
+                at = control.TranslatePoint(new Point(0, control.Bounds.Height), this) ?? default;
+            }
+            else if (SlotUnder(at) != slot)
+            {
+                return;
+            }
+
+            args.Handled = true;
+            _menuSlot = (slot, row.Word, crumb, at);
+            OpenMenu();
+        };
+    }
+
+    private void OpenMenu()
+    {
+        var (slot, word, crumb, at) = _menuSlot;
+        var planned = Mode.HasPlan(_item, slot);
+        var engineered = Mode.HasEngineering(_item, slot);
+
+        List<PointerMenuRow> rows =
+        [
+            new(planned ? LoadoutPages.ChangePlan : LoadoutPages.PlanSlot, () =>
+            {
+                _nav.Drill(crumb);
+                Mode.Ask(_item, slot, _prompts!, Refresh);
+            }),
+        ];
+
+        if (engineered is { } has)
+        {
+            rows.Add(new(
+                LoadoutPages.RemoveEngineering,
+                () =>
+                {
+                    Mode.ClearEngineering(_item, slot);
+                    Refresh();
+                },
+                has ? null : LoadoutPages.NoEngineeringReason,
+                Destructive: true));
+        }
+
+        rows.Add(new(
+            LoadoutPages.ClearPlan,
+            () =>
+            {
+                Mode.Clear(_item, slot);
+                Refresh();
+            },
+            planned ? null : LoadoutPages.NoPlanReason,
+            Destructive: true));
+
+        _menuState = (planned, engineered);
+        _menu.Open(at, Bounds.Size, PointerMenu.Head(PointerMenu.HeadName(word, ThemeManager.AKey, MenuWidth - 26)), rows);
+    }
+
+    /// <summary>Redraws an open menu whose slot's plan changed underneath, and closes it where the page no longer has one.</summary>
+    private void FollowMenu()
+    {
+        if (!_menu.IsVisible)
+        {
+            return;
+        }
+
+        if (!Capped || Mode.Slots(_item).All(row => LoadoutPages.SplitSlot(row.Key).Slot != _menuSlot.Slot))
+        {
+            _menu.Close();
+        }
+        else if (_menuState != (Mode.HasPlan(_item, _menuSlot.Slot), Mode.HasEngineering(_item, _menuSlot.Slot)))
+        {
+            OpenMenu();
+        }
+    }
+
+    internal const string MenuName = "Slot";
+
+    /// <summary>Wide enough for the longest row label.</summary>
+    internal const double MenuWidth = 300;
+
+    private readonly PointerMenu _menu = new(MenuName, MenuWidth, MenuWidth, watchesWindow: true);
+    private (string Slot, string Word, NavCrumb Crumb, Point At) _menuSlot;
+    private (bool Planned, bool? Engineered) _menuState;
+
     /// <summary>
     /// Ctrl and the left button held, dragged from one slot row to another, copies the plan
     /// (remediation.md 15, item 1).
@@ -3112,11 +3235,11 @@ public sealed class SlotPage : LoadoutPage
 
         if (!Mini)
         {
-            Buttons(Mode.HasPlan(_item, _slot));
+            Buttons(Mode.HasPlan(_item, _slot), Mode.HasEngineering(_item, _slot) == true);
         }
     }
 
-    private void Buttons(bool planned)
+    private void Buttons(bool planned, bool engineered)
     {
         var row = new StackPanel
         {
@@ -3126,14 +3249,23 @@ public sealed class SlotPage : LoadoutPage
             Children =
             {
                 LoadoutPages.Press(
-                    planned ? "Change the plan" : "Plan this slot",
+                    planned ? LoadoutPages.ChangePlan : LoadoutPages.PlanSlot,
                     () => Mode.Ask(_item, _slot, _prompts, Refresh)),
             },
         };
 
+        if (engineered)
+        {
+            row.Children.Add(LoadoutPages.Press(LoadoutPages.RemoveEngineering, () =>
+            {
+                Mode.ClearEngineering(_item, _slot);
+                Refresh();
+            }));
+        }
+
         if (planned)
         {
-            row.Children.Add(LoadoutPages.Press("Clear it", () =>
+            row.Children.Add(LoadoutPages.Press(LoadoutPages.ClearPlan, () =>
             {
                 Mode.Clear(_item, _slot);
                 Refresh();

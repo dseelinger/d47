@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: right-clicking a slot on a ship's page opens a menu to plan the slot or change its plan, remove the planned engineering while keeping the planned module, or clear the plan. A suit's or weapon's Grade and mod rows have the menu too, without the engineering row. An action you cannot use is greyed and says why. The headset draws no menu, so the slot's own page has the same actions, and **Clear it** there is now **Clear the plan**.
+
 Fixed: your Power's handler speaks lines reworded by your language model more often. A reworded line that repeated a fact, the Power's name or a phrase such as "the Powerplay cycle has ended" was refused, and the handler said the written line instead.
 
 Fixed: right-clicking a text box opens a menu with Cut, Copy, Paste and Select all, each with its shortcut. An item you cannot use is greyed. A box you are typing in stays open and keeps what you typed while the menu is up.

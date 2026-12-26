@@ -1330,6 +1330,16 @@ public sealed class ShipsMode(
         }
     }
 
+    public bool? HasEngineering(string item, string slot) => Resolve(item)?.For(slot)?.HasEngineering == true;
+
+    public void ClearEngineering(string item, string slot)
+    {
+        if (Resolve(item) is { } build)
+        {
+            ships.ClearEngineering(build.Id, slot);
+        }
+    }
+
     public IReadOnlyList<LoadoutLine> Fitted(string item, string slot)
     {
         if (Resolve(item) is not { } build)

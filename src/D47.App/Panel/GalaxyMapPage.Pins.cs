@@ -40,12 +40,12 @@ public sealed partial class GalaxyMapPage
     public const string Retry = "Retry";
     public const string ClearPinRowName = "Clear";
 
-    public const double MenuWidth = 216;
-    public const double MenuWidthWithReason = 236;
+    public const double MenuWidth = PointerMenu.PlainWidth;
+    public const double MenuWidthWithReason = PointerMenu.ReasonWidth;
 
     private static readonly Dictionary<string, string> NoCriteria = [];
 
-    private readonly Border _menu = new() { IsVisible = false, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+    private readonly PointerMenu _menu = new(MenuName);
     private readonly Border _pinRow = new() { IsVisible = false, Height = TypeScale.MinimumTarget, VerticalAlignment = VerticalAlignment.Top };
     private readonly WaitingState _pinWait = new(WaitForm.Line, FindingNearest) { IsVisible = false, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
     private readonly DockPanel _pinFailed = new() { IsVisible = false };
@@ -55,11 +55,7 @@ public sealed partial class GalaxyMapPage
 
     private void BuildPinRow()
     {
-        AutomationProperties.SetName(_menu, MenuName);
-        ThemeInk.Bind(_menu, Border.BackgroundProperty, ThemeManager.BarKey);
-        ThemeInk.Bind(_menu, Border.BorderBrushProperty, ThemeManager.AKey);
-        _menu.BorderThickness = new Thickness(1);
-        _menu.Padding = new Thickness(2);
+        _menu.Closed += ClearPlanePoint;
 
         var label = Chrome(TypeScale.Meta, ThemeManager.RedKey);
         label.Text = PinNotAdded.ToUpperInvariant();
@@ -205,28 +201,14 @@ public sealed partial class GalaxyMapPage
         var plane = _map.Viewport.OnPlane(at.X, at.Y, _map.Bounds.Width, _map.Bounds.Height);
         var fid = _commander()?.Identity.FrontierId ?? string.Empty;
         var bookmarks = under.Star is { } system ? BookmarksIn(system.Name) : [];
-        var rows = new List<(Button Row, string? Reason)>();
+        var rows = new List<PointerMenuRow>();
 
         if (bookmarks.Count > 0)
         {
             foreach (var bookmark in bookmarks)
             {
-                var edit = MenuRow($"{EditWord} {bookmark.Name}");
-                edit.Click += (_, _) =>
-                {
-                    CloseMenu();
-                    BookmarkEditAsked?.Invoke(bookmark);
-                };
-                rows.Add((edit, null));
-
-                var delete = MenuRow($"{DeleteWord} {bookmark.Name}");
-                delete.Classes.Add("destructive");
-                delete.Click += (_, _) =>
-                {
-                    CloseMenu();
-                    _bookmarks?.Delete(fid, bookmark.Name);
-                };
-                rows.Add((delete, null));
+                rows.Add(new($"{EditWord} {bookmark.Name}", () => BookmarkEditAsked?.Invoke(bookmark)));
+                rows.Add(new($"{DeleteWord} {bookmark.Name}", () => _bookmarks?.Delete(fid, bookmark.Name), Destructive: true));
             }
         }
         else
@@ -240,83 +222,52 @@ public sealed partial class GalaxyMapPage
                     : _pinSearching ? StillSearchingReason
                     : null;
 
-                var pinHere = MenuRow(PinHere);
-                pinHere.Click += (_, _) =>
-                {
-                    CloseMenu();
-
-                    if (under.Star is { } drawn)
+                rows.Add(new(
+                    PinHere,
+                    () =>
                     {
-                        AddPin(new Pin(drawn.Name, AddressOf(drawn.Name), drawn.At, _now()));
-                    }
-                    else if (plane is { } point)
-                    {
-                        _ = SearchForPinAsync(point);
-                    }
-                };
-                rows.Add((pinHere, reason));
+                        if (under.Star is { } drawn)
+                        {
+                            AddPin(new Pin(drawn.Name, AddressOf(drawn.Name), drawn.At, _now()));
+                        }
+                        else if (plane is { } point)
+                        {
+                            _ = SearchForPinAsync(point);
+                        }
+                    },
+                    reason));
             }
 
             if (_bookmarks is not null)
             {
-                var bookmark = MenuRow(Bookmark);
-                bookmark.Click += (_, _) =>
-                {
-                    CloseMenu();
-
-                    if (under.Star is { } drawn)
+                rows.Add(new(
+                    Bookmark,
+                    () =>
                     {
-                        BookmarkSystem(drawn);
-                    }
-                };
-                rows.Add((bookmark, under.Star is null ? NoSystemToBookmarkReason : fid.Length == 0 ? NoCommanderToBookmarkReason : null));
+                        if (under.Star is { } drawn)
+                        {
+                            BookmarkSystem(drawn);
+                        }
+                    },
+                    under.Star is null ? NoSystemToBookmarkReason : fid.Length == 0 ? NoCommanderToBookmarkReason : null));
             }
         }
 
         if (under.Pin)
         {
-            var remove = MenuRow(RemovePin);
-            remove.Classes.Add("destructive");
-            remove.Click += (_, _) =>
-            {
-                CloseMenu();
-
-                if (under.Star is { } pinned)
+            rows.Add(new(
+                RemovePin,
+                () =>
                 {
-                    _pins?.Remove(fid, pinned.Name);
-                }
-            };
-            rows.Add((remove, null));
+                    if (under.Star is { } pinned)
+                    {
+                        _pins?.Remove(fid, pinned.Name);
+                    }
+                },
+                Destructive: true));
         }
 
-        var lines = new StackPanel { Spacing = 2, Children = { MenuHead(under, plane) } };
-
-        foreach (var (row, reason) in rows)
-        {
-            row.IsEnabled = reason is null;
-            lines.Children.Add(row);
-
-            if (reason is not null)
-            {
-                var why = RoutingKit.Ink(reason, 13, ThemeManager.GreyKey, wrap: true);
-                why.FontFamily = new FontFamily(Fonts.ProseFamily);
-                why.MaxWidth = double.PositiveInfinity;
-                why.LineHeight = 13 * 1.4;
-                why.Margin = new Thickness(10, 4, 10, 8);
-                lines.Children.Add(why);
-            }
-        }
-
-        _menu.Child = lines;
-        _menu.Width = rows.Any(row => row.Reason is not null) ? MenuWidthWithReason : MenuWidth;
-        _menu.IsVisible = true;
-        _menu.Measure(new Size(_menu.Width, double.PositiveInfinity));
-
-        var size = _menu.DesiredSize;
-        var left = at.X + size.Width > _map.Bounds.Width ? at.X - size.Width : at.X;
-        var top = at.Y + size.Height > _map.Bounds.Height ? at.Y - size.Height : at.Y;
-
-        _menu.Margin = new Thickness(Math.Max(0, left), Math.Max(0, top), 0, 0);
+        _menu.Open(at, _map.Bounds.Size, MenuHead(under, plane), rows);
 
         if (!_pinSearching && _pinPoint is null)
         {
@@ -337,78 +288,30 @@ public sealed partial class GalaxyMapPage
             : [.. _bookmarks.For(fid).Where(bookmark => string.Equals(bookmark.System, system, StringComparison.OrdinalIgnoreCase))];
     }
 
-    /// <summary>A 44 px row the menu's width, its label at the left and trimmed when long.</summary>
-    private static Button MenuRow(string label)
-    {
-        var row = Press(label, MenuWidth);
-        row.Content = new TextBlock { Text = label.ToUpperInvariant(), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-        row.Width = double.NaN;
-        row.HorizontalAlignment = HorizontalAlignment.Stretch;
-        row.HorizontalContentAlignment = HorizontalAlignment.Left;
-        row.Padding = new Thickness(12, 0);
-        ToolTip.SetTip(row, label);
-
-        return row;
-    }
-
-    /// <summary>The 24 px line naming what is under the pointer.</summary>
+    /// <summary>The line naming what is under the pointer.</summary>
     private Control MenuHead(GalaxyMapUnder under, StarPosition? plane)
     {
-        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Height = 24, Margin = new Thickness(10, 0) };
-
-        if (under.Pin)
-        {
-            head.Children.Add(HeadWord(PinWord));
-        }
+        Control what;
 
         if (under.Star is { } star)
         {
             var here = _current is not null && string.Equals(star.Name, _current, StringComparison.OrdinalIgnoreCase);
-            var name = Chrome(TypeScale.Meta, here ? ThemeManager.CyanKey : ThemeManager.AKey);
-            name.Text = star.Name.ToUpperInvariant();
-            name.TextTrimming = TextTrimming.CharacterEllipsis;
-            name.MaxWidth = MenuWidth - 20 - (under.Pin ? 40 : 0);
-            head.Children.Add(name);
-
-            return head;
+            what = PointerMenu.HeadName(star.Name, here ? ThemeManager.CyanKey : ThemeManager.AKey, MenuWidth - 20 - (under.Pin ? 40 : 0));
         }
-
-        head.Children.Add(HeadWord(plane is null ? NoPointOnThePlane : InsideTheGalaxy(plane.Value) ? OnThePlane : OutsideTheGalaxy));
-
-        return head;
-    }
-
-    private static TextBlock HeadWord(string word)
-    {
-        var text = Chrome(TypeScale.MetaSmall, ThemeManager.GreyKey);
-        text.Text = word.ToUpperInvariant();
-        text.LetterSpacing = TypeScale.MetaSmall * Fonts.ChromeTracking;
-
-        return text;
-    }
-
-    private void CloseMenu()
-    {
-        if (!_menu.IsVisible)
+        else
         {
-            return;
+            what = PointerMenu.HeadWord(plane is null ? NoPointOnThePlane : InsideTheGalaxy(plane.Value) ? OnThePlane : OutsideTheGalaxy);
         }
 
-        _menu.IsVisible = false;
-        _menu.Child = null;
+        return under.Pin ? PointerMenu.Head(PointerMenu.HeadWord(PinWord), what) : PointerMenu.Head(what);
+    }
 
+    /// <summary>Takes the menu's plane point off the map, unless a pin search is using it.</summary>
+    private void ClearPlanePoint()
+    {
         if (!_pinSearching && _pinPoint is null)
         {
             _map.PlanePoint = null;
-        }
-    }
-
-    /// <summary>A press anywhere but on the menu closes it; a press on the map then acts as it would.</summary>
-    private void CloseMenuOutside(PointerPressedEventArgs e)
-    {
-        if (_menu.IsVisible && !(e.Source is Visual source && (ReferenceEquals(source, _menu) || _menu.IsVisualAncestorOf(source))))
-        {
-            CloseMenu();
         }
     }
 

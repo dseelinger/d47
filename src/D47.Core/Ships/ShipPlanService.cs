@@ -491,6 +491,23 @@ public sealed class ShipPlanService(
     }
 
     /// <summary>
+    /// Takes the blueprint, grade and experimental out of a slot's plan and keeps its module, variant and priority;
+    /// a plan that names no module is taken out whole.
+    /// </summary>
+    public bool ClearEngineering(string buildId, string slot)
+    {
+        if (store.Find(buildId) is not { } build || build.For(slot) is not { HasEngineering: true } plan)
+        {
+            return false;
+        }
+
+        var kept = plan with { Blueprint = null, Grade = 0, Experimental = null };
+
+        Replace(kept.IsEmpty ? build.Without(slot) : build.With(kept));
+        return true;
+    }
+
+    /// <summary>
     /// Remembers a slot moved to a priority group, 1 to 5. Changes no slot plan, so nothing reaches the
     /// checklist.
     /// </summary>

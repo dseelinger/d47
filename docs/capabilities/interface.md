@@ -496,7 +496,8 @@ boxes reach the drawn one the same way the checklist's edit box does. Commander 
 on the reasoning that a three-level drill ending in a search field is a bigger surface than a list
 of short rows — until it turned out that every row the drill leads to is a button or a switch a
 ray already presses. The one control that is not, Ctrl-drag of a slot onto another, has no
-headset path and stays a mouse convenience; so does double-clicking a slot row to plan it, double-clicking
+headset path and stays a mouse convenience; so does double-clicking a slot row to plan it, right-clicking
+one for its menu, whose actions are also on the slot's page, double-clicking
 a row of a pick list such as the hull picker to take it, and double-clicking
 a Catalogue title, a shelf book or a podcast show to play it.
 

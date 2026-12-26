@@ -355,6 +355,9 @@ first and the modifications after it.
 
 Double-clicking the Grade row or a mod row on a suit's or weapon's page opens the same prompt as **Plan this slot** (or **Change the plan**).
 
+Right-clicking one of those rows in the window opens a menu with **Plan this slot** (or **Change the plan**)
+and **Clear the plan**. The row's own page has the same actions.
+
 **Something you do not own is not absent, it is intended.** It has no `SuitID`, so buying it is the
 plan's first step rather than a precondition sitting outside it — and buying one adopts the plan
 rather than making you re-point it.
