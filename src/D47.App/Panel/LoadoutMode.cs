@@ -457,6 +457,17 @@ public interface ILoadoutMode
     {
     }
 
+    /// <summary>Whether this mode has slots that can be planned to be left empty.</summary>
+    bool PlansEmpty => false;
+
+    /// <summary>Why this slot cannot be planned empty, or null where it can.</summary>
+    string? WhyNotEmpty(string item, string slot) => null;
+
+    /// <summary>Plans a slot to be left empty, replacing its plan.</summary>
+    void LeaveEmpty(string item, string slot)
+    {
+    }
+
     /// <summary>The phrase for what the Commander is looking at, per level.</summary>
     string SayAtIndex { get; }
 

@@ -36,7 +36,8 @@ public static class ChecklistWording
             return item.Text;
         }
 
-        var said = item.Scope.Group == ChecklistGroup.Build
+        // A slot to leave empty is named as the slot, since the module in it is what goes.
+        var said = item.Scope.Group == ChecklistGroup.Build || intent.Kind == ChecklistIntentKind.EmptySlot
             ? Subject(intent.Subject, item.Hull)
             : InSlot(item, intent.Subject, state);
 
@@ -201,7 +202,9 @@ public static class ChecklistWording
                 : intent.Subject;
         }
 
-        return InSlot(item, intent.Subject, state) ?? Subject(intent.Subject, item.Hull);
+        return intent.Kind == ChecklistIntentKind.EmptySlot
+            ? Subject(intent.Subject, item.Hull) ?? intent.Subject
+            : InSlot(item, intent.Subject, state) ?? Subject(intent.Subject, item.Hull);
     }
 
     /// <summary>

@@ -207,8 +207,9 @@ your checklist only when you promote it.
 Double-clicking a slot row on a ship's page opens the same prompt as **Plan this slot** (or **Change the plan**).
 
 Right-clicking a slot row in the window opens a menu with **Plan this slot** (or **Change the plan**),
-**Remove the planned engineering**, which keeps the planned module, and **Clear the plan**. A row you
-cannot use is greyed and says why. The slot's own page has the same actions.
+**Remove the planned engineering**, which keeps the planned module, **Remove the module**, which plans the
+slot empty, and **Clear the plan**. A row you cannot use is greyed and says why. The slot's own page has the
+same actions.
 
 That separation is what lets you rearrange a build without your checklist reordering itself under
 you, and reorder your checklist without the build forgetting what you decided.
@@ -275,6 +276,27 @@ there.
 
 ```csharp
 public string StandardA(string buildId)
+```
+
+### Planning a slot empty
+
+**Remove the module** on a hardpoint, utility mount or optional internal plans that slot to be left empty,
+replacing any plan it had. The plan column says **leave empty**, and the power, jump range, cargo, shield and
+damage figures are worked out without the module, so you can see what the ship gains before you go to
+outfitting. Directive 47 does not take the module off the ship: only Elite's outfitting does that.
+
+The press is greyed for a core internal, for a slot with no module Directive 47 can see, and for a slot
+already planned empty. By voice, ask for the slot to be left empty: "plan the large hardpoint 1 slot to be
+left empty".
+
+**Put this build on my checklist** adds one line for the slot, such as "Remove the module from Large
+Hardpoint 1". The line ticks, and the plan counts as complete, once the journal shows the slot empty. On a
+ship Directive 47 has never seen inside, the plan stays outstanding. **Clear the plan** undoes it, and so
+does choosing to keep the fitted module without engineering in **Change the plan**. Ctrl-dragging a slot
+planned empty copies nothing and says why.
+
+```csharp
+public string? LeaveEmpty(string buildId, string slot)
 ```
 
 ### Clear completed

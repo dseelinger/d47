@@ -24,7 +24,11 @@ public sealed record BuildRequest(
 
     // What the plan means to put there, where it says (asked for 2026-08-24).
     string? Module = null,
-    string? Variant = null);
+    string? Variant = null)
+{
+    /// <summary>Whether the slot is to be left empty, which asks for no module and no engineering.</summary>
+    public bool LeaveEmpty { get; init; }
+}
 
 /// <summary>What one ingredient of a plan costs, and how far off the Commander is.</summary>
 /// <param name="Held">What they have now.</param>
@@ -93,6 +97,17 @@ public static class EngineeringPlan
             }
 
             var request = raw with { Slot = canonicalSlot?.Invoke(raw.Slot.Trim()) ?? raw.Slot.Trim() };
+
+            if (request.LeaveEmpty)
+            {
+                items.Add(Item(
+                    scope,
+                    hull,
+                    new ChecklistIntent(ChecklistIntentKind.EmptySlot, request.Slot),
+                    $"Remove the module from {request.Slot}"));
+
+                continue;
+            }
 
             var namesModule = Blank(request.Module) is not null || Blank(request.Variant) is not null;
 

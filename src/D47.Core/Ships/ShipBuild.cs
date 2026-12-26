@@ -39,9 +39,21 @@ public sealed record SlotPlan(
     /// </summary>
     public int Priority { get; init; } = 1;
 
+    /// <summary>
+    /// Whether the plan is to take the module out and fit nothing. Unlike <see cref="IsEmpty"/>, this is a plan. It
+    /// names no module and no engineering.
+    /// </summary>
+    public bool LeaveEmpty { get; init; }
+
     /// <summary>Whether anything is actually wanted here, or the line is an empty shell.</summary>
     public bool IsEmpty =>
-        !HasEngineering && Module is null;
+        !LeaveEmpty && !HasEngineering && Module is null;
+
+    /// <summary>What a plan to leave the slot empty is called where another plan names its module.</summary>
+    public const string LeaveEmptyWords = "leave empty";
+
+    /// <summary>The plan that leaves a slot empty.</summary>
+    public static SlotPlan ToLeaveEmpty(string slot) => new(slot) { LeaveEmpty = true };
 
     /// <summary>Whether a blueprint, a grade or an experimental effect is planned.</summary>
     public bool HasEngineering => Blueprint is not null || Grade != 0 || Experimental is not null;
@@ -83,7 +95,7 @@ public sealed record SlotPlan(
     /// Whether the module travels with the request (asked for 2026-08-24).
     /// </param>
     public BuildRequest ToRequest() =>
-        new(Slot, Blueprint, Grade > 0 ? Grade : null, Experimental, Module, Variant);
+        new(Slot, Blueprint, Grade > 0 ? Grade : null, Experimental, Module, Variant) { LeaveEmpty = LeaveEmpty };
 
     /// <summary>One line, as the slot index shows it and as d47 says it.</summary>
     /// <param name="withGrade">
@@ -100,6 +112,11 @@ public sealed record SlotPlan(
     /// <summary>The module, blueprint and experimental as <see cref="Describe"/> words them; null for a part the plan lacks.</summary>
     public (string? Module, string? Blueprint, string? Experimental) Parts(bool withGrade = true)
     {
+        if (LeaveEmpty)
+        {
+            return (LeaveEmptyWords, null, null);
+        }
+
         string? module = null;
 
         if (Variant is { Length: > 0 } variant

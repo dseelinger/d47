@@ -110,6 +110,7 @@ public sealed class ShipBuildStore(string path, IFileSystem files, ILogger<ShipB
                     Module = plan.Module,
                     Variant = plan.Variant,
                     Priority = plan.Priority,
+                    LeaveEmpty = plan.LeaveEmpty ? true : null,
                 })],
                 Moves = build.PriorityMoves.Count > 0
                     ? build.PriorityMoves.ToDictionary(move => move.Key, move => move.Value)
@@ -218,6 +219,17 @@ public sealed class ShipBuildStore(string path, IFileSystem files, ILogger<ShipB
                     continue;
                 }
 
+                if (slot.LeaveEmpty == true)
+                {
+                    // A core internal is never left empty, whatever the file says.
+                    if (Knowledge.EliteSpecifications.KindOf(name) != Knowledge.ShipSlotKind.Core)
+                    {
+                        slots.Add(SlotPlan.ToLeaveEmpty(name));
+                    }
+
+                    continue;
+                }
+
                 slots.Add(new SlotPlan(
                     name,
                     Blank(slot.Blueprint),
@@ -317,5 +329,9 @@ public sealed class ShipBuildStore(string path, IFileSystem files, ILogger<ShipB
         public string? Variant { get; init; }
 
         public int? Priority { get; init; }
+
+        /// <summary>True where the slot is planned to be left empty; absent otherwise.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? LeaveEmpty { get; init; }
     }
 }

@@ -487,7 +487,7 @@ public static class BuildSearch
         }
 
         private int Priority(ShipBuild build, string slot) =>
-            build.For(slot)?.Priority
+            (build.For(slot) is { LeaveEmpty: false } plan ? plan.Priority : (int?)null)
             ?? (fitted.TryGetValue(slot, out var module) ? module.Priority : null)
             ?? 1;
 
@@ -730,7 +730,7 @@ public static class BuildSearch
             return shortfall > 1e-6 * Math.Max(1, floor.AtLeast) ? shortfall : 0;
         }
 
-        /// <summary>The module in each slot, in layout order, or null where it is empty or planned too loosely to look up.</summary>
+        /// <summary>The module in each slot, in layout order, or null where it is empty, planned empty or planned too loosely to look up.</summary>
         private ModuleSpecification?[] Modules(ShipBuild build)
         {
             var modules = new ModuleSpecification?[slots.Count];
@@ -752,7 +752,7 @@ public static class BuildSearch
                 return EliteSpecifications.Module(variant);
             }
 
-            if (plan?.Module is { Length: > 0 })
+            if (plan is { LeaveEmpty: true } or { Module.Length: > 0 })
             {
                 return null;
             }

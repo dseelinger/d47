@@ -28,9 +28,9 @@ public class RightClickingASlotRowOpensItsMenuTests
 
     private static readonly SlotPlan Engineered = new(Slot, "Overcharged Weapon", 5, "Corrosive Shell", "Multi-Cannon") { Priority = 3 };
 
-    private static SlotBench OnTheShip(SlotPlan? plan = null)
+    private static SlotBench OnTheShip(SlotPlan? plan = null, double height = 1600)
     {
-        var bench = SlotBench.Open();
+        var bench = SlotBench.Open(height: height);
 
         bench.OpenShip();
 
@@ -97,13 +97,14 @@ public class RightClickingASlotRowOpensItsMenuTests
             .Where(button => button.IsEffectivelyVisible)
             .Select(button => button.Content)
             .OfType<string>()
-            .Where(label => label.EndsWith("plan", StringComparison.Ordinal) || label.EndsWith("slot", StringComparison.Ordinal) || label.EndsWith("engineering", StringComparison.Ordinal)),
+            .Where(label => label.EndsWith("plan", StringComparison.Ordinal) || label.EndsWith("slot", StringComparison.Ordinal) || label.EndsWith("engineering", StringComparison.Ordinal) || label.EndsWith("module", StringComparison.Ordinal)),
     ];
 
     [AvaloniaFact]
-    public void AnUnplannedSlotOffersOnlyToPlanItAndSaysWhy()
+    public void AnUnplannedSlotOffersToPlanItOrRemoveItsModuleAndSaysWhyNotTheRest()
     {
-        var bench = OnTheShip();
+        // Tall enough for the menu to open below the row.
+        var bench = OnTheShip(height: 2000);
         var at = RightClick(bench, Hardpoint);
 
         Assert.True(IsOpen(bench));
@@ -112,6 +113,7 @@ public class RightClickingASlotRowOpensItsMenuTests
             [
                 LoadoutPages.PlanSlot,
                 "-" + LoadoutPages.RemoveEngineering, LoadoutPages.NoEngineeringReason,
+                LoadoutPages.RemoveModule,
                 "-" + LoadoutPages.ClearPlan, LoadoutPages.NoPlanReason,
             ],
             Lines(bench));
@@ -136,7 +138,7 @@ public class RightClickingASlotRowOpensItsMenuTests
         var trail = bench.Panel.Nav.Trail.Count;
 
         RightClick(bench, Hardpoint);
-        Assert.Equal([LoadoutPages.ChangePlan, LoadoutPages.RemoveEngineering, LoadoutPages.ClearPlan], Lines(bench));
+        Assert.Equal([LoadoutPages.ChangePlan, LoadoutPages.RemoveEngineering, LoadoutPages.RemoveModule, LoadoutPages.ClearPlan], Lines(bench));
 
         Press(bench, LoadoutPages.RemoveEngineering);
 
@@ -148,7 +150,7 @@ public class RightClickingASlotRowOpensItsMenuTests
             text => (text.Inlines?.Text ?? text.Text)?.Contains("Overcharged", StringComparison.OrdinalIgnoreCase) == true);
 
         RightClick(bench, Hardpoint);
-        Assert.Equal([LoadoutPages.ChangePlan, "-" + LoadoutPages.RemoveEngineering, LoadoutPages.NoEngineeringReason, LoadoutPages.ClearPlan], Lines(bench));
+        Assert.Equal([LoadoutPages.ChangePlan, "-" + LoadoutPages.RemoveEngineering, LoadoutPages.NoEngineeringReason, LoadoutPages.RemoveModule, LoadoutPages.ClearPlan], Lines(bench));
 
         Press(bench, LoadoutPages.ClearPlan);
         Assert.Null(Build(bench).For(Slot));
@@ -213,7 +215,7 @@ public class RightClickingASlotRowOpensItsMenuTests
         bench.Ships.Plan(Build(bench).Id, Engineered);
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal([LoadoutPages.ChangePlan, LoadoutPages.RemoveEngineering, LoadoutPages.ClearPlan], Lines(bench));
+        Assert.Equal([LoadoutPages.ChangePlan, LoadoutPages.RemoveEngineering, LoadoutPages.RemoveModule, LoadoutPages.ClearPlan], Lines(bench));
 
         bench.Window.Close();
     }
@@ -259,7 +261,7 @@ public class RightClickingASlotRowOpensItsMenuTests
         var bench = OnTheShip(Engineered);
 
         bench.OpenASlot(Hardpoint);
-        Assert.Equal([LoadoutPages.ChangePlan, LoadoutPages.RemoveEngineering, LoadoutPages.ClearPlan], SlotPresses(bench));
+        Assert.Equal([LoadoutPages.ChangePlan, LoadoutPages.RemoveEngineering, LoadoutPages.RemoveModule, LoadoutPages.ClearPlan], SlotPresses(bench));
 
         bench.Panel.GetVisualDescendants().OfType<Button>()
             .Single(button => button.Content as string == LoadoutPages.RemoveEngineering)
@@ -267,7 +269,7 @@ public class RightClickingASlotRowOpensItsMenuTests
         Dispatcher.UIThread.RunJobs();
 
         Assert.False(Build(bench).For(Slot)!.HasEngineering);
-        Assert.Equal([LoadoutPages.ChangePlan, LoadoutPages.ClearPlan], SlotPresses(bench));
+        Assert.Equal([LoadoutPages.ChangePlan, LoadoutPages.RemoveModule, LoadoutPages.ClearPlan], SlotPresses(bench));
 
         bench.Window.Close();
     }
@@ -286,7 +288,7 @@ public class RightClickingASlotRowOpensItsMenuTests
 
         var labels = Menu(bench).GetVisualDescendants().OfType<Button>().Select(row => (TextBlock)row.Content!).ToList();
 
-        Assert.Equal(3, labels.Count);
+        Assert.Equal(4, labels.Count);
         Assert.All(labels, label => Assert.False(label.TextLayout.TextLines[0].HasCollapsed));
 
         bench.Ships.Clear(Build(bench).Id, Slot);

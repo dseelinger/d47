@@ -174,7 +174,7 @@ public static class ChecklistCapability
                 Description =
                     "Set what a ship's build wants in one slot: a blueprint, a grade, an experimental "
                     + "effect — any may be left out, and left out means \"any\" rather than "
-                    + "\"unknown\". Other slots are untouched. It does not reach the checklist until the "
+                    + "\"unknown\" — or that the slot be left empty. Other slots are untouched. It does not reach the checklist until the "
                     + "Commander promotes the build.",
                 Parameters =
                 [
@@ -191,6 +191,10 @@ public static class ChecklistCapability
                         "ship",
                         "A ship id, name, or a hull they do not own yet. Omit for the one they fly."),
                     ToolParameter.Flag("drop", "Say nothing about this slot. What it already produced is kept."),
+                    ToolParameter.Flag(
+                        "empty",
+                        "Plan to take the module out and leave the slot empty. Hardpoints, utility mounts and "
+                        + "optional internals only, with no blueprint, grade or experimental."),
                 ],
                 Handler = (arguments, _) => Task.FromResult(ToolResult.Ok(Build(checklists, ships, arguments))),
             },
@@ -593,6 +597,11 @@ public static class ChecklistCapability
             arguments.TryGetInt32("grade", out var grade) ? grade : 0,
             arguments.TryGetString("experimental", out var experimental) ? experimental : null);
 
+        if (arguments.TryGetBoolean("empty", out var empty) && empty)
+        {
+            return LeaveEmpty(ships, build, slot, plan);
+        }
+
         if (plan.IsEmpty)
         {
             return "That says nothing about the slot. What should go in it?";
@@ -602,6 +611,21 @@ public static class ChecklistCapability
             ? $"{build.Describe()}: {canonical} is planned for {plan.Describe()}. It is not on your "
               + "checklist until you say so."
             : "I could not write that down.";
+    }
+
+    /// <summary>Plans a slot to be left empty, or says why it cannot be.</summary>
+    private static string LeaveEmpty(Ships.ShipPlanService ships, Ships.ShipBuild build, string spoken, Ships.SlotPlan asked)
+    {
+        if (!asked.IsEmpty)
+        {
+            return "A slot left empty has nothing to engineer. Should I plan the engineering, or leave the slot empty?";
+        }
+
+        var slot = ships.SlotOn(build, spoken);
+
+        return ships.LeaveEmpty(build.Id, slot)
+               ?? $"{build.Describe()}: {Knowledge.EliteSpecifications.Slot(build.Hull, slot)?.Describe() ?? slot} is planned "
+               + "to be left empty. It is not on your checklist until you say so.";
     }
 
     /// <summary>Writes a suit or weapon plan (Phase 27, "The same page, on foot").</summary>

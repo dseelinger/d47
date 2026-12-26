@@ -218,6 +218,7 @@ public static class LoadoutPages
     internal const string PlanSlot = "Plan this slot";
     internal const string ChangePlan = "Change the plan";
     internal const string RemoveEngineering = "Remove the planned engineering";
+    internal const string RemoveModule = "Remove the module";
     internal const string ClearPlan = "Clear the plan";
     internal const string NoEngineeringReason = "No engineering is planned here.";
     internal const string NoPlanReason = "Nothing is planned here.";
@@ -2930,6 +2931,21 @@ public sealed class ItemPage : LoadoutPage
                 Destructive: true));
         }
 
+        var whyNotEmpty = Mode.WhyNotEmpty(_item, slot);
+
+        if (Mode.PlansEmpty)
+        {
+            rows.Add(new(
+                LoadoutPages.RemoveModule,
+                () =>
+                {
+                    Mode.LeaveEmpty(_item, slot);
+                    Refresh();
+                },
+                whyNotEmpty,
+                Destructive: true));
+        }
+
         rows.Add(new(
             LoadoutPages.ClearPlan,
             () =>
@@ -2940,7 +2956,7 @@ public sealed class ItemPage : LoadoutPage
             planned ? null : LoadoutPages.NoPlanReason,
             Destructive: true));
 
-        _menuState = (planned, engineered);
+        _menuState = (planned, engineered, whyNotEmpty);
         _menu.Open(at, Bounds.Size, PointerMenu.Head(PointerMenu.HeadName(word, ThemeManager.AKey, MenuWidth - 26)), rows);
     }
 
@@ -2956,7 +2972,7 @@ public sealed class ItemPage : LoadoutPage
         {
             _menu.Close();
         }
-        else if (_menuState != (Mode.HasPlan(_item, _menuSlot.Slot), Mode.HasEngineering(_item, _menuSlot.Slot)))
+        else if (_menuState != (Mode.HasPlan(_item, _menuSlot.Slot), Mode.HasEngineering(_item, _menuSlot.Slot), Mode.WhyNotEmpty(_item, _menuSlot.Slot)))
         {
             OpenMenu();
         }
@@ -2969,7 +2985,7 @@ public sealed class ItemPage : LoadoutPage
 
     private readonly PointerMenu _menu = new(MenuName, MenuWidth, MenuWidth, watchesWindow: true);
     private (string Slot, string Word, NavCrumb Crumb, Point At) _menuSlot;
-    private (bool Planned, bool? Engineered) _menuState;
+    private (bool Planned, bool? Engineered, string? WhyNotEmpty) _menuState;
 
     /// <summary>
     /// Ctrl and the left button held, dragged from one slot row to another, copies the plan
@@ -3241,10 +3257,10 @@ public sealed class SlotPage : LoadoutPage
 
     private void Buttons(bool planned, bool engineered)
     {
-        var row = new StackPanel
+        var row = new WrapPanel
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = Gaps.Tile,
+            ItemSpacing = Gaps.Tile,
+            LineSpacing = Gaps.Tile,
             Margin = new Thickness(0, 12, 0, 0),
             Children =
             {
@@ -3259,6 +3275,15 @@ public sealed class SlotPage : LoadoutPage
             row.Children.Add(LoadoutPages.Press(LoadoutPages.RemoveEngineering, () =>
             {
                 Mode.ClearEngineering(_item, _slot);
+                Refresh();
+            }));
+        }
+
+        if (Mode.PlansEmpty && Mode.WhyNotEmpty(_item, _slot) is null)
+        {
+            row.Children.Add(LoadoutPages.Press(LoadoutPages.RemoveModule, () =>
+            {
+                Mode.LeaveEmpty(_item, _slot);
                 Refresh();
             }));
         }

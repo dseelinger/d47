@@ -75,7 +75,8 @@ public static class ChecklistKeys
     public static bool SlotShaped(ChecklistIntentKind kind) => kind is
         ChecklistIntentKind.Blueprint or
         ChecklistIntentKind.Experimental or
-        ChecklistIntentKind.Module;
+        ChecklistIntentKind.Module or
+        ChecklistIntentKind.EmptySlot;
 
     /// <summary>
     /// One word for each intent kind, so a key says what shape of thing it is without anything having
@@ -94,6 +95,7 @@ public static class ChecklistKeys
         ChecklistIntentKind.Modification => "fit",
         ChecklistIntentKind.Hull => "hull",
         ChecklistIntentKind.Material => "mat",
+        ChecklistIntentKind.EmptySlot => "empty",
         _ => "x",
     };
 

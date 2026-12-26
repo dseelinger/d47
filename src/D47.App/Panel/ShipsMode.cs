@@ -805,7 +805,7 @@ public sealed class ShipsMode(
                     // neither — because a row with a blank note reads as a row d47 has nothing to say about
                     // rather than as an empty slot.
                     plan is not null ? plan.Describe() : Describe(module) ?? Vacant(build, fitted),
-                    ShipPlanService.Outstanding(plan, module))
+                    ShipPlanService.Outstanding(plan, module, fitted.Count > 0))
                 {
                     Group = ShipSlot.Heading(slot.Kind),
 
@@ -873,7 +873,7 @@ public sealed class ShipsMode(
             Vacant(build, fitted))
         {
             // The plan is carried out, so the second column has nothing left to say.
-            Met = planned is not null && !ShipPlanService.Outstanding(planned, module),
+            Met = planned is not null && !ShipPlanService.Outstanding(planned, module, fitted.Count > 0),
 
             BlueprintApplied = planned is null || AppliedEngineering.Blueprint(planned, module),
             ExperimentalApplied = planned is null || AppliedEngineering.Experimental(planned, module),
@@ -1082,6 +1082,12 @@ public sealed class ShipsMode(
         {
             return $"Nothing is planned in {from}, so there is nothing to copy. "
                 + "Plan that slot first, and then it can be dragged.";
+        }
+
+        if (build.For(from) is { LeaveEmpty: true })
+        {
+            return $"{EliteSpecifications.Slot(build.Hull, from)?.Describe() ?? from} is planned to be left empty, so there is "
+                + $"no module to copy. To plan another slot empty, use {LoadoutPages.RemoveModule} on that slot.";
         }
 
         var layout = EliteSpecifications.Slots(build.Hull);
@@ -1337,6 +1343,19 @@ public sealed class ShipsMode(
         if (Resolve(item) is { } build)
         {
             ships.ClearEngineering(build.Id, slot);
+        }
+    }
+
+    public bool PlansEmpty => true;
+
+    public string? WhyNotEmpty(string item, string slot) =>
+        Resolve(item) is { } build ? ships.WhyNotEmpty(build, slot) : ShipPlanService.NothingFitted;
+
+    public void LeaveEmpty(string item, string slot)
+    {
+        if (Resolve(item) is { } build)
+        {
+            ships.LeaveEmpty(build.Id, slot);
         }
     }
 
@@ -1598,6 +1617,11 @@ public sealed class ShipsMode(
                 if (!wanted.IsEmpty)
                 {
                     ships.Plan(build.Id, wanted);
+                }
+                else if (plan is { LeaveEmpty: true })
+                {
+                    // Keeping the fitted module as it is replaces the plan to take it out.
+                    ships.Clear(build.Id, slot);
                 }
 
                 done();
@@ -2373,11 +2397,13 @@ public sealed class ShipsMode(
     /// <summary>The journal's verdict, as of when it was taken.</summary>
     private LoadoutLine Verdict(ShipBuild build, SlotPlan plan, ChecklistScope scope)
     {
-        var intent = new ChecklistIntent(ChecklistIntentKind.Blueprint, plan.Slot)
-        {
-            Detail = plan.Blueprint,
-            Grade = plan.Grade,
-        };
+        var intent = plan.LeaveEmpty
+            ? new ChecklistIntent(ChecklistIntentKind.EmptySlot, plan.Slot)
+            : new ChecklistIntent(ChecklistIntentKind.Blueprint, plan.Slot)
+            {
+                Detail = plan.Blueprint,
+                Grade = plan.Grade,
+            };
 
         var verdict = ChecklistEvaluator.Evaluate(
             new ChecklistItem
@@ -2485,9 +2511,11 @@ public sealed class ShipsMode(
     /// missing the 5D designation").
     /// </summary>
     private static string? Planned(SlotPlan? plan) =>
-        plan?.Variant is { Length: > 0 } variant
-            ? EliteSpecifications.ModuleName(variant) ?? plan.Module
-            : plan?.Module;
+        plan is { LeaveEmpty: true }
+            ? SlotPlan.LeaveEmptyWords
+            : plan?.Variant is { Length: > 0 } variant
+                ? EliteSpecifications.ModuleName(variant) ?? plan.Module
+                : plan?.Module;
 
     /// <summary>How long ago a remembered picture was taken, in the Commander's words.</summary>
     private static string Age(DateTimeOffset seenAt) =>

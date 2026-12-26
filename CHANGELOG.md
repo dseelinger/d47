@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: you can plan a ship's slot to be left empty. **Remove the module**, in a slot's right-click menu and on the slot's page, plans a hardpoint, utility mount or optional internal empty, and power, jump range, mass, cargo, shields and damage are worked out without the module. The plan column says **leave empty**, and a tick once the journal shows the slot empty. **Put this build on my checklist** adds one line for it, such as "Remove the module from Large Hardpoint 1". You can also ask D47 to plan a slot to be left empty. D47 does not take the module off the ship: you do that in outfitting.
+
 Added: right-clicking a slot on a ship's page opens a menu to plan the slot or change its plan, remove the planned engineering while keeping the planned module, or clear the plan. A suit's or weapon's Grade and mod rows have the menu too, without the engineering row. An action you cannot use is greyed and says why. The headset draws no menu, so the slot's own page has the same actions, and **Clear it** there is now **Clear the plan**.
 
 Fixed: your Power's handler speaks lines reworded by your language model more often. A reworded line that repeated a fact, the Power's name or a phrase such as "the Powerplay cycle has ended" was refused, and the handler said the written line instead.

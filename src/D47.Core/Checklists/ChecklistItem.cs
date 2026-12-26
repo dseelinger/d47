@@ -211,6 +211,9 @@ public enum ChecklistIntentKind
     /// the whole document by <see cref="PlanMaterials"/>, not by <see cref="ChecklistEvaluator"/>.
     /// </summary>
     Material,
+
+    /// <summary>A slot to take the module out of and leave empty.</summary>
+    EmptySlot,
 }
 
 /// <summary>A structured intent, which is half of an item's identity.</summary>

@@ -19,7 +19,7 @@ public class TheMiniPanelDrawsNoLoadoutPressesTests
 {
     private static readonly string[] Pressed =
     [
-        "Plan a ship you do not own", "Plan a suit or weapon you do not own", "Compare", "Plan this slot", "Change the plan", "Remove the planned engineering", "Clear the plan",
+        "Plan a ship you do not own", "Plan a suit or weapon you do not own", "Compare", "Plan this slot", "Change the plan", "Remove the planned engineering", "Remove the module", "Clear the plan",
         "Put this build on my checklist", "Clear this plan",
     ];
 

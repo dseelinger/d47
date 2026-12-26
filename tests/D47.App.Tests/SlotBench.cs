@@ -39,7 +39,7 @@ internal sealed class SlotBench
 
     public OnFootPlanService Kit { get; }
 
-    public static SlotBench Open(double width = 1400)
+    public static SlotBench Open(double width = 1400, double height = 1600)
     {
         var root = TestSurface.MemoryFolder("d47-slot-bench");
         var state = Flying();
@@ -50,7 +50,7 @@ internal sealed class SlotBench
 
         panel.EnableLoadout(ships, checklists, () => state, kit);
 
-        var window = new Window { Content = panel, Width = width, Height = 1600 };
+        var window = new Window { Content = panel, Width = width, Height = height };
 
         window.Show();
         panel.Nav.Show(PanelTabNames.AssetsRoot);

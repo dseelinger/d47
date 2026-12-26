@@ -169,7 +169,7 @@ public static partial class ShipGauges
             return BuildGauges.Nothing(seen is null ? Unseen : "There is nothing in this ship yet.");
         }
 
-        var modelled = parts.Any(part => part.IsPlanned);
+        var modelled = parts.Any(part => part.IsPlanned) || Removes(build, seen);
         var kind = modelled ? FigureKind.Modelled : FigureKind.Measured;
 
         return new BuildGauges(
@@ -221,7 +221,13 @@ public static partial class ShipGauges
     private static JumpGauge? FlownJump(ShipLoadout loadout) =>
         loadout.IsKnown ? Read(new ShipBuild(string.Empty, string.Empty, loadout.Type!), loadout).Jump : null;
 
-    /// <summary>Every slot that has something in it or planned for it, as one list.</summary>
+    /// <summary>Whether the plan takes out a module that is fitted, which leaves no part to mark the figures as worked out.</summary>
+    private static bool Removes(ShipBuild build, ShipLoadout? seen) =>
+        seen is not null
+        && build.Slots.Any(plan => plan.LeaveEmpty
+                                   && seen.Modules.Any(module => string.Equals(module.Slot, plan.Slot, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>Every slot that has something in it or planned for it, as one list. A slot planned empty has no part.</summary>
     private static List<Part> Parts(ShipBuild build, ShipLoadout? seen)
     {
         var fitted = (seen?.Modules ?? [])
@@ -247,6 +253,12 @@ public static partial class ShipGauges
         foreach (var name in names)
         {
             var plan = build.For(name);
+
+            if (plan is { LeaveEmpty: true })
+            {
+                continue;
+            }
+
             var module = fitted.GetValueOrDefault(name);
 
             // What the plan asks for, where it asks for a module exactly enough to look up.

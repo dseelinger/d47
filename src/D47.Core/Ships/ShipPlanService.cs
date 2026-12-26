@@ -200,12 +200,9 @@ public sealed class ShipPlanService(
             return 0;
         }
 
-        var fitted = build.ShipId is { } shipId ? FittedModules(shipId) : [];
+        var seen = build.ShipId is { } shipId ? SeenModules(shipId, state()) : null;
 
-        return build.Slots.Count(slot => Outstanding(
-            slot,
-            fitted.FirstOrDefault(candidate =>
-                string.Equals(candidate.Slot, slot.Slot, StringComparison.OrdinalIgnoreCase))));
+        return build.Slots.Count(slot => Outstanding(slot, seen));
     }
 
     /// <summary>The entry for one build, or null.</summary>
@@ -337,16 +334,13 @@ public sealed class ShipPlanService(
 
         if (dropMet && build.ShipId is { } shipId)
         {
-            var fitted = FittedModules(shipId);
+            var seen = SeenModules(shipId, state());
 
             slots =
             [
                 .. slots.Where(plan =>
                 {
-                    var module = fitted.FirstOrDefault(candidate =>
-                        string.Equals(candidate.Slot, plan.Slot, StringComparison.OrdinalIgnoreCase));
-
-                    if (Outstanding(plan, module))
+                    if (Outstanding(plan, seen))
                     {
                         return true;
                     }
@@ -477,6 +471,74 @@ public sealed class ShipPlanService(
 
     private static string Count(int count, string noun) =>
         $"{count.ToString(CultureInfo.InvariantCulture)} {noun}{(count == 1 ? string.Empty : "s")}";
+
+    public const string CoreNotEmpty = "A core internal cannot be left empty.";
+    public const string NothingFitted = "No module is fitted here.";
+    public const string AlreadyEmpty = "This slot is already planned empty.";
+    public const string NotEmptiable = "That is not a hardpoint, a utility mount or an optional internal.";
+
+    /// <summary>Why a slot cannot be planned empty, or null where it can.</summary>
+    public string? WhyNotEmpty(ShipBuild build, string slot)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+
+        switch (EliteSpecifications.Slot(build.Hull, slot)?.Kind ?? EliteSpecifications.KindOf(slot))
+        {
+            case ShipSlotKind.Core:
+                return CoreNotEmpty;
+
+            case null:
+                return NotEmptiable;
+        }
+
+        if (build.ShipId is not { } shipId
+            || !FittedModules(shipId).Any(module => string.Equals(module.Slot, slot, StringComparison.OrdinalIgnoreCase)))
+        {
+            return NothingFitted;
+        }
+
+        return build.For(slot) is { LeaveEmpty: true } ? AlreadyEmpty : null;
+    }
+
+    /// <summary>Plans a slot to be left empty, replacing whatever was planned there. Returns why not, or null where it did.</summary>
+    public string? LeaveEmpty(string buildId, string slot)
+    {
+        if (store.Find(buildId) is not { } build)
+        {
+            return "There is no such build.";
+        }
+
+        if (WhyNotEmpty(build, slot) is { } refusal)
+        {
+            return refusal;
+        }
+
+        Replace(build.With(SlotPlan.ToLeaveEmpty(slot)));
+        return null;
+    }
+
+    /// <summary>
+    /// The journal's name for a slot said by its name, by the name the panel shows, or by the one module on this
+    /// build's own ship that answers to it; as it was said where nothing does.
+    /// </summary>
+    public string SlotOn(ShipBuild build, string spoken)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+
+        var wanted = ChecklistKeys.Compact(spoken);
+
+        // Shown as "Compartment 4 (size 5)" and said as "compartment 4".
+        var laid = EliteSpecifications.Slots(build.Hull).FirstOrDefault(slot =>
+            ChecklistKeys.Compact(slot.Name) == wanted
+            || ChecklistKeys.Compact(slot.Describe()) == wanted
+            || ChecklistKeys.Compact(slot.Describe().Split(" (")[0]) == wanted);
+
+        return laid?.Name
+               ?? (build.ShipId is { } shipId && Seen(shipId, state()) is { } loadout
+                   ? ChecklistEvaluator.Fitted(loadout, spoken)?.Slot
+                   : null)
+               ?? spoken.Trim();
+    }
 
     /// <summary>Takes a slot's plan out, leaving the rest of the build alone.</summary>
     public bool Clear(string buildId, string slot)
@@ -702,14 +764,12 @@ public sealed class ShipPlanService(
             return [];
         }
 
-        var fitted = FittedModules(shipId);
+        var seen = SeenModules(shipId, state());
 
         return
         [
             .. build.Slots
-                .Where(slot => !slot.IsEmpty
-                               && !Outstanding(slot, fitted.FirstOrDefault(candidate =>
-                                   string.Equals(candidate.Slot, slot.Slot, StringComparison.OrdinalIgnoreCase))))
+                .Where(slot => !slot.IsEmpty && !Outstanding(slot, seen))
                 .Select(slot => slot.Slot),
         ];
     }
@@ -817,22 +877,39 @@ public sealed class ShipPlanService(
     /// remembered otherwise.</summary>
     private IReadOnlyList<ShipModule> FittedModules(int shipId) => FittedModules(shipId, state());
 
-    private static IReadOnlyList<ShipModule> FittedModules(int shipId, CommanderGameState? live)
-    {
-        if (live?.Ship is { IsKnown: true } loadout && loadout.ShipId == shipId)
-        {
-            return loadout.Modules;
-        }
+    private static IReadOnlyList<ShipModule> FittedModules(int shipId, CommanderGameState? live) =>
+        SeenModules(shipId, live) ?? [];
 
-        return live?.Loadouts.For(shipId)?.Loadout.Modules ?? [];
-    }
+    /// <summary>What is fitted on a ship, or null where no loadout with modules in it has been seen.</summary>
+    private static IReadOnlyList<ShipModule>? SeenModules(int shipId, CommanderGameState? live) =>
+        Seen(shipId, live) is { Modules: { Count: > 0 } modules } ? modules : null;
+
+    private static ShipLoadout? Seen(int shipId, CommanderGameState? live) =>
+        live?.Ship is { IsKnown: true } loadout && loadout.ShipId == shipId
+            ? loadout
+            : live?.Loadouts.For(shipId)?.Loadout;
+
+    private static bool Outstanding(SlotPlan plan, IReadOnlyList<ShipModule>? seen) =>
+        Outstanding(
+            plan,
+            seen?.FirstOrDefault(candidate => string.Equals(candidate.Slot, plan.Slot, StringComparison.OrdinalIgnoreCase)),
+            seen is not null);
 
     /// <summary>Whether a slot's plan still has work outstanding against what is fitted there (#255).</summary>
-    public static bool Outstanding(SlotPlan? plan, ShipModule? module)
+    /// <param name="seen">
+    /// Whether the ship's loadout is known, so that no module means an empty slot. A plan to leave a slot empty is met
+    /// only when it is.
+    /// </param>
+    public static bool Outstanding(SlotPlan? plan, ShipModule? module, bool seen = false)
     {
         if (plan is null || plan.IsEmpty)
         {
             return false;
+        }
+
+        if (plan.LeaveEmpty)
+        {
+            return !seen || module is not null;
         }
 
         // Nothing there yet, so everything the plan asks for is still to do.
@@ -920,7 +997,8 @@ public sealed class ShipPlanService(
         var scope = build.Scope;
 
         var planned = build.Slots
-            .Where(slot => slot.Blueprint is not null
+            .Where(slot => slot.LeaveEmpty
+                           || slot.Blueprint is not null
                            || slot.Grade > 0
                            || slot.Experimental is not null
                            || slot.Module is { Length: > 0 }

@@ -49,6 +49,7 @@ public static class ChecklistEvaluator
             ChecklistIntentKind.Blueprint => Ship(item, intent, state),
             ChecklistIntentKind.Experimental => Ship(item, intent, state),
             ChecklistIntentKind.Module => Ship(item, intent, state),
+            ChecklistIntentKind.EmptySlot => Ship(item, intent, state),
             ChecklistIntentKind.EngineerAccess => Access(intent, state),
             ChecklistIntentKind.EngineerPrerequisite => Prerequisite(intent, state),
             ChecklistIntentKind.Facility => Facility(item, intent, state),
@@ -113,6 +114,11 @@ public static class ChecklistEvaluator
             && !SameHull(hull, type))
         {
             return null;
+        }
+
+        if (intent.Kind == ChecklistIntentKind.EmptySlot)
+        {
+            return Emptied(intent, loadout);
         }
 
         var module = Fitted(loadout, intent.Subject);
@@ -372,12 +378,29 @@ public static class ChecklistEvaluator
         return Empty(intent, loadout);
     }
 
-    private static ChecklistVerdict Empty(ChecklistIntent intent, ShipLoadout loadout)
-    {
-        var where = Knowledge.EliteSpecifications.Slot(loadout.Type, intent.Subject)?.Describe()
-                    ?? intent.Subject;
+    private static ChecklistVerdict Empty(ChecklistIntent intent, ShipLoadout loadout) =>
+        new(ChecklistState.Open, $"Nothing is fitted in {Place(intent, loadout)}.");
 
-        return new ChecklistVerdict(ChecklistState.Open, $"Nothing is fitted in {where}.");
+    private static string Place(ChecklistIntent intent, ShipLoadout loadout) =>
+        EliteSpecifications.Slot(loadout.Type, intent.Subject)?.Describe() ?? intent.Subject;
+
+    /// <summary>
+    /// A slot to leave empty is done when the loadout has nothing in that exact slot; a loadout with no modules at all
+    /// says nothing.
+    /// </summary>
+    private static ChecklistVerdict? Emptied(ChecklistIntent intent, ShipLoadout loadout)
+    {
+        if (loadout.Modules.Count == 0)
+        {
+            return null;
+        }
+
+        var module = loadout.Modules.FirstOrDefault(candidate =>
+            string.Equals(candidate.Slot, intent.Subject, StringComparison.OrdinalIgnoreCase));
+
+        return module is null
+            ? new ChecklistVerdict(ChecklistState.Done, $"Nothing is fitted in {Place(intent, loadout)}.")
+            : new ChecklistVerdict(ChecklistState.Open, $"{Describe(module)} is fitted in {Place(intent, loadout)}.");
     }
 
     // ------------------------------------------------------------ engineers
