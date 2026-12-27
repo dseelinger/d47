@@ -110,6 +110,19 @@ public class TheFarmingRouteStartsNearestTests
     }
 
     [AvaloniaFact]
+    public void TheSeleniumCardSaysNoRelogIsNeededAndTheOthersKeepTheirRespawnText()
+    {
+        var surface = Open(AtSol);
+        var text = Text(Page(surface.Panel));
+
+        Assert.Single(text, line => line == "No relog needed to fill up on Selenium.");
+        Assert.Equal(6, text.Count(line => line == "Does not reliably respawn on a relog. Move on to the next cluster or tree."));
+        Assert.Equal(2, text.Count(line => line == "A relog to the main menu respawns it."));
+
+        surface.Window.Close();
+    }
+
+    [AvaloniaFact]
     public void TheCurrentSystemReadsHere()
     {
         var surface = Open(AtHip36601);

@@ -63,6 +63,15 @@ public class TheMaterialPagesGiveEverySystemCopyAndMapGlyphsTests
     }
 
     [AvaloniaFact]
+    public void TechnetiumGivesTheFastestAndTheNearerSiteTheirOwnGlyphs()
+    {
+        var page = Page("technetium");
+
+        Assert.Equal(["HIP 36601", "HR 3230"], Glyphs(page, CopyGlyph.Name).Select(CopyGlyph.GetCopies));
+        Assert.Equal(2, Glyphs(page, MapGlyph.Name).Count);
+    }
+
+    [AvaloniaFact]
     public void AGradeFourManufacturedMaterialGivesDavsHopeItsOwnGlyphs()
     {
         var page = Page("guardian_powercell");

@@ -913,9 +913,10 @@ public sealed partial class MaterialsPage : UserControl
         facts.Children.Add(Fact(
             1,
             "Respawn",
-            stop.RespawnsOnRelog
-                ? "A relog to the main menu respawns it."
-                : "Does not reliably respawn on a relog. Move on to the next cluster or tree."));
+            stop.NoRelogNeeded
+                ?? (stop.RespawnsOnRelog
+                    ? "A relog to the main menu respawns it."
+                    : "Does not reliably respawn on a relog. Move on to the next cluster or tree.")));
         facts.Children.Add(Fact(2, "Trade down", TradeDownText(stop)));
 
         var rule = new Border

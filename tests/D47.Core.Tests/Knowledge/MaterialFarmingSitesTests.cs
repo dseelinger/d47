@@ -105,6 +105,31 @@ public class MaterialFarmingSitesTests
         Assert.DoesNotContain("Diamondback Explorer", answer, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Selenium")]
+    [InlineData("Manganese")]
+    [InlineData("Zirconium")]
+    public async Task TheSeleniumBrainTreesNeedNoRelog(string material)
+    {
+        var answer = await Ask(Build(), "find_material", ("material", material));
+
+        Assert.Contains(
+            "Fastest: HR 3230 3 a a, brain trees, 45.66, -30.49. No relog needed to fill up on Selenium.",
+            answer,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ShardsStillSayTheyDoNotReliablyRespawn()
+    {
+        var answer = await Ask(Build(), "find_material", ("material", "Technetium"));
+
+        Assert.Contains(
+            "C 5 a, shards, 3.55, 111.5415 — does not reliably respawn on a relog; move on to the next cluster or tree.",
+            answer,
+            StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task PoloniumCarriesTheConfirmedRangeAndPrerequisites()
     {
@@ -248,6 +273,33 @@ public class MaterialFarmingSitesTests
 
         Assert.Contains("48.62", answer, StringComparison.Ordinal);
         Assert.Contains("Diamondback Explorer", answer, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task OnlyTheSeleniumStopSaysNoRelogIsNeeded()
+    {
+        var answer = await Ask(Build(), "get_material_farming_route");
+        var lines = answer.Split('\n', StringSplitOptions.TrimEntries);
+
+        var selenium = Assert.Single(lines, line => line.Contains("No relog needed", StringComparison.Ordinal));
+        Assert.StartsWith(
+            "HR 3230 3 a a — collect Selenium (brain trees), 45.66, -30.49. No relog needed to fill up on Selenium. Trades down: ",
+            selenium,
+            StringComparison.Ordinal);
+        Assert.Equal(6, lines.Count(line => line.Contains(
+            ". Does not reliably respawn on a relog — move on to the next cluster or tree.", StringComparison.Ordinal)));
+        Assert.Equal(2, lines.Count(line => line.Contains(", a relog respawns it.", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void TheNearerTechnetiumSiteIsListedButIsNotAStop()
+    {
+        var site = FarmingSites.NearerSite("technetium");
+
+        Assert.Equal("Technetium by brain trees on 3 a a", site?.Label);
+        Assert.Contains(site, FarmingSites.All);
+        Assert.DoesNotContain(FarmingRoute.For(null).Stops, stop => stop.Site == site);
+        Assert.Equal("HIP 36601", FarmingSites.FastestFor("raw-2")?.System);
     }
 
     // ---- coverage: every raw group has a real, top-graded fastest site --------------------------

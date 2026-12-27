@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: the farming advice for the brain trees at HR 3230 3 a a, 45.66, -30.49 says no relog is needed to fill up on Selenium. Before, it said the site does not reliably respawn on a relog and told you to move on. Technetium still names HIP 36601 C 5 a as the fastest site, and now also names HR 3230 3 a a, -11.1265, 60.382 as the nearer one for a small amount.
+
 Fixed: an **HGE** search that depends on a faction's state, from the Materials page or by asking D47 where to find the material, considers only reports from the last 3 days, because a state is often over within days. You can change **Max report age** on the search page. Searches for Federation and Empire materials still take a report of any age. The **Faction state** column shows the controlling faction's main state when its active states are not reported, where before it said "None".
 
 Added: **Standard Engineering**, a press on a ship's page, plans grade 5 engineering on three slots at once: Heavy Duty with Deep Plating on the armour, Dirty Drive Tuning with Drag Drives on the thrusters, and Increased FSD Range with Mass Manager on the frame shift drive. It replaces other engineering planned on those slots and keeps the planned modules. You can also say "standard engineer this ship". The press beside it is now called **Standard A-Rating**.

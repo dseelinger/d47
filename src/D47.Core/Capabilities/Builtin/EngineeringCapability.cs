@@ -728,8 +728,8 @@ public static class EngineeringCapability
         var report = new StringBuilder(
             $"{stop.System} {stop.Body} — collect {stop.Material} ({stop.Method}), {stop.Coordinates}");
 
-        report.Append(stop.RespawnsOnRelog
-            ? ", a relog respawns it."
+        report.Append(stop.NoRelogNeeded is { } enough ? ". " + enough
+            : stop.RespawnsOnRelog ? ", a relog respawns it."
             : ". Does not reliably respawn on a relog — move on to the next cluster or tree.");
 
         if (stop.TradeDowns.Count > 0)

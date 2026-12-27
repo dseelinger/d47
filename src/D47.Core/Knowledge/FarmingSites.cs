@@ -12,6 +12,10 @@ namespace D47.Core.Knowledge;
 /// the site names no group at all (Sensor Fragment) or is an alternate to another site.
 /// </param>
 /// <param name="AlsoYields">Other materials the site yields directly, which the farm advice offers before the group's site.</param>
+/// <param name="FillsWithoutRelog">One visit is enough to fill up on the site's own material.</param>
+/// <param name="NearerForSmallAmount">
+/// An alternate the farm advice names after the fastest site, for a Commander who needs only a small amount.
+/// </param>
 public sealed record FarmingSite(
     string System,
     StarPosition Position,
@@ -24,8 +28,15 @@ public sealed record FarmingSite(
     bool RespawnsOnRelog,
     bool JumpRangeWarning,
     bool IsAlternate = false,
-    IReadOnlyList<string>? AlsoYields = null)
+    IReadOnlyList<string>? AlsoYields = null,
+    bool FillsWithoutRelog = false,
+    bool NearerForSmallAmount = false)
 {
+    /// <summary>The sentence said in place of the respawn wording, or null where the respawn wording applies.</summary>
+    public string? NoRelogNeeded => FillsWithoutRelog
+        ? $"No relog needed to fill up on {MaterialCatalogue.Find(MaterialSymbol)?.Name ?? MaterialSymbol}."
+        : null;
+
     /// <summary>The material, the method and the body, as the Galaxy map's strip lists a site.</summary>
     public string Label =>
         $"{MaterialCatalogue.Find(MaterialSymbol)?.Name ?? MaterialSymbol} by {Method} on {Body}";
@@ -75,7 +86,8 @@ public static class FarmingSites
         new(
             "HR 3230", new StarPosition(394.15625, 19.25, -152.375), "3 a a", "brain trees",
             "selenium", "raw-4", 45.66, -30.49,
-            RespawnsOnRelog: false, JumpRangeWarning: false, AlsoYields: ["manganese", "zirconium"]),
+            RespawnsOnRelog: false, JumpRangeWarning: false, AlsoYields: ["manganese", "zirconium"],
+            FillsWithoutRelog: true),
 
         new(
             "HIP 36601", new StarPosition(337.8125, 562.96875, -1457.84375), "C 1 a", "shards",
@@ -112,6 +124,13 @@ public static class FarmingSites
             "Outotz LS-K d8-3", new StarPosition(526.3125, 238.46875, -1613.75), "B 7 b", "shards",
             "ruthenium", null, -12.5, 83.8,
             RespawnsOnRelog: false, JumpRangeWarning: true, IsAlternate: true),
+
+        // An alternate to HIP 36601 C 5 a. The journals confirm the material and the place; brain trees are
+        // the likely method, not a recorded one.
+        new(
+            "HR 3230", new StarPosition(394.15625, 19.25, -152.375), "3 a a", "brain trees",
+            "technetium", null, -11.1265, 60.382,
+            RespawnsOnRelog: false, JumpRangeWarning: false, IsAlternate: true, NearerForSmallAmount: true),
     ];
 
     /// <summary>
@@ -135,6 +154,11 @@ public static class FarmingSites
         All.FirstOrDefault(site => !site.IsAlternate
             && site.AlsoYields is { } yields
             && yields.Contains(materialSymbol, StringComparer.Ordinal));
+
+    /// <summary>The nearer, slower site for a small amount of this exact material, if one is recorded.</summary>
+    public static FarmingSite? NearerSite(string materialSymbol) =>
+        All.FirstOrDefault(site => site.NearerForSmallAmount
+            && string.Equals(site.MaterialSymbol, materialSymbol, StringComparison.Ordinal));
 
     /// <summary>A site that farms this exact material, for the materials no trade group ever reaches.</summary>
     public static FarmingSite? DirectSite(string materialSymbol) =>

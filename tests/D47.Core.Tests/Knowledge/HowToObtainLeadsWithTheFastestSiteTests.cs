@@ -58,7 +58,7 @@ public class HowToObtainLeadsWithTheFastestSiteTests
     {
         var steps = Steps(symbol);
 
-        Assert.Equal("Brain trees — HR 3230 3 a a, 45.66, -30.49. Does not reliably respawn on a relog.", steps[0]);
+        Assert.Equal("Brain trees — HR 3230 3 a a, 45.66, -30.49. No relog needed to fill up on Selenium.", steps[0]);
         Assert.StartsWith("Shards — " + shards, steps[1], StringComparison.Ordinal);
         Assert.Equal(trade, steps[2]);
         Assert.StartsWith("Otherwise: ", steps[3], StringComparison.Ordinal);
@@ -76,6 +76,43 @@ public class HowToObtainLeadsWithTheFastestSiteTests
         Assert.StartsWith("Fastest: HR 3230 3 a a, brain trees", lines[1], StringComparison.Ordinal);
         Assert.Contains("Farm ", lines[2], StringComparison.Ordinal);
         Assert.Equal("HR 3230", system);
+    }
+
+    private const string NearerTechnetium =
+        "Nearer, for a small amount: HR 3230 3 a a, brain trees, -11.1265, 60.382. Slower to collect than the shards.";
+
+    [Fact]
+    public void TechnetiumLeadsWithTheShardsThenTheNearerBrainTrees()
+    {
+        var steps = FarmingAdvice.HowToObtain(MaterialCatalogue.Find("technetium")!);
+
+        Assert.StartsWith("Shards — HIP 36601 C 5 a", steps[0].Text, StringComparison.Ordinal);
+        Assert.Equal(NearerTechnetium, steps[1].Text);
+        Assert.Equal("HR 3230", steps[1].Site?.System);
+        Assert.Equal("-11.1265, 60.382", steps[1].Site?.Coordinates);
+    }
+
+    [Fact]
+    public void FindMaterialNamesTheNearerTechnetiumSiteAndStillCopiesTheFastest()
+    {
+        var (report, system) = FarmingAdvice.For(MaterialCatalogue.Find("technetium")!, null);
+        var lines = report.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        Assert.StartsWith("Fastest: HIP 36601 C 5 a", lines[1], StringComparison.Ordinal);
+        Assert.Equal(NearerTechnetium, lines[2]);
+        Assert.Equal("HIP 36601", system);
+    }
+
+    [Fact]
+    public void NoOtherMaterialNamesANearerSite()
+    {
+        Assert.All(
+            MaterialCatalogue.All.Where(entry => entry.Symbol != "technetium"),
+            entry =>
+            {
+                Assert.DoesNotContain("Nearer, ", FarmingAdvice.For(entry, null).Report, StringComparison.Ordinal);
+                Assert.DoesNotContain(FarmingAdvice.HowToObtain(entry), step => step.Text.StartsWith("Nearer, ", StringComparison.Ordinal));
+            });
     }
 
     [Fact]

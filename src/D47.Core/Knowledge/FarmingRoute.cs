@@ -29,6 +29,9 @@ public sealed record FarmingStop(
     public string Method => Site.Method;
 
     public bool RespawnsOnRelog => Site.RespawnsOnRelog;
+
+    /// <summary>The sentence said in place of the respawn wording, or null where the respawn wording applies.</summary>
+    public string? NoRelogNeeded => Site.NoRelogNeeded;
 }
 
 /// <summary>The farming sites in travel order from the Commander's position.</summary>

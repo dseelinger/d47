@@ -50,6 +50,12 @@ public static class FarmingAdvice
         }
 
         report.AppendLine("Fastest: " + Site(site, jumpRange, DownTrade(site, material)));
+
+        if (FarmingSites.NearerSite(material.Symbol) is { } nearer)
+        {
+            report.AppendLine(Nearer(nearer, site));
+        }
+
         return (report.ToString(), site.System);
     }
 
@@ -163,6 +169,11 @@ public static class FarmingAdvice
 
         steps.Add(SiteStep(site));
 
+        if (FarmingSites.NearerSite(material.Symbol) is { } nearer)
+        {
+            steps.Add(new FarmingStep(Nearer(nearer, site), nearer));
+        }
+
         if (TradeDownStep(site.MaterialSymbol, material) is { } trade)
         {
             steps.Add(new FarmingStep(trade));
@@ -259,7 +270,9 @@ public static class FarmingAdvice
         var step = new StringBuilder(
             $"{char.ToUpperInvariant(site.Method[0])}{site.Method[1..]} — {site.System} {site.Body}, {site.Coordinates}.");
 
-        step.Append(site.RespawnsOnRelog ? " A relog respawns it." : " Does not reliably respawn on a relog.");
+        step.Append(site.NoRelogNeeded is { } enough ? " " + enough
+            : site.RespawnsOnRelog ? " A relog respawns it."
+            : " Does not reliably respawn on a relog.");
 
         if (site.JumpRangeWarning)
         {
@@ -300,12 +313,17 @@ public static class FarmingAdvice
         return $"Farm {top.Name} there and trade {exchange.Paid} for {exchange.Received} into {material.Name}.";
     }
 
+    /// <summary>The nearer site for a small amount, compared with the fastest one.</summary>
+    private static string Nearer(FarmingSite nearer, FarmingSite fastest) =>
+        $"Nearer, for a small amount: {nearer.System} {nearer.Body}, {nearer.Method}, {nearer.Coordinates}. "
+        + $"Slower to collect than the {fastest.Method}.";
+
     private static string Site(FarmingSite site, double? jumpRange, string trade = "")
     {
         var sentence = new StringBuilder($"{site.System} {site.Body}, {site.Method}, {site.Coordinates}");
 
-        sentence.Append(site.RespawnsOnRelog
-            ? " — a relog respawns it."
+        sentence.Append(site.NoRelogNeeded is { } enough ? ". " + enough
+            : site.RespawnsOnRelog ? " — a relog respawns it."
             : " — does not reliably respawn on a relog; move on to the next cluster or tree.");
 
         if (trade.Length > 0)

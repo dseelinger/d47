@@ -421,7 +421,8 @@ module.
 
 The sites in [the farming table](#hand-picked-farming-sites) below, nearest first from the Commander's
 own position, or in the table's own order where that is not known. Each step says what to collect,
-whether a relog brings it back, and the trades that turn it into the rest of its group:
+whether a relog brings it back or that none is needed, and the trades that turn it into the rest of its
+group:
 
 ```text
 Fastest route, nearest first:
@@ -439,7 +440,8 @@ material's kind at all: crystalline shards or brain trees for a raw material, a 
 a manufactured one, data points at crash sites for an encoded one. **Fastest** names the one site the
 maintainer's own journals confirmed for the top grade of that material's trade group, and the trade
 that turns it into the grade actually asked about. Where a table site also yields the material itself, as the HR 3230 brain
-trees yield Manganese and Zirconium, that site comes first and the group's site follows on an `Otherwise:` line:
+trees yield Manganese and Zirconium, that site comes first and the group's site follows on an `Otherwise:` line. Technetium
+keeps its shard site first, and a line after it names the HR 3230 brain trees as the nearer site for a small amount:
 
 ```text
 General: crystalline shards or brain trees for grade 4 raws, then trade down.
