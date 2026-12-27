@@ -361,7 +361,7 @@ public class ShipPlanTests
         Assert.All(checklists.Document.Items, item => Assert.Equal(ChecklistScope.Build(build.Id), item.Scope));
     }
 
-    /// <summary>Dropping a plan keeps what it already put on the checklist.</summary>
+    /// <summary>Dropping an owned ship's plan empties its build and keeps what it already put on the checklist.</summary>
     [Fact]
     public void DroppingABuildKeepsWhatItAlreadyPromoted()
     {
@@ -373,6 +373,7 @@ public class ShipPlanTests
         var build = ships.BuildFor(12, "python", "Bad Idea");
 
         ships.Plan(build.Id, new SlotPlan("MainEngines", "Dirty Drive Tuning", 5));
+        ships.Move(build.Id, "MainEngines", 3);
         ships.Promote(build.Id);
         checklists.Accept();
 
@@ -382,7 +383,11 @@ public class ShipPlanTests
 
         var said = ships.Delete(build.Id);
 
-        Assert.Empty(store.Builds);
+        var kept = Assert.Single(store.Builds);
+        Assert.Equal(build.Id, kept.Id);
+        Assert.Equal(12, kept.ShipId);
+        Assert.Empty(kept.Slots);
+        Assert.Empty(kept.PriorityMoves);
         Assert.Equal(before, checklists.Document.Items.Count);
         Assert.Contains("still there", said, StringComparison.Ordinal);
     }

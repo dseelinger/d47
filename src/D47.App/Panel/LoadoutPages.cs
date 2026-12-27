@@ -2229,14 +2229,12 @@ public sealed class ItemPage : LoadoutPage
         Said(said);
     }
 
-    /// <summary>Drops it and says so on the summary line, which is where <c>Promote</c> already reports.</summary>
+    /// <summary>Drops it and reports on the summary line, after the refresh the plan's change posts.</summary>
     private void Dropped()
     {
         var said = Mode.Drop(_item);
 
-        Refresh();
-
-        Said(said);
+        Dispatcher.UIThread.Post(() => Said(said));
     }
 
     protected override void Refresh()

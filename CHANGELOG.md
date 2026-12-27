@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: **Clear this plan** on a ship's page leaves the page open on the ship, with its details, its slots and what is fitted in them, and nothing planned. Before, the page and an open slot page went blank and said "That build is not there any more." The page now also says what was cleared.
+
 Fixed: a podcast episode whose server has an invalid security certificate fails at once, and D47 says "The show's server has an invalid security certificate. Only the show can fix that." Before, D47 kept trying for up to 20 seconds and could say it was playing the episode, then stop without saying why.
 
 Added: you can plan a ship's slot to be left empty. **Remove the module**, in a slot's right-click menu and on the slot's page, plans a hardpoint, utility mount or optional internal empty, and power, jump range, mass, cargo, shields and damage are worked out without the module. The plan column says **leave empty**, and a tick once the journal shows the slot empty. **Put this build on my checklist** adds one line for it, such as "Remove the module from Large Hardpoint 1". You can also ask D47 to plan a slot to be left empty. D47 does not take the module off the ship: you do that in outfitting.

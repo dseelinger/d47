@@ -596,7 +596,10 @@ public sealed class ShipPlanService(
         return true;
     }
 
-    /// <summary>Drops a build, and cleans up whatever it put on the checklist.</summary>
+    /// <summary>
+    /// Drops the plan. An owned, unsold ship's build stays under its id with nothing planned, and its checklist
+    /// lines are kept; any other build is removed with the lines it put on the checklist.
+    /// </summary>
     public string Delete(string buildId)
     {
         if (store.Find(buildId) is not { } build)
@@ -606,7 +609,18 @@ public sealed class ShipPlanService(
 
         var sold = Entry(buildId)?.Sold == true;
 
-        store.Save([.. store.Builds.Where(other => other.Id != buildId)]);
+        if (build.IsOwned && !sold)
+        {
+            Replace(build with
+            {
+                Slots = [],
+                PriorityMoves = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
+            });
+        }
+        else
+        {
+            Drop(build);
+        }
 
         if (sold && build.ShipId is { } soldId)
         {
