@@ -114,7 +114,7 @@ JOURNALS_OFTEN = [
     "back at the engineer's bench for the same upgrade again", "refuel, repair, restock, and out again",
     "the hired crew paid their cut of every voyage", "load after load of cargo for a station still being built",
     "walking a cold plain for samples of the plainest life there is", "a friend's name coming online, then going dark",
-    "the lights of the pilot's own carrier after a long day", "selling a hold full of gold and buying another",
+    "coming back to the pilot's own carrier after a long day", "selling a hold full of gold and buying another",
     "plotting the route, then plotting it again", "money given to a cause that never sends thanks",
     "a system with nobody living in it", "shutting the ship down in a hangar at the end of the night"]
 JOURNALS_RARELY = [
@@ -210,6 +210,52 @@ JOURNALS_GENRES = {
 JOURNALS_PRODUCTION = {"calm": "authentic genre production, clean warm mix",
                        "eerie": "minor harmony, sparse spacious mix",
                        "combat": catalogue.COMBAT_PRODUCTION}
+
+
+# Images the lyric writer falls back on; a journals song has none of them in its title or chorus.
+WORN_IMAGES = re.compile(r"\b(lights?|(?:lamp|star|sun|day|moon|night|head|search|candle|porch)lights?|lighthouses?|lamps?|"
+                         r"lanterns?|candles?|beacons?|glow\w*|lit|windows?|embers?)\b", re.I)
+TITLE_FILLER = set("about after again another away back before down every from have here into just left like more never "
+                   "nobody once only over still that them then there they this through time under until what when where "
+                   "will with without your".split())
+
+
+def title_words(title):
+    return {w for w in re.findall(r"[a-z]{4,}", title.lower().replace("'", "")) if w not in TITLE_FILLER}
+
+
+def spent_words(rows):
+    """Title words already in 3 journals songs, or in 1 percent of them once there are more than 300."""
+    titles = [title_words(r["title"]) for r in rows if sung.theme_of(r) == "journals"]
+    counts = {}
+    for words in titles:
+        for w in words:
+            counts[w] = counts.get(w, 0) + 1
+    return {w for w, n in counts.items() if n >= max(3, len(titles) / 100)}
+
+
+def journals_images(s, rows):
+    """The prompt's lines on the central image: what it may not be, and the newest songs of the other folders."""
+    text = ("Central image: one physical thing the pilot handles, hears, feels or does in this act, and a different kind "
+            "of thing from the songs listed here. Not a light of any kind: no light, lamp, lantern, candle, beacon, glow "
+            "or lit window in the title or the chorus.\n")
+    spent = sorted(spent_words(rows))
+    if spent:
+        text += f"Words not to use in the title: {', '.join(spent)}.\n"
+    others = [r for r in rows if sung.theme_of(r) == "journals" and r["folder"] != s["folder"]][-40:]
+    if others:
+        text += ("Newest songs in other folders, whose images are taken:\n- "
+                 + "\n- ".join(f'"{r["title"]}" (chorus: {r["chorus"]})' for r in others) + "\n")
+    return text
+
+
+def image_problems(song, rows):
+    """The central-image rules a journals song breaks."""
+    chorus = " ".join(re.findall(r"^\[Chorus[^\]]*\]\n(.*?)(?=\n\[|\Z)", song["lyrics"], flags=re.M | re.S))
+    worn = sorted({m.lower() for m in WORN_IMAGES.findall(f"{song['title']} {chorus}")})
+    spent = sorted(title_words(song["title"]) & spent_words(rows))
+    return ([f"the title or chorus uses {', '.join(worn)}; choose a central image that is not a light"] if worn else []) + (
+        [f"the title uses {', '.join(spent)}, already in other titles"] if spent else [])
 
 
 def journals_genre(folder, attempt):
@@ -528,6 +574,8 @@ def prompt(s, rows, problems=None):
             + (f"Genre: {s['style']}. Write the way this genre sings.\n" if s.get("style") else "")
             + f"Arrangement: {s['arrangement']}.\n"
             f"Angle for this song: {s['angle']}.\nShape: {shape}\n")
+    if s["theme"] == "journals":
+        text += journals_images(s, rows)
     if earlier:
         text += ("\nSongs already written for this folder. Use a different title, central image and chorus from "
                  "every one of them:\n- " + "\n- ".join(earlier) + "\n")
@@ -614,7 +662,7 @@ def write(s, rows):
             problems = ["the reply was not the JSON object asked for"]
             continue
         song["lyrics"] = song["lyrics"].strip()
-        problems = lint(s, song["lyrics"])
+        problems = lint(s, song["lyrics"]) + (image_problems(song, rows) if s["theme"] == "journals" else [])
         if not problems:
             return song
     log(f"{s['folder']} lyrics rejected: {'; '.join(problems)}")
