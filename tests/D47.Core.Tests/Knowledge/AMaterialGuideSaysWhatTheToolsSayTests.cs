@@ -50,6 +50,37 @@ public class AMaterialGuideSaysWhatTheToolsSayTests
         Assert.Equal(9, places.Places[0].Distance);
     }
 
+    [Theory]
+    [InlineData(
+        "pharmaceuticalisolators",
+        72,
+        "Independent-aligned or Alliance-aligned, controlling faction in Outbreak, over 1,000,000 people, in reports from the last 3 days")]
+    [InlineData("imperialshielding", null, "Empire-aligned, over 1,000,000 people")]
+    public async Task AnEmissionSearchLimitsAndStatesTheReportAgeOnlyForAFactionState(string symbol, int? hours, string described)
+    {
+        var some = new Emissions([new SystemSummary { Name = "Cubeo", Distance = 12.4, Population = 20_000_000 }]);
+        var none = new Emissions([]);
+
+        var found = await MaterialGuide.NearestAsync(symbol, null, some, TestContext.Current.CancellationToken, near: "Sol");
+        var missed = await MaterialGuide.NearestAsync(symbol, null, none, TestContext.Current.CancellationToken, near: "Sol");
+
+        Assert.Equal(hours, some.Asked!.MaxReportAgeHours);
+        Assert.Equal(hours, none.Asked!.MaxReportAgeHours);
+        Assert.Equal($"Nearest systems reported {described}:", found.Heading);
+        Assert.Equal($"No system within 500 light years is {described}.", missed.Message);
+    }
+
+    private sealed class Emissions(IReadOnlyList<SystemSummary> systems) : StubGalaxyService
+    {
+        public GalaxyQuery? Asked { get; private set; }
+
+        public override Task<GalaxySearchResult> SearchAsync(GalaxyQuery query, CancellationToken cancellationToken)
+        {
+            Asked = query;
+            return Task.FromResult(new GalaxySearchResult("Sol", systems.Count, systems));
+        }
+    }
+
     private sealed class Galaxy(IReadOnlyList<BodySummary> bodies) : StubGalaxyService
     {
         public override Task<BodySearchResult> FindBodiesAsync(BodyQuery query, CancellationToken cancellationToken) =>

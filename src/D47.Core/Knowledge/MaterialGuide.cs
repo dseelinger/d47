@@ -224,7 +224,10 @@ public static class MaterialGuide
             return Said(MaterialPlaceKind.System, failure);
         }
 
-        var result = await galaxy.SearchAsync(query, cancellationToken).ConfigureAwait(false);
+        var reportAge = EmissionRules.MaxReportAgeHours(group);
+        var result = await galaxy
+            .SearchAsync(query with { MaxReportAgeHours = reportAge }, cancellationToken)
+            .ConfigureAwait(false);
 
         var populous = result.Systems
             .Where(system => system.Population is { } people && people >= EmissionRules.MinimumPopulation)
@@ -235,7 +238,8 @@ public static class MaterialGuide
         var described =
             string.Join(" or ", group.Allegiances.Select(allegiance => $"{allegiance}-aligned"))
             + (conditions.Count > 1 ? $", controlling faction in {conditions[1]}" : string.Empty)
-            + $", over {EmissionRules.MinimumPopulation.ToString("N0", CultureInfo.InvariantCulture)} people";
+            + $", over {EmissionRules.MinimumPopulation.ToString("N0", CultureInfo.InvariantCulture)} people"
+            + (reportAge is null ? string.Empty : $", in reports from the last {EmissionRules.StateReportAgeDays} days");
 
         if (populous.Count == 0)
         {

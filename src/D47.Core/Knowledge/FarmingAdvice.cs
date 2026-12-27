@@ -180,6 +180,11 @@ public static class FarmingAdvice
             search.Add(
                 $"population over {EmissionRules.MinimumPopulation.ToString("N0", CultureInfo.InvariantCulture)}");
 
+            if (EmissionRules.MaxReportAgeHours(group) is not null)
+            {
+                search.Add($"reported in the last {EmissionRules.StateReportAgeDays} days");
+            }
+
             steps.Add(new FarmingStep($"High Grade Emission — search for {string.Join(" · ", search)}."));
 
             if (TradeDownStep(top.Symbol, material) is { } trade)

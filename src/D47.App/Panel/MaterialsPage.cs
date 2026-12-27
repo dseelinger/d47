@@ -628,7 +628,7 @@ public sealed partial class MaterialsPage : UserControl
             return Tile(
                 HgeLabel, ThemeManager.AKey, upper: true,
                 $"Search HGE systems for {row.Material.Name}",
-                () => search.Run(EmissionRules.SearchArguments(group)));
+                () => search.Run(EmissionSearch(group)));
         }
 
         if (grade == 4
@@ -644,6 +644,18 @@ public sealed partial class MaterialsPage : UserControl
         }
 
         return null;
+    }
+
+    private static Dictionary<string, string> EmissionSearch(EmissionGroup group)
+    {
+        var arguments = new Dictionary<string, string>(EmissionRules.SearchArguments(group), StringComparer.Ordinal);
+
+        if (EmissionRules.MaxReportAgeHours(group) is { } hours)
+        {
+            arguments["max_report_age_hours"] = hours.ToString(CultureInfo.InvariantCulture);
+        }
+
+        return arguments;
     }
 
     /// <summary>

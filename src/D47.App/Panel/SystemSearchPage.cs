@@ -256,16 +256,22 @@ public sealed class SystemSearchPage : GalaxySearchPage
             ? system.Factions.FirstOrDefault(f => string.Equals(f.Name, controlling, StringComparison.OrdinalIgnoreCase))
             : null;
 
-    /// <summary>The controlling faction's active states joined with " · ", "None" when it has none, null when it is not known.</summary>
+    /// <summary>The Faction state cell: <see cref="FactionStateValues"/> joined with " · ", null when there are none.</summary>
     internal static string? FactionStates(SystemSummary system) =>
-        ControllingPresence(system) is { } presence
-            ? presence.ActiveStates.Count > 0 ? string.Join(" · ", presence.ActiveStates) : "None"
-            : null;
+        FactionStateValues(system) is { Count: > 0 } states ? string.Join(" · ", states) : null;
 
-    private static IEnumerable<string?> FactionStateValues(SystemSummary system) =>
-        ControllingPresence(system) is { } presence
-            ? presence.ActiveStates.Count > 0 ? presence.ActiveStates : ["None"]
-            : [];
+    /// <summary>
+    /// The controlling faction's active states, or its main state when none are listed, or "None" when it has neither.
+    /// Empty when the controlling faction is not known.
+    /// </summary>
+    internal static IReadOnlyList<string> FactionStateValues(SystemSummary system) =>
+        ControllingPresence(system) switch
+        {
+            null => [],
+            { ActiveStates: { Count: > 0 } active } => active,
+            { State: { Length: > 0 } state } => [state],
+            _ => ["None"],
+        };
 
     private Control SystemCell(SystemSummary system)
     {

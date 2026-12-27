@@ -21,11 +21,32 @@ public sealed class TheFactionStateColumnListsActiveStatesTests
     }
 
     [Fact]
-    public void AControllingFactionWithNoActiveStateReadsNone()
+    public void AControllingFactionWithNoActiveStateListedReadsItsMainState()
     {
-        var system = System("Mother Gaia", new FactionPresence("Mother Gaia", 0.4));
+        var system = System("Mother Gaia", new FactionPresence("Mother Gaia", 0.4) { State = "Outbreak" });
+
+        Assert.Equal("Outbreak", SystemSearchPage.FactionStates(system));
+        Assert.Equal(["Outbreak"], SystemSearchPage.FactionStateValues(system));
+    }
+
+    [Fact]
+    public void ActiveStatesAreShownInPlaceOfTheMainState()
+    {
+        var system = System("Mother Gaia", new FactionPresence("Mother Gaia", 0.4) { State = "Boom", ActiveStates = ["War", "Expansion"] });
+
+        Assert.Equal("War · Expansion", SystemSearchPage.FactionStates(system));
+        Assert.Equal(["War", "Expansion"], SystemSearchPage.FactionStateValues(system));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("None")]
+    public void AControllingFactionWithNoStateAtAllReadsNone(string? state)
+    {
+        var system = System("Mother Gaia", new FactionPresence("Mother Gaia", 0.4) { State = state });
 
         Assert.Equal("None", SystemSearchPage.FactionStates(system));
+        Assert.Equal(["None"], SystemSearchPage.FactionStateValues(system));
     }
 
     [Fact]

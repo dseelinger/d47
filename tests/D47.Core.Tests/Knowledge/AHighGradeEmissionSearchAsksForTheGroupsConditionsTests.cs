@@ -35,6 +35,15 @@ public sealed class AHighGradeEmissionSearchAsksForTheGroupsConditionsTests
         Assert.Equal("Outbreak", arguments["state"]);
     }
 
+    [Fact]
+    public void OnlyAGroupWithAFactionStateLimitsTheReportAge()
+    {
+        foreach (var group in EmissionRules.Groups)
+        {
+            Assert.Equal(group.States.Count > 0 ? 72 : null, EmissionRules.MaxReportAgeHours(group));
+        }
+    }
+
     /// <summary>The material guide sends the same arguments, distance and population included.</summary>
     [Fact]
     public void EveryGroupsSearchIsOneTheMaterialGuideCanSend()

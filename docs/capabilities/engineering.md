@@ -312,7 +312,7 @@ not carry it, which is a fact about the index.
 state yields, the answer becomes a system search:
 
 ```text
-Nearest systems reported Independent-aligned, in Boom, over 1,000,000 people:
+Nearest systems reported Independent-aligned, in Boom, over 1,000,000 people, in reports from the last 3 days:
   Alpha Centauri — 4.4 ly, population 12,000,000
 ```
 
@@ -463,7 +463,8 @@ Ask where to get one of the ten materials that come from High Grade Emissions an
 the conditions in [the callout's table](callouts.md#emissions) — the system's allegiance, the
 controlling faction's state where the material has one, and a population over a million. A
 minority faction's state can produce its materials too, but rarely, so the search leaves those systems
-out:
+out. A faction's state is often over within days, so a search on one considers only reports from the
+last 3 days; a search on allegiance alone takes a report of any age:
 
 ```
 Nearest systems reported Empire-aligned, over 1,000,000 people:

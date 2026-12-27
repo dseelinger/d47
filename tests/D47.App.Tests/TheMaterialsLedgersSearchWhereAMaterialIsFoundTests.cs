@@ -189,6 +189,7 @@ public sealed class TheMaterialsLedgersSearchWhereAMaterialIsFoundTests
         Assert.Equal("Empire", form["allegiance"]);
         Assert.Equal("1000000-", form["population"]);
         Assert.Equal("500", form["distance"]);
+        Assert.DoesNotContain("max_report_age_hours", form.Keys);
 
         window.Close();
     }
@@ -207,6 +208,7 @@ public sealed class TheMaterialsLedgersSearchWhereAMaterialIsFoundTests
         var form = panel.GetVisualDescendants().OfType<SystemSearchPage>().Single().FormArguments();
         Assert.Equal("Independent, Alliance", form["allegiance"]);
         Assert.Equal("Outbreak", form["state"]);
+        Assert.Equal("72", form["max_report_age_hours"]);
 
         window.Close();
     }

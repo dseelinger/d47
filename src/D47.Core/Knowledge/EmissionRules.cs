@@ -26,6 +26,9 @@ public static class EmissionRules
     /// <summary>The population a system needs before a High Grade Emission is worth mentioning at all.</summary>
     public const long MinimumPopulation = 1_000_000;
 
+    /// <summary>The oldest report a search on a faction's state considers, in days.</summary>
+    public const int StateReportAgeDays = 3;
+
     /// <summary>The system allegiances under which the controlling faction's state produces the state groups.</summary>
     private static readonly string[] StateAllegiances = ["Independent", "Alliance"];
 
@@ -79,6 +82,13 @@ public static class EmissionRules
 
         return arguments;
     }
+
+    /// <summary>
+    /// The oldest report, in hours, a search for <paramref name="group"/> considers; null for any age. Not one of
+    /// <see cref="SearchArguments"/>, because it is not a galaxy filter.
+    /// </summary>
+    public static int? MaxReportAgeHours(EmissionGroup group) =>
+        group.States.Count > 0 ? StateReportAgeDays * 24 : null;
 
     /// <summary>The search's conditions as a Commander reads them: "Independent or Alliance · Outbreak".</summary>
     public static IReadOnlyList<string> Conditions(EmissionGroup group)
