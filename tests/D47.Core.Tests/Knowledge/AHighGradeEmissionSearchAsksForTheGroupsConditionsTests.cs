@@ -48,6 +48,17 @@ public sealed class AHighGradeEmissionSearchAsksForTheGroupsConditionsTests
     }
 
     [Fact]
+    public void OnlyAGroupWithAFactionStateAsksForItConfirmed()
+    {
+        foreach (var group in EmissionRules.Groups)
+        {
+            Assert.Equal(
+                group.States.Count > 0 ? "true" : null,
+                EmissionRules.SearchArguments(group).GetValueOrDefault("confirmed_state"));
+        }
+    }
+
+    [Fact]
     public void OnlyAGroupWithAFactionStateLimitsTheReportAge()
     {
         foreach (var group in EmissionRules.Groups)

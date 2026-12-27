@@ -38,9 +38,14 @@ internal static class SpanshRequest
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
-    /// <summary>Writes each criterion under its key on <paramref name="kind"/>, in its filter's shape.</summary>
+    /// <summary>
+    /// Writes each criterion under its key on <paramref name="kind"/>, in its filter's shape, leaving out those checked
+    /// on the rows returned.
+    /// </summary>
     public static void WriteCriteria(Utf8JsonWriter writer, GalaxySearchKind kind, IReadOnlyList<GalaxyCriterion> criteria)
     {
+        criteria = [.. criteria.Where(criterion => !criterion.Filter.CheckedOnRows)];
+
         foreach (var criterion in criteria.Where(criterion => criterion.Filter.Presence is null))
         {
             // The service's own key, which is not always the word d47 offers for it — "state" is sent as

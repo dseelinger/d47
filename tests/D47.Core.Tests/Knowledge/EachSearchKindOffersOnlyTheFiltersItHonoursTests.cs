@@ -75,7 +75,7 @@ public class EachSearchKindOffersOnlyTheFiltersItHonoursTests
     {
         Assert.Equal(
             [
-                "distance", "allegiance", "government", "primary_economy", "security", "state", "faction",
+                "distance", "allegiance", "government", "primary_economy", "security", "state", "confirmed_state", "faction",
                 "controlling_faction", "power", "acquiring_power", "power_state",
                 "population", "bodies", "furthest_body", "colonised",
             ],

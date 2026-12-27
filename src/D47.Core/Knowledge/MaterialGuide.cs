@@ -212,14 +212,21 @@ public static class MaterialGuide
             null);
     }
 
+    /// <summary>The most systems an emission material's answer names.</summary>
+    private const int SystemsNamed = 5;
+
     private static async Task<MaterialPlaces> SystemsAsync(
         IGalaxyService galaxy,
         EmissionGroup group,
         string? near,
         CancellationToken cancellationToken)
     {
+        // A confirmed state is checked on the rows, and the service is read until the page is full, so that page holds
+        // only the systems named.
+        var size = group.States.Count > 0 ? SystemsNamed : 50;
+
         // The population floor is applied afterwards as well, against what each system reports.
-        if (!GalaxyQuery.TryParse(near, EmissionRules.SearchArguments(group), size: 50, out var query, out var failure))
+        if (!GalaxyQuery.TryParse(near, EmissionRules.SearchArguments(group), size, out var query, out var failure))
         {
             return Said(MaterialPlaceKind.System, failure);
         }
@@ -231,7 +238,7 @@ public static class MaterialGuide
 
         var populous = result.Systems
             .Where(system => system.Population is { } people && people >= EmissionRules.MinimumPopulation)
-            .Take(5)
+            .Take(SystemsNamed)
             .ToList();
 
         var conditions = EmissionRules.Conditions(group);
@@ -243,14 +250,20 @@ public static class MaterialGuide
             + $", the furthest at least {EmissionRules.MinimumFurthestBody.ToString("N0", CultureInfo.InvariantCulture)} ls out"
             + (reportAge is null ? string.Empty : $", in reports from the last {EmissionRules.StateReportAgeDays} days");
 
+        var limit = result.CheckedOnly is { } matches ? GalaxyQuery.SayChecked(matches) + " " : string.Empty;
+
         if (populous.Count == 0)
         {
-            return Said(MaterialPlaceKind.System, $"No system within 500 light years is {described}.");
+            return Said(
+                MaterialPlaceKind.System,
+                limit.Length > 0
+                    ? $"{limit}None of them is {described}."
+                    : $"No system within 500 light years is {described}.");
         }
 
         return new MaterialPlaces(
             MaterialPlaceKind.System,
-            $"Nearest systems reported {described}:",
+            $"{limit}Nearest systems reported {described}:",
             [.. populous.Select(system => new MaterialPlace(
                 system.Name,
                 system.Name,

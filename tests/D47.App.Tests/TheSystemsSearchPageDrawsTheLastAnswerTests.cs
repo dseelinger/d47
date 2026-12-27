@@ -347,6 +347,7 @@ public sealed class TheSystemsSearchPageDrawsTheLastAnswerTests
         }
 
         page.GetLogicalDescendants().OfType<CheckBox>().Single(box => box.Content as string == "Only colonised systems").IsChecked = true;
+        ConfirmedState(panel).IsChecked = true;
         page.MaxReportAgeHours = 72;
 
         var tool = GalaxyCapability.Create(null, () => null, world.Settings).Tools.Single(t => t.Name == "search_systems");
@@ -695,6 +696,134 @@ public sealed class TheSystemsSearchPageDrawsTheLastAnswerTests
         window.Close();
     }
 
+    private static CheckBox ConfirmedState(Control panel) =>
+        Page(panel).GetLogicalDescendants().OfType<CheckBox>().Single(box => box.Content as string == "Only states listed as active");
+
+    [AvaloniaFact]
+    public void TheConfirmedStateBoxNeedsAStateAndIsSentAndCleared()
+    {
+        var world = new World();
+        var (panel, window) = Shown(world);
+        var page = Page(panel);
+        var box = ConfirmedState(panel);
+
+        Assert.False(box.IsEnabled);
+        Assert.False(box.IsChecked);
+
+        world.Board.Post(Posting(new Dictionary<string, string> { ["state"] = "Boom" }, TwoSystems));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(box.IsEnabled);
+        Assert.False(box.IsChecked);
+
+        box.IsChecked = true;
+        Press(Named(panel, GalaxySearchPage.RunName));
+
+        Assert.Equal(
+            new Dictionary<string, string> { ["state"] = "Boom", ["confirmed_state"] = "true" }, Assert.Single(world.Asked));
+
+        Press(Named(panel, GalaxySearchPage.ClearName));
+
+        Assert.False(box.IsEnabled);
+        Assert.False(box.IsChecked);
+        Assert.DoesNotContain("confirmed_state", page.FormArguments().Keys);
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TakingTheLastStateAwayUnticksTheConfirmedStateBox()
+    {
+        var world = new World();
+        world.Board.Post(Posting(new Dictionary<string, string> { ["state"] = "Boom", ["confirmed_state"] = "true" }, TwoSystems));
+        var (panel, window) = Shown(world);
+
+        Assert.True(ConfirmedState(panel).IsChecked);
+
+        Press(Page(panel).GetLogicalDescendants().OfType<Button>().Single(button => button.Tag as string == "Boom"));
+
+        Assert.False(ConfirmedState(panel).IsEnabled);
+        Assert.Empty(Page(panel).FormArguments());
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ASavedSearchAndAHistoryEntryTickTheConfirmedStateBox()
+    {
+        var asked = new Dictionary<string, string> { ["state"] = "Boom", ["confirmed_state"] = "true" };
+        var world = new World();
+        world.Store.Add("Real booms", "search_systems", asked, AskedAt, []);
+        var (panel, window) = Shown(world);
+
+        Pick(panel, "Real booms");
+
+        Assert.True(ConfirmedState(panel).IsChecked);
+        Assert.Equal(asked, Assert.Single(world.Asked));
+
+        Page(panel).ClearForm();
+        Page(panel).ShowEntry(SearchHistoryEntry.Of("search_systems", asked, "LTT 7786", null, TwoSystems, AskedAt));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(ConfirmedState(panel).IsChecked);
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void AnUncountedAnswersHeadCountsTheRowsAndSaysWhenOnlySomeWereChecked()
+    {
+        const string Limit = "Only the first 300 matches were checked.";
+        var world = new World();
+        var arguments = new Dictionary<string, string> { ["state"] = "Boom", ["confirmed_state"] = "true" };
+        var first = TwoSystems with { Total = 3, Uncounted = true, More = true };
+        world.Board.Post(Posting(arguments, first));
+        var (panel, window) = Shown(world);
+
+        IEnumerable<string?> Drawn() => Page(panel).GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text);
+
+        Assert.Contains("2 SYSTEMS", Drawn());
+        Assert.DoesNotContain(Limit, Drawn());
+
+        var last = new GalaxySearchResult("LTT 7786", 3, [new SystemSummary { Name = "Sol" }]) { Uncounted = true, CheckedOnly = 300 };
+        Assert.True(world.Board.Extend(Posting(arguments, last) with { Pages = 2 }));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Contains("3 SYSTEMS", Drawn());
+        Assert.Contains(Limit, Drawn());
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheSystemCellMarksAStateItsActiveStatesDoNotList()
+    {
+        SystemSummary In(string name, string state, params string[] active) => new()
+        {
+            Name = name,
+            ControllingFaction = name,
+            Factions = [new FactionPresence(name, 0.5) { State = state, ActiveStates = active }],
+        };
+
+        var world = new World();
+        var arrangements = new ColumnArrangementMemory(
+            new ViewStateStore(new D47.Core.AppPaths("memory"), new MemoryFileSystem(), NullLogger<ViewStateStore>.Instance), headset: false);
+        arrangements.Remember(SystemSearchPage.TableId, ["System", "Distance"]);
+        world.Board.Post(Posting(
+            new Dictionary<string, string>(),
+            new GalaxySearchResult("LTT 7786", 4, [In("Bare", "Boom"), In("Listed", "Boom", "Boom", "War"), In("Other", "Boom", "War"), In("Quiet", "None")])));
+        var (panel, window) = SearchPanelHosting.Show(world.Surface, SystemSearchPage.RootKey, arrangements: arrangements);
+
+        var drawn = Page(panel).GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text).ToList();
+
+        Assert.Contains("Bare · Boom (unconfirmed)", drawn);
+        Assert.Contains("Listed · Boom", drawn);
+        Assert.Contains("Other · Boom (unconfirmed)", drawn);
+        Assert.Contains("Quiet · None", drawn);
+
+        window.Close();
+    }
+
     [AvaloniaFact]
     public void TheSystemsPageIsCaptured()
     {
@@ -716,6 +845,16 @@ public sealed class TheSystemsSearchPageDrawsTheLastAnswerTests
         using (var frame = window.CaptureRenderedFrame()!)
         {
             frame.SaveCapture("search-systems-body-limits.png");
+        }
+
+        StatePicking.Choose(panel, "Boom");
+        ConfirmedState(panel).IsChecked = true;
+        ConfirmedState(panel).BringIntoView();
+        Dispatcher.UIThread.RunJobs();
+
+        using (var frame = window.CaptureRenderedFrame()!)
+        {
+            frame.SaveCapture("search-systems-confirmed-state.png");
         }
 
         Press(Named(panel, GalaxySearchPage.SaveName));

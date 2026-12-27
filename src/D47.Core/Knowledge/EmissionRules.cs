@@ -70,7 +70,7 @@ public static class EmissionRules
 
     /// <summary>
     /// The Systems search that finds where <paramref name="group"/> is produced: allegiance, the controlling
-    /// faction's state, 500 light years, the population floor, the number of bodies and the distance of the furthest.
+    /// faction's state listed as active, 500 light years, the population floor, the number of bodies and the distance of the furthest.
     /// </summary>
     public static IReadOnlyDictionary<string, string> SearchArguments(EmissionGroup group)
     {
@@ -85,7 +85,8 @@ public static class EmissionRules
 
         if (group.States.Count > 0)
         {
-            arguments["state"] = string.Join(",", group.States.Select(FarmingAdvice.Spaced));
+            arguments[GalaxyFilters.State] = string.Join(",", group.States.Select(FarmingAdvice.Spaced));
+            arguments[GalaxyFilters.ConfirmedState] = "true";
         }
 
         return arguments;
@@ -98,14 +99,14 @@ public static class EmissionRules
     public static int? MaxReportAgeHours(EmissionGroup group) =>
         group.States.Count > 0 ? StateReportAgeDays * 24 : null;
 
-    /// <summary>The search's conditions as a Commander reads them: "Independent or Alliance · Outbreak".</summary>
+    /// <summary>The search's conditions as a Commander reads them: "Independent or Alliance", then "Outbreak, listed as active".</summary>
     public static IReadOnlyList<string> Conditions(EmissionGroup group)
     {
         var conditions = new List<string> { string.Join(" or ", group.Allegiances) };
 
         if (group.States.Count > 0)
         {
-            conditions.Add(string.Join(" or ", group.States.Select(FarmingAdvice.Spaced)));
+            conditions.Add(string.Join(" or ", group.States.Select(FarmingAdvice.Spaced)) + ", listed as active");
         }
 
         return conditions;

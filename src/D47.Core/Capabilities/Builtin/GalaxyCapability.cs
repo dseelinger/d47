@@ -4559,13 +4559,22 @@ public static class GalaxyCapability
 
         if (result.Systems.Count == 0)
         {
-            return query.Page > 1 ? NothingOnPage(query.Page, result.More) : "Nothing matched that search.";
+            return result.CheckedOnly is { } read
+                ? $"No {(query.Page > 1 ? "further " : string.Empty)}system I checked lists "
+                  + $"{string.Join(" or ", query.ConfirmedStates ?? [])} as active. {GalaxyQuery.SayChecked(read)}"
+                : query.Page > 1 ? NothingOnPage(query.Page, result.More) : "Nothing matched that search.";
         }
+
+        // An uncounted search that did not reach the service's last row knows only what it has kept.
+        var soFar = result.Uncounted && (result.More || result.CheckedOnly is not null);
 
         var report = new StringBuilder();
 
         report.Append(query.Page > 1
-            ? PageLead("Systems", query.Page, query.Size, result.Systems.Count, result.Total)
+            ? PageLead("Systems", query.Page, query.Size, result.Systems.Count, result.Total) + (soFar ? " found so far" : string.Empty)
+            : soFar
+            ? $"{GalaxyQuery.SayTotal(result.Total)} system{(result.Total == 1 ? "" : "s")} found so far"
+              + (result.Total > result.Systems.Count ? $"; {Ranked(query.Sort, result.Systems.Count)}" : string.Empty)
             : result.Total == result.Systems.Count
             ? $"{GalaxyQuery.SayTotal(result.Total)} system{(result.Total == 1 ? "" : "s")} matched"
             : $"{GalaxyQuery.SayTotal(result.Total)} systems matched; {Ranked(query.Sort, result.Systems.Count)}");
@@ -4668,6 +4677,9 @@ public static class GalaxyCapability
             }
         }
 
-        return report.ToString().TrimEnd() + LastPage(query.Page, result.More);
+        return report.ToString().TrimEnd()
+               + (result.CheckedOnly is { } matches
+                   ? $" {GalaxyQuery.SayChecked(matches)}"
+                   : LastPage(query.Page, result.More));
     }
 }

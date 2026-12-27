@@ -192,6 +192,7 @@ public sealed class TheMaterialsLedgersSearchWhereAMaterialIsFoundTests
         Assert.Equal("20000-", form["furthest_body"]);
         Assert.Equal("500", form["distance"]);
         Assert.DoesNotContain("max_report_age_hours", form.Keys);
+        Assert.DoesNotContain("confirmed_state", form.Keys);
 
         window.Close();
     }
@@ -210,6 +211,7 @@ public sealed class TheMaterialsLedgersSearchWhereAMaterialIsFoundTests
         var form = panel.GetVisualDescendants().OfType<SystemSearchPage>().Single().FormArguments();
         Assert.Equal("Independent, Alliance", form["allegiance"]);
         Assert.Equal("Outbreak", form["state"]);
+        Assert.Equal("true", form["confirmed_state"]);
         Assert.Equal("72", form["max_report_age_hours"]);
 
         window.Close();

@@ -41,7 +41,43 @@ public sealed class SpanshGalaxyService : IGalaxyService, IDisposable
     /// <summary>How long a Commander waits for an answer before being told there is not one.</summary>
     private static readonly TimeSpan Ordinary = TimeSpan.FromSeconds(15);
 
-    public async Task<GalaxySearchResult> SearchAsync(GalaxyQuery query, CancellationToken cancellationToken)
+    public Task<GalaxySearchResult> SearchAsync(GalaxyQuery query, CancellationToken cancellationToken) =>
+        query.ConfirmedStates is { } states
+            ? SearchConfirmedAsync(query, states, cancellationToken)
+            : SearchListedAsync(query, cancellationToken);
+
+    /// <summary>
+    /// A search for systems whose controlling faction lists one of <paramref name="states"/> as active, which the
+    /// service cannot filter. <see cref="GalaxySearchResult.Total"/> counts the rows kept.
+    /// </summary>
+    private async Task<GalaxySearchResult> SearchConfirmedAsync(
+        GalaxyQuery query,
+        IReadOnlyList<string> states,
+        CancellationToken cancellationToken)
+    {
+        var wanted = query.Page * query.Size;
+
+        var (reference, kept, unread) = await ReadCheckedAsync(
+            wanted,
+            async read =>
+            {
+                var page = await SearchListedAsync(query with { Page = read, Size = GalaxyQuery.MaxSize }, cancellationToken)
+                    .ConfigureAwait(false);
+
+                return (page.Reference, page.Total, page.Systems);
+            },
+            system => FactionPresence.Controlling(system) is { } controlling && states.Any(controlling.Confirms))
+            .ConfigureAwait(false);
+
+        return new GalaxySearchResult(reference, kept.Count, [.. kept.Skip(wanted - query.Size).Take(query.Size)])
+        {
+            More = kept.Count > wanted || (unread && kept.Count >= wanted),
+            Uncounted = true,
+            CheckedOnly = unread && kept.Count < wanted ? MountReads * GalaxyQuery.MaxSize : null,
+        };
+    }
+
+    private async Task<GalaxySearchResult> SearchListedAsync(GalaxyQuery query, CancellationToken cancellationToken)
     {
         using var content = new StringContent(SpanshRequest.Search(query, _now()), Encoding.UTF8, "application/json");
         using var document = await SendAsync(
@@ -162,24 +198,53 @@ public sealed class SpanshGalaxyService : IGalaxyService, IDisposable
         CancellationToken cancellationToken)
     {
         var wanted = query.Page * query.Size;
-        var kept = new List<StationSummary>();
+
+        var (reference, kept, unread) = await ReadCheckedAsync(
+            wanted,
+            async read =>
+            {
+                using var document = await PostStationsAsync(
+                    query with { Page = read, Size = GalaxyQuery.MaxSize },
+                    null,
+                    cancellationToken).ConfigureAwait(false);
+
+                var page = SpanshResponse.ReadStations(document);
+
+                return (page.Reference, page.Total, SpanshResponse.ReadOutfitters(document));
+            },
+            keep).ConfigureAwait(false);
+
+        var shown = kept.Skip(wanted - query.Size).Take(query.Size).Select(row => row.Station).ToList();
+
+        return new StationSearchResult(reference, kept.Count, shown)
+        {
+            More = kept.Count > wanted || (unread && kept.Count >= wanted),
+            Uncounted = true,
+        };
+    }
+
+    /// <summary>
+    /// Reads the service's pages from the first, <see cref="GalaxyQuery.MaxSize"/> rows each, and keeps the rows
+    /// <paramref name="keep"/> accepts, until <paramref name="wanted"/> are kept, the service has no more, or
+    /// <see cref="MountReads"/> requests are made. <c>Unread</c> is whether the service has rows past the last page read.
+    /// </summary>
+    private static async Task<(string? Reference, List<T> Kept, bool Unread)> ReadCheckedAsync<T>(
+        int wanted,
+        Func<int, Task<(string? Reference, int Total, IReadOnlyList<T> Rows)>> readPage,
+        Func<T, bool> keep)
+    {
+        var kept = new List<T>();
         string? reference = null;
         var unread = false;
 
         for (var read = 1; read <= MountReads; read++)
         {
-            using var document = await PostStationsAsync(
-                query with { Page = read, Size = GalaxyQuery.MaxSize },
-                null,
-                cancellationToken).ConfigureAwait(false);
-
-            var page = SpanshResponse.ReadStations(document);
-            var rows = SpanshResponse.ReadOutfitters(document);
+            var page = await readPage(read).ConfigureAwait(false);
 
             reference ??= page.Reference;
-            kept.AddRange(rows.Where(keep).Select(row => row.Station));
+            kept.AddRange(page.Rows.Where(keep));
 
-            unread = GalaxyQuery.HasMore(read, GalaxyQuery.MaxSize, rows.Count, page.Total);
+            unread = GalaxyQuery.HasMore(read, GalaxyQuery.MaxSize, page.Rows.Count, page.Total);
 
             if (kept.Count >= wanted || !unread)
             {
@@ -187,13 +252,7 @@ public sealed class SpanshGalaxyService : IGalaxyService, IDisposable
             }
         }
 
-        var shown = kept.Skip(wanted - query.Size).Take(query.Size).ToList();
-
-        return new StationSearchResult(reference, kept.Count, shown)
-        {
-            More = kept.Count > wanted || (unread && kept.Count >= wanted),
-            Uncounted = true,
-        };
+        return (reference, kept, unread);
     }
 
     public async Task<IReadOnlyList<OutfitterStation>> FindOutfittersAsync(

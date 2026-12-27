@@ -25,10 +25,14 @@ public sealed class SystemSearchPage : GalaxySearchPage
 
     private const string Dash = "—";
 
+    /// <summary>The service's word for a faction in no state.</summary>
+    private const string NoState = "None";
+
     private readonly Func<string?> _here;
     private readonly Action<SystemSummary>? _open;
     private readonly Action<GalaxyMapStar>? _showOnMap;
     private readonly StatesChooser _states;
+    private readonly CheckBox _confirmedState = LabeledCheckBox.Caps("Only states listed as active");
 
     private readonly TextBox _near = Field("near");
     private readonly SystemNameSuggestions<SystemNameMatch>? _nearNames;
@@ -63,6 +67,9 @@ public sealed class SystemSearchPage : GalaxySearchPage
         _showOnMap = showOnMap;
         _here = here;
         _states = new StatesChooser(chooseStates);
+        _states.Changed += AllowConfirmedState;
+        _confirmedState.MinHeight = TypeScale.MinimumTarget;
+        AllowConfirmedState();
         Copy = copy;
         _nearNames = SuggestNames(_near);
         _controllingFactionNames = SuggestFactions(_controllingFaction);
@@ -90,6 +97,17 @@ public sealed class SystemSearchPage : GalaxySearchPage
         foreach (var name in (string[])["allegiance", "government", "primary_economy", "security", "power", "acquiring_power"])
         {
             AddPicker(_pickers, _picked, name, Choices(name), several: true);
+        }
+    }
+
+    /// <summary>The box needs a state to check, so with none chosen it is unticked and disabled.</summary>
+    private void AllowConfirmedState()
+    {
+        _confirmedState.IsEnabled = _states.States.Count > 0;
+
+        if (!_confirmedState.IsEnabled)
+        {
+            _confirmedState.IsChecked = false;
         }
     }
 
@@ -124,6 +142,11 @@ public sealed class SystemSearchPage : GalaxySearchPage
         foreach (var (name, value) in _picked)
         {
             Put(arguments, name, value);
+        }
+
+        if (_confirmedState.IsChecked == true)
+        {
+            arguments[GalaxyFilters.ConfirmedState] = "true";
         }
 
         if (_colonised.IsChecked == true)
@@ -172,6 +195,8 @@ public sealed class SystemSearchPage : GalaxySearchPage
         _colonised.IsChecked = bool.TryParse(Get("colonised"), out var colonised) && colonised;
         _powerState.SelectedIndex = Index(_powerState.ItemsSource, Get("power_state"));
         _states.SetList(Get(StatesChooser.Argument));
+        _confirmedState.IsChecked = _confirmedState.IsEnabled
+            && bool.TryParse(Get(GalaxyFilters.ConfirmedState), out var confirmed) && confirmed;
 
         ResetPickers(_pickers, _picked, arguments, several: true);
     }
@@ -212,6 +237,12 @@ public sealed class SystemSearchPage : GalaxySearchPage
 
     protected override int Total(GalaxySearchPosting posting) =>
         posting.Result is GalaxySearchResult result ? result.Total : 0;
+
+    protected override bool Counted(GalaxySearchPosting posting) =>
+        posting.Result is not GalaxySearchResult { Uncounted: true };
+
+    protected override string? CheckedWords(GalaxySearchPosting posting) =>
+        posting.Result is GalaxySearchResult { CheckedOnly: { } matches } ? GalaxyQuery.SayChecked(matches) : null;
 
     protected override IReadOnlyList<object> Rows(GalaxySearchPosting posting) =>
         posting.Result is GalaxySearchResult result ? [.. result.Systems] : [];
@@ -262,26 +293,27 @@ public sealed class SystemSearchPage : GalaxySearchPage
     /// <summary>Light seconds from arrival to the furthest reported body, stars included; null when no body has a distance.</summary>
     internal static double? FurthestBody(SystemSummary system) => system.Bodies.Max(body => body.DistanceToArrival);
 
-    private static FactionPresence? ControllingPresence(SystemSummary system) =>
-        system.ControllingFaction is { } controlling
-            ? system.Factions.FirstOrDefault(f => string.Equals(f.Name, controlling, StringComparison.OrdinalIgnoreCase))
-            : null;
+    /// <summary>The faction's main state, marked where its active states do not list it; null when it has none.</summary>
+    private static string? MainState(FactionPresence? faction) =>
+        faction?.State is not { Length: > 0 } state ? null
+        : state == NoState || faction.Confirms(state) ? state
+        : $"{state} (unconfirmed)";
 
     /// <summary>The Faction state cell: <see cref="FactionStateValues"/> joined with " · ", null when there are none.</summary>
     internal static string? FactionStates(SystemSummary system) =>
         FactionStateValues(system) is { Count: > 0 } states ? string.Join(" · ", states) : null;
 
     /// <summary>
-    /// The controlling faction's active states, or its main state when none are listed, or "None" when it has neither.
+    /// The controlling faction's active states, or its main state marked unconfirmed when none are listed, or "None"
+    /// when it has neither.
     /// Empty when the controlling faction is not known.
     /// </summary>
     internal static IReadOnlyList<string> FactionStateValues(SystemSummary system) =>
-        ControllingPresence(system) switch
+        FactionPresence.Controlling(system) switch
         {
             null => [],
             { ActiveStates: { Count: > 0 } active } => active,
-            { State: { Length: > 0 } state } => [state],
-            _ => ["None"],
+            var faction => [MainState(faction) ?? NoState],
         };
 
     private Control SystemCell(SystemSummary system)
@@ -291,7 +323,7 @@ public sealed class SystemSearchPage : GalaxySearchPage
         name.Text = system.Name;
 
         var faction = system.ControllingFaction is { } controlling
-            ? !ColumnShown("FactionState") && ControllingPresence(system)?.State is { } state
+            ? !ColumnShown("FactionState") && MainState(FactionPresence.Controlling(system)) is { } state
                 ? $"{controlling} · {state}"
                 : controlling
             : Dash;
@@ -329,7 +361,7 @@ public sealed class SystemSearchPage : GalaxySearchPage
         form.Children.Add(Group(
             "Factions",
             Labelled("Controlling faction", Beneath(_controllingFaction, _controllingFactionNames)),
-            Labelled("Its state", _states.View),
+            Labelled("Its state", new StackPanel { Spacing = 8, Children = { _states.View, _confirmedState } }),
             Labelled("A faction present", Beneath(_faction, _factionNames))));
 
         form.Children.Add(Group(

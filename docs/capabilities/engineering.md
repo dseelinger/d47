@@ -312,11 +312,12 @@ not carry it, which is a fact about the index.
 state yields, the answer becomes a system search:
 
 ```text
-Nearest systems reported Independent-aligned, in Boom, over 1,000,000 people, 10 or more bodies, the furthest at least 20,000 ls out, in reports from the last 3 days:
+Nearest systems reported Independent-aligned or Alliance-aligned, controlling faction in Boom, listed as active, over 1,000,000 people, 10 or more bodies, the furthest at least 20,000 ls out, in reports from the last 3 days:
   Alpha Centauri — 4.4 ly, population 12,000,000
 ```
 
-*Reported* in Boom, not in Boom. State turns over on the background simulation's own tick and the
+*Reported* in Boom, with Boom also among the active states Spansh lists for the controlling faction; not a promise
+that it is in Boom now. State turns over on the background simulation's own tick and the
 index is a snapshot — the same crowd-report framing the station stock carries.
 
 ### What a trader could make out of what you have
@@ -464,7 +465,10 @@ It never says a shorter range cannot make the trip — nothing shorter has actua
 Ask where to get one of the ten materials that come from High Grade Emissions and D47 searches on
 the conditions in [the callout's table](callouts.md#emissions) — the system's allegiance, the
 controlling faction's state where the material has one, a population over a million, 10 or more
-bodies, and a furthest body at least 20,000 light seconds from arrival. Stars count as bodies. A
+bodies, and a furthest body at least 20,000 light seconds from arrival. The state must be confirmed:
+Spansh must list it among the faction's active states, because a main state it does not list there is
+usually wrong. D47 checks at most the first 300 matches, and the answer says so when it stopped there
+with fewer than five systems. Stars count as bodies. A
 minority faction's state can produce its materials too, but rarely, so the search leaves those systems
 out. A faction's state is often over within days, so a search on one considers only reports from the
 last 3 days; a search on allegiance alone takes a report of any age:

@@ -21,12 +21,12 @@ public sealed class TheFactionStateColumnListsActiveStatesTests
     }
 
     [Fact]
-    public void AControllingFactionWithNoActiveStateListedReadsItsMainState()
+    public void AControllingFactionWithNoActiveStateListedReadsItsMainStateAsUnconfirmed()
     {
         var system = System("Mother Gaia", new FactionPresence("Mother Gaia", 0.4) { State = "Outbreak" });
 
-        Assert.Equal("Outbreak", SystemSearchPage.FactionStates(system));
-        Assert.Equal(["Outbreak"], SystemSearchPage.FactionStateValues(system));
+        Assert.Equal("Outbreak (unconfirmed)", SystemSearchPage.FactionStates(system));
+        Assert.Equal(["Outbreak (unconfirmed)"], SystemSearchPage.FactionStateValues(system));
     }
 
     [Fact]

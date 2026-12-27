@@ -62,6 +62,9 @@ public sealed record GalaxyFilter(string Name, GalaxyFilterKind Kind, IReadOnlyL
     /// </summary>
     public bool Several { get; init; }
 
+    /// <summary>Checked by d47 on the rows the service returns. The service ignores it, so it is never sent.</summary>
+    public bool CheckedOnRows { get; init; }
+
     public bool Honours(GalaxySearchKind kind) => Fields.ContainsKey(kind);
 
     /// <summary>The key on <paramref name="kind"/>; only valid where <see cref="Honours"/> holds.</summary>
@@ -102,6 +105,11 @@ public sealed record GalaxyFilter(string Name, GalaxyFilterKind Kind, IReadOnlyL
 /// <summary>The filter vocabulary, and the local validation that is the reason for it.</summary>
 public static class GalaxyFilters
 {
+    public const string State = "state";
+
+    /// <summary>The filter that keeps only systems where one of the <see cref="State"/> values is listed as active.</summary>
+    public const string ConfirmedState = "confirmed_state";
+
     /// <summary>The twelve Powers, spelled as the galaxy search's <c>power</c> filter takes them.</summary>
     public static IReadOnlyList<string> Powers { get; } =
     [
@@ -169,11 +177,16 @@ public static class GalaxyFilters
         // Boom" and what gates where several grade-5 materials can be found at all
         // (docs/spikes/engineering-data-sources.md §6).
         GalaxyFilter.ChoiceOf(
-            "state",
+            State,
             "controlling_minor_faction_state",
             "What the controlling faction is going through. Crowd-reported, so this finds systems reported in "
             + "that state.",
             States).On(GalaxySearchKind.Stations, "controlling_minor_faction_state") with { Several = true },
+        GalaxyFilter.FlagOf(
+            ConfirmedState,
+            ConfirmedState,
+            "Only systems whose controlling faction also lists one of the state values as active. Needs state.")
+            with { CheckedOnRows = true },
 
         GalaxyFilter.NameOf(
             "faction", "minor_faction_presences", "A minor faction present in the system, by its exact name.")
@@ -323,6 +336,15 @@ public static class GalaxyCriteria
             {
                 return false;
             }
+        }
+
+        if (parsed.Any(criterion => criterion.Filter.Name == GalaxyFilters.ConfirmedState)
+            && !parsed.Any(criterion => criterion.Filter.Name == GalaxyFilters.State && criterion.Choices.Count > 0))
+        {
+            failure =
+                $"{GalaxyFilters.ConfirmedState} needs {GalaxyFilters.State}: it keeps the systems where one of the "
+                + "states asked for is listed as active, and none was asked for.";
+            return false;
         }
 
         criteria = parsed;
@@ -486,6 +508,10 @@ public sealed record GalaxyQuery
     public static bool HasMore(int page, int size, int returned, int total) =>
         returned >= size && (total >= CountCeiling || (long)page * size < total);
 
+    /// <summary>The sentence for a search that checked only its first <paramref name="matches"/> matches.</summary>
+    public static string SayChecked(int matches) =>
+        $"Only the first {matches.ToString("N0", CultureInfo.InvariantCulture)} matches were checked.";
+
     /// <summary>A page number as asked: anything below 1 is 1.</summary>
     public static int PageOf(int page) => Math.Max(1, page);
 
@@ -511,6 +537,14 @@ public sealed record GalaxyQuery
 
     /// <summary>Oldest report to match, in hours; null sends no bound.</summary>
     public int? MaxReportAgeHours { get; init; }
+
+    /// <summary>
+    /// The states of which the controlling faction must list one as active; null where the search does not ask for that.
+    /// </summary>
+    public IReadOnlyList<string>? ConfirmedStates =>
+        Criteria.Any(criterion => criterion.Filter.Name == GalaxyFilters.ConfirmedState)
+            ? [.. Criteria.Where(criterion => criterion.Filter.Name == GalaxyFilters.State).SelectMany(criterion => criterion.Choices)]
+            : null;
 
     /// <summary>Builds a query, or explains what was wrong with it in words the model can act on.</summary>
     public static bool TryParse(

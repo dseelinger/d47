@@ -54,7 +54,7 @@ public class AMaterialGuideSaysWhatTheToolsSayTests
     [InlineData(
         "pharmaceuticalisolators",
         72,
-        "Independent-aligned or Alliance-aligned, controlling faction in Outbreak, over 1,000,000 people, 10 or more bodies, the furthest at least 20,000 ls out, in reports from the last 3 days")]
+        "Independent-aligned or Alliance-aligned, controlling faction in Outbreak, listed as active, over 1,000,000 people, 10 or more bodies, the furthest at least 20,000 ls out, in reports from the last 3 days")]
     [InlineData("imperialshielding", null, "Empire-aligned, over 1,000,000 people, 10 or more bodies, the furthest at least 20,000 ls out")]
     public async Task AnEmissionSearchLimitsAndStatesTheReportAgeOnlyForAFactionState(string symbol, int? hours, string described)
     {

@@ -174,6 +174,9 @@ public abstract class GalaxySearchPage : UserControl, IPageSummary, IPageChrome
     private IReadOnlyDictionary<string, string>? _pageFor;
     private ScrollViewer? _scroll;
     private TextBlock? _count;
+
+    /// <summary>The line above the rows that shows <see cref="CheckedWords"/>.</summary>
+    private TextBlock? _checkedLine;
     private GalaxySearchPosting? _drawn;
     private CancellationTokenSource? _nextPage;
     private PageFailed? _pageFailed;
@@ -742,6 +745,9 @@ public abstract class GalaxySearchPage : UserControl, IPageSummary, IPageChrome
     /// <summary>Whether <see cref="Total"/> is the service's count of every row the search matches.</summary>
     protected virtual bool Counted(GalaxySearchPosting posting) => true;
 
+    /// <summary>The sentence drawn above the rows when only some of the matches were checked, or null.</summary>
+    protected virtual string? CheckedWords(GalaxySearchPosting posting) => null;
+
     /// <summary>How many the answer holds.</summary>
     protected abstract int Count(GalaxySearchPosting posting);
 
@@ -959,6 +965,7 @@ public abstract class GalaxySearchPage : UserControl, IPageSummary, IPageChrome
 
             _shownRows = all.Count;
             _count.Text = CountText(last).ToUpperInvariant();
+            ShowCheckedWords(last);
             _seen = Stamp();
             CheckSoon();
         });
@@ -1521,6 +1528,7 @@ public abstract class GalaxySearchPage : UserControl, IPageSummary, IPageChrome
         _rows = null;
         _scroll = null;
         _count = null;
+        _checkedLine = null;
         _orderChip = null;
         _filterWords = null;
         _filterLine = null;
@@ -1608,6 +1616,10 @@ public abstract class GalaxySearchPage : UserControl, IPageSummary, IPageChrome
                 }
 
                 AddNotes(block, last);
+
+                _checkedLine = Prose(string.Empty, TypeScale.Tip, ThemeManager.GreyKey);
+                ShowCheckedWords(last);
+                block.Children.Add(_checkedLine);
 
                 if (paged is not null)
                 {
@@ -1790,6 +1802,18 @@ public abstract class GalaxySearchPage : UserControl, IPageSummary, IPageChrome
         notice.Actions.Add(retry);
 
         return notice;
+    }
+
+    private void ShowCheckedWords(GalaxySearchPosting posting)
+    {
+        if (_checkedLine is null)
+        {
+            return;
+        }
+
+        var words = CheckedWords(posting);
+        _checkedLine.Text = words;
+        _checkedLine.IsVisible = words is not null;
     }
 
     private static void AddNotes(StackPanel block, GalaxySearchPosting posting)

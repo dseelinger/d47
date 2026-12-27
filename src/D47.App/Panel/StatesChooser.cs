@@ -11,7 +11,7 @@ public sealed class StatesChooser
 {
     public const string ChooseName = "ChooseStates";
 
-    public const string Argument = "state";
+    public const string Argument = GalaxyFilters.State;
 
     private readonly Action<IReadOnlyList<string>, Action<IReadOnlyList<string>>> _choose;
     private readonly WrapPanel _tiles = new() { ItemSpacing = Gaps.Tile, LineSpacing = Gaps.Tile };
@@ -30,6 +30,9 @@ public sealed class StatesChooser
 
     public Control View { get; }
 
+    /// <summary>Raised after <see cref="States"/> is set.</summary>
+    public event Action? Changed;
+
     public IReadOnlyList<string> States { get; private set; } = [];
 
     /// <summary>The states as the tool reads them, or null for none.</summary>
@@ -46,6 +49,7 @@ public sealed class StatesChooser
             .OfType<string>()
             .Distinct(StringComparer.Ordinal)];
         Draw();
+        Changed?.Invoke();
     }
 
     /// <summary>Sets the states from a comma list.</summary>

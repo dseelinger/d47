@@ -130,7 +130,7 @@ public class HowToObtainLeadsWithTheFastestSiteTests
     public void AManufacturedMaterialLeadsWithWhatToSearchFor()
     {
         Assert.Equal(
-            "High Grade Emission — search for Independent or Alliance · War or Civil War · population over 1,000,000 · 10 or more bodies · furthest body at least 20,000 ls · reported in the last 3 days.",
+            "High Grade Emission — search for Independent or Alliance · War or Civil War, listed as active · population over 1,000,000 · 10 or more bodies · furthest body at least 20,000 ls · reported in the last 3 days.",
             Steps("militarygradealloys")[0]);
     }
 

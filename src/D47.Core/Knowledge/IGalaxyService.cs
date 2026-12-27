@@ -127,13 +127,22 @@ public sealed record FactionPresence(string Name, double? Influence)
     public IReadOnlyList<string> PendingStates { get; init; } = [];
 
     public IReadOnlyList<string> RecoveringStates { get; init; } = [];
+
+    /// <summary>Whether <see cref="ActiveStates"/> lists <paramref name="state"/>, which is what confirms it.</summary>
+    public bool Confirms(string state) => ActiveStates.Contains(state, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The controlling faction's entry in <paramref name="system"/>, or null where either is not reported.</summary>
+    public static FactionPresence? Controlling(SystemSummary system) =>
+        system.ControllingFaction is { } controlling
+            ? system.Factions.FirstOrDefault(faction => string.Equals(faction.Name, controlling, StringComparison.OrdinalIgnoreCase))
+            : null;
 }
 
 /// <summary>What a galaxy search produced, and how much of it was left behind.</summary>
 /// <param name="Reference">
 /// The system distances were measured from, as the service resolved it.
 /// </param>
-/// <param name="Total">How many matched in total.</param>
+/// <param name="Total">How many matched in total, or how many were found so far when <see cref="Uncounted"/>.</param>
 public sealed record GalaxySearchResult(
     string? Reference,
     int Total,
@@ -141,6 +150,14 @@ public sealed record GalaxySearchResult(
 {
     /// <summary>Whether the service has rows past the ones this answer used.</summary>
     public bool More { get; init; }
+
+    /// <summary>Whether <see cref="Total"/> counts only the systems kept, because rows were checked after the service counted them.</summary>
+    public bool Uncounted { get; init; }
+
+    /// <summary>
+    /// How many matches were checked, when the limit on requests was reached before the page was full; null otherwise.
+    /// </summary>
+    public int? CheckedOnly { get; init; }
 }
 
 /// <summary>A body with reported biology.</summary>
