@@ -47,6 +47,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import catalogue  # noqa: E402
 import generate  # noqa: E402
+from journals_genres import JOURNALS_GENRES  # noqa: E402
 import sung  # noqa: E402
 
 DATA = generate.DATA
@@ -147,66 +148,9 @@ def journal_angles(often, rarely):
     return [f"done all the time: {a}" for a in often] + [f"done almost never: {a}" for a in rarely]
 
 
-# The journals theme's genres: (genre, lead, second, accompaniment, bpm range). They replace the folder's own style and
-# instruments. The combat ones are dark and driving; the eerie ones are for the folders in EERIE.
+# Folders whose journals songs take the eerie genres.
 EERIE = {"unknown-encounter", "unknown-exploration", "unknown-settlement", "fog-cloud", "guardian-sites",
          "thargoid-factory", "titan-graveyard", "damaged-starport"}
-JOURNALS_GENRES = {
-    "calm": [
-        ("fingerpicked acoustic folk", "acoustic guitar melody", "harmonica", "upright bass, light brushes", (80, 110)),
-        ("classic country", "pedal steel melody", "acoustic guitar", "walking bass, train-beat drums", (90, 120)),
-        ("bluegrass", "banjo melody", "fiddle", "mandolin, upright bass", (110, 140)),
-        ("slow electric blues", "electric guitar melody", "hammond organ", "bass guitar, slow shuffle drums", (60, 80)),
-        ("delta blues", "slide guitar melody", "harmonica", "foot stomps, handclaps", (75, 100)),
-        ("vintage sixties soul", "horn section melody", "hammond organ", "bass guitar, tight drums", (85, 115)),
-        ("smoky lounge jazz", "saxophone melody", "piano", "upright bass, brushed drums", (65, 95)),
-        ("big band swing", "brass section melody", "clarinet", "walking bass, swing drums", (120, 150)),
-        ("bossa nova", "nylon guitar melody", "flute", "soft percussion, upright bass", (100, 130)),
-        ("synthwave", "analog synth melody", "electric guitar", "pulsing synth bass, gated drums", (85, 112)),
-        ("dream pop", "chorus guitar melody", "shimmering synth", "soft drums, round bass", (80, 105)),
-        ("indie rock", "jangly guitar melody", "electric piano", "driving bass, live drums", (105, 135)),
-        ("roots rock", "electric guitar melody", "hammond organ", "bass guitar, steady rock drums", (95, 125)),
-        ("seventies progressive rock", "moog synth melody", "electric guitar", "mellotron, bass guitar, drums", (80, 115)),
-        ("trip hop", "electric piano melody", "muted trumpet", "deep bass, dusty breakbeat", (75, 95)),
-        ("lo-fi hip hop with sung vocals", "electric piano melody", "jazz guitar", "vinyl crackle, soft boom bap drums", (72, 90)),
-        ("roots reggae", "organ melody", "offbeat guitar", "heavy bass, one drop drums", (70, 90)),
-        ("funk", "clavinet melody", "horn section", "slap bass, tight syncopated drums", (95, 115)),
-        ("seventies disco", "string section melody", "rhythm guitar", "octave bass, four on the floor drums", (110, 124)),
-        ("new wave", "bright synth melody", "electric guitar", "picked bass, drum machine", (115, 140)),
-        ("Celtic folk", "tin whistle melody", "fiddle", "bodhran, acoustic guitar", (90, 125)),
-        ("sea shanty", "accordion melody", "fiddle", "stomping percussion, acoustic guitar", (90, 120)),
-        ("piano ballad", "piano melody", "cello", "soft strings", (62, 84)),
-        ("chamber pop", "string quartet melody", "piano", "upright bass, soft drums", (80, 110)),
-        ("flamenco", "flamenco guitar melody", "violin", "palmas handclaps, cajon", (90, 125)),
-        ("tango", "bandoneon melody", "violin", "piano, upright bass", (100, 125)),
-        ("deep house with sung vocals", "warm synth chords melody", "electric piano", "round bass, four on the floor drums", (116, 124)),
-        ("electro pop", "plucked synth melody", "airy pads", "synth bass, electronic drums", (95, 122)),
-        ("mariachi", "trumpet melody", "violin", "vihuela, guitarron", (95, 130)),
-        ("desert rock", "baritone guitar melody", "slide guitar", "bass guitar, loose drums", (85, 115))],
-    "eerie": [
-        ("dark ambient folk", "bowed cello melody", "acoustic guitar", "low drones, frame drum", (55, 75)),
-        ("gothic country", "baritone guitar melody", "fiddle", "slow brushes, upright bass", (60, 80)),
-        ("noir jazz", "muted trumpet melody", "piano", "upright bass, brushed drums", (55, 75)),
-        ("downtempo trip hop", "electric piano melody", "bowed strings", "sub bass, slow breakbeat", (65, 82)),
-        ("post-rock", "delayed electric guitar melody", "cello", "slow swelling drums, bass guitar", (60, 85)),
-        ("dark synth ballad", "analog synth melody", "glassy bells", "slow synth bass, sparse drums", (60, 80)),
-        ("doom blues", "slide guitar melody", "low organ", "slow heavy drums, bass guitar", (55, 72)),
-        ("chamber lament", "viola melody", "harp", "low string ensemble", (50, 70))],
-    "combat": [
-        ("industrial metal", "down-tuned guitar riff melody", "distorted synth", "pounding machine drums, heavy bass", (115, 145)),
-        ("heavy metal", "electric guitar melody", "second harmony guitar", "double kick drums, bass guitar", (130, 165)),
-        ("doom metal", "fuzz guitar melody", "low organ", "slow crushing drums, bass guitar", (70, 90)),
-        ("hardcore punk", "distorted guitar melody", "shouted gang backing", "fast drums, picked bass", (155, 180)),
-        ("dark synthwave", "gritty analog synth melody", "electric guitar", "driving synth bass, hard drums", (110, 135)),
-        ("drum and bass", "dark reese bass melody", "staccato strings", "fast breakbeat drums", (165, 176)),
-        ("dark hybrid orchestral", "low brass melody", "staccato strings", "taiko, sub bass", (110, 145)),
-        ("stoner rock", "fuzz guitar riff melody", "wah guitar", "heavy groove drums, bass guitar", (95, 125)),
-        ("outlaw country rock", "baritone guitar melody", "slide guitar", "galloping drums, bass guitar", (120, 145)),
-        ("dark flamenco", "flamenco guitar melody", "low strings", "cajon, handclaps, deep drums", (115, 145)),
-        ("war drum folk", "hurdy-gurdy melody", "bagpipes", "war drums, low drone", (95, 125)),
-        ("trap metal", "distorted synth melody", "down-tuned guitar", "heavy sub bass, rapid hi-hats", (130, 155)),
-        ("big beat electronic rock", "distorted bass synth melody", "electric guitar", "loud breakbeat drums", (120, 140)),
-        ("blues rock", "overdriven guitar melody", "hammond organ", "hard shuffle drums, bass guitar", (105, 135))]}
 JOURNALS_PRODUCTION = {"calm": "authentic genre production, clean warm mix",
                        "eerie": "minor harmony, sparse spacious mix",
                        "combat": catalogue.COMBAT_PRODUCTION}
@@ -258,13 +202,19 @@ def image_problems(song, rows):
         [f"the title uses {', '.join(spent)}, already in other titles"] if spent else [])
 
 
+def genre_kind(folder):
+    return "combat" if folder in catalogue.COMBAT else "eerie" if folder in EERIE else "calm"
+
+
 def journals_genre(folder, attempt):
-    """(kind, genre row) for a journals song: the kind's genres in an order of the folder's own, so a folder uses every
-    genre once before it repeats one."""
-    kind = "combat" if folder in catalogue.COMBAT else "eerie" if folder in EERIE else "calm"
+    """(kind, genre row) for a journals song. A kind's genres are one shuffled deck dealt to its folders in turn, so
+    each genre is used equally often and a folder uses every genre once before it repeats one."""
+    kind = genre_kind(folder)
     genres = list(JOURNALS_GENRES[kind])
-    random.Random(f"journals-genres-{folder}").shuffle(genres)
-    return kind, genres[attempt % len(genres)]
+    random.Random(f"journals-genres-{kind}").shuffle(genres)
+    folders = [f for f in catalogue.BRIEFS if genre_kind(f) == kind]
+    start = sum(catalogue.BRIEFS[f][0] for f in folders[:folders.index(folder)])
+    return kind, genres[(start + attempt) % len(genres)]
 
 
 # theme: (brief for the lyric writer, angles, caption words outside combat, caption words in combat folders). Angles
@@ -557,6 +507,8 @@ def spec(theme, folder, attempt, rows, pools, mood=None):
         s.update(style=genre, arrangement=f"{lead}, {second}, {accompaniment}", bpm=rng.randint(*bpm_range),
                  key=rng.choice(catalogue.KEYS if kind == "calm" else catalogue.MINOR),
                  caption=f"{genre}, {singer}, {lead}, {second}, {accompaniment}, {mood}, {JOURNALS_PRODUCTION[kind]}")
+        if "three-four time" in accompaniment:
+            s["meter"] = "3"
     return s
 
 
@@ -571,7 +523,8 @@ def prompt(s, rows, problems=None):
     text = (f"Situation: the music folder \"{s['folder']}\" ({style}).\n"
             + (f"Theme: {brief}\n" if brief else "")
             + f"Mood: {s['mood']}.\nSinger: {s['singer']}.\n"
-            + (f"Genre: {s['style']}. Write the way this genre sings.\n" if s.get("style") else "")
+            + (f"Genre: {s['style']}. Write the way this genre sings, in plain English, with no "
+               "imitated accent.\n" if s.get("style") else "")
             + f"Arrangement: {s['arrangement']}.\n"
             f"Angle for this song: {s['angle']}.\nShape: {shape}\n")
     if s["theme"] == "journals":
