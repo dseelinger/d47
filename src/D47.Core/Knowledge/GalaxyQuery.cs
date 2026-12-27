@@ -47,6 +47,12 @@ public sealed record GalaxyFilter(string Name, GalaxyFilterKind Kind, IReadOnlyL
     /// </summary>
     public string? Presence { get; init; }
 
+    /// <summary>The key inside the filter's own object, for a filter on something the system lists, such as its bodies.</summary>
+    public string? Within { get; init; }
+
+    /// <summary>Why the filter takes no upper bound; null where it takes one.</summary>
+    public string? NoMaximum { get; init; }
+
     /// <summary>
     /// Takes several choices, comma-separated. The tool schema lists them in the description, because an enum
     /// would refuse the list.
@@ -220,6 +226,18 @@ public static class GalaxyFilters
         GalaxyFilter.ComparisonOf(
             "population", "population", "How many people live there. \"0\" means unpopulated.")
             .On(GalaxySearchKind.Stations, "system_population"),
+        GalaxyFilter.ComparisonOf(
+            "bodies", "body_count", "How many bodies the system has, stars included. \"10-\" means 10 or more."),
+        GalaxyFilter.ComparisonOf(
+            "furthest_body",
+            "bodies",
+            "How far the furthest body is from arrival, in light seconds, stars included. A minimum only: "
+            + "\"20000-\" means at least 20,000.")
+            with
+            {
+                Within = "distance_to_arrival",
+                NoMaximum = "the search can find a body at least that far out, but not rule out one further",
+            },
         GalaxyFilter.FlagOf("colonised", "is_colonised", "Only colonised systems.")
             .On(GalaxySearchKind.Stations, "system_is_colonised"),
     ];
@@ -364,6 +382,13 @@ public static class GalaxyCriteria
                     failure =
                         $"I couldn't read '{value}' as a range for {filter.Name}. "
                         + "Give it as a number, or as two numbers separated by a dash.";
+                    return false;
+                }
+
+                if (max is not null && filter.NoMaximum is { } reason)
+                {
+                    failure =
+                        $"{filter.Name} takes only a minimum, written with a trailing dash like \"20000-\": {reason}.";
                     return false;
                 }
 

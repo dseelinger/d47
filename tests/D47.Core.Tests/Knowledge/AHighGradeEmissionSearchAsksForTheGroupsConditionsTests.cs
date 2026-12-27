@@ -36,6 +36,18 @@ public sealed class AHighGradeEmissionSearchAsksForTheGroupsConditionsTests
     }
 
     [Fact]
+    public void EveryGroupAsksForTenBodiesAndOneAtLeast20000LightSecondsOut()
+    {
+        foreach (var group in EmissionRules.Groups)
+        {
+            var arguments = EmissionRules.SearchArguments(group);
+
+            Assert.Equal("10-", arguments["bodies"]);
+            Assert.Equal("20000-", arguments["furthest_body"]);
+        }
+    }
+
+    [Fact]
     public void OnlyAGroupWithAFactionStateLimitsTheReportAge()
     {
         foreach (var group in EmissionRules.Groups)

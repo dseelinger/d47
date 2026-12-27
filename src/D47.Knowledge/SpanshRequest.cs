@@ -47,7 +47,18 @@ internal static class SpanshRequest
             // controlling_minor_faction_state, because the field actually called "state" is honoured and
             // matches nothing.
             writer.WriteStartObject(criterion.Filter.FieldOn(kind));
-            WriteShape(writer, criterion);
+
+            if (criterion.Filter.Within is { } within)
+            {
+                writer.WriteStartObject(within);
+                WriteShape(writer, criterion);
+                writer.WriteEndObject();
+            }
+            else
+            {
+                WriteShape(writer, criterion);
+            }
+
             writer.WriteEndObject();
         }
 

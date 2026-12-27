@@ -26,6 +26,12 @@ public static class EmissionRules
     /// <summary>The population a system needs before a High Grade Emission is worth mentioning at all.</summary>
     public const long MinimumPopulation = 1_000_000;
 
+    /// <summary>The fewest bodies, stars included, a system needs before an emission search names it.</summary>
+    public const int MinimumBodies = 10;
+
+    /// <summary>How far out, in light seconds from arrival, a system's furthest body must be for an emission search to name it.</summary>
+    public const int MinimumFurthestBody = 20_000;
+
     /// <summary>The oldest report a search on a faction's state considers, in days.</summary>
     public const int StateReportAgeDays = 3;
 
@@ -64,7 +70,7 @@ public static class EmissionRules
 
     /// <summary>
     /// The Systems search that finds where <paramref name="group"/> is produced: allegiance, the controlling
-    /// faction's state, 500 light years, the population floor.
+    /// faction's state, 500 light years, the population floor, the number of bodies and the distance of the furthest.
     /// </summary>
     public static IReadOnlyDictionary<string, string> SearchArguments(EmissionGroup group)
     {
@@ -73,6 +79,8 @@ public static class EmissionRules
             ["distance"] = "500",
             ["allegiance"] = string.Join(",", group.Allegiances),
             ["population"] = MinimumPopulation.ToString(CultureInfo.InvariantCulture) + "-",
+            ["bodies"] = MinimumBodies.ToString(CultureInfo.InvariantCulture) + "-",
+            ["furthest_body"] = MinimumFurthestBody.ToString(CultureInfo.InvariantCulture) + "-",
         };
 
         if (group.States.Count > 0)

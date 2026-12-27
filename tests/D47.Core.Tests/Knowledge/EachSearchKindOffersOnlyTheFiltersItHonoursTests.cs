@@ -77,7 +77,7 @@ public class EachSearchKindOffersOnlyTheFiltersItHonoursTests
             [
                 "distance", "allegiance", "government", "primary_economy", "security", "state", "faction",
                 "controlling_faction", "power", "acquiring_power", "power_state",
-                "population", "colonised",
+                "population", "bodies", "furthest_body", "colonised",
             ],
             GalaxyFilters.For(GalaxySearchKind.Systems).Select(filter => filter.Name));
 

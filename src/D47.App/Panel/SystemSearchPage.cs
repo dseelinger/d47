@@ -40,6 +40,8 @@ public sealed class SystemSearchPage : GalaxySearchPage
     private readonly RangeReadout _distanceReadout;
 
     private readonly MinimumPopulation _population = new(Field("minimum population", mono: true));
+    private readonly TextBox _bodies = Field("minimum bodies", mono: true);
+    private readonly TextBox _furthestBody = Field("furthest body at least, in light seconds", mono: true);
     private readonly CheckBox _colonised = LabeledCheckBox.Caps("Only colonised systems");
     private readonly TextBox _controllingFaction = Field("controlling faction");
     private readonly TextBox _faction = Field("a faction present");
@@ -112,6 +114,8 @@ public sealed class SystemSearchPage : GalaxySearchPage
         Put(arguments, "near", _near.Text);
         Put(arguments, "distance", Range(_distanceFrom.Text, _distanceTo.Text));
         Put(arguments, "population", _population.Asked);
+        Put(arguments, "bodies", MinimumPopulation.Argument(unpopulated: false, _bodies.Text));
+        Put(arguments, "furthest_body", MinimumPopulation.Argument(unpopulated: false, _furthestBody.Text));
         Put(arguments, "controlling_faction", _controllingFaction.Text);
         Put(arguments, "faction", _faction.Text);
         Put(arguments, "power_state", _powerState.SelectedIndex > 0 ? _powerState.SelectedItem : null);
@@ -137,7 +141,7 @@ public sealed class SystemSearchPage : GalaxySearchPage
 
     public override void ClearForm()
     {
-        foreach (var box in (TextBox[])[_near, _distanceFrom, _distanceTo, _controllingFaction, _faction])
+        foreach (var box in (TextBox[])[_near, _distanceFrom, _distanceTo, _bodies, _furthestBody, _controllingFaction, _faction])
         {
             box.Text = string.Empty;
         }
@@ -160,6 +164,8 @@ public sealed class SystemSearchPage : GalaxySearchPage
         Fill(_near, _nearNames, Get("near") ?? string.Empty);
         (_distanceFrom.Text, _distanceTo.Text) = Split(Get("distance"));
         _population.Set(Get("population"));
+        _bodies.Text = Minimum(Get("bodies"));
+        _furthestBody.Text = Minimum(Get("furthest_body"));
         Fill(_controllingFaction, _controllingFactionNames, Get("controlling_faction") ?? string.Empty);
         Fill(_faction, _factionNames, Get("faction") ?? string.Empty);
         _age.Set(Get("max_report_age_hours"));
@@ -316,6 +322,8 @@ public sealed class SystemSearchPage : GalaxySearchPage
                 Labelled("Economy", _pickers["primary_economy"].Picker),
                 Labelled("Security", _pickers["security"].Picker)),
             Labelled("Minimum population", _population),
+            Labelled("Minimum bodies", _bodies),
+            Labelled("Furthest body at least (LS)", _furthestBody),
             _colonised));
 
         form.Children.Add(Group(
@@ -403,8 +411,16 @@ public sealed class SystemSearchPage : GalaxySearchPage
         "distance from" => _distanceFrom,
         "distance to" => _distanceTo,
         "minimum population" => _population.Box,
+        "minimum bodies" => _bodies,
+        "furthest body" => _furthestBody,
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, "No such text field."),
     };
+
+    /// <summary>A range argument's minimum as its box shows it; empty for none.</summary>
+    private static string Minimum(string? range) =>
+        range is not null && GalaxyCriteria.TryParseRange(range, out var min, out _) && min is > 0
+            ? min.Value.ToString("N0", CultureInfo.InvariantCulture)
+            : string.Empty;
 
     /// <summary>The form's span written as the tool reads one: "50", "10-50" or "10-".</summary>
     public static string? Range(string? from, string? to)

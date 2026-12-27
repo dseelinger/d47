@@ -312,7 +312,7 @@ not carry it, which is a fact about the index.
 state yields, the answer becomes a system search:
 
 ```text
-Nearest systems reported Independent-aligned, in Boom, over 1,000,000 people, in reports from the last 3 days:
+Nearest systems reported Independent-aligned, in Boom, over 1,000,000 people, 10 or more bodies, the furthest at least 20,000 ls out, in reports from the last 3 days:
   Alpha Centauri — 4.4 ly, population 12,000,000
 ```
 
@@ -463,13 +463,14 @@ It never says a shorter range cannot make the trip — nothing shorter has actua
 
 Ask where to get one of the ten materials that come from High Grade Emissions and D47 searches on
 the conditions in [the callout's table](callouts.md#emissions) — the system's allegiance, the
-controlling faction's state where the material has one, and a population over a million. A
+controlling faction's state where the material has one, a population over a million, 10 or more
+bodies, and a furthest body at least 20,000 light seconds from arrival. Stars count as bodies. A
 minority faction's state can produce its materials too, but rarely, so the search leaves those systems
 out. A faction's state is often over within days, so a search on one considers only reports from the
 last 3 days; a search on allegiance alone takes a report of any age:
 
 ```
-Nearest systems reported Empire-aligned, over 1,000,000 people:
+Nearest systems reported Empire-aligned, over 1,000,000 people, 10 or more bodies, the furthest at least 20,000 ls out:
   Cubeo — 12.4 ly, population 20,000,000
 ```
 

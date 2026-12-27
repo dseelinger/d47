@@ -130,7 +130,7 @@ public class HowToObtainLeadsWithTheFastestSiteTests
     public void AManufacturedMaterialLeadsWithWhatToSearchFor()
     {
         Assert.Equal(
-            "High Grade Emission — search for Independent or Alliance · War or Civil War · population over 1,000,000 · reported in the last 3 days.",
+            "High Grade Emission — search for Independent or Alliance · War or Civil War · population over 1,000,000 · 10 or more bodies · furthest body at least 20,000 ls · reported in the last 3 days.",
             Steps("militarygradealloys")[0]);
     }
 
@@ -138,7 +138,7 @@ public class HowToObtainLeadsWithTheFastestSiteTests
     public void AMaterialFoundByAllegianceAloneNamesNoReportAge()
     {
         Assert.Equal(
-            "High Grade Emission — search for Empire · population over 1,000,000.",
+            "High Grade Emission — search for Empire · population over 1,000,000 · 10 or more bodies · furthest body at least 20,000 ls.",
             Steps("imperialshielding")[0]);
     }
 

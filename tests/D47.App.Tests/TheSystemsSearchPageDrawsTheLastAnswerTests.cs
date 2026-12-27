@@ -329,6 +329,8 @@ public sealed class TheSystemsSearchPageDrawsTheLastAnswerTests
         page.Type("distance from", "10");
         page.Type("distance to", "50");
         page.Type("minimum population", "1000");
+        page.Type("minimum bodies", "10");
+        page.Type("furthest body", "20000");
         page.Type("controlling_faction", "Diamond Frogs");
         page.Type("faction", "Diamond Frogs");
 
@@ -671,18 +673,49 @@ public sealed class TheSystemsSearchPageDrawsTheLastAnswerTests
     }
 
     [AvaloniaFact]
+    public void TheBodyLimitsFillFromAnAnswerAndAreSentAndCleared()
+    {
+        var world = new World();
+        world.Board.Post(Posting(new Dictionary<string, string> { ["bodies"] = "10-", ["furthest_body"] = "20000-" }, TwoSystems));
+        var (panel, window) = Shown(world);
+        var page = Page(panel);
+
+        Assert.Equal("10-", page.FormArguments()["bodies"]);
+        Assert.Equal("20000-", page.FormArguments()["furthest_body"]);
+
+        page.Type("minimum bodies", "25");
+        page.Type("furthest body", "100,000");
+        Assert.Equal("25-", page.FormArguments()["bodies"]);
+        Assert.Equal("100000-", page.FormArguments()["furthest_body"]);
+
+        page.ClearForm();
+        Assert.DoesNotContain("bodies", page.FormArguments().Keys);
+        Assert.DoesNotContain("furthest_body", page.FormArguments().Keys);
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void TheSystemsPageIsCaptured()
     {
         using var look = AppLook.Put();
 
         var world = new World();
-        world.Board.Post(Posting(new Dictionary<string, string> { ["faction"] = "Diamond Frogs", ["distance"] = "50" }, TwoSystems) with { Notes = "Read as Diamond Frogs." });
+        world.Board.Post(Posting(new Dictionary<string, string> { ["faction"] = "Diamond Frogs", ["distance"] = "50", ["bodies"] = "10-", ["furthest_body"] = "20000-" }, TwoSystems) with { Notes = "Read as Diamond Frogs." });
         world.Store.Add("Frogs in boom", "search_systems", new Dictionary<string, string> { ["state"] = "Boom" }, AskedAt, []);
         var (panel, window) = Shown(world);
 
         using (var frame = window.CaptureRenderedFrame()!)
         {
             frame.SaveCapture("search-systems.png");
+        }
+
+        Page(panel).GetLogicalDescendants().OfType<CheckBox>().Single(box => box.Content as string == "Only colonised systems").BringIntoView();
+        Dispatcher.UIThread.RunJobs();
+
+        using (var frame = window.CaptureRenderedFrame()!)
+        {
+            frame.SaveCapture("search-systems-body-limits.png");
         }
 
         Press(Named(panel, GalaxySearchPage.SaveName));

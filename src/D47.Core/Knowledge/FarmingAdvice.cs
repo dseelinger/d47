@@ -190,6 +190,9 @@ public static class FarmingAdvice
 
             search.Add(
                 $"population over {EmissionRules.MinimumPopulation.ToString("N0", CultureInfo.InvariantCulture)}");
+            search.Add($"{EmissionRules.MinimumBodies} or more bodies");
+            search.Add(
+                $"furthest body at least {EmissionRules.MinimumFurthestBody.ToString("N0", CultureInfo.InvariantCulture)} ls");
 
             if (EmissionRules.MaxReportAgeHours(group) is not null)
             {

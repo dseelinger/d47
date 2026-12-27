@@ -239,6 +239,8 @@ public static class MaterialGuide
             string.Join(" or ", group.Allegiances.Select(allegiance => $"{allegiance}-aligned"))
             + (conditions.Count > 1 ? $", controlling faction in {conditions[1]}" : string.Empty)
             + $", over {EmissionRules.MinimumPopulation.ToString("N0", CultureInfo.InvariantCulture)} people"
+            + $", {EmissionRules.MinimumBodies} or more bodies"
+            + $", the furthest at least {EmissionRules.MinimumFurthestBody.ToString("N0", CultureInfo.InvariantCulture)} ls out"
             + (reportAge is null ? string.Empty : $", in reports from the last {EmissionRules.StateReportAgeDays} days");
 
         if (populous.Count == 0)

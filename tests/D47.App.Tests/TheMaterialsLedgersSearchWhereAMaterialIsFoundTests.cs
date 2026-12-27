@@ -188,6 +188,8 @@ public sealed class TheMaterialsLedgersSearchWhereAMaterialIsFoundTests
         var form = panel.GetVisualDescendants().OfType<SystemSearchPage>().Single().FormArguments();
         Assert.Equal("Empire", form["allegiance"]);
         Assert.Equal("1000000-", form["population"]);
+        Assert.Equal("10-", form["bodies"]);
+        Assert.Equal("20000-", form["furthest_body"]);
         Assert.Equal("500", form["distance"]);
         Assert.DoesNotContain("max_report_age_hours", form.Keys);
 

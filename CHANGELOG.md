@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: every **HGE** search, from the Materials page or by asking D47 where to find the material, looks only for systems with 10 or more bodies and a furthest body at least 20,000 light seconds from arrival. Both limits are new fields on Search > Systems, **Minimum bodies** and **Furthest body at least (LS)**, so you can change or clear them there and use them in any systems search. You can also ask for them, as in "systems with at least 20 bodies".
+
 Added: two columns for the table on Search > Systems, **Bodies** and **Furthest body**. **Bodies** is how many bodies the system has, stars included, and pressing its header sorts the whole search, most bodies first. **Furthest body** is the distance in light seconds from arrival to the furthest body reported, stars included, and pressing its header sorts the rows fetched so far. Both are off until you add them with **Columns**. You can also ask for the systems with the most bodies.
 
 Fixed: the farming advice for the brain trees at HR 3230 3 a a, 45.66, -30.49 says no relog is needed to fill up on Selenium. Before, it said the site does not reliably respawn on a relog and told you to move on. Technetium still names HIP 36601 C 5 a as the fastest site, and now also names HR 3230 3 a a, -11.1265, 60.382 as the nearer one for a small amount.
