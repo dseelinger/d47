@@ -143,7 +143,14 @@ public class UsageCountsAreSentOncePerCompletedDayTests
         await rig.Call("open_tool", ToolCaller.Commander);
         rig.Now = Tuesday.AddDays(1);
 
-        await Task.WhenAll(rig.Reporter.SendDueAsync(), rig.Reporter.SendDueAsync());
+        // The first request stays open until the second send has started.
+        var release = new TaskCompletionSource();
+        rig.SlowSend = () => release.Task;
+        var first = rig.Reporter.SendDueAsync();
+        var second = rig.Reporter.SendDueAsync();
+        Assert.Single(rig.Bodies);
+        release.SetResult();
+        await Task.WhenAll(first, second);
 
         Assert.Single(rig.Bodies);
     }
@@ -357,8 +364,6 @@ public class UsageCountsAreSentOncePerCompletedDayTests
                 {
                     await slow();
                 }
-
-                await Task.Delay(20, cancellationToken);
 
                 return new HttpResponseMessage(rig.Status);
             }
