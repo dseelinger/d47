@@ -50,6 +50,9 @@ public sealed record GalaxyFilter(string Name, GalaxyFilterKind Kind, IReadOnlyL
     /// <summary>The key inside the filter's own object, for a filter on something the system lists, such as its bodies.</summary>
     public string? Within { get; init; }
 
+    /// <summary>The largest number the service accepts for the filter; it fails the whole search on a larger one. Null for no limit.</summary>
+    public double? Largest { get; init; }
+
     /// <summary>Why the filter takes no upper bound; null where it takes one.</summary>
     public string? NoMaximum { get; init; }
 
@@ -227,7 +230,8 @@ public static class GalaxyFilters
             "population", "population", "How many people live there. \"0\" means unpopulated.")
             .On(GalaxySearchKind.Stations, "system_population"),
         GalaxyFilter.ComparisonOf(
-            "bodies", "body_count", "How many bodies the system has, stars included. \"10-\" means 10 or more."),
+            "bodies", "body_count", "How many bodies the system has, stars included. \"10-\" means 10 or more.")
+            with { Largest = int.MaxValue },
         GalaxyFilter.ComparisonOf(
             "furthest_body",
             "bodies",

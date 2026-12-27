@@ -18,10 +18,19 @@ public class ASystemSearchLimitsTheNumberOfBodiesAndTheFurthestTests
             .GetProperty("filters").GetProperty(field).GetRawText();
     }
 
+    /// <summary>The service answers HTTP 500 to a body_count above the 32-bit maximum.</summary>
+    [Fact]
+    public void TheNumberOfBodiesNeverExceedsWhatTheServiceAccepts()
+    {
+        Assert.Equal(
+            """{"value":["2147483647","2147483647"],"comparison":"<=>"}""",
+            Unescaped(Filter("bodies", "5000000000-9000000000", "body_count")));
+    }
+
     [Fact]
     public void TheNumberOfBodiesIsAComparisonOnBodyCount()
     {
-        Assert.Equal("""{"value":["10","1000000000000"],"comparison":"<=>"}""", Unescaped(Filter("bodies", "10-", "body_count")));
+        Assert.Equal("""{"value":["10","2147483647"],"comparison":"<=>"}""", Unescaped(Filter("bodies", "10-", "body_count")));
         Assert.Equal("""{"value":["10","50"],"comparison":"<=>"}""", Unescaped(Filter("bodies", "10-50", "body_count")));
     }
 

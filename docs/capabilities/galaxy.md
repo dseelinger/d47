@@ -343,6 +343,9 @@ Written flat, as `distance_to_arrival` or `bodies.distance_to_arrival`, the serv
 (probed on 2026-12-27). It matches a system when any one body is in the range, which is right for a minimum and
 wrong for a maximum, so `furthest_body` takes only a minimum and D47 refuses an upper bound.
 
+`bodies` is sent as `body_count`, whose upper bound is 2147483647 when none is given. The service answers HTTP 500 to
+a larger one (probed on 2026-12-27), where the other comparisons accept 1000000000000.
+
 #### A worse trap than the misspelling: a real filter that matches nothing
 
 `state` is not sent under the name `state`, and finding that out cost a measurement rather than a

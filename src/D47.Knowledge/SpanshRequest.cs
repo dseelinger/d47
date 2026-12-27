@@ -110,9 +110,10 @@ internal static class SpanshRequest
                 break;
 
             case GalaxyFilterKind.Comparison:
+                var largest = criterion.Filter.Largest ?? UnboundedMax;
                 writer.WriteStartArray("value");
-                writer.WriteStringValue(Number(criterion.Min ?? 0));
-                writer.WriteStringValue(Number(criterion.Max ?? UnboundedMax));
+                writer.WriteStringValue(Number(Math.Min(criterion.Min ?? 0, largest)));
+                writer.WriteStringValue(Number(Math.Min(criterion.Max ?? largest, largest)));
                 writer.WriteEndArray();
                 writer.WriteString("comparison", "<=>");
                 break;
