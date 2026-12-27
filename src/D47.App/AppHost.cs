@@ -4795,6 +4795,11 @@ public sealed class AppHost : IDisposable
 
         // Drained every tick, so page updates do not fill the shared inbox and push out module lines.
         tick.Add("module-pages", _ => host._modules?.TakeResourceUpdates());
+
+        var moduleAudio = new D47.Core.Modules.ModuleAudio(
+            host.Audio, host.Music, () => host._modules?.Host.AnyPlaying ?? false, busy => host._modules?.Host.TellBusy(busy));
+
+        tick.Add("module-audio", context => moduleAudio.Tick(context.Now));
     }
 
     private static void StartRunning(AppHost host, FoundationParts foundations, LoopParts loop, ServiceParts services, bool startTicking)

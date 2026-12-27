@@ -50,14 +50,28 @@ public partial class TheModuleDocsPageQuotesTheCodeAndItsExamplesParseTests
     [Fact]
     public void TheSayExampleHasTheKeyAndTextTheModuleHostReads()
     {
-        var example = Assert.Single(Blocks("json"), block => Parsed(block).TryGetProperty("method", out _));
-        var root = Parsed(example);
-        var parameters = root.GetProperty("params");
+        var parameters = Params("notifications/d47/say");
 
-        Assert.Equal("notifications/d47/say", root.GetProperty("method").GetString());
         Assert.False(string.IsNullOrEmpty(parameters.GetProperty("key").GetString()));
         Assert.InRange(parameters.GetProperty("text").GetString()!.Length, 1, ModuleLine.MaxText);
     }
+
+    [Theory]
+    [InlineData("notifications/d47/busy", "busy")]
+    [InlineData("notifications/d47/playing", "playing")]
+    public void TheAudioExamplesHaveOneTrueOrFalseProperty(string method, string name)
+    {
+        var property = Assert.Single(Params(method).EnumerateObject());
+
+        Assert.Equal(name, property.Name);
+        Assert.Contains(property.Value.ValueKind, new[] { JsonValueKind.True, JsonValueKind.False });
+    }
+
+    /// <summary>The <c>params</c> of the page's one example of a notification.</summary>
+    private static JsonElement Params(string method) =>
+        Assert.Single(
+            Blocks("json").Select(Parsed),
+            root => root.TryGetProperty("method", out var name) && name.GetString() == method).GetProperty("params");
 
     [Fact]
     public void TheToolExampleIsAnObjectSchemaWithPhrasesThatSurviveAsStrings()

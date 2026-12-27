@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: a module that plays its own audio can share the speakers with D47. D47 tells each module that is turned on when D47 is speaking or listening, or playing a story, book, podcast or video, so the module can pause, and tells it again half a second after that is over. It never tells the module what was said. A module can tell D47 that it is playing, and until it stops, ambient music waits and invented chatter is not played. The module has to be written to use this: see "Playing audio of your own" in [Writing a module](docs/modules.md). **Privacy and egress** says what a module is told.
+
 Fixed: when a search on Search > Systems with a **Max report age** fails because the galaxy search can't be reached, the page says **GALAXY SEARCH UNAVAILABLE** and offers **RETRY**. Before, it said **FILTER REFUSED** with no way to retry. This includes the **HGE** searches that depend on a faction's state.
 
 Changed: an **HGE** search that depends on a faction's state, from the Materials page or by asking D47 where to find the material, finds only systems where Spansh lists that state as active for the controlling faction. Spansh often reports a state without listing it as active, and that state is usually wrong. Search > Systems has a new checkbox under the controlling faction's state, **Only states listed as active**, so you can turn this off for an HGE search or use it in any search for a state. D47 checks the first 300 matches at most, and says so when it stops there. In the results table, a state that is not listed as active is marked, as in "Boom (unconfirmed)".

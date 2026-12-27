@@ -17,6 +17,7 @@ public enum MusicYield
     Podcast,
     Book,
     Video,
+    Module,
 }
 
 /// <summary>What the audio player tool does to the player.</summary>
@@ -639,7 +640,8 @@ public sealed class AmbientMusic(
             {
                 return _yieldingTo.Contains(MusicYield.Podcast) ? "Ambient music waits while a podcast plays."
                     : _yieldingTo.Contains(MusicYield.Video) ? "Ambient music waits while a video plays."
-                    : "Ambient music waits while a book is read.";
+                    : _yieldingTo.Contains(MusicYield.Book) ? "Ambient music waits while a book is read."
+                    : "Ambient music waits while a module plays.";
             }
 
             Interlocked.Exchange(ref _stirred, 1);

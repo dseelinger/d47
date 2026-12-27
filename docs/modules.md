@@ -128,7 +128,8 @@ A module is off until the Commander turns it on in Settings.
 D47 is the MCP client. It starts the program with `ProcessStartInfo` set to redirect all three
 standard streams in UTF-8, in the module's folder, with your `args`. Standard error lines are
 written to d47's log. The client declares no capabilities: no sampling, no roots, no
-elicitation. It names itself `d47`, and registers handlers for exactly two notifications.
+elicitation. It names itself `d47`, and reads exactly three notifications: the two handled here, and
+`notifications/d47/playing`, which is read in the order you send it.
 
 ```csharp
 ClientInfo = new Implementation
@@ -147,8 +148,8 @@ new(NotificationMethods.ResourceUpdatedNotification, OnResourceUpdated),
 },
 ```
 
-The methods d47 sends are `initialize`, `ping`, `tools/list`, `tools/call` and
-`resources/read`. A module that does not implement `resources/read` for `d47://pages/<id>` has
+The methods d47 sends are `initialize`, `ping`, `tools/list`, `tools/call`, `resources/read`
+and `notifications/d47/busy`. A module that does not implement `resources/read` for `d47://pages/<id>` has
 no pages.
 
 ### Saying a line
@@ -184,6 +185,49 @@ return TimeSpan.FromSeconds(Math.Max(ModulePlace.Seconds(chosen.Interval, manife
 
 The announcement key is `module.<id>.<key>`, so one module cannot use another's key. Notices
 wait in a queue of at most 256 and the oldest is dropped past that.
+
+### Playing audio of your own
+
+Two optional notifications let a module that plays audio share the speakers with d47. A module that
+uses neither runs as any other.
+
+D47 sends `notifications/d47/busy` to every running module:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "notifications/d47/busy",
+  "params": { "busy": true }
+}
+```
+
+`busy` is `true` while the microphone is open, a voice turn is running, d47 is speaking, or a
+story, book, podcast or video of d47's own is playing. Ambient music does not count. It is `false`
+once all of those have been over for half a second:
+
+```csharp
+public static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(500);
+```
+
+D47 sends the current state when the module starts running, and after that only changes. A module
+that is slow to read its input may miss a change that was undone in the meantime, but is always sent
+the latest state. Pause or lower your audio on `true` and carry on at `false`.
+
+A module sends `notifications/d47/playing` when its audio starts and when it stops:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "notifications/d47/playing",
+  "params": { "playing": true }
+}
+```
+
+`playing` is `true` or `false`; anything else is ignored. While any module is playing, ambient music
+fades out and waits, and invented chatter is not played. Asking for music is then answered with
+"Ambient music waits while a module plays." D47 still speaks its callouts and answers. Keep `playing`
+at `true` while your audio is paused for `busy`, and send `false` when it ends or the Commander pauses
+it. D47 clears the state when the module stops, exits or is turned off.
 
 ### Tools
 
@@ -328,5 +372,5 @@ D47 cannot see what a module sends or where. The **Privacy and egress** section 
 each module that is turned on:
 
 ```csharp
-var what = $"{m.Manifest.Name} runs as its own program on this PC. D47 does not see what it sends or where.";
+var what = $"{m.Manifest.Name} runs as its own program on this PC. D47 does not see what it sends or where. D47 tells it when D47 is speaking or listening, never what was said.";
 ```

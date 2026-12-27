@@ -179,8 +179,119 @@ public sealed class AModuleRunsAndIsRestartedAfterACrashTests : IDisposable
         Assert.Equal(new ModuleResourceUpdated("fake", "d47://pages/main"), await NextNotice());
     }
 
-    private static Dictionary<string, object?> Args(params (string Name, string Value)[] pairs) =>
-        pairs.ToDictionary(pair => pair.Name, pair => (object?)pair.Value);
+    [Fact]
+    public async Task ItIsToldTheBusyStateWhenItStartsAndThenOnlyChanges()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+
+        _host.TellBusy(true);
+        _host.TellBusy(false);
+        _host.TellBusy(true);
+        _host.Apply([_module], _ => true);
+        await Until(ModuleStatus.Running, from: 0);
+        await UntilHeard("true", cancellation);
+
+        _host.TellBusy(true);
+        _host.TellBusy(false);
+        await UntilHeard("true false", cancellation);
+
+        _host.TellBusy(false);
+        _host.TellBusy(true);
+        await UntilHeard("true false true", cancellation);
+    }
+
+    [Fact]
+    public async Task AModuleThatStartsWhileD47IsQuietIsToldSo()
+    {
+        _host.Apply([_module], _ => true);
+        await Until(ModuleStatus.Running, from: 0);
+
+        await UntilHeard("false", TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task AModuleThatIgnoresBusyRunsAsBefore()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+
+        _host.Apply([_module with { Manifest = _module.Manifest with { Args = ["--deaf"] } }], _ => true);
+        await Until(ModuleStatus.Running, from: 0);
+
+        _host.TellBusy(true);
+        _host.TellBusy(false);
+
+        Assert.Equal(new ModuleToolResult(false, "hello"), await _host.CallToolAsync("fake", "echo", Args(("text", "hello")), cancellation));
+        Assert.Equal(string.Empty, (await _host.CallToolAsync("fake", "busy", Args(), cancellation)).Text);
+        Assert.Equal(ModuleStatus.Running, Assert.Single(_host.Statuses).Status);
+    }
+
+    [Fact]
+    public async Task ItIsPlayingFromWhenItSaysSoUntilItSaysItIsNot()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+
+        _host.Apply([_module], _ => true);
+        await Until(ModuleStatus.Running, from: 0);
+        Assert.False(_host.AnyPlaying);
+
+        await Play(cancellation, true);
+        await UntilPlaying(true);
+
+        await Play(cancellation, [.. Enumerable.Range(0, 101).Select(i => i % 2 == 1)]);
+        await UntilPlaying(false);
+    }
+
+    [Fact]
+    public async Task ACrashOrBeingTurnedOffClearsPlaying()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+
+        _host.Apply([_module], _ => true);
+        await Until(ModuleStatus.Running, from: 0);
+        await Play(cancellation, true);
+        await UntilPlaying(true);
+
+        var seen = Count();
+        await Kill(cancellation);
+        await UntilPlaying(false);
+        await Until(ModuleStatus.Running, from: seen);
+        Assert.False(_host.AnyPlaying);
+
+        await Play(cancellation, true);
+        await UntilPlaying(true);
+        _host.Apply([_module], _ => false);
+        Assert.False(_host.AnyPlaying);
+    }
+
+    private async Task Play(CancellationToken cancellation, params bool[] states) =>
+        Assert.Equal("sent", (await _host.CallToolAsync("fake", "play", Args(("states", states)), cancellation)).Text);
+
+    private async Task UntilPlaying(bool playing)
+    {
+        var deadline = Stopwatch.StartNew();
+
+        while (_host.AnyPlaying != playing)
+        {
+            Assert.True(deadline.Elapsed < Patience, $"AnyPlaying stayed {!playing}.");
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+    }
+
+    /// <summary>Waits for the module to have heard exactly <paramref name="states"/>, in order.</summary>
+    private async Task UntilHeard(string states, CancellationToken cancellation)
+    {
+        var deadline = Stopwatch.StartNew();
+        string heard;
+
+        while ((heard = (await _host.CallToolAsync("fake", "busy", Args(), cancellation)).Text) != states)
+        {
+            Assert.True(deadline.Elapsed < Patience, $"The module heard '{heard}', not '{states}'.");
+            await Task.Delay(20, cancellation);
+        }
+    }
+
+    private static Dictionary<string, object?> Args(params (string Name, object? Value)[] pairs) =>
+        pairs.ToDictionary(pair => pair.Name, pair => pair.Value);
 
     private static bool Alive(int pid)
     {

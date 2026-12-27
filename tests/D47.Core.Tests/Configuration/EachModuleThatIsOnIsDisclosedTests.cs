@@ -24,7 +24,7 @@ public class EachModuleThatIsOnIsDisclosedTests
 
         var entry = Assert.Single(entries, e => e.Id.StartsWith("module.", StringComparison.Ordinal));
         Assert.Equal("module.beta", entry.Id);
-        Assert.Equal("Beta Module runs as its own program on this PC. D47 does not see what it sends or where.", entry.What);
+        Assert.Equal("Beta Module runs as its own program on this PC. D47 does not see what it sends or where. D47 tells it when D47 is speaking or listening, never what was said.", entry.What);
         Assert.True(entry.Active);
         Assert.Equal(EgressDisclosure.Ids.Count + 1, entries.Count);
         Assert.Equal("module.beta", entries[^1].Id);

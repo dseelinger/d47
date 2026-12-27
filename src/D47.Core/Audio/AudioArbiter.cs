@@ -160,6 +160,7 @@ public sealed class AudioArbiter(IAudioSink sink, ILogger<AudioArbiter> logger) 
 
     private long? _video;
     private bool _videoPlaying;
+    private bool _modulePlaying;
 
     private sealed record Pending(long Id, AudioRequest Request);
 
@@ -368,6 +369,15 @@ public sealed class AudioArbiter(IAudioSink sink, ILogger<AudioArbiter> logger) 
         }
     }
 
+    /// <summary>Says whether a module is playing audio of its own. Overheard is refused while one is.</summary>
+    public void ModulePlays(bool playing)
+    {
+        lock (_gate)
+        {
+            _modulePlaying = playing;
+        }
+    }
+
     /// <summary>Pauses the hold: its group is dropped and refused until it resumes, and other speech plays again.</summary>
     public void PausePlayback()
     {
@@ -439,6 +449,27 @@ public sealed class AudioArbiter(IAudioSink sink, ILogger<AudioArbiter> logger) 
             lock (_gate)
             {
                 return _current is not null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether the microphone is open, a voice turn is running, anything queued is playing, or a story, book, podcast or
+    /// video plays, one paused by a callout or the microphone included. Ambient music and a module's audio do not count.
+    /// </summary>
+    public bool InUse
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _listening
+                    || _turnInFlight
+                    || _current is not null
+                    || (_playbackGroup is not null && !_playbackPaused)
+                    || _mediaPlaying
+                    || PodcastPlayingLocked
+                    || _videoPlaying;
             }
         }
     }
@@ -515,9 +546,9 @@ public sealed class AudioArbiter(IAudioSink sink, ILogger<AudioArbiter> logger) 
                 }
             }
 
-            if (request.Channel == AudioChannel.Overheard && (PodcastPlayingLocked || _mediaPlaying || _videoPlaying))
+            if (request.Channel == AudioChannel.Overheard && (PodcastPlayingLocked || _mediaPlaying || _videoPlaying || _modulePlaying))
             {
-                logger.LogDebug("A podcast, book or video is playing; {Clip} is not queued", request.Name);
+                logger.LogDebug("A podcast, book, video or module is playing; {Clip} is not queued", request.Name);
                 return;
             }
 

@@ -214,8 +214,9 @@ starting pauses a book or a podcast, and a book does not start or resume while a
 A book being read pauses at its sentence for speech or an alert, and once the callout ends it reads that
 sentence again. A callout is never dropped because a book is being read. Invented chatter is not played
 while a book is read or an episode plays, and ambient music fades out for either and stays silent: for a book until it
-stops or you pause it, and for a podcast until the episode stops. Ambient music on its own still ducks
-under every voice, and chatter plays over it.
+stops or you pause it, and for a podcast until the episode stops. Both also wait while a module you have
+turned on says it is playing audio. Ambient music on its own still ducks under every voice, and chatter
+plays over it.
 
 ### Every voice at one loudness
 

@@ -20,6 +20,7 @@ public sealed class ModuleHost : IDisposable
     private readonly Dictionary<string, ModuleRunner> _stopping = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ModuleStatusReport> _statuses = new(StringComparer.OrdinalIgnoreCase);
     private readonly JobObject _job = new();
+    private readonly BusySignal _busy = new();
     private readonly ILoggerFactory _loggers;
     private readonly ILogger<ModuleHost> _logger;
     private readonly TimeProvider _time;
@@ -51,6 +52,24 @@ public sealed class ModuleHost : IDisposable
             }
         }
     }
+
+    /// <summary>Whether any module that is on and running says it is playing audio.</summary>
+    public bool AnyPlaying
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _runners.Values.Any(runner => runner.Playing);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Sends each running module <c>notifications/d47/busy</c> when the state changes, and one that starts later the
+    /// state then. Returns at once; a module slow to read misses changes, never the latest state.
+    /// </summary>
+    public void TellBusy(bool busy) => _busy.Set(busy);
 
     /// <summary>Starts each ready module that is on and not already running, and stops every other one.</summary>
     public void Apply(IReadOnlyList<InstalledModule> installed, Func<string, bool> isOn)
@@ -242,7 +261,7 @@ public sealed class ModuleHost : IDisposable
             previous = stopped;
         }
 
-        var runner = new ModuleRunner(module, _job, Inbox, _loggers, _time, new ModuleRestarts(_restartWaits), Report);
+        var runner = new ModuleRunner(module, _job, Inbox, _busy, _loggers, _time, new ModuleRestarts(_restartWaits), Report);
         _runners[module.Manifest.Id] = runner;
         runner.Start(previous?.Ended ?? Task.CompletedTask);
     }

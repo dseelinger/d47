@@ -1327,7 +1327,7 @@ public static class EgressDisclosure
             .Where(m => settings.ModuleFor(m.Manifest.Id).Enabled)
             .Select(m =>
             {
-                var what = $"{m.Manifest.Name} runs as its own program on this PC. D47 does not see what it sends or where.";
+                var what = $"{m.Manifest.Name} runs as its own program on this PC. D47 does not see what it sends or where. D47 tells it when D47 is speaking or listening, never what was said.";
                 return new EgressEntry($"module.{m.Manifest.Id}", m.Manifest.Name, "not known to D47", what, Active: true, Summary: what);
             })];
 

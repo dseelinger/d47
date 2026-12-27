@@ -110,7 +110,7 @@ public class TheModulesPlaceStatesEachModuleTests
 
         Assert.Equal("Nothing while it is off.", ModulePlace.Leaves(off, module));
         Assert.Equal(
-            "Bounty ledger runs as its own program on this PC. D47 does not see what it sends or where.",
+            "Bounty ledger runs as its own program on this PC. D47 does not see what it sends or where. D47 tells it when D47 is speaking or listening, never what was said.",
             ModulePlace.Leaves(on, module));
     }
 

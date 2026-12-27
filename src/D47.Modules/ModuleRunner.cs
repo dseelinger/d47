@@ -12,6 +12,8 @@ namespace D47.Modules;
 internal sealed class ModuleRunner
 {
     public const string SayMethod = "notifications/d47/say";
+    public const string PlayingMethod = "notifications/d47/playing";
+    public const string BusyMethod = "notifications/d47/busy";
 
     /// <summary>How long a module has to exit on its own once its input is closed.</summary>
     private static readonly TimeSpan ExitGrace = TimeSpan.FromSeconds(2);
@@ -20,6 +22,7 @@ internal sealed class ModuleRunner
 
     private readonly JobObject _job;
     private readonly ModuleInbox _inbox;
+    private readonly BusySignal _busy;
     private readonly ILoggerFactory _loggers;
     private readonly ILogger _logger;
     private readonly TimeProvider _time;
@@ -28,11 +31,13 @@ internal sealed class ModuleRunner
     private readonly CancellationTokenSource _stop = new();
 
     private volatile Session? _session;
+    private volatile bool _playing;
 
     public ModuleRunner(
         ReadyModule module,
         JobObject job,
         ModuleInbox inbox,
+        BusySignal busy,
         ILoggerFactory loggers,
         TimeProvider time,
         ModuleRestarts restarts,
@@ -41,6 +46,7 @@ internal sealed class ModuleRunner
         Module = module;
         _job = job;
         _inbox = inbox;
+        _busy = busy;
         _loggers = loggers;
         _logger = loggers.CreateLogger<ModuleRunner>();
         _time = time;
@@ -51,6 +57,9 @@ internal sealed class ModuleRunner
     public ReadyModule Module { get; }
 
     public string Id => Module.Manifest.Id;
+
+    /// <summary>Whether the module last said it is playing audio; false once its process has ended.</summary>
+    public bool Playing => _playing;
 
     /// <summary>Completes once the runner has stopped and its process has ended.</summary>
     public Task Ended { get; private set; } = Task.CompletedTask;
@@ -137,7 +146,10 @@ internal sealed class ModuleRunner
                 line => _logger.LogInformation("Module {Id}: {Line}", Id, line),
                 CancellationToken.None);
 
-            var transport = new StreamClientTransport(process.StandardInput.BaseStream, process.StandardOutput.BaseStream, _loggers);
+            var transport = new InOrderTransport(
+                new StreamClientTransport(process.StandardInput.BaseStream, process.StandardOutput.BaseStream, _loggers),
+                PlayingMethod,
+                OnPlaying);
             var client = await McpClient.CreateAsync(transport, Options(), _loggers, stop).ConfigureAwait(false);
 
             await using (client.ConfigureAwait(false))
@@ -147,7 +159,17 @@ internal sealed class ModuleRunner
                 _logger.LogInformation("Module {Id} is running as process {Pid}", Id, process.Id);
                 _report(this, ModuleStatus.Running, health.LastAnswer);
 
-                await WatchAsync(process, client, health, stop).ConfigureAwait(false);
+                using var serving = CancellationTokenSource.CreateLinkedTokenSource(stop);
+                _ = TellBusyAsync(client, serving.Token);
+
+                try
+                {
+                    await WatchAsync(process, client, health, stop).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await serving.CancelAsync().ConfigureAwait(false);
+                }
             }
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
@@ -167,6 +189,8 @@ internal sealed class ModuleRunner
                 await Task.WhenAny(stderr, Task.Delay(ExitGrace, CancellationToken.None)).ConfigureAwait(false);
                 process.Dispose();
             }
+
+            _playing = false;
         }
 
         return health?.LastAnswer;
@@ -235,6 +259,36 @@ internal sealed class ModuleRunner
                 _logger.LogWarning("Module {Id} is {Status}; last answered at {LastAnswer:O}", Id, next, health.LastAnswer);
                 _report(this, next, health.LastAnswer);
             }
+        }
+    }
+
+    /// <summary>Sends the busy state now and at each change until cancelled, one send at a time.</summary>
+    private async Task TellBusyAsync(McpClient client, CancellationToken cancellation)
+    {
+        bool? told = null;
+
+        try
+        {
+            while (true)
+            {
+                var (busy, changed) = _busy.Read();
+
+                if (busy != told)
+                {
+                    await client.SendNotificationAsync(
+                        BusyMethod, new JsonObject { ["busy"] = busy }, cancellationToken: cancellation).ConfigureAwait(false);
+                    told = busy;
+                }
+
+                await changed.WaitAsync(cancellation).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Module {Id} could not be told whether d47 is busy", Id);
         }
     }
 
@@ -313,6 +367,18 @@ internal sealed class ModuleRunner
         }
 
         return ValueTask.CompletedTask;
+    }
+
+    private void OnPlaying(JsonRpcNotification notification)
+    {
+        if (notification.Params is JsonObject named && named["playing"] is JsonValue value && value.TryGetValue<bool>(out var playing))
+        {
+            _playing = playing;
+        }
+        else
+        {
+            _logger.LogDebug("Module {Id} sent a d47/playing without a true or false", Id);
+        }
     }
 
     private ValueTask OnResourceUpdated(JsonRpcNotification notification, CancellationToken cancellation)
