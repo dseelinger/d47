@@ -423,6 +423,25 @@ public sealed class TheSystemsSearchPageDrawsTheLastAnswerTests
     }
 
     [AvaloniaFact]
+    public void AnUnavailableServiceOffersRetryWhenTheSearchHasAReportAge()
+    {
+        const string Unreachable = "I couldn't reach the galaxy search — check the network connection.";
+
+        var world = new World() { Error = Unreachable };
+        var (panel, window) = Shown(world);
+        var page = Page(panel);
+
+        page.Run(new Dictionary<string, string> { ["state"] = "Boom", ["confirmed_state"] = "true", ["max_report_age_hours"] = "72" });
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("72", Assert.Single(world.Asked)["max_report_age_hours"]);
+        Assert.Equal(GalaxySearchView.Unavailable, page.View);
+        Assert.Contains(panel.GetVisualDescendants().OfType<Button>(), button => button.Name == GalaxySearchPage.RetryName);
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void ARefusedFilterDrawsTheToolsSentence()
     {
         const string Refusal = "I can't read 'far' as a distance.";

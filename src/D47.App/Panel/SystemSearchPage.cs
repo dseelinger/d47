@@ -203,9 +203,9 @@ public sealed class SystemSearchPage : GalaxySearchPage
 
     protected override bool Refusal(IReadOnlyDictionary<string, string> arguments)
     {
-        var requested = arguments
-            .Where(pair => pair.Key is not ("near" or "limit" or "order_by" or "order"))
-            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        var requested = GalaxyFilters.For(GalaxySearchKind.Systems)
+            .Where(filter => arguments.ContainsKey(filter.Name))
+            .ToDictionary(filter => filter.Name, filter => arguments[filter.Name], StringComparer.Ordinal);
 
         return !GalaxyCriteria.TryParse(GalaxySearchKind.Systems, requested, out _, out _)
                || !SearchSorts.TryParse(GalaxySearchKind.Systems, arguments.GetValueOrDefault("order_by"), arguments.GetValueOrDefault("order"), out _, out _);
