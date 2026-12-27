@@ -50,6 +50,7 @@ public static class SearchSorts
         Text("security", "security", "Security"),
         Text("power", "controlling_power", "Power"),
         new("population", "population", true, "Least populous", "Most populous"),
+        new("bodies", "body_count", true, "Fewest bodies first", "Most bodies first"),
         Updated,
     ];
 

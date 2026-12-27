@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: two columns for the table on Search > Systems, **Bodies** and **Furthest body**. **Bodies** is how many bodies the system has, stars included, and pressing its header sorts the whole search, most bodies first. **Furthest body** is the distance in light seconds from arrival to the furthest body reported, stars included, and pressing its header sorts the rows fetched so far. Both are off until you add them with **Columns**. You can also ask for the systems with the most bodies.
+
 Fixed: the farming advice for the brain trees at HR 3230 3 a a, 45.66, -30.49 says no relog is needed to fill up on Selenium. Before, it said the site does not reliably respawn on a relog and told you to move on. Technetium still names HIP 36601 C 5 a as the fastest site, and now also names HR 3230 3 a a, -11.1265, 60.382 as the nearer one for a small amount.
 
 Fixed: an **HGE** search that depends on a faction's state, from the Materials page or by asking D47 where to find the material, considers only reports from the last 3 days, because a state is often over within days. You can change **Max report age** on the search page. Searches for Federation and Empire materials still take a report of any age. The **Faction state** column shows the controlling faction's main state when its active states are not reported, where before it said "None".

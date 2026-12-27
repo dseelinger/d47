@@ -248,8 +248,13 @@ public sealed class SystemSearchPage : GalaxySearchPage
             byDefault: !headset),
         SearchField("Permit", new TableColumn("Permit"), "Permit", row => ((SystemSummary)row) is { KnownPermit: false } ? TableCells.Missing() : TableCells.Flag(((SystemSummary)row).NeedsPermit), byDefault: false, local: LocalSort.Flag<SystemSummary>(system => system.KnownPermit == false ? null : system.NeedsPermit), filters: [SearchValues.Flag<SystemSummary>("Permit", system => system.KnownPermit == false ? null : system.NeedsPermit, "Permit not known")]),
         SearchField("Stations", new TableColumn("Stations"), "Stations", row => TableCells.Number(((SystemSummary)row).StationCount), right: true, byDefault: false, local: LocalSort.Figure<SystemSummary>(system => system.StationCount)),
+        SearchField("Bodies", new TableColumn("Bodies"), "Bodies", row => TableCells.Number(((SystemSummary)row).BodyCount), "bodies", right: true, byDefault: false),
+        SearchField("FurthestBody", new TableColumn("FurthestBody"), "Furthest body", row => Centered(Right(Mono(StationSearchPage.Light(FurthestBody((SystemSummary)row)), TypeScale.Small, ThemeManager.WhiteKey))), right: true, byDefault: false, local: LocalSort.Figure<SystemSummary>(FurthestBody)),
         SearchField("AtWar", new TableColumn("AtWar"), "At war", row => TableCells.Flag(((SystemSummary)row).AtWar), byDefault: false, local: LocalSort.Flag<SystemSummary>(system => system.AtWar), filters: [SearchValues.Flag<SystemSummary>("At war", system => system.AtWar, "Not known")]),
     ];
+
+    /// <summary>Light seconds from arrival to the furthest reported body, stars included; null when no body has a distance.</summary>
+    internal static double? FurthestBody(SystemSummary system) => system.Bodies.Max(body => body.DistanceToArrival);
 
     private static FactionPresence? ControllingPresence(SystemSummary system) =>
         system.ControllingFaction is { } controlling

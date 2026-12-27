@@ -64,6 +64,13 @@ public class ASortedSearchAsksTheServiceForThatSortTests
     }
 
     [Fact]
+    public void ASystemSearchSortedByBodiesIsMostBodiesFirstUnlessReversed()
+    {
+        Assert.Equal(("body_count", "desc"), SortOf(Systems("bodies", null)));
+        Assert.Equal(("body_count", "asc"), SortOf(Systems("bodies", "asc")));
+    }
+
+    [Fact]
     public void AToolNameIsSentAsTheServicesOwnField()
     {
         Assert.Equal(("primary_economy", "asc"), SortOf(Systems("economy", null)));
