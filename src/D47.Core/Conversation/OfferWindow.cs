@@ -1,7 +1,10 @@
 namespace D47.Core.Conversation;
 
-/// <summary>A list of choices put to the Commander, read against their next utterance.</summary>
-public sealed record Offer(IReadOnlyList<OfferChoice> Choices);
+/// <summary>
+/// A list of choices put to the Commander, read against their next utterance. <paramref name="Declined"/> is the
+/// reply to a no.
+/// </summary>
+public sealed record Offer(IReadOnlyList<OfferChoice> Choices, string Declined = "Dropped.");
 
 /// <summary>One choice, by the name the Commander may pick it with.</summary>
 public sealed record OfferChoice(string Name, OfferTarget Target);
@@ -35,7 +38,7 @@ public abstract record OfferReading
 
     public sealed record Picked(OfferChoice Choice) : OfferReading;
 
-    public sealed record Declined : OfferReading;
+    public sealed record Declined(string Reply) : OfferReading;
 
     /// <summary>An answer that fits more than one choice.</summary>
     public sealed record Unclear : OfferReading;
@@ -97,7 +100,7 @@ public sealed class OfferWindow
                 return new OfferReading.Unrelated();
             }
 
-            var reading = Reading(offer.Choices, utterance);
+            var reading = Reading(offer, utterance);
 
             if (reading is OfferReading.Unclear && !_askedWhich)
             {
@@ -108,12 +111,13 @@ public sealed class OfferWindow
             _standing = null;
             _askedWhich = false;
 
-            return reading is OfferReading.Unclear ? new OfferReading.Declined() : reading;
+            return reading is OfferReading.Unclear ? new OfferReading.Declined(offer.Declined) : reading;
         }
     }
 
-    private static OfferReading Reading(IReadOnlyList<OfferChoice> choices, string utterance)
+    private static OfferReading Reading(Offer offer, string utterance)
     {
+        var choices = offer.Choices;
         var words = Lowered(utterance);
 
         if (words.Length == 0)
@@ -137,7 +141,7 @@ public sealed class OfferWindow
 
         if (Declining.Contains(said))
         {
-            return new OfferReading.Declined();
+            return new OfferReading.Declined(offer.Declined);
         }
 
         if (Affirming.Contains(said))

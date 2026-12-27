@@ -189,6 +189,10 @@ public sealed class AppHost : IDisposable
         Panel.StoryPlayer = RunPlayer;
         Panel.StoryPlaybackProgress = () => audio.SpeechProgress(StoryRunPlayer.Group);
         MusicRejects = new MusicRejects(paths.MusicRejects, files);
+        _sungGenres = new SungGenres(
+            () => Environment.GetEnvironmentVariable(MusicRejectDeleter.SourceVariable),
+            files,
+            loggerFactory.CreateLogger<SungGenres>());
         var savedFolder = viewState.Load().LastMusicFolder;
         Music = new AmbientMusic(audio, () => Cues, rejects: MusicRejects, deleteFile: RecycleFile, lastFolder: savedFolder);
         Music.Changed += state =>
@@ -597,8 +601,27 @@ public sealed class AppHost : IDisposable
     internal bool MusicMaintainer =>
         MusicPublishToken.Present(Secrets.Names.Contains(MusicPublishToken.SecretName), Environment.GetEnvironmentVariable);
 
-    /// <summary>Recycles the playing own track, or queues the playing library track with a token, and skips it.</summary>
-    internal string ThumbsDownMusic() => Music.ThumbsDown(MusicMaintainer);
+    /// <summary>Reads and removes the genres of the maintainer's sung songs.</summary>
+    private readonly SungGenres _sungGenres;
+
+    /// <summary>
+    /// Recycles the playing own track, or queues the playing library track with a token, and skips it. The reply may
+    /// end with a question, which the next utterance answers.
+    /// </summary>
+    internal Task<string> ThumbsDownMusicAsync() => _sungGenres.ThumbsDownAsync(Music, MusicMaintainer, Turns.Offers);
+
+    /// <summary>Thumbs down the playing track and says what happened, for the page's button and the hotkey.</summary>
+    internal async Task SayThumbsDownMusicAsync()
+    {
+        try
+        {
+            Announcer.SayAside(await ThumbsDownMusicAsync());
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Thumbs down on the playing track failed");
+        }
+    }
 
     private Panel.SpeakerPortraits? _playbackPortraits;
 
@@ -3099,7 +3122,7 @@ public sealed class AppHost : IDisposable
                 contextNote: () => late.Host?.ContextNote,
                 openAudioFolder: () => OpenWithShell(paths.Audio),
                 controlMusic: action => late.Host?.Music.Control(action) ?? "Ambient music is not available.",
-                thumbsDownMusic: () => late.Host?.ThumbsDownMusic() ?? "Ambient music is not available.",
+                thumbsDownMusic: () => late.Host?.ThumbsDownMusicAsync() ?? Task.FromResult("Ambient music is not available."),
                 audioPlayer: action => late.Host?.ControlAudioPlayer(action) ?? "The audio player is not available.",
                 musicMaintainer: () => late.Host?.MusicMaintainer == true,
                 deleteMusicRejects: () => late.Host?.DeleteMusicRejects() ?? "Ambient music is not available.",
@@ -6204,7 +6227,7 @@ public sealed class AppHost : IDisposable
     public D47.App.Panel.MusicHost MusicHost => _musicHost ??= new D47.App.Panel.MusicHost(
         Settings,
         action => Music.Control(action),
-        () => Announcer.SayAside(ThumbsDownMusic()),
+        () => _ = SayThumbsDownMusicAsync(),
         Music.Progress,
         Music.Seek);
 

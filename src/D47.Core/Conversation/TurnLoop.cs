@@ -650,7 +650,7 @@ public sealed class TurnLoop(
                     yield break;
                 }
 
-                if (route.Said is { } said && _teaching is null && ShouldOfferToLearn(said, route.Phrase))
+                if (route.Said is { } said && _teaching is null && !Offers.IsStanding && ShouldOfferToLearn(said, route.Phrase))
                 {
                     _pendingLearn = (said, route.Phrase);
 
@@ -680,8 +680,8 @@ public sealed class TurnLoop(
 
                 yield break;
 
-            case OfferReading.Declined:
-                foreach (var turnEvent in Offered("Dropped.", input))
+            case OfferReading.Declined declined:
+                foreach (var turnEvent in Offered(declined.Reply, input))
                 {
                     yield return turnEvent;
                 }

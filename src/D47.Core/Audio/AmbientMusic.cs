@@ -11,6 +11,9 @@ public enum MusicAction
     Previous,
 }
 
+/// <summary>What a thumbs down said, and the path of the own track it deleted, or null when it deleted none.</summary>
+public sealed record ThumbsDownReply(string Said, string? Deleted = null);
+
 /// <summary>What ambient music steps aside for.</summary>
 public enum MusicYield
 {
@@ -525,11 +528,11 @@ public sealed class AmbientMusic(
     /// <summary>
     /// Moves the playing track from the Commander's own folder to the Recycle Bin and skips it. A library
     /// track is queued for deletion and skipped when <paramref name="queueLibrary"/> is true, and refused
-    /// otherwise. Says what happened.
+    /// otherwise.
     /// </summary>
-    public string ThumbsDown(bool queueLibrary)
+    public ThumbsDownReply ThumbsDown(bool queueLibrary)
     {
-        string said;
+        ThumbsDownReply reply;
 
         lock (_gate)
         {
@@ -537,16 +540,16 @@ public sealed class AmbientMusic(
 
             if (!live)
             {
-                return "No music is playing.";
+                return new("No music is playing.");
             }
 
             if (_current is { OwnPath: { } own } ownTrack)
             {
-                said = DeleteOwn(ownTrack.Name, own);
+                reply = DeleteOwn(ownTrack.Name, own);
             }
             else if (!queueLibrary || rejects is null)
             {
-                return "Thumbs down on library tracks is for the library's maintainer.";
+                return new("Thumbs down on library tracks is for the library's maintainer.");
             }
             else if (_current is { PackFolder: { } folder, PackFile: { } file })
             {
@@ -557,20 +560,20 @@ public sealed class AmbientMusic(
                 _idle = false;
                 var next = Skip();
 
-                said = $"{(added ? "Queued" : "Already queued")} {Path.GetFileNameWithoutExtension(file)}. "
-                       + $"{queued} track{(queued == 1 ? " is" : "s are")} queued for deletion. {next}";
+                reply = new($"{(added ? "Queued" : "Already queued")} {Path.GetFileNameWithoutExtension(file)}. "
+                       + $"{queued} track{(queued == 1 ? " is" : "s are")} queued for deletion. {next}");
             }
             else
             {
-                return "Thumbs down is not available for this track.";
+                return new("Thumbs down is not available for this track.");
             }
         }
 
         Raise();
-        return said;
+        return reply;
     }
 
-    private string DeleteOwn(string name, string path)
+    private ThumbsDownReply DeleteOwn(string name, string path)
     {
         Interlocked.Exchange(ref _stirred, 1);
         _idle = false;
@@ -595,8 +598,8 @@ public sealed class AmbientMusic(
 
         var next = Skip();
         return deleted
-            ? $"Deleted {name} and moved it to the Recycle Bin. {next}"
-            : $"Could not delete {name}; it may be locked or read-only. {next}";
+            ? new($"Deleted {name} and moved it to the Recycle Bin. {next}", path)
+            : new($"Could not delete {name}; it may be locked or read-only. {next}");
     }
 
     /// <summary>

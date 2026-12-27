@@ -109,7 +109,7 @@ public partial class MainWindow : Window
     {
         if (_host is not null)
         {
-            _host.Announcer.SayAside(_host.ThumbsDownMusic());
+            _ = _host.SayThumbsDownMusicAsync();
         }
     }
 

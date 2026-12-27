@@ -196,7 +196,7 @@ public static class BuiltinCapabilities
         Func<Audio.MusicAction, string>? controlMusic = null,
 
         // Queues the playing library track for deletion; and whether a Music publish token is present.
-        Func<string>? thumbsDownMusic = null,
+        Func<Task<string>>? thumbsDownMusic = null,
         Func<bool>? musicMaintainer = null,
 
         // Starts deleting the queued library tracks and returns the reply.

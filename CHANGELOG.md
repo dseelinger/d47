@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: for whoever makes sung songs with `tools/music/with-lyrics.py`, giving a song made from the flight journals a thumbs down also asks whether to remove its genre, as in "Remove cowpunk from the genres?" Say "yes" and no new songs are made in that genre, or "no" to keep it. Songs already made in the genre stay.
+
 Added: a module that plays its own audio can share the speakers with D47. D47 tells each module that is turned on when D47 is speaking or listening, or playing a story, book, podcast or video, so the module can pause, and tells it again half a second after that is over. It never tells the module what was said. A module can tell D47 that it is playing, and until it stops, ambient music waits and invented chatter is not played. The module has to be written to use this: see "Playing audio of your own" in [Writing a module](docs/modules.md). **Privacy and egress** says what a module is told.
 
 Fixed: when a search on Search > Systems with a **Max report age** fails because the galaxy search can't be reached, the page says **GALAXY SEARCH UNAVAILABLE** and offers **RETRY**. Before, it said **FILTER REFUSED** with no way to retry. This includes the **HGE** searches that depend on a faction's state.

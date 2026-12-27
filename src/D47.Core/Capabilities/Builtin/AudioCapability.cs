@@ -94,7 +94,7 @@ public static class AudioCapability
         Func<MusicAction, string>? music = null,
         Func<string?>? library = null,
         Func<Action, Action>? watchLibrary = null,
-        Func<string>? thumbsDown = null,
+        Func<Task<string>>? thumbsDown = null,
         Func<bool>? maintainer = null,
         Func<string>? deleteRejects = null,
         Func<OwnAudioReport>? ownAudio = null,
@@ -142,7 +142,9 @@ public static class AudioCapability
                     "with one of your own tracks playing, the file moves to the Recycle Bin and the next track "
                         + "starts. With a Music publish token set and a library track playing, the track is added to "
                         + "data\\music-rejects.tsv and the next track starts. Without a token a library track "
-                        + "keeps playing."),
+                        + "keeps playing. When D47_MUSIC_SOURCE is set and the deleted track is a sung journals song, "
+                        + "the reply ends by asking, for example, \"Remove cowpunk from the genres?\" Say \"yes\" or "
+                        + "\"no\" to answer."),
                 showEverySetting: false),
             .. InterfaceCapability.HotkeyRows(
                 AudioPlayerHotkeyKey,
@@ -248,14 +250,18 @@ public static class AudioCapability
     /// Moves the playing own track to the Recycle Bin and skips it; with a token, queues a library track
     /// instead. Never offered to the model.
     /// </summary>
-    private static ToolDefinition ThumbsDownMusic(Func<string>? thumbsDown) => new()
+    private static ToolDefinition ThumbsDownMusic(Func<Task<string>>? thumbsDown) => new()
     {
         Name = ThumbsDownTool,
         Exercise =
             "With one of your own tracks playing, say \"thumbs down this track\". The reply names the track and "
             + "says it was deleted, the file is in the Recycle Bin, and the next track starts. With a Music publish "
             + "token set and a library track playing, the reply says the track is queued and how many are queued. "
-            + "Without a token a library track is refused and keeps playing.",
+            + "Without a token a library track is refused and keeps playing. When D47_MUSIC_SOURCE is set and the "
+            + "deleted track is a sung journals song, the reply ends by asking, for example, \"Remove cowpunk from the "
+            + "genres?\" Say \"yes\": the reply is \"Removed cowpunk. No new songs will use it.\" and the genre is a "
+            + "line in genres-removed.txt in that folder. Say \"no\" instead: the reply is \"Kept cowpunk.\" and "
+            + "nothing is written.",
         Description = "Moves the playing own music track to the Recycle Bin, or queues a library track for the maintainer, and skips it.",
         Protected = true,
         RefusalExample = "thumbs down this track",
@@ -264,10 +270,10 @@ public static class AudioCapability
             new ToolCommandPhrase("thumbs down this track"),
             new ToolCommandPhrase("thumbs down"),
         ],
-        Handler = (_, _) => Task.FromResult(
+        Handler = async (_, _) =>
             thumbsDown is null
                 ? ToolResult.Error("Thumbs down is not available.")
-                : ToolResult.Ok(thumbsDown())),
+                : ToolResult.Ok(await thumbsDown().ConfigureAwait(false)),
     };
 
     public const string DeleteRejectsTool = "delete_music_rejects";

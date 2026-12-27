@@ -16,6 +16,8 @@ Each theme gives every folder its count in catalogue.BRIEFS. A song counts while
 theme's sung-off folder, so a deleted song is written again. A new song goes where its theme is: the folder when
 the theme is on, sung-off\\<theme>\\ when it is off (see sung.py). The ledger is with-lyrics.tsv in the data
 folder; with-lyrics.log is the log.
+No journals song is made in a genre listed in genres-removed.txt in the data folder, one genre a line. d47 adds a line
+when the maintainer deletes a song and says yes to removing its genre; deleting the line puts the genre back.
 A theme in CAPTION_VOICED, which is every theme, is sung in ACE-Step's own voice that the caption names, from VOCALS
 or COMBAT_VOCALS, and the ledger's vocal column holds that wording. A theme outside it is sung in the voice of an
 a cappella clip in voice-refs\\ in the data folder, passed to ACE-Step as reference audio: voice-refs\\credits.tsv
@@ -52,6 +54,7 @@ import sung  # noqa: E402
 
 DATA = generate.DATA
 LEDGER = os.path.join(DATA, "with-lyrics.tsv")
+GENRES_REMOVED = os.path.join(DATA, "genres-removed.txt")
 LOG = os.path.join(DATA, "with-lyrics.log")
 TMP = os.path.join(DATA, "_with-lyrics_tmp")
 EXPERIMENT = os.path.join(DATA, "experiments", "lyrics")
@@ -206,15 +209,29 @@ def genre_kind(folder):
     return "combat" if folder in catalogue.COMBAT else "eerie" if folder in EERIE else "calm"
 
 
+def genres_removed():
+    """The genres in genres-removed.txt, casefolded; read afresh, since d47 adds to it during a run."""
+    if not os.path.exists(GENRES_REMOVED):
+        return set()
+    with open(GENRES_REMOVED, encoding="utf-8-sig") as f:
+        return {line.strip().casefold() for line in f if line.strip()}
+
+
 def journals_genre(folder, attempt):
     """(kind, genre row) for a journals song. A kind's genres are one shuffled deck dealt to its folders in turn, so
-    each genre is used equally often and a folder uses every genre once before it repeats one."""
+    each genre is used equally often and a folder uses every genre once before it repeats one. A removed genre keeps
+    its place in the deck, and the next one that is not removed is dealt instead."""
     kind = genre_kind(folder)
     genres = list(JOURNALS_GENRES[kind])
     random.Random(f"journals-genres-{kind}").shuffle(genres)
     folders = [f for f in catalogue.BRIEFS if genre_kind(f) == kind]
     start = sum(catalogue.BRIEFS[f][0] for f in folders[:folders.index(folder)])
-    return kind, genres[(start + attempt) % len(genres)]
+    removed = genres_removed()
+    for step in range(len(genres)):
+        genre = genres[(start + attempt + step) % len(genres)]
+        if genre[0].casefold() not in removed:
+            return kind, genre
+    raise RuntimeError(f"every {kind} genre is in {GENRES_REMOVED}")
 
 
 # theme: (brief for the lyric writer, angles, caption words outside combat, caption words in combat folders). Angles
@@ -657,7 +674,10 @@ def render(dit, s, lyrics):
 
 def place(dit, s, song, out, rows):
     """Renders a written song, moves it into its folder where its theme is and adds it to the ledger. True on
-    success."""
+    success; False without rendering when its genre was removed after it was written."""
+    if s.get("style", "").casefold() in genres_removed():
+        log(f"{s['theme']} {s['folder']}: \"{song['title']}\" not made; {s['style']} was removed")
+        return False
     t0 = time.time()
     path = render(dit, s, song["lyrics"])
     if path is None:
@@ -939,12 +959,19 @@ def main():
 
         done = 0
         with ThreadPoolExecutor(max_workers=1) as pool:
-            specs = []
-            for t, f, a in todo:  # each spec sees the voices given earlier in this run
-                specs.append(spec(t, f, a, rows + [{"folder": s["folder"], "vocal": s["vocal"]} for s in specs],
-                                  voice_pools))
-            pending = pool.submit(write, specs[0], rows)
-            for i, s in enumerate(specs):
+            before, given = list(rows), []
+
+            def next_written(i):
+                """(arrangement, future lyrics) for song i, drawn now so that a genre removed during the run is
+                skipped. Each arrangement sees the voices given earlier in this run."""
+                t, f, a = todo[i]
+                s = spec(t, f, a, before + given, voice_pools)
+                given.append({"folder": s["folder"], "vocal": s["vocal"]})
+                return s, pool.submit(write, s, rows)
+
+            following = next_written(0)
+            for i in range(len(todo)):
+                s, pending = following
                 try:
                     song = pending.result()
                 except LimitReached as e:
@@ -953,14 +980,14 @@ def main():
                 except Exception as e:
                     log(f"{s['folder']} lyrics FAILED: {e}")
                     song = None
-                if i + 1 < len(specs):
-                    pending = pool.submit(write, specs[i + 1], rows)
+                if i + 1 < len(todo):
+                    following = next_written(i + 1)
                 if song is None:
                     continue
                 if generate.should_stop(deadline) or not generate.wait_for_game(deadline):
                     break
                 done += place(dit, s, song, args.out, rows)
-            pending.cancel()
+            following[1].cancel()
         log(f"finished: {done} songs this run")
     finally:
         shutil.rmtree(TMP, ignore_errors=True)

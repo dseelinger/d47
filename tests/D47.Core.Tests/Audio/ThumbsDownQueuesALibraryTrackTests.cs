@@ -212,7 +212,7 @@ public sealed class ThumbsDownQueuesALibraryTrackTests : IDisposable
     }
 
     private CapabilityDescriptor Capability() =>
-        AudioCapability.Create(thumbsDown: () => _music.ThumbsDown(_token), maintainer: () => _token);
+        AudioCapability.Create(thumbsDown: () => Task.FromResult(_music.ThumbsDown(_token).Said), maintainer: () => _token);
 
     private KeywordRouter Router() => new(CapabilityRegistry.Build([Capability()]));
 

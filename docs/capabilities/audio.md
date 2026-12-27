@@ -521,7 +521,8 @@ The phrases reach `audio_player`, which the model can also call:
 This is for everyone on your own tracks, and for the maintainer of the music library, who has a Music
 publish token, on library tracks. With one of your own tracks playing, "thumbs down this track" or "thumbs
 down" moves the file to the Recycle Bin, skips to the next track and replies with the track's name and that it
-was deleted. With a library track playing and a token, it adds the track's folder and file name to
+was deleted. When that was a sung song with a recorded genre, the reply ends by asking whether to remove the
+genre as well. With a library track playing and a token, it adds the track's folder and file name to
 `data/music-rejects.tsv`, skips to the next track and replies with the number of tracks queued. The same
 happens from the **Thumbs down the playing track** hotkey, which has no default and is bound in Media › Music,
 Page settings, or from a stick button.
@@ -529,6 +530,11 @@ Page settings, or from a stick button.
 - A track already in the file is not added twice, and a queued track is not played again.
 - A track from your own `data/audio/music` folder is moved to the Recycle Bin and the next track starts. A
   file that cannot be deleted gets a reply saying so, and the track is still skipped.
+- Deleting a sung song with a recorded genre asks whether to remove the genre, for example "Remove cowpunk from
+  the genres?" Only the journals songs made with `tools/music/with-lyrics.py` have one, and `D47_MUSIC_SOURCE`
+  has to name that tool's data folder. "Yes" adds the genre to `genres-removed.txt` in that folder, and the tool
+  makes no more songs in it. "No" keeps it. Songs already made in the genre stay. Deleting the line from the
+  file puts the genre back.
 - With no music playing, the reply says so.
 - Without a token, a library track is refused and keeps playing; nothing is written to the file.
 
