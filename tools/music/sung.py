@@ -24,7 +24,7 @@ if not DATA:
 LEDGER = os.path.join(DATA, "with-lyrics.tsv")
 STATE = os.path.join(DATA, "sung-on.txt")
 OWN = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "d47", "data", "audio", "music")
-THEMES = ("general", "christmas", "love", "christian")
+THEMES = ("general", "christmas", "love", "christian", "journals")
 
 
 def theme_of(row):

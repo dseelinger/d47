@@ -1,13 +1,13 @@
 ---
 name: singing
-description: Turn a theme of sung songs in the maintainer's installed d47 on or off — general, christmas, love, christian, or all — by moving its songs in or out of the music folders with tools/music/sung.py. Plain /singing means general on. Use when the user invokes /singing, /singing on|off, /singing <theme> on|off, or says "turn the sung songs on", "disable the sung songs", "no singing", "bring the singing back", "turn the Christmas songs on", "take the love songs out".
+description: Turn a theme of sung songs in the maintainer's installed d47 on or off — general, christmas, love, christian, journals, or all — by moving its songs in or out of the music folders with tools/music/sung.py. Plain /singing means general on. Use when the user invokes /singing, /singing on|off, /singing <theme> on|off, or says "turn the sung songs on", "disable the sung songs", "no singing", "bring the singing back", "turn the Christmas songs on", "take the love songs out", "play the journal songs".
 ---
 
 # Singing
 
 The sung songs are the files `tools/music/with-lyrics.py` wrote, one row each in
-`%D47_MUSIC_SOURCE%\with-lyrics.tsv`. Each row has a theme: `general`, `christmas`, `love` or
-`christian`. A theme that is on has its songs in the installed app's music folders,
+`%D47_MUSIC_SOURCE%\with-lyrics.tsv`. Each row has a theme: `general`, `christmas`, `love`,
+`christian` or `journals`. A theme that is on has its songs in the installed app's music folders,
 `%LOCALAPPDATA%\Programs\d47\data\audio\music\<folder>\`; a theme that is off has them in
 `%D47_MUSIC_SOURCE%\sung-off\<theme>\<folder>\`. `%D47_MUSIC_SOURCE%\sung-on.txt` lists the themes
 that are on. The themes have no setting in the app. Nothing else in the music folders and nothing in
@@ -20,9 +20,10 @@ again.
 
 - No argument, or `on`: `general on`.
 - `off`, or "no singing": `all off`.
-- `<theme> on` or `<theme> off`, where the theme is `general`, `christmas`, `love`, `christian` or
-  `all`. Take the theme from his words: "the Christmas songs" is `christmas`, "the hymns" or "the
-  Christian songs" is `christian`, "the Valentine's songs" is `love`.
+- `<theme> on` or `<theme> off`, where the theme is `general`, `christmas`, `love`, `christian`,
+  `journals` or `all`. Take the theme from his words: "the Christmas songs" is `christmas`, "the hymns" or "the
+  Christian songs" is `christian`, "the Valentine's songs" is `love`, "the journal songs" is
+  `journals`.
 - A theme that is turned on does not turn another off. "Only Christmas" is `all off`, then
   `christmas on`.
 - Anything else: ask which theme and which way.

@@ -102,7 +102,53 @@ ANGLES = ["a pilot talking to the ship", "a letter home that will arrive late", 
           "what the pilot will tell no one", "a lighthouse of a star", "someone waiting at the other end",
           "a superstition kept for luck", "the quiet after the noise"]
 
-# theme: (brief for the lyric writer, angles, caption words outside combat, caption words in combat folders)
+# The journals theme's angles: what the journal corpus shows pilots doing most often and most rarely, for calm and
+# combat folders. A pool's two lists are the same length, so each gives about half the songs.
+JOURNALS_OFTEN = [
+    "jumping into yet another system and sounding the scanner before looking at the view",
+    "one more red dwarf at the end of the jump", "skimming a star's edge to fill the tank",
+    "asking the tower for a pad and being given a number", "turned away because every pad is taken",
+    "scanning one icy world after another that no one will ever visit", "strangers' chatter on the comms at every stop",
+    "a courier run with a few files and small pay, flown for the hundredth time",
+    "cutting ice in a planet's ring to feed a carrier's tank", "sending out limpets by the dozen",
+    "back at the engineer's bench for the same upgrade again", "refuel, repair, restock, and out again",
+    "the hired crew paid their cut of every voyage", "load after load of cargo for a station still being built",
+    "walking a cold plain for samples of the plainest life there is", "a friend's name coming online, then going dark",
+    "the lights of the pilot's own carrier after a long day", "selling a hold full of gold and buying another",
+    "plotting the route, then plotting it again", "money given to a cause that never sends thanks",
+    "a system with nobody living in it", "shutting the ship down in a hangar at the end of the night"]
+JOURNALS_RARELY = [
+    "a black hole met once in years of stars", "a great blue star, the only one ever found",
+    "an Earth-like world that no one had found before", "the far edge of the galaxy, as far from home as anyone can go",
+    "the longest jump of a career, thrown by a neutron star's jet", "the day the carrier was bought",
+    "a carrier sent to be scrapped", "a carrier jump called off at the last minute",
+    "founding a squadron with a handful of pilots", "leaving a squadron after a long time",
+    "coming in to dock with the canopy gone and the suit's air running down", "a refugee convoy found in empty space",
+    "the only important passenger ever carried", "the last beam of a new station put in place",
+    "reaching the highest rank after years of flying", "splitting an asteroid open to reach its core",
+    "a glowing cloud of living things between the stars", "drifting through the wreck of a dead Titan",
+    "a gas giant of a kind almost never seen", "the first entry in a new pilot's journal",
+    "a hired pilot let go after many flights", "missing the landing slot by waiting too long outside"]
+JOURNALS_COMBAT_OFTEN = [
+    "the alarm for incoming fire, heard so often it is almost company", "shields going down and coming back",
+    "one more small pirate ship and one more small bounty", "a war zone fought for one more bond",
+    "giving way to an interdiction and turning to face the pirate", "swarms of Thargoid scouts, wave after wave",
+    "the ship destroyed, the insurance paid, and back out again", "heat warnings ignored for one more shot",
+    "dropping from a dropship onto a settlement under attack", "every system dark after a Thargoid pulse"]
+JOURNALS_COMBAT_RARELY = [
+    "fighting an interdiction to the end and slipping free", "a duel won against another living pilot",
+    "limping in to dock with almost no hull left", "setting the ship's own self-destruct",
+    "shot down by the station that was meant to be safe", "facing a Titan and not coming back",
+    "a capital ship calling for help", "restarting a dead ship in the middle of a fight",
+    "the canopy shattering and the fight going on in silence", "the rover lost and a long way to the ship"]
+
+
+def journal_angles(often, rarely):
+    return [f"done all the time: {a}" for a in often] + [f"done almost never: {a}" for a in rarely]
+
+
+# theme: (brief for the lyric writer, angles, caption words outside combat, caption words in combat folders). Angles
+# are a list, or a dict of lists by pool_of when combat folders have their own.
 THEMES = {
     "general": ("", ANGLES, "", ""),
     "christmas": (
@@ -155,6 +201,17 @@ THEMES = {
          "the covenant kept from parent to child", "a doxology at journey's end",
          "a lament that turns to trust, as in Psalm 42", "the resurrection hope and the new creation"],
         "reverent worship song, hymn-like melody", "solemn worship song"),
+    "journals": (
+        "A song taken from pilots' flight journals, the plain record a ship writes of everything its pilot does. The "
+        "angle is something the journals show done all the time or done almost never, and the song is about that one "
+        "act. For something done all the time, find what is worth singing about in the routine: the habit, the small "
+        "detail, the patience. For something done almost never, tell the one time it happened and what it was like. "
+        "Be concrete about what the pilot does and sees. The journal itself may be mentioned but is seldom the "
+        "subject. Tell the story in short sung lines, 6 to 9 syllables each, never prose cut into lines. No "
+        "statistics, no dates, and no real pilot, ship, carrier or squadron names.",
+        {"calm": journal_angles(JOURNALS_OFTEN, JOURNALS_RARELY),
+         "combat": journal_angles(JOURNALS_COMBAT_OFTEN, JOURNALS_COMBAT_RARELY)},
+        "storytelling ballad", "driving storytelling song"),
 }
 assert set(THEMES) == set(sung.THEMES)
 
@@ -353,6 +410,8 @@ def spec(theme, folder, attempt, rows, pools, mood=None):
     rng = random.Random(seed)
     combat = folder in catalogue.COMBAT
     _, angles, calm_words, combat_words = THEMES[theme]
+    if isinstance(angles, dict):
+        angles = angles[pool_of(folder)]
     words = combat_words if combat else calm_words
     used = [r["vocal"] for r in rows if r["folder"] == folder][-3:]
     lead, second, accompaniment = rng.choice(voicings)
