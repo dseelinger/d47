@@ -83,7 +83,7 @@ public sealed record RoutingSurface(
     /// <summary>How long typing has to stop before names are suggested.</summary>
     public TimeSpan SuggestionPause { get; init; } = NameSuggestions.DefaultPause;
 
-    /// <summary>Each Commander's arrivals, for the Galaxy map; no map without it (#1406).</summary>
+    /// <summary>Each Commander's arrivals, for the Galaxy map and the order of bookmarks; no map without it (#1406).</summary>
     public Func<TravelLog?>? Travel { get; init; }
 
     /// <summary>The time the Galaxy map's travel ranges count back from.</summary>

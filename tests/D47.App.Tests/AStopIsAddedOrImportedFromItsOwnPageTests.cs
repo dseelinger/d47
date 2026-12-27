@@ -4,8 +4,12 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using D47.App.Controls;
 using D47.App.Panel;
+using D47.Core.Conversation;
 using D47.Core.Interface;
+using D47.Core.Journal;
 using D47.Core.Knowledge;
+using D47.Core.Storage;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace D47.App.Tests;
@@ -13,9 +17,9 @@ namespace D47.App.Tests;
 /// <summary>Add a stop and Import a list, below Expeditions (#2824).</summary>
 public sealed class AStopIsAddedOrImportedFromItsOwnPageTests
 {
-    private static ExpeditionPanel OpenedAt(ExpeditionBook book, NavCrumb crumb, IStarSystemService? systems = null, bool headset = false)
+    private static ExpeditionPanel OpenedAt(ExpeditionBook book, NavCrumb crumb, IStarSystemService? systems = null, bool headset = false, TravelLog? travel = null, BookmarkStore? bookmarks = null)
     {
-        var surface = ExpeditionPanel.Open(book, headset, systems);
+        var surface = ExpeditionPanel.Open(book, headset, systems, travel: travel, bookmarks: bookmarks);
 
         if (crumb.Key != ExpeditionPages.ImportKey)
         {
@@ -75,6 +79,36 @@ public sealed class AStopIsAddedOrImportedFromItsOwnPageTests
 
         ExpeditionPanel.Until(() => book.Get(expedition.Id, ExpeditionPanel.Fid)!.Stops.Count == 2);
         Assert.Equal("Sol", book.Get(expedition.Id, ExpeditionPanel.Fid)!.Stops[1].System);
+        surface.Window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheBookmarkChoicesListTheMostVisitedSystemFirst()
+    {
+        var bookmarks = new BookmarkStore("bookmarks.json", new MemoryFileSystem(), NullLogger<BookmarkStore>.Instance);
+        bookmarks.Add(ExpeditionPanel.Fid, "Often", "Deciat", ExpeditionPanel.Now.AddDays(-1));
+        bookmarks.Add(ExpeditionPanel.Fid, "Never", "Maia", ExpeditionPanel.Now);
+
+        var travel = new TravelLog(new MemoryFileSystem(), NullLogger.Instance);
+        travel.Fold(
+        [
+            "{\"timestamp\":\"2026-12-01T09:00:00Z\",\"event\":\"LoadGame\",\"FID\":\"" + ExpeditionPanel.Fid + "\"}",
+            "{\"timestamp\":\"2026-12-01T10:00:00Z\",\"event\":\"FSDJump\",\"StarSystem\":\"Deciat\",\"SystemAddress\":5,\"StarPos\":[1,2,3]}",
+        ]);
+        travel.FoldHistory([]);
+
+        var book = ExpeditionPanel.NewBook();
+        var expedition = ExpeditionPanel.Written(book, "Colonia run", new ExpeditionStop("Sol"));
+        var surface = OpenedAt(book, ExpeditionPages.AddStopCrumb(expedition), travel: travel, bookmarks: bookmarks);
+
+        surface.Panel.GetVisualDescendants().OfType<Segment>().Single().PressOption(1);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(
+            ["Often", "Never"],
+            surface.Panel.GetVisualDescendants().OfType<Button>()
+                .Select(Avalonia.Automation.AutomationProperties.GetName)
+                .Where(name => name is "Often" or "Never"));
         surface.Window.Close();
     }
 

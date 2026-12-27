@@ -43,7 +43,8 @@ public class TheBookmarksPageTests
         bool commanderKnown = true,
         IReadOnlyCollection<string>? taken = null,
         D47.Core.Capabilities.Builtin.IClipboard? clipboard = null,
-        GameStatus? target = null)
+        GameStatus? target = null,
+        TravelLog? travel = null)
     {
         var root = TestSurface.MemoryFolder("d47-bookmarks-page-tests");
 
@@ -77,7 +78,10 @@ public class TheBookmarksPageTests
                 Bookmarks: store,
                 Commander: () => gameState?.Active,
                 BookmarkPhrasesTaken: () => taken ?? [],
-                Clipboard: clipboard));
+                Clipboard: clipboard)
+            {
+                Travel = travel is null ? null : () => travel,
+            });
 
         var window = new Window { Content = panel, Width = 1100, Height = 900 };
 
@@ -253,6 +257,40 @@ public class TheBookmarksPageTests
 
         surface.Window.Close();
     }
+
+    /// <summary>A page open while the travel history is read redraws once, in visit order, when it has been.</summary>
+    [AvaloniaFact]
+    public void AnOpenPageRedrawsOnceInVisitOrderWhenTheHistoryIsFolded()
+    {
+        var travel = new TravelLog(new MemoryFileSystem(), NullLogger.Instance);
+        var surface = Open(travel: travel);
+        surface.Store.Add("F1", "Newest", "Sol", At.AddDays(1));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["Set course for Newest", "Set course for Current CG"], Courses(surface.Panel));
+
+        travel.Fold(
+        [
+            "{\"timestamp\":\"2026-08-25T09:00:00Z\",\"event\":\"LoadGame\",\"FID\":\"F1\"}",
+            "{\"timestamp\":\"2026-08-25T10:00:00Z\",\"event\":\"FSDJump\",\"StarSystem\":\"Deciat\",\"SystemAddress\":5,\"StarPos\":[1,2,3]}",
+        ]);
+
+        var page = surface.Panel.GetVisualDescendants().OfType<BookmarksPage>().Single();
+        Assert.False(page.Tick());
+
+        travel.FoldHistory([]);
+        surface.Panel.TickRouting();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(["Set course for Current CG", "Set course for Newest"], Courses(surface.Panel));
+        Assert.False(page.Tick());
+
+        surface.Window.Close();
+    }
+
+    private static IEnumerable<string?> Courses(PanelView panel) =>
+        panel.GetVisualDescendants().OfType<Button>()
+            .Where(button => (button.Content as string) == "SET COURSE")
+            .Select(Avalonia.Automation.AutomationProperties.GetName);
 
     /// <summary>After leaving the page and coming back, a bookmark added to the store still appears.</summary>
     [AvaloniaFact]

@@ -114,6 +114,17 @@ public sealed class TravelLog(IFileSystem fileSystem, ILogger logger)
         }
     }
 
+    /// <summary>How many times a Commander has visited each system; every count is zero for one with no steps.</summary>
+    public VisitCounts Visits(string fid)
+    {
+        ArgumentNullException.ThrowIfNull(fid);
+
+        lock (_gate)
+        {
+            return new VisitCounts(_steps.TryGetValue(fid, out var steps) ? steps : []);
+        }
+    }
+
     /// <summary>The systems a Commander died in, with how many times each, ordered by name; a death before any arrival is left out.</summary>
     public IReadOnlyList<DeathPlace> Deaths(string fid)
     {

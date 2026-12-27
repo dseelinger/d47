@@ -568,7 +568,8 @@ public static class BuiltinCapabilities
             () => gameState.Active,
             phraseBook ?? (() => PhraseBook.From(registry(), [])),
             now ?? (() => DateTimeOffset.MinValue),
-            starSystems),
+            starSystems,
+            travelLog),
         CommsCapability.Create(
             actions,
             () => settings.Current.Actions.Chat,

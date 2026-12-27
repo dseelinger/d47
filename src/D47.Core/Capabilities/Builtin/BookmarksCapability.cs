@@ -30,7 +30,8 @@ public static class BookmarksCapability
         Func<CommanderGameState?> commander,
         Func<PhraseBook> phraseBook,
         Func<DateTimeOffset> now,
-        IStarSystemService? starSystems = null) => new()
+        IStarSystemService? starSystems = null,
+        TravelLog? travelLog = null) => new()
     {
         Id = Id,
         Group = "Acting on the game",
@@ -81,7 +82,7 @@ public static class BookmarksCapability
                     new ToolCommandPhrase(
                         "list my bookmarks", new Dictionary<string, string>(StringComparer.Ordinal)),
                 ],
-                Handler = (_, _) => Task.FromResult(List(store, frontierId())),
+                Handler = (_, _) => Task.FromResult(List(store, frontierId(), travelLog)),
             },
 
             new ToolDefinition
@@ -197,14 +198,14 @@ public static class BookmarksCapability
         return ToolResult.Ok($"Bookmarked {name}, in {system}. Say 'set course for {name}' to go there.");
     }
 
-    private static ToolResult List(BookmarkStore? store, string frontierId)
+    private static ToolResult List(BookmarkStore? store, string frontierId, TravelLog? travelLog)
     {
         if (store is null || frontierId.Length == 0)
         {
             return ToolResult.Ok(HowToMakeOne);
         }
 
-        var bookmarks = store.For(frontierId);
+        var bookmarks = store.MostVisitedFirst(frontierId, travelLog);
 
         if (bookmarks.Count == 0)
         {

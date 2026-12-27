@@ -22,7 +22,7 @@ public sealed class BookmarksPage : UserControl
 
     public const string EditPrefix = "routing.bookmarks.edit.";
 
-    public const string Summary = "Places you have named, newest first. Say “set course for” and the name.";
+    public const string Summary = "Places you have named, most visited first. Say “set course for” and the name.";
 
     public const string AddHint = "Look up a system, body or station as you type, or start from your Elite target.";
 
@@ -31,6 +31,7 @@ public sealed class BookmarksPage : UserControl
     private readonly RoutingSurface _surface;
     private readonly PanelNavigator _nav;
     private readonly StackPanel _body = new() { Spacing = 20 };
+    private bool _folded;
 
     public BookmarksPage(RoutingSurface surface, PanelNavigator nav)
     {
@@ -79,8 +80,24 @@ public sealed class BookmarksPage : UserControl
     /// <summary>Redraws after a change to the bookmarks, from the panel or from a bookmark made out loud.</summary>
     public void Refresh() => Dispatcher.UIThread.Post(Build);
 
+    /// <summary>Redraws in visit order once the travel history has been folded; true when it did.</summary>
+    public bool Tick()
+    {
+        if (_folded || !HistoryFolded())
+        {
+            return false;
+        }
+
+        Build();
+
+        return true;
+    }
+
+    private bool HistoryFolded() => _surface.Travel?.Invoke()?.HistoryFolded ?? false;
+
     private void Build()
     {
+        _folded = HistoryFolded();
         _body.Children.Clear();
         _body.Children.Add(TitleText.Screen("Bookmarks"));
         _body.Children.Add(RoutingKit.Prose(Summary, TypeScale.Body));
@@ -95,7 +112,7 @@ public sealed class BookmarksPage : UserControl
             return;
         }
 
-        var bookmarks = _surface.Bookmarks!.For(fid);
+        var bookmarks = _surface.Bookmarks!.MostVisitedFirst(fid, _surface.Travel?.Invoke());
 
         if (_surface.Registry is not null)
         {

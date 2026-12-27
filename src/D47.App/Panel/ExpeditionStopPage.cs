@@ -198,7 +198,7 @@ public sealed class ExpeditionStopPage : UserControl, IPageSummary
         {
             1 => Choices(
                 "Bookmark",
-                fid is not null && _surface.Bookmarks is { } bookmarks ? [.. bookmarks.For(fid).Select(BookmarkRow)] : [],
+                fid is not null && _surface.Bookmarks is { } bookmarks ? [.. bookmarks.MostVisitedFirst(fid, _surface.Travel?.Invoke()).Select(BookmarkRow)] : [],
                 "You have no bookmarks."),
             2 => Choices(
                 "Pin",

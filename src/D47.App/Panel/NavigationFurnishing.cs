@@ -17,6 +17,7 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
     private RouteMarketPage? _market;
     private string? _marketAsked;
     private GalaxyMapPage? _galaxyMap;
+    private BookmarksPage? _bookmarksPage;
     private RoutePlanKind? _planOnMap;
     private bool _expeditionOnMap;
     private string? _expeditionIdOnMap;
@@ -293,6 +294,7 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
                 _routeTrade = page as RouteTradePage ?? _routeTrade;
                 _routeResult = page is RoutePlanResultPage { ViewOnly: false } live ? live : _routeResult;
                 _bestCargo = page as RouteBestCargoPage ?? _bestCargo;
+                _bookmarksPage = page as BookmarksPage ?? _bookmarksPage;
 
                 if (page is RouteMarketPage marketPage)
                 {
@@ -487,6 +489,8 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
         body |= _unsoldPage is { } unsoldPage && host.Nav.RootKeyOf(PanelTab.Astrometrics) == UnsoldPage.RootKey && unsoldPage.Tick();
         body |= _bestCargo is { } cargo && host.Nav.RootKeyOf(PanelTab.Astrometrics) == RoutingPages.BestCargoRoot && cargo.Tick();
         body |= _galaxyMap is { } map && host.Nav.RootKeyOf(PanelTab.Astrometrics) == RoutingPages.GalaxyMapRoot && map.Tick();
+
+        body |= _bookmarksPage is { } bookmarksPage && host.Nav.RootKeyOf(PanelTab.Astrometrics) == RoutingPages.BookmarksRoot && bookmarksPage.Tick();
 
         body |= GalaxyMini is { } mini && host.Nav.RootKeyOf(PanelTab.Astrometrics) == RoutingPages.GalaxyMapRoot && mini.Tick();
 

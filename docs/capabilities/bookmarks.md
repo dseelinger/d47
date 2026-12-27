@@ -137,7 +137,7 @@ works exactly like naming any other system, with the destination filled in from 
 > "what are my bookmarks"
 > "list my bookmarks"
 
-names each one and the system it points at.
+names each one and the system it points at, the most visited system first.
 
 ### Renaming one
 
@@ -149,7 +149,7 @@ The system it points at does not change.
 
 ### On the panel
 
-The Bookmarks page lists each bookmark with its kind, place, system, date and note, and SET COURSE, EDIT and DELETE tiles. A row marks a global bookmark with GLOBAL after its kind, as in SYSTEM · GLOBAL. SET COURSE plots to the bookmark's system.
+The Bookmarks page lists each bookmark with its kind, place, system, date and note, and SET COURSE, EDIT and DELETE tiles. The bookmark whose system you have visited most is first. A visit is an arrival in a system from a different one, so logging in again where you logged out does not count as another. A body or station counts the visits to its system, and a global bookmark counts the visits of the Commander flying. Bookmarks with the same number of visits, or none, are newest first, and so is the whole list until D47 has finished reading your older journals after it starts. A row marks a global bookmark with GLOBAL after its kind, as in SYSTEM · GLOBAL. SET COURSE plots to the bookmark's system.
 
 ADD opens a page. Type in **Location** and, with Spansh on, matching systems, bodies and stations are listed with their kind; pick one. For a body or station the system is shown under the field. USE MY TARGET fills the location from what you have targeted in Elite. **Name** left empty takes the place's own name, and **Note** is one line of up to 200 characters. The **Global: every Commander on this PC** checkbox under Note makes the bookmark global; a line under it says what saving will do. A Commander who has a bookmark of their own with the same name sees their own and not the global one, and unticking Global makes the bookmark the editing Commander's own. EDIT opens the same page filled in, with SAVE.
 

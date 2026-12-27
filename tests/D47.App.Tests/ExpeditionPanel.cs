@@ -50,7 +50,8 @@ internal sealed class ExpeditionPanel
         IStarSystemService? systems = null,
         IClipboard? clipboard = null,
         string? here = "Sol",
-        TravelLog? travel = null)
+        TravelLog? travel = null,
+        D47.Core.Conversation.BookmarkStore? bookmarks = null)
     {
         var gameState = new GameStateStore();
         Apply(gameState, "{\"timestamp\":\"2026-12-01T09:00:00Z\",\"event\":\"Commander\",\"FID\":\"" + Fid + "\",\"Name\":\"Kestrel Vane\"}");
@@ -70,7 +71,7 @@ internal sealed class ExpeditionPanel
         }
 
         panel.EnableRouting(
-            new RoutingSurface(() => new NavRoute(), () => here, registry, Commander: () => gameState.Active, Clipboard: clipboard)
+            new RoutingSurface(() => new NavRoute(), () => here, registry, Bookmarks: bookmarks, Commander: () => gameState.Active, Clipboard: clipboard)
             {
                 Expeditions = book,
                 StarSystems = systems,
