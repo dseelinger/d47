@@ -53,11 +53,6 @@ public static class MaterialTracker
             .SelectMany(ledger => ledger.Lines)
             .ToDictionary(line => line.Material.Symbol, StringComparer.OrdinalIgnoreCase);
 
-        var needed = gap.Builds
-            .SelectMany(build => build.Lines)
-            .GroupBy(line => line.Material.Symbol, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(group => group.Key, group => group.Sum(line => line.Needed), StringComparer.OrdinalIgnoreCase);
-
         var ship = ShipCards
             .Select(name => Card(
                 name,
@@ -67,7 +62,7 @@ public static class MaterialTracker
                     .ThenBy(entry => entry.Name, StringComparer.Ordinal),
                 state,
                 lines,
-                needed))
+                gap.Needed))
             .ToList();
 
         var onFoot = OnFootCards
@@ -79,7 +74,7 @@ public static class MaterialTracker
                     .OrderBy(entry => entry.Name, StringComparer.Ordinal),
                 state,
                 lines,
-                needed))
+                gap.Needed))
             .ToList();
 
         return new MaterialTrackerReport(ship, onFoot);

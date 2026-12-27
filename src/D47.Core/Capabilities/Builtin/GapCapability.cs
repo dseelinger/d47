@@ -50,7 +50,8 @@ public static class GapCapability
                 Name = "get_build_gap",
                 Exercise =
                     "Say \"what am I short of\". The reply gives what your ship builds and on-foot plans still "
-                    + "need against what you hold, ledger by ledger and with what each shortfall is for.",
+                    + "need against what you hold, including technology broker unlocks for planned modules, "
+                    + "ledger by ledger and with what each shortfall is for.",
                 Description =
                     "What the Commander's ship builds and on-foot plans still need, netted against what "
                     + "they hold. Opens with the units still to find across every ledger, then lists each "

@@ -31,6 +31,12 @@ public static class TechBrokerCatalogue
 
     private static readonly string[] Mounts = ["Fixed", "Gimballed", "Turreted"];
 
+    /// <summary>Broker table names that differ from the module's name in <see cref="EliteSpecifications"/>.</summary>
+    private static readonly Dictionary<string, string> ModuleNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Guardian Power Distributor"] = "Guardian Hybrid Power Distributor",
+    };
+
     /// <summary>The rows that join to at least one module symbol.</summary>
     public static IReadOnlyList<TechBrokerRow> Joined => [.. Loaded.Value.Where(row => row.Symbols.Count > 0)];
 
@@ -99,10 +105,12 @@ public static class TechBrokerCatalogue
             }
         }
 
+        var moduleName = ModuleNames.GetValueOrDefault(baseName, baseName);
+
         return
         [
             .. EliteSpecifications.Modules
-                .Where(module => string.Equals(module.Name, baseName, StringComparison.OrdinalIgnoreCase))
+                .Where(module => string.Equals(module.Name, moduleName, StringComparison.OrdinalIgnoreCase))
                 .Where(module => mount is null || string.Equals(module.Mount, mount, StringComparison.OrdinalIgnoreCase))
                 .Where(module => size is null || module.Class == size)
                 .Where(module => rating is null || string.Equals(module.Rating, rating, StringComparison.OrdinalIgnoreCase))

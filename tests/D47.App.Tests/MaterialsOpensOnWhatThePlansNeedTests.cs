@@ -189,6 +189,28 @@ public class MaterialsOpensOnWhatThePlansNeedTests
         surface.Window.Close();
     }
 
+    [AvaloniaFact]
+    public void TheOpenPageRedrawsWhenAnUnlockBecomesKnown()
+    {
+        var surface = Open();
+        var ship = surface.Ships.BuildFor(12, "anaconda", "Sacred Wings");
+        surface.Ships.Plan(ship.Id, new SlotPlan("Slot01_Size7", Module: "Guardian FSD Booster") { Variant = "int_guardianfsdbooster_size5" });
+
+        surface.Panel.Nav.Show(LoadoutPages.GapRoot);
+        surface.Panel.TickLoadout();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Contains("HN Shock Mount", Text(Page(surface.Panel)));
+
+        surface.Apply("""{"timestamp":"2026-08-18T09:05:00Z","event":"StoredModules","Items":[{"Name":"$int_guardianfsdbooster_size1_name;"}]}""");
+        surface.Panel.TickLoadout();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.DoesNotContain("HN Shock Mount", Text(Page(surface.Panel)));
+
+        surface.Window.Close();
+    }
+
     [Fact]
     public void TheGroupHeadNamesTheKindAndWhatIsShort()
     {

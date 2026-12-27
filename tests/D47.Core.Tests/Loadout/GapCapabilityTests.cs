@@ -38,7 +38,7 @@ public class GapCapabilityTests
         ]);
     }
 
-    private static async Task<string> Say(MemoryInstall install, bool secondShip = false)
+    private static async Task<string> Say(MemoryInstall install, bool secondShip = false, SlotPlan? also = null)
     {
         var shipStore = new ShipBuildStore(
             Path.Combine(install.Root, "ships.json"), new MemoryFileSystem(), NullLogger<ShipBuildStore>.Instance);
@@ -48,6 +48,11 @@ public class GapCapabilityTests
 
         var build = ships.BuildFor(12, "python", "Bad Idea");
         ships.Plan(build.Id, new SlotPlan("MainEngines", "Dirty Drive Tuning", 5));
+
+        if (also is not null)
+        {
+            ships.Plan(build.Id, also);
+        }
 
         if (secondShip)
         {
@@ -75,6 +80,16 @@ public class GapCapabilityTests
         Assert.Contains("units of", said, StringComparison.Ordinal);
         Assert.Contains("materials, for 1 ship or suit you've planned.", said, StringComparison.Ordinal);
         Assert.DoesNotContain("units still to find", said, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnUnlockIsNamedAsWhatTheShortfallIsFor()
+    {
+        var booster = new SlotPlan("Slot03_Size5", Module: "Guardian FSD Booster") { Variant = "int_guardianfsdbooster_size5" };
+
+        var said = await Say(new MemoryInstall(), also: booster);
+
+        Assert.Contains("Guardian Power Cell: 21 short (0 of 21) — for unlocking Guardian FSD Booster.", said, StringComparison.Ordinal);
     }
 
     /// <summary>More than one plan reads "ships and suits you've planned."</summary>

@@ -23,7 +23,7 @@ nav_order: 113
 <section>
 <h2><span class="num">1</span> Plan something first. The Gap is the arithmetic on top.</h2>
 <p class="say">Plan something first, then say "what am I short of".</p>
-<p class="expect">D47 nets what your ship builds and suit and weapon plans need against what you hold.</p>
+<p class="expect">D47 nets what your ship builds and suit and weapon plans need against what you hold, including the unlock cost of planned modules.</p>
 <svg viewBox="0 0 880 176" role="img" aria-label="The ask row with a question typed into it">
  <rect x="20" y="24" width="840" height="52" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
  <text x="44" y="57" font-size="17" fill="var(--text)">what am I short of</text>
@@ -35,7 +35,7 @@ nav_order: 113
 <section>
 <h2><span class="num">2</span> Read it ledger by ledger.</h2>
 <p class="say">Read the Gap page one ledger at a time.</p>
-<p class="expect">Materials, ship locker and cargo each list what is short and the build and slot it is for.</p>
+<p class="expect">Materials, ship locker and cargo each list what is short and the build and slot, or the unlock, it is for.</p>
 <svg viewBox="0 0 880 308" role="img" aria-label="The gap">
  <rect x="20" y="16" width="840" height="268" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="2"/>
  <text x="44" y="52" font-size="17" font-weight="700" fill="var(--text)">The gap</text>
@@ -48,7 +48,7 @@ nav_order: 113
  <rect x="44" y="182" width="792" height="42" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
  <text x="68" y="210" font-size="16" fill="var(--text)">Cargo, in tonnes</text>
  <text x="812" y="210" text-anchor="end" font-size="16" fill="var(--text-muted)">listed only when short</text>
- <text x="44" y="278" font-size="15" fill="var(--text-muted)">Each line says which build and slot it is for.</text>
+ <text x="44" y="278" font-size="15" fill="var(--text-muted)">Each line says which build and slot, or which unlock, it is for.</text>
 </svg>
 </section>
 <section>
@@ -121,11 +121,11 @@ nav_order: 113
  <rect x="20" y="36" width="840" height="112" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>
  <text x="46" y="74" text-anchor="start" font-size="16" fill="var(--text)">Zirconium: 8 short (2 of 10) — for Bad Idea (Python) · MainEngines.</text>
  <text x="86" y="106" text-anchor="start" font-size="15" fill="var(--accent)">A material trader would take 48 Iron for 8</text>
- <text x="46" y="136" text-anchor="start" font-size="14" fill="var(--text-muted)">every line names the ships and the slots that asked for it</text>
+ <text x="46" y="136" text-anchor="start" font-size="14" fill="var(--text-muted)">every line names the ships and slots, or the unlock, it is for</text>
  <text x="440" y="190" text-anchor="middle" font-size="16" fill="var(--text)">A figure you cannot trace is a figure you cannot act on.</text>
  <text x="440" y="220" text-anchor="middle" font-size="15" fill="var(--text-muted)">The trade is a second line beside the shortfall, never instead of it — the headline stays the raw number.</text>
 </svg>
-<p class="body">Each line ends with the builds and slots that need it: <code>+ $" — for {string.Join(", ", line.Wanted.Select(demand => demand.What))}."</code></p>
+<p class="body">Each line ends with the builds and slots, or the unlock, it is for: <code>+ $" — for {string.Join(", ", line.Wanted.Select(demand => demand.What))}."</code></p>
 </section>
 </div></div>
 </details>
@@ -156,7 +156,8 @@ None of these phrases touches the network. The last two phrases need no AI confi
 A wishlist is a list of things you want. That is what your ship builds and your suit plans already
 are. **This is the arithmetic between them and what is in your hold** — Commander › Assets ›
 Materials, reading across both, because a Commander gathering materials does not care
-which ship needs them. The page also names the nearest material trader of each kind from the galaxy
+which ship needs them. A planned module that is not known to be unlocked adds its technology broker
+cost, counted once however many ships plan it. The page also names the nearest material trader of each kind from the galaxy
 search. A station's kind comes from the Commander's own trades there first, then from d47's trader
 table, then from the galaxy search. It leaves out a permit system unless your navy rank or a past visit shows you hold the permit.
 
@@ -185,7 +186,7 @@ how many materials, and how many plans, in that order.
 
 ### A shortfall reads back to what needs it
 
-Every line names the ships and slots that asked for it. That is what makes the roll-up navigable
+Every line names the ships and slots, or the unlock, it is for. That is what makes the roll-up navigable
 instead of merely a total: a figure you cannot trace is a figure you cannot act on, and "8 short"
 means something different when it is one slot than when it is four.
 
@@ -252,3 +253,6 @@ said. A grade your rank cannot reach with the named engineer is a gate rather th
 it is stated before the ledgers, after any line over a cap — listing materials under a gate nobody
 can pass is listing work nobody can start. And a blueprint no shipped table covers is **kept and marked, never refused**: a checklist
 line presses nothing, so the right move is to carry it and say what is not known about it.
+
+Elite writes no list of technology broker unlocks. An unlock from before the journals on this PC is not
+seen, so its cost is listed until the module is seen fitted or stored.

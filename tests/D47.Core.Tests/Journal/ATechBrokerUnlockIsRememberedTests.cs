@@ -93,7 +93,6 @@ public class ATechBrokerUnlockIsRememberedTests
             "Engineered Detailed Surface Scanner V1",
             "Engineered FSD V1",
             "Engineered Missile Rack V1",
-            "Guardian Power Distributor",
             "Javelin (Fighter)",
             "Lance (Fighter)",
             "Modified Gauss Cannon (Fixed, Medium)",

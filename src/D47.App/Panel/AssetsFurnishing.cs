@@ -53,7 +53,7 @@ internal sealed class AssetsFurnishing(IPanelTabHost host, Func<string?, bool> p
     private CharactersPage? _charactersPage;
     private Func<NavCrumb, Control>? _charactersBuild;
     private (object? Materials, object? Suit, object? Colonisation) _planStock;
-    private (object?, object?, object?, string?, bool) _inventorySeen;
+    private (object?, object?, object?, object?, string?, bool) _inventorySeen;
     private Func<D47.Core.Journal.CommanderGameState?>? _loadoutState;
     private D47.Core.Journal.ShipLoadout? _loadoutSeen;
     private D47.Core.Journal.ModuleStore? _modulesSeen;
@@ -387,15 +387,16 @@ internal sealed class AssetsFurnishing(IPanelTabHost host, Func<string?, bool> p
             changed |= charactersPage.Tick();
         }
 
-        // The Materials page measures plans against the inventory, which moves without either store saying so.
+        // The Materials page measures plans against the inventory and the known unlocks, which move without
+        // either store saying so.
         if (_gap is { } gap && Showing(LoadoutPages.GapRoot))
         {
             changed |= _materialsClock?.Tick() ?? false;
 
             // The system and the galaxy setting decide what material detail searches.
             var live = _loadoutState?.Invoke();
-            (object?, object?, object?, string?, bool) inventory =
-                (live?.Materials, live?.Suit, hold, live?.Location.StarSystem, gap.Galaxy() is not null);
+            (object?, object?, object?, object?, string?, bool) inventory =
+                (live?.Materials, live?.Suit, hold, live?.TechBroker, live?.Location.StarSystem, gap.Galaxy() is not null);
 
             if (!Equals(inventory, _inventorySeen))
             {

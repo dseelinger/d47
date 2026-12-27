@@ -7,7 +7,7 @@ using D47.Core.Ships;
 namespace D47.Core.Loadout;
 
 /// <summary>Something that asked for a material, and how many units it wants.</summary>
-/// <param name="What">The ship and slot, or the item and mod slot, that wants it.</param>
+/// <param name="What">The ship and slot, the item and mod slot, or the technology broker unlock that needs it.</param>
 public sealed record GapDemand(string What, int Units)
 {
     /// <summary>
@@ -19,7 +19,7 @@ public sealed record GapDemand(string What, int Units)
     /// <summary>The module kind the blueprint is fitted to — "Thrusters", "Multi-cannon", "Maverick Suit".</summary>
     public string? Module { get; init; }
 
-    /// <summary>The build the slot belongs to.</summary>
+    /// <summary>The build the slot belongs to, or null for an unlock, which several builds can share.</summary>
     public GapBuildKey? Build { get; init; }
 
     /// <summary>The demand with the blueprint named, for the one-material answer.</summary>
@@ -108,10 +108,17 @@ public sealed record GapReport
     /// <summary>Every live build with a material total, in the order the stores list them.</summary>
     public IReadOnlyList<GapBuild> Builds { get; init; } = [];
 
+    /// <summary>
+    /// What every plan needs of each material by symbol, met materials included. An unlock several builds share is
+    /// counted once, so this can be less than the sum over <see cref="Builds"/>.
+    /// </summary>
+    public IReadOnlyDictionary<string, int> Needed { get; init; } =
+        new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Requests the Commander's rank cannot reach at all.</summary>
     public IReadOnlyList<string> Gates { get; init; } = [];
 
-    /// <summary>Requests no shipped table covers.</summary>
+    /// <summary>Requests no shipped table covers, and planned modules whose unlock depends on an unnamed size or mount.</summary>
     public IReadOnlyList<string> Uncovered { get; init; } = [];
 
     /// <summary>Requests costed at the most expensive module kind they could be on.</summary>
@@ -164,6 +171,7 @@ public static class PlanGap
         var gates = new List<string>();
         var uncovered = new List<string>();
         var assumed = new List<string>();
+        var unlocks = new Dictionary<string, TechBrokerRow>(StringComparer.Ordinal);
         var builds = new List<(GapBuildKey Key, string Name, string? Hull, int Plans, int? Grade, Dictionary<string, int> Needed)>();
 
         var plans = 0;
@@ -202,6 +210,8 @@ public static class PlanGap
                 null,
                 shipNeeded));
 
+            var shipUnlocks = new HashSet<string>(StringComparer.Ordinal);
+
             foreach (var slot in planned)
             {
                 // Costed one slot at a time so the answer knows who asked.
@@ -233,6 +243,24 @@ public static class PlanGap
                     gates,
                     uncovered,
                     assumed);
+
+                var (unlock, ambiguous) = UnlockOf(slot, state);
+
+                if (ambiguous is not null)
+                {
+                    uncovered.Add(
+                        $"{who}: {ambiguous} — I need its size or mount to know which technology broker unlock it takes.");
+                }
+
+                if (unlock is not null && shipUnlocks.Add(unlock.Name))
+                {
+                    unlocks[unlock.Name] = unlock;
+
+                    foreach (var (material, units) in Cost(unlock))
+                    {
+                        shipNeeded[material.Symbol] = shipNeeded.GetValueOrDefault(material.Symbol) + units;
+                    }
+                }
             }
         }
 
@@ -289,6 +317,24 @@ public static class PlanGap
             }
         }
 
+        // Once per unlock, however many builds plan it.
+        foreach (var unlock in unlocks.Values)
+        {
+            foreach (var (material, units) in Cost(unlock))
+            {
+                needed[material.Symbol] = needed.GetValueOrDefault(material.Symbol) + units;
+                held[material.Symbol] = HeldForUnlock(material, state);
+
+                if (!wanted.TryGetValue(material.Symbol, out var asked))
+                {
+                    asked = [];
+                    wanted[material.Symbol] = asked;
+                }
+
+                asked.Add(new GapDemand($"unlocking {unlock.Name}", units));
+            }
+        }
+
         var lines = needed
             .Select(entry => (Material: MaterialCatalogue.Find(entry.Key), entry.Value))
             .Where(pair => pair.Material is not null)
@@ -337,6 +383,7 @@ public static class PlanGap
                     Grade = build.Grade,
                 })
                 .Where(build => build.Lines.Count > 0)],
+            Needed = needed,
             Gates = gates,
             Uncovered = uncovered,
             Assumed = assumed,
@@ -346,7 +393,54 @@ public static class PlanGap
         };
     }
 
-    /// <summary>Adds one costing to the running totals, remembering who asked for what.</summary>
+    /// <summary>
+    /// The technology broker unlock a slot's planned module takes and is not known to be made, or the module's name
+    /// where its variants take different unlocks and the plan names no variant. Neither without a game state.
+    /// </summary>
+    private static (TechBrokerRow? Unlock, string? Ambiguous) UnlockOf(SlotPlan slot, CommanderGameState? state)
+    {
+        if (state is null)
+        {
+            return (null, null);
+        }
+
+        IReadOnlyList<ModuleSpecification> modules = EliteSpecifications.Module(slot.Variant) is { } exact
+            ? [exact]
+            : EliteSpecifications.ModulesNamed(slot.Module, null, null);
+
+        var rows = modules.Select(module => TechBrokerCatalogue.ForSymbol(module.Symbol)).Distinct().ToList();
+
+        if (!rows.Any(row => row is not null && !state.TechBroker.IsKnownUnlocked(row)))
+        {
+            return (null, null);
+        }
+
+        return rows.Count == 1 ? (rows[0], null) : (null, modules[0].Name);
+    }
+
+    /// <summary>An unlock's cost, one entry per material.</summary>
+    private static IEnumerable<(MaterialEntry Material, int Units)> Cost(TechBrokerRow unlock) =>
+        unlock.Blueprint.Ingredients
+            .Select(ingredient => (Material: MaterialCatalogue.Find(ingredient.Symbol), ingredient.Size))
+            .Where(pair => pair.Material is not null)
+            .Select(pair => (pair.Material!, pair.Size));
+
+    /// <summary>Units held, with commodities counted from the ship's hold, which is unknown while the manifest is the SRV's.</summary>
+    private static int HeldForUnlock(MaterialEntry material, CommanderGameState? state)
+    {
+        if (state is null)
+        {
+            return 0;
+        }
+
+        if (material.Ledger is MaterialLedger.Cargo or MaterialLedger.RareCargo)
+        {
+            return state.Hold.IsShip ? state.Hold.Of(material.Symbol) : 0;
+        }
+
+        return state.Materials.CountOf(material.Symbol);
+    }
+
     private static string? Named(string? blueprint, int grade) =>
         blueprint is not { Length: > 0 } named
             ? null
@@ -376,6 +470,7 @@ public static class PlanGap
         return costed?.Module ?? slotName;
     }
 
+    /// <summary>Adds one costing to the running totals, remembering who asked for what.</summary>
     private static void Fold(
         PlanCosting costing,
         string who,
