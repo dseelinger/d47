@@ -400,11 +400,17 @@ public interface ILoadoutMode
     /// <summary>Drops it, and says what happened.</summary>
     string Drop(string item);
 
-    /// <summary>The label for planning the item's core internals at Standard-A, or null where this item has none.</summary>
+    /// <summary>The label for planning the item's core internals to the Standard A-Rating, or null where this item has none.</summary>
     string? StandardLabel(string item) => null;
 
-    /// <summary>Plans the item's core internals at Standard-A, and says what happened.</summary>
+    /// <summary>Plans the item's core internals to the Standard A-Rating, and says what happened.</summary>
     string Standard(string item) => string.Empty;
+
+    /// <summary>The label for planning Standard Engineering on the item, or null where this item has none.</summary>
+    string? StandardEngineeringLabel(string item) => null;
+
+    /// <summary>Plans Standard Engineering on the item, and says what happened.</summary>
+    string StandardEngineering(string item) => string.Empty;
 
     /// <summary>The label for clearing every met slot's plan, or null where no slot's plan is met.</summary>
     string? ClearMetLabel(string item) => null;

@@ -11,7 +11,7 @@ using Xunit;
 namespace D47.Core.Tests.Ships;
 
 /// <summary>
-/// The Standard-A rating plans power plant, thrusters, drive and distributor at A and life support and sensors at D,
+/// The Standard A-Rating plans power plant, thrusters, drive and distributor at A and life support and sensors at D,
 /// at the slot's size and in the family already there, and leaves every other slot alone (#2289).
 /// </summary>
 public class AStandardARatingPlansOnlyTheCoreInternalsTests
@@ -222,17 +222,19 @@ public class AStandardARatingPlansOnlyTheCoreInternalsTests
 
         ships.StandardA(build.Id);
 
-        Assert.Equal("Every core internal is already at Standard-A.", ships.StandardA(build.Id));
+        Assert.Equal("Every core internal already has the Standard A-Rating.", ships.StandardA(build.Id));
     }
 
-    [Fact]
-    public void ASpokenPhraseReachesTheProtectedTool()
+    [Theory]
+    [InlineData("standard-A rate this ship")]
+    [InlineData("standard A rate my core internals")]
+    public void ASpokenPhraseReachesTheProtectedTool(string phrase)
     {
         var ships = Service(null);
         var capability = ShipsCapability.Create(ships);
         var router = new KeywordRouter(CapabilityRegistry.Build([capability]));
 
-        var match = router.MatchToolCommand("standard-A rate this ship");
+        var match = router.MatchToolCommand(phrase);
 
         Assert.Equal("standard_a_core_internals", match?.ToolName);
         Assert.True(capability.Tools.Single(tool => tool.Name == "standard_a_core_internals").Protected);

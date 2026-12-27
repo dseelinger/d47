@@ -190,8 +190,9 @@ Your fleet, the hulls you intend to buy, and one build per ship.
 > "plan an overcharged multi-cannon on the third hardpoint of my Corsair"
 > "put that on my checklist"
 > "standard A rate this ship"
+> "standard engineer this ship"
 
-The first and the last two need no AI configured at all.
+The first and the last three need no AI configured at all.
 
 ### The plan owns what. The checklist owns when.
 
@@ -259,9 +260,9 @@ The text is a one-element SLEF array whose `data` has the shape of the journal's
 public static string Write(ShipLoadout loadout, string appVersion)
 ```
 
-### Standard-A rating
+### Standard A-Rating
 
-A ship's page has a **Standard-A rating** press. It plans the ship's power plant, thrusters, frame
+A ship's page has a **Standard A-Rating** press. It plans the ship's power plant, thrusters, frame
 shift drive and power distributor at A and its life support and sensors at D, each at the slot's own
 size, and writes the plan at once. Saying "standard A rate this ship" does the same for the ship you
 are flying. Armour, the fuel tank, hardpoints, utility mounts and optional internals are left alone.
@@ -276,6 +277,27 @@ there.
 
 ```csharp
 public string StandardA(string buildId)
+```
+
+### Standard Engineering
+
+The **Standard Engineering** press beside it plans engineering on three slots and writes the plan at
+once. Saying "standard engineer this ship" does the same for the ship you are flying.
+
+| Slot | Blueprint | Grade | Experimental effect |
+| --- | --- | --- | --- |
+| Armour | Heavy Duty | 5 | Deep Plating |
+| Thrusters | Dirty Drive Tuning | 5 | Drag Drives |
+| Frame shift drive | Increased FSD Range | 5 | Mass Manager |
+
+A different blueprint, grade or effect already planned on one of these slots is replaced. The planned
+module and priority are kept, and where no module is planned the engineering applies to whatever is in
+the slot. Every other slot is left alone. A slot that already plans this engineering is not written,
+nor is one with nothing planned whose fitted module already has it. The line under the heading counts
+both as already having it.
+
+```csharp
+public string StandardEngineering(string buildId)
 ```
 
 ### Planning a slot empty
@@ -550,9 +572,20 @@ lines.
 
 #### `standard_a_core_internals`
 
-Plan a ship's core internals at Standard-A: power plant, thrusters, frame shift drive and power
+Plan a ship's core internals to the Standard A-Rating: power plant, thrusters, frame shift drive and power
 distributor at A, life support and sensors at D, each at the slot's size and in the family already
 planned or fitted. Written at once; armour, the fuel tank and every other slot are left alone.
+
+```json
+{"type":"object","properties":{"ship":{"type":"string","description":"Which ship, by name or hull. Omit for the one the Commander is flying."}},"required":[],"additionalProperties":false}
+```
+
+#### `standard_engineering`
+
+Plan Standard Engineering on a ship, each at grade 5: Heavy Duty with Deep Plating on the armour,
+Dirty Drive Tuning with Drag Drives on the thrusters, and Increased FSD Range with Mass Manager on the
+frame shift drive. Written at once, replacing other engineering planned on those three slots; planned
+modules and every other slot are left alone.
 
 ```json
 {"type":"object","properties":{"ship":{"type":"string","description":"Which ship, by name or hull. Omit for the one the Commander is flying."}},"required":[],"additionalProperties":false}

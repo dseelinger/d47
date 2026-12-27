@@ -373,7 +373,7 @@ public sealed class ShipPlanService(
     }
 
     /// <summary>
-    /// The core internal slots a Standard-A rating plans, with the rating and the plain module for each.
+    /// The core internal slots the Standard A-Rating plans, with the rating and the plain module for each.
     /// Armour and the fuel tank are not among them.
     /// </summary>
     public static IReadOnlyList<(string Slot, string Rating, string Plain)> StandardRatings { get; } =
@@ -459,7 +459,7 @@ public sealed class ShipPlanService(
 
         if (planned == 0)
         {
-            return "Every core internal is already at Standard-A.";
+            return "Every core internal already has the Standard A-Rating.";
         }
 
         var said = $"Planned {Count(planned, "core internal")}.";
@@ -467,6 +467,78 @@ public sealed class ShipPlanService(
         return already == 0
             ? said
             : $"{said[..^1]}; {already.ToString(CultureInfo.InvariantCulture)} {(already == 1 ? "was" : "were")} already there.";
+    }
+
+    /// <summary>The slots Standard Engineering plans, with the blueprint, grade and experimental effect for each.</summary>
+    public static IReadOnlyList<SlotPlan> StandardEngineered { get; } =
+    [
+        new("Armour", "Heavy Duty", 5, "Deep Plating"),
+        new("MainEngines", "Dirty Drive Tuning", 5, "Drag Drives"),
+        new("FrameShiftDrive", "Increased FSD Range", 5, "Mass Manager"),
+    ];
+
+    /// <summary>
+    /// Plans the engineering of <see cref="StandardEngineered"/>, replacing any other engineering planned there and
+    /// keeping each slot plan's module, variant and priority. Writes nothing to a slot that already plans it, or that
+    /// plans neither a module nor engineering and is fitted with it.
+    /// </summary>
+    public string StandardEngineering(string buildId)
+    {
+        if (store.Find(buildId) is not { } build)
+        {
+            return "There is no such build.";
+        }
+
+        if (EliteSpecifications.Slots(build.Hull).Count == 0)
+        {
+            return $"I do not know the slots of a {build.HullName}, so nothing was planned.";
+        }
+
+        var fitted = build.ShipId is { } shipId ? SeenModules(shipId, state()) : null;
+        var planned = 0;
+        var already = 0;
+
+        foreach (var target in StandardEngineered)
+        {
+            if (EliteSpecifications.Slot(build.Hull, target.Slot) is null)
+            {
+                continue;
+            }
+
+            var existing = build.For(target.Slot);
+
+            var plansTarget = existing is not null
+                              && existing.Grade == target.Grade
+                              && string.Equals(existing.Blueprint, target.Blueprint, StringComparison.OrdinalIgnoreCase)
+                              && string.Equals(existing.Experimental, target.Experimental, StringComparison.OrdinalIgnoreCase);
+
+            var plansNothing = existing is null or { IsEmpty: true, Variant: null };
+
+            if (plansTarget || (plansNothing && !Outstanding(target, fitted)))
+            {
+                already++;
+                continue;
+            }
+
+            build = build.With((existing ?? new SlotPlan(target.Slot)) with
+            {
+                Blueprint = target.Blueprint,
+                Grade = target.Grade,
+                Experimental = target.Experimental,
+            });
+            planned++;
+        }
+
+        if (planned == 0)
+        {
+            return "The armour, thrusters and frame shift drive already have Standard Engineering.";
+        }
+
+        Replace(build);
+
+        var said = $"Planned engineering on {Count(planned, "core internal")}";
+
+        return already == 0 ? $"{said}." : $"{said}; {already.ToString(CultureInfo.InvariantCulture)} already had it.";
     }
 
     private static string Count(int count, string noun) =>

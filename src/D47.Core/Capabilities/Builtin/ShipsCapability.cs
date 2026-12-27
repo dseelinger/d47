@@ -142,7 +142,7 @@ public static class ShipsCapability
                     + "drive stays an SCO drive. Armour, fuel tank, hardpoints, utility and optional internals are unchanged. "
                     + "The model cannot do this: it is refused if it asks.",
                 Description =
-                    "Plan a ship's core internals at Standard-A: power plant, thrusters, frame shift drive and power "
+                    "Plan a ship's core internals to the Standard A-Rating: power plant, thrusters, frame shift drive and power "
                     + "distributor at A, life support and sensors at D, each at the slot's size and in the family "
                     + "already planned or fitted. Written at once; armour, the fuel tank and every other slot are left "
                     + "alone.",
@@ -158,7 +158,38 @@ public static class ShipsCapability
                     new ToolCommandPhrase("standard A rate this ship"),
                     new ToolCommandPhrase("standard A rate my core internals"),
                 ],
-                Handler = (arguments, _) => Task.FromResult(StandardA(ships, arguments)),
+                Handler = (arguments, _) =>
+                    Task.FromResult(PlanStandard(ships, arguments, (plans, build) => plans.StandardA(build))),
+            },
+
+            new ToolDefinition
+            {
+                Name = "standard_engineering",
+                Exercise =
+                    "Aboard a ship, say \"standard engineer this ship\". Its plan under Commander › Assets › Ships now has "
+                    + "Heavy Duty with Deep Plating on the armour, Dirty Drive Tuning with Drag Drives on the thrusters and "
+                    + "Increased FSD Range with Mass Manager on the frame shift drive, each at grade 5, and the reply says how "
+                    + "many were planned and how many already had it. The planned modules and every other slot are unchanged. "
+                    + "The model cannot do this: it is refused if it asks.",
+                Description =
+                    "Plan Standard Engineering on a ship, each at grade 5: Heavy Duty with Deep Plating on the armour, "
+                    + "Dirty Drive Tuning with Drag Drives on the thrusters, and Increased FSD Range with Mass Manager on "
+                    + "the frame shift drive. Written at once, replacing other engineering planned on those three slots; "
+                    + "planned modules and every other slot are left alone.",
+                Protected = true,
+                Parameters =
+                [
+                    ToolParameter.Text(
+                        "ship",
+                        "Which ship, by name or hull. Omit for the one the Commander is flying."),
+                ],
+                Commands =
+                [
+                    new ToolCommandPhrase("standard engineer this ship"),
+                    new ToolCommandPhrase("standard engineer my core internals"),
+                ],
+                Handler = (arguments, _) =>
+                    Task.FromResult(PlanStandard(ships, arguments, (plans, build) => plans.StandardEngineering(build))),
             },
 
             new ToolDefinition
@@ -340,7 +371,11 @@ public static class ShipsCapability
         return ToolResult.Ok(ships.Promote(build.Id));
     }
 
-    private static ToolResult StandardA(ShipPlanService? ships, ToolArguments arguments)
+    /// <summary>Runs one of the standard plans on the ship the arguments name, given the build's id.</summary>
+    private static ToolResult PlanStandard(
+        ShipPlanService? ships,
+        ToolArguments arguments,
+        Func<ShipPlanService, string, string> plan)
     {
         if (ships is null)
         {
@@ -352,7 +387,7 @@ public static class ShipsCapability
             return ToolResult.Error("I could not tell which ship you mean.");
         }
 
-        return ToolResult.Ok(ships.StandardA(build.Id));
+        return ToolResult.Ok(plan(ships, build.Id));
     }
 
     private static ToolResult Drop(ShipPlanService? ships, ToolArguments arguments)

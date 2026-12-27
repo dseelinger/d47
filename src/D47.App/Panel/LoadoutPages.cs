@@ -2212,10 +2212,10 @@ public sealed class ItemPage : LoadoutPage
 
     private async void ExportToClipboard() => Said(await Mode.Export(_item));
 
-    /// <summary>Plans the core internals and reports on the summary line, after the refresh the plan's change posts.</summary>
-    private void PlanStandard()
+    /// <summary>Runs a standard plan and reports on the summary line, after the refresh the plan's change posts.</summary>
+    private void PlanStandard(Func<string, string> plan)
     {
-        var said = Mode.Standard(_item);
+        var said = plan(_item);
 
         Dispatcher.UIThread.Post(() => Said(said));
     }
@@ -2252,6 +2252,7 @@ public sealed class ItemPage : LoadoutPage
     private void Offer()
     {
         var standard = Mode.StandardLabel(_item);
+        var engineering = Mode.StandardEngineeringLabel(_item);
         var import = Mode.ImportLabel(_item);
         var export = Mode.ExportLabel(_item);
         var clearMet = Mode.ClearMetLabel(_item);
@@ -2260,7 +2261,10 @@ public sealed class ItemPage : LoadoutPage
         var drop = Mode.DropLabel(_item);
 
         string[] offered =
-            [Mini ? "mini" : "", Mode.PromoteLabel, standard ?? "", import ?? "", export ?? "", clearMet ?? "", drop ?? ""];
+        [
+            Mini ? "mini" : "", Mode.PromoteLabel, standard ?? "", engineering ?? "", import ?? "", export ?? "",
+            clearMet ?? "", drop ?? "",
+        ];
 
         if (offered.SequenceEqual(_offered, StringComparer.Ordinal))
         {
@@ -2283,7 +2287,12 @@ public sealed class ItemPage : LoadoutPage
 
         if (standard is { Length: > 0 })
         {
-            presses.Children.Add(LoadoutPages.Press(standard, PlanStandard));
+            presses.Children.Add(LoadoutPages.Press(standard, () => PlanStandard(Mode.Standard)));
+        }
+
+        if (engineering is { Length: > 0 })
+        {
+            presses.Children.Add(LoadoutPages.Press(engineering, () => PlanStandard(Mode.StandardEngineering)));
         }
 
         if (import is { Length: > 0 })

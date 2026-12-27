@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: **Standard Engineering**, a press on a ship's page, plans grade 5 engineering on three slots at once: Heavy Duty with Deep Plating on the armour, Dirty Drive Tuning with Drag Drives on the thrusters, and Increased FSD Range with Mass Manager on the frame shift drive. It replaces other engineering planned on those slots and keeps the planned modules. You can also say "standard engineer this ship". The press beside it is now called **Standard A-Rating**.
+
 Fixed: **Clear this plan** on a ship's page leaves the page open on the ship, with its details, its slots and what is fitted in them, and nothing planned. Before, the page and an open slot page went blank and said "That build is not there any more." The page now also says what was cleared.
 
 Fixed: a podcast episode whose server has an invalid security certificate fails at once, and D47 says "The show's server has an invalid security certificate. Only the show can fix that." Before, D47 kept trying for up to 20 seconds and could say it was playing the episode, then stop without saying why.

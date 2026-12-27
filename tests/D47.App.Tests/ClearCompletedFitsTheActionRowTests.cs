@@ -94,11 +94,11 @@ public class ClearCompletedFitsTheActionRowTests
 
         var presses = panel.GetVisualDescendants()
             .OfType<Button>()
-            .Where(button => button.Content is "Put this build on my checklist" or "Standard-A rating" or "Copy as SLEF"
-                or "Clear completed" or "Clear this plan")
+            .Where(button => button.Content is "Put this build on my checklist" or "Standard A-Rating"
+                or "Standard Engineering" or "Copy as SLEF" or "Clear completed" or "Clear this plan")
             .ToList();
 
-        Assert.Equal(surface == "mini" ? 0 : met ? 5 : 4, presses.Count);
+        Assert.Equal(surface == "mini" ? 0 : met ? 6 : 5, presses.Count);
 
         var page = panel.GetVisualDescendants().OfType<ItemPage>().Single();
 

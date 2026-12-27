@@ -1215,10 +1215,15 @@ public sealed class ShipsMode(
     public string Drop(string item) =>
         Resolve(item) is { } build ? ships.Delete(build.Id) : "That build is not there any more.";
 
-    public string? StandardLabel(string item) => Resolve(item) is not null ? "Standard-A rating" : null;
+    public string? StandardLabel(string item) => Resolve(item) is not null ? "Standard A-Rating" : null;
 
     public string Standard(string item) =>
         Resolve(item) is { } build ? ships.StandardA(build.Id) : "That build is not there any more.";
+
+    public string? StandardEngineeringLabel(string item) => Resolve(item) is not null ? "Standard Engineering" : null;
+
+    public string StandardEngineering(string item) =>
+        Resolve(item) is { } build ? ships.StandardEngineering(build.Id) : "That build is not there any more.";
 
     public string? ClearMetLabel(string item) =>
         Resolve(item) is { } build && ships.MetSlots(build).Count > 0 ? "Clear completed" : null;

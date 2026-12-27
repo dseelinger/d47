@@ -12,7 +12,7 @@ using Xunit;
 
 namespace D47.App.Tests;
 
-/// <summary>A ship's page has a Standard-A rating press that plans its core internals at once (#2289).</summary>
+/// <summary>A ship's page has a Standard A-Rating press and a Standard Engineering press, each writing its plan at once (#2289).</summary>
 [Collection(nameof(ShipArtCollection))]
 public class AStandardARatingPressIsOnTheShipPageTests
 {
@@ -44,8 +44,8 @@ public class AStandardARatingPressIsOnTheShipPageTests
         return (window, page, ships, build.Id);
     }
 
-    private static Button Press(Control root) =>
-        root.GetVisualDescendants().OfType<Button>().Single(button => button.Content as string == "Standard-A rating");
+    private static Button Press(Control root, string label = "Standard A-Rating") =>
+        root.GetVisualDescendants().OfType<Button>().Single(button => button.Content as string == label);
 
     [AvaloniaFact]
     public void PressingItPlansTheCoreInternalsAndSaysHowMany()
@@ -59,6 +59,27 @@ public class AStandardARatingPressIsOnTheShipPageTests
         Assert.Contains(
             page.GetVisualDescendants().OfType<TextBlock>(),
             block => block.Text == "Planned 6 core internals.");
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void StandardEngineeringFollowsItAndPlansThreeSlots()
+    {
+        var (window, page, ships, buildId) = Open();
+
+        var press = Press(page, "Standard Engineering");
+        var row = Assert.IsType<WrapPanel>(press.Parent);
+
+        Assert.Equal(row.Children.IndexOf(Press(page)) + 1, row.Children.IndexOf(press));
+
+        press.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(3, ships.Store.Find(buildId)!.Slots.Count);
+        Assert.Contains(
+            page.GetVisualDescendants().OfType<TextBlock>(),
+            block => block.Text == "Planned engineering on 3 core internals.");
 
         window.Close();
     }
