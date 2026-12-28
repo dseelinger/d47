@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: when you collect several materials close together, D47 says the fullest one first and the least full last, by how much of its limit you have. "Iron is full" now comes before "Nickel at 25 percent", whichever Elite reported first. To put them in order, D47 waits two seconds after the first one, so every material milestone is spoken up to two seconds later than before.
+
 Added: for whoever makes sung songs with `tools/music/with-lyrics.py`, giving a song made from the flight journals a thumbs down also asks whether to remove its genre, as in "Remove cowpunk from the genres?" Say "yes" and no new songs are made in that genre, or "no" to keep it. Songs already made in the genre stay.
 
 Added: a module that plays its own audio can share the speakers with D47. D47 tells each module that is turned on when D47 is speaking or listening, or playing a story, book, podcast or video, so the module can pause, and tells it again half a second after that is over. It never tells the module what was said. A module can tell D47 that it is playing, and until it stops, ambient music waits and invented chatter is not played. The module has to be written to use this: see "Playing audio of your own" in [Writing a module](docs/modules.md). **Privacy and egress** says what a module is told.

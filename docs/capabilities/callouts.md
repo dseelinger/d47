@@ -555,7 +555,8 @@ Stop 3 of 12. Refuel here. Next is Colonia, 1,240 light years.
 Your first unit of a material, then a quarter, half and three-quarters full, and full. Each
 milestone is measured from what you already hold: it is said only when a pickup carries you across
 it, so a material you already hold in quantity is not announced as a first, and a pickup between
-three-quarters and full says nothing.
+three-quarters and full says nothing. Lines that arrive within two seconds of each other are spoken
+together, fullest material first.
 
 Start Directive 47 after Elite and it catches up on the session so far first, so materials you
 already had do not all announce themselves as firsts.

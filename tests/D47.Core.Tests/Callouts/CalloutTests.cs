@@ -34,7 +34,7 @@ public class CalloutTests
         NavRoute? route = null,
         IEnumerable<string>? events = null,
         bool priming = false,
-        int atSecond = 0) =>
+        double atSecond = 0) =>
         new(
             Start.AddSeconds(atSecond),
             priming,
@@ -1041,13 +1041,28 @@ public class CalloutTests
 
     // ---- Material milestones ------------------------------------------------------------
 
+    /// <summary>Everything said from the tick carrying the pickup to the tick its wait ends on.</summary>
+    private static Announcement[] SaidOnceTheWaitEnds(
+        MaterialMilestoneCallout callout, CommanderGameState? state, string collect, double atSecond = 0)
+    {
+        List<Announcement> said = [.. callout.Examine(Context(state, events: [collect], atSecond: atSecond))];
+        Assert.Empty(said);
+
+        for (var waited = 0.5; waited <= MaterialMilestoneCallout.Hold.TotalSeconds; waited += 0.5)
+        {
+            said.AddRange(callout.Examine(Context(state, atSecond: atSecond + waited)));
+        }
+
+        return [.. said];
+    }
+
     [Fact]
     public void TheFirstUnitOfAMaterialIsAnnouncedWithoutNeedingACapacity()
     {
         var callout = new MaterialMilestoneCallout();
         var collect = """{"timestamp":"3311-01-01T00:00:01Z","event":"MaterialCollected","Category":"Raw","Name":"iron","Name_Localised":"Iron","Count":1}""";
 
-        var announced = Assert.Single(callout.Examine(Context(StateFrom(collect), events: [collect])));
+        var announced = Assert.Single(SaidOnceTheWaitEnds(callout, StateFrom(collect), collect));
 
         Assert.Contains("First", announced.Text);
         Assert.Contains("Iron", announced.Text);
@@ -1064,7 +1079,7 @@ public class CalloutTests
 
         var next = """{"timestamp":"3311-01-01T00:00:02Z","event":"MaterialCollected","Category":"Raw","Name":"iron","Count":1}""";
 
-        Assert.Empty(callout.Examine(Context(StateFrom(collect, next), events: [next], atSecond: 2)));
+        Assert.Empty(SaidOnceTheWaitEnds(callout, StateFrom(collect, next), next, atSecond: 2));
     }
 
     [Fact]
@@ -1074,7 +1089,7 @@ public class CalloutTests
         var held = """{"timestamp":"3311-01-01T00:00:00Z","event":"Materials","Raw":[{"Name":"iron","Count":60}],"Manufactured":[],"Encoded":[]}""";
         var collect = """{"timestamp":"3311-01-01T00:00:01Z","event":"MaterialCollected","Category":"Raw","Name":"iron","Count":3}""";
 
-        Assert.Empty(callout.Examine(Context(StateFrom(held, collect), events: [collect])));
+        Assert.Empty(SaidOnceTheWaitEnds(callout, StateFrom(held, collect), collect));
     }
 
     [Fact]
@@ -1086,13 +1101,13 @@ public class CalloutTests
         var second = """{"timestamp":"3311-01-01T00:00:02Z","event":"MaterialCollected","Category":"Raw","Name":"iron","Count":3}""";
         var third = """{"timestamp":"3311-01-01T00:00:03Z","event":"MaterialCollected","Category":"Raw","Name":"iron","Count":10}""";
 
-        Assert.Empty(callout.Examine(Context(StateFrom(held, first), events: [first], atSecond: 1)));
+        Assert.Empty(SaidOnceTheWaitEnds(callout, StateFrom(held, first), first, atSecond: 1));
 
-        var said = Assert.Single(callout.Examine(Context(StateFrom(held, first, second), events: [second], atSecond: 2)));
+        var said = Assert.Single(SaidOnceTheWaitEnds(callout, StateFrom(held, first, second), second, atSecond: 4));
         Assert.Equal("materials.milestone.iron", said.Key);
         Assert.Contains("75 percent", said.Text);
 
-        Assert.Empty(callout.Examine(Context(StateFrom(held, first, second, third), events: [third], atSecond: 3)));
+        Assert.Empty(SaidOnceTheWaitEnds(callout, StateFrom(held, first, second, third), third, atSecond: 7));
     }
 
     [Fact]
@@ -1102,7 +1117,7 @@ public class CalloutTests
         var held = """{"timestamp":"3311-01-01T00:00:00Z","event":"Materials","Raw":[{"Name":"iron","Count":0}],"Manufactured":[],"Encoded":[]}""";
         var collect = """{"timestamp":"3311-01-01T00:00:01Z","event":"MaterialCollected","Category":"Raw","Name":"iron","Count":2}""";
 
-        var said = Assert.Single(callout.Examine(Context(StateFrom(held, collect), events: [collect])));
+        var said = Assert.Single(SaidOnceTheWaitEnds(callout, StateFrom(held, collect), collect));
         Assert.Equal("materials.first.iron", said.Key);
     }
 
@@ -1112,7 +1127,7 @@ public class CalloutTests
         var callout = new MaterialMilestoneCallout();
         var collect = """{"timestamp":"3311-01-01T00:00:01Z","event":"MaterialCollected","Category":"Raw","Name":"iron","Count":150}""";
 
-        var announced = callout.Examine(Context(StateFrom(collect), events: [collect])).ToArray();
+        var announced = SaidOnceTheWaitEnds(callout, StateFrom(collect), collect);
 
         // The shipped behaviour.
         Assert.Single(announced);
@@ -1136,9 +1151,7 @@ public class CalloutTests
             store.Apply(Event(line));
             store.Apply(Event(collect));
 
-            said.AddRange(callout
-                .Examine(Context(store.Active, events: [collect], atSecond: second))
-                .Select(a => a.Key));
+            said.AddRange(SaidOnceTheWaitEnds(callout, store.Active, collect, atSecond: second * 3).Select(a => a.Key));
         }
 
         Assert.Equal(
@@ -1170,9 +1183,7 @@ public class CalloutTests
             store.Apply(Event(snapshot));
             store.Apply(Event(collect));
 
-            said.AddRange(callout
-                .Examine(Context(store.Active, events: [collect], atSecond: second))
-                .Select(a => a.Key));
+            said.AddRange(SaidOnceTheWaitEnds(callout, store.Active, collect, atSecond: second * 3).Select(a => a.Key));
         }
 
         // Filled up.
@@ -1186,7 +1197,7 @@ public class CalloutTests
         Assert.Equal(0, store.Active!.Materials.Find("iron")?.Count ?? 0);
 
         // A tick with nothing on it, which is what the tick loop is mostly made of.
-        Assert.Empty(callout.Examine(Context(store.Active, atSecond: 2)));
+        Assert.Empty(callout.Examine(Context(store.Active, atSecond: 6)));
 
         said.Clear();
 
@@ -1224,9 +1235,7 @@ public class CalloutTests
             store.Apply(Event(snapshot));
             store.Apply(Event(collect));
 
-            said.AddRange(callout
-                .Examine(Context(store.Active, events: [collect], atSecond: second))
-                .Select(a => a.Key));
+            said.AddRange(SaidOnceTheWaitEnds(callout, store.Active, collect, atSecond: second * 3).Select(a => a.Key));
         }
 
         Collect(60, 1);
