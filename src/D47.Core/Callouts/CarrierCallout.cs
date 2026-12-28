@@ -1,3 +1,4 @@
+using System.Globalization;
 using D47.Core.Audio;
 using D47.Core.Journal;
 
@@ -35,8 +36,8 @@ public sealed class CarrierCallout : ICallout
     /// </summary>
     private static readonly TimeSpan JumpEndWait = TimeSpan.FromSeconds(75);
 
-    /// <summary>The arrival waiting for its <c>CarrierJump</c>, whose carrier it is, and when to say it without one.</summary>
-    private (string System, string FrontierId, DateTimeOffset Due)? _waiting;
+    /// <summary>The arrival waiting for its <c>CarrierJump</c>, its journal timestamp, whose carrier it is, and when to say it without one.</summary>
+    private (string System, DateTimeOffset At, string FrontierId, DateTimeOffset Due)? _waiting;
 
     /// <summary>
     /// The Commander has dropped out of supercruise at their own carrier, and the tower tells the
@@ -61,15 +62,32 @@ public sealed class CarrierCallout : ICallout
     private readonly Dictionary<string, int> _nextLine = new();
 
     /// <summary>
-    /// The next line of <paramref name="pool"/> for <paramref name="key"/>, cycling in order rather than
-    /// off <see cref="Random.Shared"/> — the order two consecutive fires never repeat, and a replay of
-    /// the same journal always picks the same line.
+    /// The next line of <paramref name="pool"/> for <paramref name="key"/>, cycling in order from a start
+    /// set by <paramref name="at"/>, the timestamp of the journal event that first uses the key. Two
+    /// consecutive fires never repeat, and a replay of the same journal always picks the same line.
     /// </summary>
-    private string Pick(string key, string[] pool)
+    private string Pick(string key, string[] pool, DateTimeOffset at)
     {
-        var index = _nextLine.GetValueOrDefault(key);
+        var index = _nextLine.TryGetValue(key, out var next) ? next : Start(key, at, pool.Length);
         _nextLine[key] = (index + 1) % pool.Length;
         return pool[index];
+    }
+
+    /// <summary>
+    /// Where a key's pool starts: FNV-1a over the key and the second, the same in every process. The key
+    /// is hashed too, so two keys fired by one event do not start as a fixed pair.
+    /// </summary>
+    private static int Start(string key, DateTimeOffset at, int count)
+    {
+        var hash = 2166136261u;
+
+        foreach (var character in string.Create(CultureInfo.InvariantCulture, $"{key} {at.ToUnixTimeSeconds()}"))
+        {
+            hash = unchecked((hash ^ character) * 16777619u);
+        }
+
+        // The lowest bit of the hash is only the parity of the text, so the upper half is used.
+        return (int)((hash >> 16) % (uint)count);
     }
 
     /// <summary>Tower: the ship set down and made fast. Names the carrier and the owner.</summary>
@@ -175,11 +193,11 @@ public sealed class CarrierCallout : ICallout
                     {
                         yield return Tower(
                             SecuredKey,
-                            string.Format(Pick(SecuredKey, SecuredLines), Called(state.Carrier), Owner(state)));
+                            string.Format(Pick(SecuredKey, SecuredLines, journalEvent.Timestamp), Called(state.Carrier), Owner(state)));
 
                         yield return Captain(
                             HomeKey,
-                            string.Format(Pick(HomeKey, HomeLines), Owner(state)));
+                            string.Format(Pick(HomeKey, HomeLines, journalEvent.Timestamp), Owner(state)));
                     }
 
                     break;
@@ -191,7 +209,7 @@ public sealed class CarrierCallout : ICallout
                     {
                         yield return Tower(
                             DepartureKey,
-                            string.Format(Pick(DepartureKey, DepartureLines), Called(state.Carrier), Owner(state)));
+                            string.Format(Pick(DepartureKey, DepartureLines, journalEvent.Timestamp), Called(state.Carrier), Owner(state)));
                     }
 
                     break;
@@ -206,11 +224,11 @@ public sealed class CarrierCallout : ICallout
                                                            state.Carrier):
                     yield return Tower(
                         InboundKey,
-                        string.Format(Pick(InboundKey, InboundLines), CaptainSuffix()));
+                        string.Format(Pick(InboundKey, InboundLines, journalEvent.Timestamp), CaptainSuffix()));
 
                     yield return Captain(
                         WelcomeKey,
-                        string.Format(Pick(WelcomeKey, WelcomeLines), Owner(state), TowerAddress()));
+                        string.Format(Pick(WelcomeKey, WelcomeLines, journalEvent.Timestamp), Owner(state), TowerAddress()));
 
                     break;
 
@@ -228,7 +246,7 @@ public sealed class CarrierCallout : ICallout
                         {
                             yield return Captain(
                                 JumpKey,
-                                string.Format(Pick(JumpKey, JumpLines), destination, Owner(state)));
+                                string.Format(Pick(JumpKey, JumpLines, journalEvent.Timestamp), destination, Owner(state)));
                         }
                     }
 
@@ -262,11 +280,11 @@ public sealed class CarrierCallout : ICallout
                     {
                         if (jumped)
                         {
-                            yield return Arrived(arrivedAt, state);
+                            yield return Arrived(arrivedAt, journalEvent.Timestamp, state);
                         }
                         else
                         {
-                            _waiting = (arrivedAt, state.Identity.FrontierId, context.Now + JumpEndWait);
+                            _waiting = (arrivedAt, journalEvent.Timestamp, state.Identity.FrontierId, context.Now + JumpEndWait);
                         }
                     }
 
@@ -280,13 +298,13 @@ public sealed class CarrierCallout : ICallout
 
             if (!context.IsPriming && waiting.FrontierId == state.Identity.FrontierId)
             {
-                yield return Arrived(waiting.System, state);
+                yield return Arrived(waiting.System, waiting.At, state);
             }
         }
     }
 
-    private Announcement Arrived(string system, CommanderGameState state) =>
-        Captain(ArrivalKey, string.Format(Pick(ArrivalKey, ArrivalLines), system, Owner(state)));
+    private Announcement Arrived(string system, DateTimeOffset at, CommanderGameState state) =>
+        Captain(ArrivalKey, string.Format(Pick(ArrivalKey, ArrivalLines, at), system, Owner(state)));
 
     /// <summary>
     /// The callsign out of a supercruise target, which Elite writes as the carrier's name and its
@@ -307,8 +325,8 @@ public sealed class CarrierCallout : ICallout
     private static DateTimeOffset? DepartureOf(JournalEvent journalEvent) =>
         DateTimeOffset.TryParse(
             journalEvent.String("DepartureTime"),
-            System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.AssumeUniversal,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal,
             out var parsed)
             ? parsed
             : null;

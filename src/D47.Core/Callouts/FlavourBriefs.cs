@@ -602,19 +602,22 @@ public static partial class FlavourBriefs
                 };
             }
 
+            // Worded clear of what the tower and the captain would say: ModelReasoning refuses a reply that
+            // repeats three of the brief's own words.
             if (announcement.Key == CarrierCallout.InboundKey)
             {
                 return new FlavourBrief
                 {
                     Speaker = speaker,
                     Instruction =
-                        "The tower has just watched the Commander drop out of supercruise at "
-                        + "their own carrier, and tells the captain before the captain says "
-                        + "anything to the Commander. Say one short thing to the captain in your "
-                        + "own words — the moment is the Commander inbound, nothing more. Invent "
-                        + "no facts: no ETA, no pad number, no traffic. Address the captain "
-                        + "exactly as this authored line does, and treat it as a register sample "
-                        + $"rather than a script: \"{announcement.Text}\"",
+                        "This is a fact: a supercruise exit near this carrier, made by its owner, "
+                        + "the Commander. You report it to the captain, who has not yet spoken to "
+                        + "them. Say one short thing that covers the event and nothing more. "
+                        + "Invent no facts: no ETA, no pad number, no traffic, no docking. "
+                        + "Address the captain exactly as this authored line does, and treat it as "
+                        + "a register sample rather than a script. Do not reuse the sample's "
+                        + "wording: keep only its names and its form of address, and pick "
+                        + $"different words for the rest: \"{announcement.Text}\"",
                     NeedsPersona = false,
                     NeedsGameState = false,
                     NeedsAboutMe = false,
@@ -628,12 +631,14 @@ public static partial class FlavourBriefs
                 {
                     Speaker = speaker,
                     Instruction =
-                        "The tower has just told you the Commander is inbound, and this is you "
-                        + "answering the tower before welcoming the owner home. Say one short "
-                        + "thing acknowledging the tower, then welcome the owner. Invent no "
-                        + "facts: no crew names, no events, no reports. Address the owner exactly "
-                        + "as this authored line does, and treat it as a register sample rather "
-                        + $"than a script: \"{announcement.Text}\"",
+                        "This is a fact: the tower has reported a supercruise exit near this "
+                        + "carrier, made by its owner. Say one short thing that acknowledges the "
+                        + "tower first and then greets the owner. Invent no facts: no crew names, "
+                        + "no events, no reports. "
+                        + "Address the owner exactly as this authored line does, and treat it as "
+                        + "a register sample rather than a script. Do not reuse the sample's "
+                        + "wording: keep only its names and its form of address, and pick "
+                        + $"different words for the rest: \"{announcement.Text}\"",
                     NeedsPersona = false,
                     NeedsGameState = false,
                     NeedsAboutMe = false,

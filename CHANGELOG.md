@@ -10,6 +10,8 @@
 
 Fixed: an idle remark from **In Ship chatter** is no longer just "Aye." or "Done.", as if answering an order you had not given. When the model writes only an acknowledgement, D47 says nothing.
 
+Fixed: when you drop out of supercruise at your own carrier, the tower and the captain no longer say nearly the same two lines each time. Their lines, and the ones for docking, leaving, plotting a jump and arriving, no longer start from the same line whenever D47 starts, and the captain's answer is not always the same one for a given tower line. When the language model rewords the exchange, it is told to use its own words, and D47 no longer throws away ordinary rewordings from the tower.
+
 Added: a module that plays its own audio can have a volume. In **Settings > Privacy and this install > Modules**, such a module has a **Level** row above **Mute** while it is turned on, and the module follows it as you move it. **Mute** now silences that module's own audio as well as the lines it asks D47 to speak, and unmuting puts its audio back at the level the row shows. The module has to be written to use this: one that is not has no **Level** row, and **Mute** still stops only its lines. See "Playing audio of your own" in [Writing a module](docs/modules.md).
 
 Added: the page of a module that has a volume shows a **Module level** bar at the top, on the desktop and on the big panel, so you can change how loud the module is without opening Settings. It is on every page of the module while the module is turned on, stays in place when the page scrolls, and sets the same level as the module's **Level** row in Settings. While the module is muted the bar is gray and still sets the level.
