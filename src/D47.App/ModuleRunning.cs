@@ -15,6 +15,7 @@ internal sealed class ModuleRunning : IModuleTools, IDisposable
     private readonly ModuleCatalog _catalog;
     private readonly SettingsService _settings;
     private readonly ILogger<ModuleRunning> _logger;
+    private readonly Lock _applyGate = new();
     private readonly Lock _toolsGate = new();
     private readonly Dictionary<string, IReadOnlyList<ModuleToolOffer>> _toolsById = new(StringComparer.Ordinal);
 
@@ -126,7 +127,7 @@ internal sealed class ModuleRunning : IModuleTools, IDisposable
         Host.Dispose();
     }
 
-    /// <summary>Applies the checkboxes off the caller's thread, which may be the tick.</summary>
+    /// <summary>Applies the checkboxes and levels off the caller's thread, which may be the tick.</summary>
     private void OnSettingsChanged(SettingsChanged change)
     {
         if (_loaded)
@@ -196,9 +197,16 @@ internal sealed class ModuleRunning : IModuleTools, IDisposable
         }
     }
 
+    /// <summary>Reads the settings inside the gate, so whichever of two concurrent calls runs last applies the latest.</summary>
     private void Apply()
     {
-        var current = _settings.Current;
-        Host.Apply(_catalog.Modules, id => current.ModuleFor(id).Enabled);
+        lock (_applyGate)
+        {
+            var current = _settings.Current;
+            Host.Apply(
+                _catalog.Modules,
+                id => current.ModuleFor(id).Enabled,
+                id => ModulePlace.LevelToSend(current.ModuleFor(id)));
+        }
     }
 }

@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: a module that plays its own audio can have a volume. In **Settings > Privacy and this install > Modules**, such a module has a **Level** row above **Mute** while it is turned on, and the module follows it as you move it. **Mute** now silences that module's own audio as well as the lines it asks D47 to speak, and unmuting puts its audio back at the level the row shows. The module has to be written to use this: one that is not has no **Level** row, and **Mute** still stops only its lines. See "Playing audio of your own" in [Writing a module](docs/modules.md).
+
 Changed: when you collect several materials close together, D47 says the fullest one first and the least full last, by how much of its limit you have. "Iron is full" now comes before "Nickel at 25 percent", whichever Elite reported first. To put them in order, D47 waits two seconds after the first one, so every material milestone is spoken up to two seconds later than before.
 
 Added: for whoever makes sung songs with `tools/music/with-lyrics.py`, giving a song made from the flight journals a thumbs down also asks whether to remove its genre, as in "Remove cowpunk from the genres?" Say "yes" and no new songs are made in that genre, or "no" to keep it. Songs already made in the genre stay.

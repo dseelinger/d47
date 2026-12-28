@@ -35,6 +35,7 @@ public partial class TheModuleDocsPageQuotesTheCodeAndItsExamplesParseTests
         var module = Assert.IsType<ReadyModule>(Assert.Single(new ModuleCatalog(install.Files, install.Paths.Modules).Reload()));
 
         Assert.Equal(Pages, module.Manifest.Pages.Select(page => page.Id).ToHashSet());
+        Assert.True(module.Manifest.Volume);
     }
 
     [Fact]
@@ -65,6 +66,15 @@ public partial class TheModuleDocsPageQuotesTheCodeAndItsExamplesParseTests
 
         Assert.Equal(name, property.Name);
         Assert.Contains(property.Value.ValueKind, new[] { JsonValueKind.True, JsonValueKind.False });
+    }
+
+    [Fact]
+    public void TheVolumeExampleIsOneLevelFromZeroToOne()
+    {
+        var property = Assert.Single(Params("notifications/d47/volume").EnumerateObject());
+
+        Assert.Equal("level", property.Name);
+        Assert.InRange(property.Value.GetDouble(), 0, 1);
     }
 
     /// <summary>The <c>params</c> of the page's one example of a notification.</summary>

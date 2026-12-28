@@ -49,7 +49,7 @@ public sealed class AModuleRunsAndIsRestartedAfterACrashTests : IDisposable
     {
         var cancellation = TestContext.Current.CancellationToken;
 
-        _host.Apply([_module], _ => true);
+        _host.Apply([_module], _ => true, _ => 1);
         await Until(ModuleStatus.Running, from: 0);
 
         Assert.Equal(new ModuleToolResult(false, "hello"), await _host.CallToolAsync("fake", "echo", Args(("text", "hello")), cancellation));
@@ -79,7 +79,7 @@ public sealed class AModuleRunsAndIsRestartedAfterACrashTests : IDisposable
         var cancellation = TestContext.Current.CancellationToken;
         var older = _module with { Manifest = _module.Manifest with { Args = ["--protocol", "2025-06-18"] } };
 
-        _host.Apply([older], _ => true);
+        _host.Apply([older], _ => true, _ => 1);
         await Until(ModuleStatus.Running, from: 0);
 
         var result = await _host.CallToolAsync("fake", "sample", Args(), cancellation);
@@ -92,7 +92,7 @@ public sealed class AModuleRunsAndIsRestartedAfterACrashTests : IDisposable
     {
         var cancellation = TestContext.Current.CancellationToken;
 
-        _host.Apply([_module], _ => true);
+        _host.Apply([_module], _ => true, _ => 1);
         await Until(ModuleStatus.Running, from: 0);
 
         var result = await _host.CallToolAsync("fake", "sample", Args(), cancellation);
@@ -106,12 +106,12 @@ public sealed class AModuleRunsAndIsRestartedAfterACrashTests : IDisposable
     {
         var cancellation = TestContext.Current.CancellationToken;
 
-        _host.Apply([_module], _ => true);
+        _host.Apply([_module], _ => true, _ => 1);
         await Until(ModuleStatus.Running, from: 0);
         var pid = await Pid(cancellation);
 
         var seen = Count();
-        _host.Apply([_module], _ => false);
+        _host.Apply([_module], _ => false, _ => 1);
         await Until(ModuleStatus.Off, from: seen);
 
         await WaitForExit(pid);
@@ -129,13 +129,13 @@ public sealed class AModuleRunsAndIsRestartedAfterACrashTests : IDisposable
         var cancellation = TestContext.Current.CancellationToken;
         var lingering = _module with { Manifest = _module.Manifest with { Args = ["--linger"] } };
 
-        _host.Apply([lingering], _ => true);
+        _host.Apply([lingering], _ => true, _ => 1);
         await Until(ModuleStatus.Running, from: 0);
         var old = await Pid(cancellation);
 
         var seen = Count();
-        _host.Apply([lingering], _ => false);
-        _host.Apply([lingering], _ => true);
+        _host.Apply([lingering], _ => false, _ => 1);
+        _host.Apply([lingering], _ => true, _ => 1);
         await Until(ModuleStatus.Running, from: seen);
 
         Assert.False(Alive(old), $"Process {old} was still running when its replacement started.");
@@ -146,7 +146,7 @@ public sealed class AModuleRunsAndIsRestartedAfterACrashTests : IDisposable
     {
         var cancellation = TestContext.Current.CancellationToken;
 
-        _host.Apply([_module], _ => true);
+        _host.Apply([_module], _ => true, _ => 1);
         await Until(ModuleStatus.Running, from: 0);
 
         for (var crash = 1; crash <= 4; crash++)
@@ -168,7 +168,7 @@ public sealed class AModuleRunsAndIsRestartedAfterACrashTests : IDisposable
     {
         var cancellation = TestContext.Current.CancellationToken;
 
-        _host.Apply([_module], _ => true);
+        _host.Apply([_module], _ => true, _ => 1);
         await Until(ModuleStatus.Running, from: 0);
 
         var page = await _host.ReadResourceAsync("fake", "d47://pages/main", cancellation);
@@ -187,26 +187,26 @@ public sealed class AModuleRunsAndIsRestartedAfterACrashTests : IDisposable
         _host.TellBusy(true);
         _host.TellBusy(false);
         _host.TellBusy(true);
-        _host.Apply([_module], _ => true);
+        _host.Apply([_module], _ => true, _ => 1);
         await Until(ModuleStatus.Running, from: 0);
-        await UntilHeard("true", cancellation);
+        await UntilHeard("busy", "true", cancellation);
 
         _host.TellBusy(true);
         _host.TellBusy(false);
-        await UntilHeard("true false", cancellation);
+        await UntilHeard("busy", "true false", cancellation);
 
         _host.TellBusy(false);
         _host.TellBusy(true);
-        await UntilHeard("true false true", cancellation);
+        await UntilHeard("busy", "true false true", cancellation);
     }
 
     [Fact]
     public async Task AModuleThatStartsWhileD47IsQuietIsToldSo()
     {
-        _host.Apply([_module], _ => true);
+        _host.Apply([_module], _ => true, _ => 1);
         await Until(ModuleStatus.Running, from: 0);
 
-        await UntilHeard("false", TestContext.Current.CancellationToken);
+        await UntilHeard("busy", "false", TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -214,7 +214,7 @@ public sealed class AModuleRunsAndIsRestartedAfterACrashTests : IDisposable
     {
         var cancellation = TestContext.Current.CancellationToken;
 
-        _host.Apply([_module with { Manifest = _module.Manifest with { Args = ["--deaf"] } }], _ => true);
+        _host.Apply([_module with { Manifest = _module.Manifest with { Args = ["--deaf"] } }], _ => true, _ => 1);
         await Until(ModuleStatus.Running, from: 0);
 
         _host.TellBusy(true);
@@ -230,7 +230,7 @@ public sealed class AModuleRunsAndIsRestartedAfterACrashTests : IDisposable
     {
         var cancellation = TestContext.Current.CancellationToken;
 
-        _host.Apply([_module], _ => true);
+        _host.Apply([_module], _ => true, _ => 1);
         await Until(ModuleStatus.Running, from: 0);
         Assert.False(_host.AnyPlaying);
 
@@ -246,7 +246,7 @@ public sealed class AModuleRunsAndIsRestartedAfterACrashTests : IDisposable
     {
         var cancellation = TestContext.Current.CancellationToken;
 
-        _host.Apply([_module], _ => true);
+        _host.Apply([_module], _ => true, _ => 1);
         await Until(ModuleStatus.Running, from: 0);
         await Play(cancellation, true);
         await UntilPlaying(true);
@@ -259,9 +259,82 @@ public sealed class AModuleRunsAndIsRestartedAfterACrashTests : IDisposable
 
         await Play(cancellation, true);
         await UntilPlaying(true);
-        _host.Apply([_module], _ => false);
+        _host.Apply([_module], _ => false, _ => 1);
         Assert.False(_host.AnyPlaying);
     }
+
+    [Fact]
+    public async Task AModuleWithAVolumeIsToldItsLevelWhenItStartsAndThenOnlyChanges()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var loud = WithVolume();
+
+        _host.Apply([loud], _ => true, _ => 0.6);
+        await Until(ModuleStatus.Running, from: 0);
+        await UntilHeard("volume", "0.6", cancellation);
+
+        _host.Apply([loud], _ => true, _ => 0.6);
+        _host.Apply([loud], _ => true, _ => 0);
+        await UntilHeard("volume", "0.6 0", cancellation);
+
+        _host.Apply([loud], _ => true, _ => 0.35);
+        await UntilHeard("volume", "0.6 0 0.35", cancellation);
+    }
+
+    [Fact]
+    public async Task AModuleStartedAgainIsToldTheLevelThen()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var loud = WithVolume();
+
+        _host.Apply([loud], _ => true, _ => 0.6);
+        await Until(ModuleStatus.Running, from: 0);
+
+        _host.Apply([loud], _ => true, _ => 0.2);
+        await UntilHeardLast("0.2", cancellation);
+
+        var seen = Count();
+        await Kill(cancellation);
+        await Until(ModuleStatus.Running, from: seen);
+        await UntilHeard("volume", "0.2", cancellation);
+
+        seen = Count();
+        _host.Restart("fake");
+        await Until(ModuleStatus.Running, from: seen);
+        await UntilHeard("volume", "0.2", cancellation);
+    }
+
+    [Fact]
+    public async Task AModuleWithoutAVolumeIsToldNoLevel()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+
+        _host.Apply([_module], _ => true, _ => 0.6);
+        await Until(ModuleStatus.Running, from: 0);
+        await UntilHeard("busy", "false", cancellation);
+        _host.Apply([_module], _ => true, _ => 0.2);
+
+        // Time for a level to be sent, had there been one.
+        _host.TellBusy(true);
+        await UntilHeard("busy", "false true", cancellation);
+
+        Assert.Equal(string.Empty, (await _host.CallToolAsync("fake", "volume", Args(), cancellation)).Text);
+    }
+
+    [Fact]
+    public async Task AModuleAtLevelZeroIsStillPlaying()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+
+        _host.Apply([WithVolume()], _ => true, _ => 0);
+        await Until(ModuleStatus.Running, from: 0);
+        await UntilHeard("volume", "0", cancellation);
+
+        await Play(cancellation, true);
+        await UntilPlaying(true);
+    }
+
+    private ReadyModule WithVolume() => _module with { Manifest = _module.Manifest with { Volume = true } };
 
     private async Task Play(CancellationToken cancellation, params bool[] states) =>
         Assert.Equal("sent", (await _host.CallToolAsync("fake", "play", Args(("states", states)), cancellation)).Text);
@@ -277,15 +350,28 @@ public sealed class AModuleRunsAndIsRestartedAfterACrashTests : IDisposable
         }
     }
 
-    /// <summary>Waits for the module to have heard exactly <paramref name="states"/>, in order.</summary>
-    private async Task UntilHeard(string states, CancellationToken cancellation)
+    /// <summary>Waits for the module to have heard exactly <paramref name="states"/>, in order, as <paramref name="tool"/> lists them.</summary>
+    private async Task UntilHeard(string tool, string states, CancellationToken cancellation)
     {
         var deadline = Stopwatch.StartNew();
         string heard;
 
-        while ((heard = (await _host.CallToolAsync("fake", "busy", Args(), cancellation)).Text) != states)
+        while ((heard = (await _host.CallToolAsync("fake", tool, Args(), cancellation)).Text) != states)
         {
             Assert.True(deadline.Elapsed < Patience, $"The module heard '{heard}', not '{states}'.");
+            await Task.Delay(20, cancellation);
+        }
+    }
+
+    /// <summary>Waits for the last level the module heard to be <paramref name="level"/>.</summary>
+    private async Task UntilHeardLast(string level, CancellationToken cancellation)
+    {
+        var deadline = Stopwatch.StartNew();
+        string heard;
+
+        while ((heard = (await _host.CallToolAsync("fake", "volume", Args(), cancellation)).Text).Split(' ')[^1] != level)
+        {
+            Assert.True(deadline.Elapsed < Patience, $"The module heard '{heard}', not '{level}' last.");
             await Task.Delay(20, cancellation);
         }
     }

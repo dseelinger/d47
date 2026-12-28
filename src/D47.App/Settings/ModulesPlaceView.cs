@@ -78,6 +78,7 @@ internal sealed class ModulesPlaceView : StackPanel
     public const string TurnedOnName = "ModuleTurnedOn";
     public const string RestartName = "ModuleRestart";
     public const string SpeaksAsName = "ModuleSpeaksAs";
+    public const string LevelName = "ModuleLevel";
     public const string MuteName = "ModuleMute";
     public const string IntervalName = "ModuleInterval";
     public const string LeavesName = "ModuleLeaves";
@@ -86,6 +87,7 @@ internal sealed class ModulesPlaceView : StackPanel
 
     private readonly SettingsService _settings;
     private readonly ModulesSource _source;
+    private readonly Dictionary<string, Level> _levels = new(StringComparer.Ordinal);
     private string? _built;
 
     public ModulesPlaceView(SettingsService settings, ModulesSource source)
@@ -109,6 +111,11 @@ internal sealed class ModulesPlaceView : StackPanel
 
         if (signature == _built)
         {
+            foreach (var (id, level) in _levels)
+            {
+                level.Value = ModulePlace.Level(_settings.Current.ModuleFor(id));
+            }
+
             return;
         }
 
@@ -117,6 +124,7 @@ internal sealed class ModulesPlaceView : StackPanel
         var focused = (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control)?.Name;
 
         Children.Clear();
+        _levels.Clear();
 
         foreach (var module in _source.Installed)
         {
@@ -134,6 +142,7 @@ internal sealed class ModulesPlaceView : StackPanel
         }
     }
 
+    /// <summary>What the groups are drawn from, except the levels: a rebuild would replace a bar during a drag.</summary>
     private string Signature()
     {
         var current = _settings.Current;
@@ -148,7 +157,7 @@ internal sealed class ModulesPlaceView : StackPanel
                     ready.Folder,
                     ready.Manifest.Id,
                     StatusOf(ready, statuses),
-                    current.ModuleFor(ready.Manifest.Id),
+                    current.ModuleFor(ready.Manifest.Id) with { Level = 1 },
                     string.Join(',', _source.Cores.Concat(_source.YourCores).Concat(_source.Characters).Select(c => c.Id + c.Name))),
                 _ => module.Folder,
             }));
@@ -188,6 +197,11 @@ internal sealed class ModulesPlaceView : StackPanel
 
         if (chosen.Enabled)
         {
+            if (manifest.Volume)
+            {
+                group.Children.Add(LevelRow(manifest, chosen));
+            }
+
             group.Children.Add(Mute(manifest, chosen));
             group.Children.Add(Interval(manifest, chosen));
         }
@@ -360,6 +374,26 @@ internal sealed class ModulesPlaceView : StackPanel
         ThemeInk.Bind(help, TextBlock.ForegroundProperty, ThemeManager.GreyKey);
 
         return Row("Speaks as", new StackPanel { Children = { tile, help } }, protectedRow: false);
+    }
+
+    private Control LevelRow(ModuleManifest manifest, ModuleSettings chosen)
+    {
+        var level = new Level
+        {
+            Name = LevelName + "." + manifest.Id,
+            Value = ModulePlace.Level(chosen),
+            Muted = chosen.Muted,
+            Width = Level.CompactWidth,
+            HorizontalAlignment = HorizontalAlignment.Right,
+        };
+        AutomationProperties.SetName(level, $"{manifest.Name} level");
+
+        level.ValueChanged += (_, _) =>
+            ModulePlace.Set(_settings, manifest.Id, $"module {manifest.Id} level", m => m with { Level = level.Value });
+
+        _levels[manifest.Id] = level;
+
+        return Row("Level", level, protectedRow: false);
     }
 
     private Control Mute(ModuleManifest manifest, ModuleSettings chosen)

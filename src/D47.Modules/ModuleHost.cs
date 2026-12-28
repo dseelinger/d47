@@ -20,7 +20,10 @@ public sealed class ModuleHost : IDisposable
     private readonly Dictionary<string, ModuleRunner> _stopping = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ModuleStatusReport> _statuses = new(StringComparer.OrdinalIgnoreCase);
     private readonly JobObject _job = new();
-    private readonly BusySignal _busy = new();
+    private readonly LatestValue<bool> _busy = new(false);
+
+    /// <summary>The level each module with a volume is told, by module id.</summary>
+    private readonly Dictionary<string, LatestValue<double>> _volumes = new(StringComparer.Ordinal);
     private readonly ILoggerFactory _loggers;
     private readonly ILogger<ModuleHost> _logger;
     private readonly TimeProvider _time;
@@ -71,8 +74,12 @@ public sealed class ModuleHost : IDisposable
     /// </summary>
     public void TellBusy(bool busy) => _busy.Set(busy);
 
-    /// <summary>Starts each ready module that is on and not already running, and stops every other one.</summary>
-    public void Apply(IReadOnlyList<InstalledModule> installed, Func<string, bool> isOn)
+    /// <summary>
+    /// Starts each ready module that is on and not already running, and stops every other one. Each running module with a
+    /// volume is sent <c>notifications/d47/volume</c> when it starts and when <paramref name="levelOf"/> gives a new level;
+    /// this does not wait for the send.
+    /// </summary>
+    public void Apply(IReadOnlyList<InstalledModule> installed, Func<string, bool> isOn, Func<string, double> levelOf)
     {
         var reports = new List<ModuleStatusReport>();
 
@@ -88,6 +95,18 @@ public sealed class ModuleHost : IDisposable
             foreach (var gone in _runners.Keys.Except(ready.Where(m => isOn(m.Manifest.Id)).Select(m => m.Manifest.Id)).ToList())
             {
                 StopLocked(gone);
+            }
+
+            foreach (var id in ready.Where(m => m.Manifest.Volume).Select(m => m.Manifest.Id))
+            {
+                if (_volumes.TryGetValue(id, out var volume))
+                {
+                    volume.Set(levelOf(id));
+                }
+                else
+                {
+                    _volumes[id] = new LatestValue<double>(levelOf(id));
+                }
             }
 
             foreach (var module in ready)
@@ -261,7 +280,8 @@ public sealed class ModuleHost : IDisposable
             previous = stopped;
         }
 
-        var runner = new ModuleRunner(module, _job, Inbox, _busy, _loggers, _time, new ModuleRestarts(_restartWaits), Report);
+        var volume = module.Manifest.Volume ? _volumes.GetValueOrDefault(module.Manifest.Id) : null;
+        var runner = new ModuleRunner(module, _job, Inbox, _busy, volume, _loggers, _time, new ModuleRestarts(_restartWaits), Report);
         _runners[module.Manifest.Id] = runner;
         runner.Start(previous?.Ended ?? Task.CompletedTask);
     }

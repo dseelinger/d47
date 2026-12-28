@@ -69,6 +69,7 @@ and does not watch it.
   "command": "ledger.exe",
   "args": ["--quiet"],
   "minimumIntervalSeconds": 300,
+  "volume": true,
   "pages": [
     { "id": "main", "title": "Ledger" },
     { "id": "detail", "title": "Detail" }
@@ -81,9 +82,10 @@ and does not watch it.
 ```
 
 `contract`, `id`, `name`, `author`, `version`, `command` and `minimumIntervalSeconds` are
-required. `args`, `pages` and `character` are optional. The name is at most
+required. `args`, `pages`, `character` and `volume` are optional. The name is at most
 `ModuleManifest.MaxName` characters, the same limit as a Commander's own character. `command`
-is a path relative to the module's folder and must end in `.exe`.
+is a path relative to the module's folder and must end in `.exe`. `volume` is `true` when the
+module plays audio of its own and sets its loudness from `notifications/d47/volume`.
 
 The id and the speaking limit are checked by these lines:
 
@@ -148,8 +150,8 @@ new(NotificationMethods.ResourceUpdatedNotification, OnResourceUpdated),
 },
 ```
 
-The methods d47 sends are `initialize`, `ping`, `tools/list`, `tools/call`, `resources/read`
-and `notifications/d47/busy`. A module that does not implement `resources/read` for `d47://pages/<id>` has
+The methods d47 sends are `initialize`, `ping`, `tools/list`, `tools/call`, `resources/read`,
+`notifications/d47/busy` and, to a module with a volume, `notifications/d47/volume`. A module that does not implement `resources/read` for `d47://pages/<id>` has
 no pages.
 
 ### Saying a line
@@ -188,8 +190,8 @@ wait in a queue of at most 256 and the oldest is dropped past that.
 
 ### Playing audio of your own
 
-Two optional notifications let a module that plays audio share the speakers with d47. A module that
-uses neither runs as any other.
+Three optional notifications let a module that plays audio share the speakers with d47. A module that
+uses none of them runs as any other.
 
 D47 sends `notifications/d47/busy` to every running module:
 
@@ -228,6 +230,26 @@ fades out and waits, and invented chatter is not played. Asking for music is the
 "Ambient music waits while a module plays." D47 still speaks its callouts and answers. Keep `playing`
 at `true` while your audio is paused for `busy`, and send `false` when it ends or the Commander pauses
 it. D47 clears the state when the module stops, exits or is turned off.
+
+D47 sends `notifications/d47/volume` to a running module whose manifest has `"volume": true`:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "notifications/d47/volume",
+  "params": { "level": 0.6 }
+}
+```
+
+`level` is a number from 0 to 1. It is what the Commander set on the module's **Level** row in Settings,
+and `0` while the module is muted. D47 sends the current level when the module starts running, and after
+that only changes. D47 cannot change how loud your audio is, so multiply your own output by the level.
+A module that is slow to read its input may miss a level in the middle of a drag, but is always sent the
+last one. The C# MCP SDK runs notification handlers at the same time, so two quick levels can swap there:
+apply them in the order you read them. A level of `0` does not change `playing`: keep it at `true` while your audio runs.
+
+**Mute** silences a module's lines whether or not it has a volume. A module without one has no **Level**
+row, and its own audio carries on while it is muted.
 
 ### Tools
 

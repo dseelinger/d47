@@ -150,7 +150,11 @@ public sealed record ModuleSettings
     /// <summary>The character the module speaks as, or null for the default.</summary>
     public string? SpeaksAs { get; init; }
 
+    /// <summary>Silences the module's lines and, where it has a volume, its own audio.</summary>
     public bool Muted { get; init; }
+
+    /// <summary>How loud a module with a volume plays its own audio, 0-1. Clamped where it is read.</summary>
+    public double Level { get; init; } = 1;
 
     public ModuleInterval Interval { get; init; } = ModuleInterval.Own;
 }

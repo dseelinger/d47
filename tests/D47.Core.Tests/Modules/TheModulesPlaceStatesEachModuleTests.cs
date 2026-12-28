@@ -114,6 +114,14 @@ public class TheModulesPlaceStatesEachModuleTests
             ModulePlace.Leaves(on, module));
     }
 
+    [Theory]
+    [InlineData(0.6, false, 0.6)]
+    [InlineData(0.6, true, 0)]
+    [InlineData(7, false, 1)]
+    [InlineData(-1, false, 0)]
+    public void TheLevelSentIsTheStoredOneWithinZeroToOneAndZeroWhileMuted(double stored, bool muted, double sent) =>
+        Assert.Equal(sent, ModulePlace.LevelToSend(new ModuleSettings { Level = stored, Muted = muted }));
+
     [Fact]
     public void SettingAModuleRaisesChangedAndKeepsTheOtherModules()
     {

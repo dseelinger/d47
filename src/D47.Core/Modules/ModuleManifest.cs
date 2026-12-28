@@ -8,6 +8,7 @@ public sealed record ModuleCharacter(string Name, IReadOnlyList<ModuleVoice> Voi
 
 /// <summary>The contents of a module's <c>module.json</c>.</summary>
 /// <param name="Command">The path as written, relative to the module's folder.</param>
+/// <param name="Volume">Whether the module applies the level d47 sends it to its own audio.</param>
 public sealed record ModuleManifest(
     int Contract,
     string Id,
@@ -18,7 +19,8 @@ public sealed record ModuleManifest(
     IReadOnlyList<string> Args,
     int MinimumIntervalSeconds,
     IReadOnlyList<ModulePage> Pages,
-    ModuleCharacter? Character)
+    ModuleCharacter? Character,
+    bool Volume = false)
 {
     public const int KnownContract = 1;
 

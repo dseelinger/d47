@@ -147,6 +147,13 @@ public sealed class ModuleCatalog(IFileSystem files, string modulesFolder)
                 return Bad("args must be a list of text and pages a list of {id, title}.");
             }
 
+            var hasVolume = root.TryGetProperty("volume", out var volume);
+
+            if (hasVolume && volume.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            {
+                return Bad("volume must be true or false.");
+            }
+
             ModuleCharacter? character = null;
 
             if (root.TryGetProperty("character", out var characterElement) && characterElement.ValueKind != JsonValueKind.Null)
@@ -170,7 +177,7 @@ public sealed class ModuleCatalog(IFileSystem files, string modulesFolder)
                 return (null, (ModuleRefusalReason.MalformedId, "The id must be a lowercase letter then up to 15 lowercase letters or digits."));
             }
 
-            return (new ModuleManifest(contract, id!, name, author, version, command, args, seconds, pages, character), null);
+            return (new ModuleManifest(contract, id!, name, author, version, command, args, seconds, pages, character, hasVolume && volume.GetBoolean()), null);
         }
         catch (JsonException)
         {

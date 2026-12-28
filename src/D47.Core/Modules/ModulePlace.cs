@@ -60,6 +60,12 @@ public static class ModulePlace
         return speakers.First(s => s.Value == fallback);
     }
 
+    /// <summary>The stored level, within 0-1.</summary>
+    public static double Level(ModuleSettings chosen) => Math.Clamp(chosen.Level, 0, 1);
+
+    /// <summary>The level a module with a volume is sent: 0 while it is muted.</summary>
+    public static double LevelToSend(ModuleSettings chosen) => chosen.Muted ? 0 : Level(chosen);
+
     /// <summary>The choices of How often it may speak, in order.</summary>
     public static IReadOnlyList<ModuleInterval> Intervals { get; } =
         [ModuleInterval.Own, ModuleInterval.TenMinutes, ModuleInterval.ThirtyMinutes, ModuleInterval.Hourly];

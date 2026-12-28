@@ -14,6 +14,7 @@ internal sealed class ModuleRunner
     public const string SayMethod = "notifications/d47/say";
     public const string PlayingMethod = "notifications/d47/playing";
     public const string BusyMethod = "notifications/d47/busy";
+    public const string VolumeMethod = "notifications/d47/volume";
 
     /// <summary>How long a module has to exit on its own once its input is closed.</summary>
     private static readonly TimeSpan ExitGrace = TimeSpan.FromSeconds(2);
@@ -22,7 +23,8 @@ internal sealed class ModuleRunner
 
     private readonly JobObject _job;
     private readonly ModuleInbox _inbox;
-    private readonly BusySignal _busy;
+    private readonly LatestValue<bool> _busy;
+    private readonly LatestValue<double>? _volume;
     private readonly ILoggerFactory _loggers;
     private readonly ILogger _logger;
     private readonly TimeProvider _time;
@@ -33,11 +35,13 @@ internal sealed class ModuleRunner
     private volatile Session? _session;
     private volatile bool _playing;
 
+    /// <param name="volume">The level the module is told, or null for a module with no volume.</param>
     public ModuleRunner(
         ReadyModule module,
         JobObject job,
         ModuleInbox inbox,
-        BusySignal busy,
+        LatestValue<bool> busy,
+        LatestValue<double>? volume,
         ILoggerFactory loggers,
         TimeProvider time,
         ModuleRestarts restarts,
@@ -47,6 +51,7 @@ internal sealed class ModuleRunner
         _job = job;
         _inbox = inbox;
         _busy = busy;
+        _volume = volume;
         _loggers = loggers;
         _logger = loggers.CreateLogger<ModuleRunner>();
         _time = time;
@@ -160,7 +165,12 @@ internal sealed class ModuleRunner
                 _report(this, ModuleStatus.Running, health.LastAnswer);
 
                 using var serving = CancellationTokenSource.CreateLinkedTokenSource(stop);
-                _ = TellBusyAsync(client, serving.Token);
+                _ = TellAsync(client, BusyMethod, "busy", _busy, serving.Token);
+
+                if (_volume is not null)
+                {
+                    _ = TellAsync(client, VolumeMethod, "level", _volume, serving.Token);
+                }
 
                 try
                 {
@@ -262,22 +272,24 @@ internal sealed class ModuleRunner
         }
     }
 
-    /// <summary>Sends the busy state now and at each change until cancelled, one send at a time.</summary>
-    private async Task TellBusyAsync(McpClient client, CancellationToken cancellation)
+    /// <summary>Sends the value now and at each change until cancelled, one send at a time.</summary>
+    private async Task TellAsync<T>(
+        McpClient client, string method, string name, LatestValue<T> latest, CancellationToken cancellation)
+        where T : struct, IEquatable<T>
     {
-        bool? told = null;
+        T? told = null;
 
         try
         {
             while (true)
             {
-                var (busy, changed) = _busy.Read();
+                var (value, changed) = latest.Read();
 
-                if (busy != told)
+                if (told is not { } last || !last.Equals(value))
                 {
                     await client.SendNotificationAsync(
-                        BusyMethod, new JsonObject { ["busy"] = busy }, cancellationToken: cancellation).ConfigureAwait(false);
-                    told = busy;
+                        method, new JsonObject { [name] = JsonValue.Create(value) }, cancellationToken: cancellation).ConfigureAwait(false);
+                    told = value;
                 }
 
                 await changed.WaitAsync(cancellation).ConfigureAwait(false);
@@ -288,7 +300,7 @@ internal sealed class ModuleRunner
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "Module {Id} could not be told whether d47 is busy", Id);
+            _logger.LogDebug(ex, "Module {Id} could not be sent {Method}", Id, method);
         }
     }
 

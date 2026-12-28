@@ -1,15 +1,19 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json.Nodes;
+using System.Threading.Channels;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
-// A module for the integration tests: echo, pid, say, play, busy, sample and touch tools, and the page d47://pages/main, over stdio.
+// A module for the integration tests: echo, pid, say, play, busy, volume, sample and touch tools, and the page d47://pages/main, over stdio.
 // "--protocol <version>" makes it offer that protocol version instead of the newest; "--linger" keeps it
-// running for a second and a half after its input closes; "--deaf" makes it ignore notifications/d47/busy.
+// running for a second and a half after its input closes; "--deaf" makes it ignore notifications/d47/busy
+// and notifications/d47/volume.
 const string Page = "d47://pages/main";
 
 var heard = new ConcurrentQueue<string>();
+var levels = new ConcurrentQueue<string>();
 
 var options = new McpServerOptions
 {
@@ -67,6 +71,7 @@ var options = new McpServerOptions
             },
             new McpServerToolCreateOptions { Name = "play" }),
         McpServerTool.Create(() => string.Join(" ", heard), new McpServerToolCreateOptions { Name = "busy" }),
+        McpServerTool.Create(() => string.Join(" ", levels), new McpServerToolCreateOptions { Name = "volume" }),
         McpServerTool.Create(
             async (McpServer server, CancellationToken cancellation) =>
             {
@@ -98,10 +103,54 @@ var options = new McpServerOptions
     ],
 };
 
-await using var server = McpServer.Create(new StdioServerTransport("fake"), options);
+var transport = new LevelsInOrder(new StdioServerTransport("fake"), level =>
+{
+    if (!args.Contains("--deaf"))
+    {
+        levels.Enqueue(level);
+    }
+});
+
+await using var server = McpServer.Create(transport, options);
 await server.RunAsync();
 
 if (args.Contains("--linger"))
 {
     await Task.Delay(1500);
+}
+
+/// <summary>Records each notifications/d47/volume as it is read; the server runs its own handlers concurrently, so two could swap.</summary>
+internal sealed class LevelsInOrder(ITransport inner, Action<string> record) : ITransport
+{
+    public string? SessionId => inner.SessionId;
+
+    public ChannelReader<JsonRpcMessage> MessageReader { get; } = new Reader(inner.MessageReader, record);
+
+    public Task SendMessageAsync(JsonRpcMessage message, CancellationToken cancellationToken = default) =>
+        inner.SendMessageAsync(message, cancellationToken);
+
+    public ValueTask DisposeAsync() => inner.DisposeAsync();
+
+    private sealed class Reader(ChannelReader<JsonRpcMessage> inner, Action<string> record) : ChannelReader<JsonRpcMessage>
+    {
+        public override Task Completion => inner.Completion;
+
+        public override bool TryRead([MaybeNullWhen(false)] out JsonRpcMessage item)
+        {
+            if (!inner.TryRead(out item))
+            {
+                return false;
+            }
+
+            if (item is JsonRpcNotification { Method: "notifications/d47/volume" } volume)
+            {
+                record(volume.Params?["level"]?.ToJsonString() ?? "none");
+            }
+
+            return true;
+        }
+
+        public override ValueTask<bool> WaitToReadAsync(CancellationToken cancellationToken = default) =>
+            inner.WaitToReadAsync(cancellationToken);
+    }
 }

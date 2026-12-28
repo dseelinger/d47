@@ -99,6 +99,29 @@ public class InstalledModulesAreReadFromTheirManifestsTests
         AssertRefused(ModuleRefusalReason.Unparseable);
     }
 
+    [Theory]
+    [InlineData("", false)]
+    [InlineData(""", "volume": false""", false)]
+    [InlineData(""", "volume": true""", true)]
+    public void AModuleHasAVolumeOnlyWhenItSaysSo(string extra, bool expected)
+    {
+        Install("weather", Manifest(extra: extra));
+
+        Assert.Equal(expected, Assert.IsType<ReadyModule>(Only()).Manifest.Volume);
+    }
+
+    [Theory]
+    [InlineData("\"true\"")]
+    [InlineData("1")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    public void AVolumeThatIsNotTrueOrFalseIsRefused(string volume)
+    {
+        Install("weather", Manifest(extra: $", \"volume\": {volume}"));
+
+        AssertRefused(ModuleRefusalReason.Unparseable);
+    }
+
     [Fact]
     public void ANameOverThirtyTwoCharactersIsRefused()
     {
@@ -221,6 +244,7 @@ public class InstalledModulesAreReadFromTheirManifestsTests
         Assert.False(settings.Enabled);
         Assert.Null(settings.SpeaksAs);
         Assert.False(settings.Muted);
+        Assert.Equal(1, settings.Level);
         Assert.Equal(ModuleInterval.Own, settings.Interval);
     }
 
@@ -228,7 +252,7 @@ public class InstalledModulesAreReadFromTheirManifestsTests
     public void ModuleSettingsRoundTripAndSurviveTheModuleBeingRemoved()
     {
         var store = new SettingsStore(_install.Paths, _install.Files, NullLogger<SettingsStore>.Instance);
-        var chosen = new ModuleSettings { Enabled = true, SpeaksAs = "abcd1234", Muted = true, Interval = ModuleInterval.Hourly };
+        var chosen = new ModuleSettings { Enabled = true, SpeaksAs = "abcd1234", Muted = true, Level = 0.35, Interval = ModuleInterval.Hourly };
 
         store.Save(new D47Settings
         {

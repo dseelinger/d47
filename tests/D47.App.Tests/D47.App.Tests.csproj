@@ -7,11 +7,19 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- The fake module is started as its own process, never loaded. -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\D47.App\D47.App.csproj" />
     <ProjectReference Include="..\D47.TestSupport\D47.TestSupport.csproj" />
+    <ProjectReference Include="..\D47.Modules.FakeModule\D47.Modules.FakeModule.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="FakeModule" Value="$(MSBuildThisFileDirectory)..\D47.Modules.FakeModule\bin\$(Configuration)\net11.0-windows\D47.Modules.FakeModule.exe" />
   </ItemGroup>
 
   <ItemGroup>
