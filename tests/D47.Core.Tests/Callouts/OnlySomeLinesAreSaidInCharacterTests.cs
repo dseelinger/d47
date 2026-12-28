@@ -75,6 +75,17 @@ public class OnlySomeLinesAreSaidInCharacterTests
         Assert.Contains("\"Quiet out here.\"", brief.Instruction, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AnAmbientRemarkIsToldNoOrderWasGiven()
+    {
+        var brief = FlavourBriefs.For(
+            new Announcement($"{AmbientCallout.KeyPrefix}Docked", "Quiet out here."), personalityEnabled: true);
+
+        Assert.NotNull(brief);
+        Assert.Contains("the Commander has given no order", brief.Instruction, StringComparison.Ordinal);
+        Assert.Contains("do not acknowledge or confirm anything", brief.Instruction, StringComparison.Ordinal);
+    }
+
     /// <summary>The carrier's two roles are other people entirely.</summary>
     [Theory]
     [InlineData(VoiceRole.CarrierCaptain)]

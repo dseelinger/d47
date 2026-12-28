@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: an idle remark from **In Ship chatter** is no longer just "Aye." or "Done.", as if answering an order you had not given. When the model writes only an acknowledgement, D47 says nothing.
+
 Added: a module that plays its own audio can have a volume. In **Settings > Privacy and this install > Modules**, such a module has a **Level** row above **Mute** while it is turned on, and the module follows it as you move it. **Mute** now silences that module's own audio as well as the lines it asks D47 to speak, and unmuting puts its audio back at the level the row shows. The module has to be written to use this: one that is not has no **Level** row, and **Mute** still stops only its lines. See "Playing audio of your own" in [Writing a module](docs/modules.md).
 
 Added: the page of a module that has a volume shows a **Module level** bar at the top, on the desktop and on the big panel, so you can change how loud the module is without opening Settings. It is on every page of the module while the module is turned on, stays in place when the page scrolls, and sets the same level as the module's **Level** row in Settings. While the module is muted the bar is gray and still sets the level.

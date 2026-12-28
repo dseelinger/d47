@@ -1,3 +1,4 @@
+using D47.Core.Audio;
 using D47.Core.Callouts;
 using D47.Core.Input;
 
@@ -29,6 +30,9 @@ public sealed class Acknowledgements(Random? choice = null)
 
     /// <summary>Forms that name nothing, and so fit any action.</summary>
     private static readonly IReadOnlyList<string> Bare = ["Aye.", "Aye, aye.", "Done.", "Acknowledged."];
+
+    /// <summary>The words of <see cref="Bare"/>.</summary>
+    private static readonly HashSet<string> BareWords = [.. Bare.SelectMany(Words)];
 
     /// <summary>Above this the named form stops being an acknowledgement and becomes a sentence again.</summary>
     private const int LongestNamedPhrase = 3;
@@ -124,6 +128,17 @@ public sealed class Acknowledgements(Random? choice = null)
     /// <summary>Every authored acknowledgement this action and state can produce.</summary>
     public static IReadOnlyList<string> Forms(GameAction action, DesiredState state) =>
         Phrase(action, state) is { } phrase ? [.. Bare, $"Aye, {phrase}."] : Bare;
+
+    /// <summary>
+    /// Whether a line is an acknowledgement and nothing more, delivery direction and "Commander" aside.
+    /// </summary>
+    public static bool IsBare(string line)
+    {
+        var letters = AudioTags.Remove(line).Select(letter => char.IsLetter(letter) ? letter : ' ');
+        var words = Words(string.Concat(letters)).Where(word => word != "commander").ToList();
+
+        return words.Count > 0 && words.All(BareWords.Contains);
+    }
 
     /// <summary>The lines of a model's reply that are safe to say as an acknowledgement.</summary>
     public static IReadOnlyList<string> Usable(string? reply)

@@ -264,7 +264,8 @@ public static partial class FlavourBriefs
             {
                 Instruction =
                     "Say one short idle thing to the Commander while you are "
-                    + $"{AmbientLines.Describe(SituationOf(announcement.Key))}. Nothing has happened; "
+                    + $"{AmbientLines.Describe(SituationOf(announcement.Key))}. Nothing has happened "
+                    + "and the Commander has given no order, so do not acknowledge or confirm anything; "
                     + "this is you filling a quiet moment in character, speaking to the Commander — "
                     + "not describing the view. No scene-setting, no telling them what hangs where, "
                     + "no atmosphere. One or two sentences. Do not ask a question, do not offer "

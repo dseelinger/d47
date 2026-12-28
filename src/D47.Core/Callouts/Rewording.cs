@@ -1,3 +1,4 @@
+using D47.Core.Actions;
 using D47.Core.Conversation;
 using D47.Core.Journal;
 using Microsoft.Extensions.Logging;
@@ -120,7 +121,7 @@ public sealed class Rewording(RewordChance chance, ILogger? logger)
 
         if (said is not null
             && announcement.Key.StartsWith(AmbientCallout.KeyPrefix, StringComparison.Ordinal)
-            && Squashed(said) == Squashed(announcement.Text))
+            && (Squashed(said) == Squashed(announcement.Text) || Acknowledgements.IsBare(said)))
         {
             said = null;
         }
