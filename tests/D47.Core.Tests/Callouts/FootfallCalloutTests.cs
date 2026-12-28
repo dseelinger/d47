@@ -70,6 +70,17 @@ public class FootfallCalloutTests
     }
 
     [Fact]
+    public void AFirstDisembarkFromANomadIsAnnounced()
+    {
+        var disembark = Disembark(srv: true);
+        var state = Commander(Scan(wasFootfalled: false), disembark);
+
+        var said = Assert.Single(new FootfallCallout().Examine(JournalScript.Context(state, false, disembark)));
+
+        Assert.Equal("Congratulations. You are the first human to set foot on this body.", said.Text);
+    }
+
+    [Fact]
     public void ASecondDisembarkOnThatBodySaysNothing()
     {
         var second = Disembark(at: DisembarkedAt.AddMinutes(1));

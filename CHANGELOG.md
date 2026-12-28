@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: getting out of a Nomad or an SRV on a body nobody has walked on now counts as a first footfall. It counts toward a story's first footfall objective, and D47 says you are the first to set foot there. Before, only getting out of the ship itself counted. A story objective you missed this way is credited the next time D47 starts.
+
 Fixed: ask "are there unscanned bodies in this system?" and D47 answers from your honk, as in "25 of the 28 bodies here are not scanned yet." or "Every body here has been found." Before, it said it could not confirm that. "What's left in this system" opens with the same count, and no longer says nothing is left to do while bodies are not scanned. The count is of your own scans, from this session and earlier ones, and what is worth doing now includes bodies you scanned in earlier sessions.
 
 Fixed: an idle remark from **In Ship chatter** is no longer just "Aye." or "Done.", as if answering an order you had not given. When the model writes only an acknowledgement, D47 says nothing.

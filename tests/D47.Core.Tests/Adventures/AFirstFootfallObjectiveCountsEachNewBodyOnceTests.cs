@@ -12,6 +12,8 @@ public class AFirstFootfallObjectiveCountsEachNewBodyOnceTests
 
     private const string Disembark = """{ "timestamp":"@", "event":"Disembark", "SRV":false, "OnPlanet":true, "OnStation":false, "SystemAddress":1, "BodyID":4 }""";
 
+    private const string LeaveNomad = """{ "timestamp":"@", "event":"Disembark", "SRV":true, "ID":32, "OnPlanet":true, "OnStation":false, "SystemAddress":1, "BodyID":4 }""";
+
     private static AdventureStanding Fold(int count, params (int Minute, string Line)[] lines)
     {
         var adventure = LanternRoute(Accepted) with
@@ -39,6 +41,14 @@ public class AFirstFootfallObjectiveCountsEachNewBodyOnceTests
     [Fact]
     public void ADisembarkOnAFreshlyScannedBodyCounts() =>
         Assert.True(Fold(1, (2, Fresh), (3, Disembark)).IsDone);
+
+    [Fact]
+    public void ADisembarkFromANomadCounts() =>
+        Assert.True(Fold(1, (2, Fresh), (3, LeaveNomad)).IsDone);
+
+    [Fact]
+    public void LeavingTheNomadThenTheShipOnTheSameBodyCountsOnce() =>
+        Assert.Equal(1, Fold(2, (2, Fresh), (3, LeaveNomad), (4, Disembark)).Counted);
 
     [Fact]
     public void ASecondDisembarkOnTheSameBodyDoesNotCount() =>

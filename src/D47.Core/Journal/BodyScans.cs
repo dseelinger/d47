@@ -175,7 +175,7 @@ public sealed record BodyScans
 
     private BodyScans ApplyDisembark(JournalEvent journalEvent)
     {
-        if (journalEvent.Bool("SRV") || !journalEvent.Bool("OnPlanet"))
+        if (!journalEvent.Bool("OnPlanet"))
         {
             return this;
         }

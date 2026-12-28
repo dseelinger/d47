@@ -64,13 +64,13 @@ public class ABodysScanKeepsItsFootfallTests
     }
 
     [Fact]
-    public void ADisembarkFromAnSrvSetsNothing()
+    public void ADisembarkFromAnSrvOrNomadSetsWhenItHappened()
     {
         var scans = BodyScans.Empty
             .Apply(Scan(wasFootfalled: false))
             .Apply(Disembark(srv: true));
 
-        Assert.Null(scans.For(SystemAddress, BodyId)?.FootfallTakenAt);
+        Assert.Equal(DisembarkedAt, scans.For(SystemAddress, BodyId)?.FootfallTakenAt);
     }
 
     [Fact]
