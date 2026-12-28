@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using D47.App.Controls;
 using D47.App.Settings;
 using D47.App.Theming;
+using D47.Core.Configuration;
 using D47.Core.Modules;
 
 namespace D47.App.Panel;
@@ -123,6 +124,12 @@ internal sealed class ModulePageView : UserControl, IPageSummary
     public const string StartingName = "ModulePageStarting";
     public const string OffName = "ModulePageOff";
     public const string ContentName = "ModulePageContent";
+    public const string LevelName = "ModulePageLevel";
+    public const string LevelLineName = "ModulePageLevelLine";
+    public const string LevelLabel = "Module level";
+
+    /// <summary>A 120px label, a 12px gap and a 400px bar.</summary>
+    private const double LevelRowWidth = 532;
 
     private const string NoAnswer = "it did not answer";
 
@@ -133,6 +140,10 @@ internal sealed class ModulePageView : UserControl, IPageSummary
     private readonly Action<string> _openPage;
     private readonly ColumnWidthMemory? _columnWidths;
     private readonly StackPanel _body = new() { Spacing = 20, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left };
+
+    /// <summary>The module's level, outside <see cref="_body"/> so that drawing the page again does not end a drag.</summary>
+    private readonly Level _level = new() { Name = LevelName, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Border _levelLine;
 
     /// <summary>The last page that arrived and parsed.</summary>
     private ModulePageContent? _content;
@@ -167,8 +178,82 @@ internal sealed class ModulePageView : UserControl, IPageSummary
         var scroll = LoadoutPages.Scrolling(_body);
         scroll.SizeChanged += (_, e) => _body.Width = Math.Min(_body.MaxWidth, e.NewSize.Width);
 
-        Content = new DockPanel { Margin = new Thickness(14), Children = { scroll } };
+        scroll.Margin = new Thickness(0, 14, 0, 0);
+
+        _level.ValueChanged += (_, _) =>
+        {
+            if (_source.Settings is { } settings)
+            {
+                ModulePlace.Set(settings, _id, $"module {_id} level", m => m with { Level = _level.Value });
+            }
+        };
+        _levelLine = LevelLine();
+        DockPanel.SetDock(_levelLine, Dock.Top);
+
+        Content = new DockPanel { Margin = new Thickness(14, 0, 14, 14), Children = { _levelLine, scroll } };
         Draw();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+
+        if (_source.Settings is { } settings)
+        {
+            settings.Changed += OnSettingsChanged;
+        }
+
+        DrawLevel();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+
+        if (_source.Settings is { } settings)
+        {
+            settings.Changed -= OnSettingsChanged;
+        }
+    }
+
+    private void OnSettingsChanged(SettingsChanged change) => Dispatcher.UIThread.Post(DrawLevel);
+
+    /// <summary>The label and the bar, closed by a rule across the page.</summary>
+    private Border LevelLine()
+    {
+        var row = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("120,*"),
+            ColumnSpacing = 12,
+            Width = LevelRowWidth,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            MinHeight = TypeScale.MinimumTarget,
+            Children = { Typeset.Prose(LevelLabel, 15, ThemeManager.GreyKey, vertical: VerticalAlignment.Center), _level },
+        };
+        Grid.SetColumn(_level, 1);
+
+        var line = new Border { Name = LevelLineName, BorderThickness = new Thickness(0, 0, 0, 1), Child = row };
+        line.SizeChanged += (_, e) => row.Width = Math.Min(LevelRowWidth, e.NewSize.Width);
+        ThemeInk.Bind(line, Border.BorderBrushProperty, ThemeManager.Line2Key);
+
+        return line;
+    }
+
+    /// <summary>Shows the line while the module has a volume and is turned on, and reads the stored level into it.</summary>
+    private void DrawLevel()
+    {
+        if (_source.Settings is not { } settings
+            || Module() is not { Manifest: { Volume: true } manifest }
+            || settings.Current.ModuleFor(_id) is not { Enabled: true } chosen)
+        {
+            _levelLine.IsVisible = false;
+            return;
+        }
+
+        AutomationProperties.SetName(_level, $"{manifest.Name} level");
+        _level.Value = ModulePlace.Level(chosen);
+        _level.Muted = chosen.Muted;
+        _levelLine.IsVisible = true;
     }
 
     public string Summary =>
@@ -306,6 +391,7 @@ internal sealed class ModulePageView : UserControl, IPageSummary
 
     private void Fill()
     {
+        DrawLevel();
         _body.Children.Clear();
 
         if (Module() is not { } module)
@@ -340,7 +426,7 @@ internal sealed class ModulePageView : UserControl, IPageSummary
                 break;
 
             case ModulePageState.Off:
-                var settings = Tile("MODULES SETTINGS", SettingsName, () => _openSettingsPlace(D47.Core.Configuration.SettingsLayout.ModulesPlace));
+                var settings = Tile("MODULES SETTINGS", SettingsName, () => _openSettingsPlace(SettingsLayout.ModulesPlace));
                 settings.Margin = new Thickness(2, 0, 0, 0);
                 settings.VerticalAlignment = VerticalAlignment.Stretch;
 

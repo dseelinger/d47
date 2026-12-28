@@ -40,6 +40,9 @@ public sealed class ModulesSource(
     /// <summary>What module pages read and call; null where only the page states are drawn.</summary>
     public ModulePageServices? Pages { get; init; }
 
+    /// <summary>Where a module page reads and stores the module's level; null draws no level bar.</summary>
+    public SettingsService? Settings { get; init; }
+
     public void Restart(string id) => restart(id);
 
     /// <summary>Raised, on any thread, when the installed list or a status changes; the source listens only while someone does.</summary>

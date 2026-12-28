@@ -1315,6 +1315,7 @@ public partial class MainWindow : Window
             unwatch: handler => modules.Changed -= handler)
         {
             Pages = ModulePages(modules),
+            Settings = _host.Settings,
         }
         : null;
 

@@ -241,8 +241,8 @@ D47 sends `notifications/d47/volume` to a running module whose manifest has `"vo
 }
 ```
 
-`level` is a number from 0 to 1. It is what the Commander set on the module's **Level** row in Settings,
-and `0` while the module is muted. D47 sends the current level when the module starts running, and after
+`level` is a number from 0 to 1. It is what the Commander set on the module's **Level** row in Settings
+or on its page, and `0` while the module is muted. D47 sends the current level when the module starts running, and after
 that only changes. D47 cannot change how loud your audio is, so multiply your own output by the level.
 A module that is slow to read its input may miss a level in the middle of a drag, but is always sent the
 last one. The C# MCP SDK runs notification handlers at the same time, so two quick levels can swap there:
@@ -300,6 +300,9 @@ with a `parts` list. D47 draws each part from a fixed set, and a page that break
 below is refused whole and the Commander sees "This page did not arrive". Each object has a
 closed set of properties. A colour, font, image or size is refused, and so is any tool or page
 that is not the module's own.
+
+A module cannot send a level bar. D47 draws one, labeled **Module level**, at the top of every page of a
+module whose manifest has `"volume": true`, while the module is turned on.
 
 ```csharp
 public const string UriPrefix = "d47://pages/";
