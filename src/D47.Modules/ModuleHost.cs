@@ -68,6 +68,18 @@ public sealed class ModuleHost : IDisposable
         }
     }
 
+    /// <summary>The last caption of each module that is on and has sent one since it started.</summary>
+    public IReadOnlyList<ModuleCaption> Captions
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _runners.Values.Select(runner => runner.Caption).OfType<ModuleCaption>()];
+            }
+        }
+    }
+
     /// <summary>
     /// Sends each running module <c>notifications/d47/busy</c> when the state changes, and one that starts later the
     /// state then. Returns at once; a module slow to read misses changes, never the latest state.

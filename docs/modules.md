@@ -130,8 +130,8 @@ A module is off until the Commander turns it on in Settings.
 D47 is the MCP client. It starts the program with `ProcessStartInfo` set to redirect all three
 standard streams in UTF-8, in the module's folder, with your `args`. Standard error lines are
 written to d47's log. The client declares no capabilities: no sampling, no roots, no
-elicitation. It names itself `d47`, and reads exactly three notifications: the two handled here, and
-`notifications/d47/playing`, which is read in the order you send it.
+elicitation. It names itself `d47`, and reads exactly four notifications: the two handled here, and
+`notifications/d47/playing` and `notifications/d47/caption`, which are read in the order you send them.
 
 ```csharp
 ClientInfo = new Implementation
@@ -190,8 +190,8 @@ wait in a queue of at most 256 and the oldest is dropped past that.
 
 ### Playing audio of your own
 
-Three optional notifications let a module that plays audio share the speakers with d47. A module that
-uses none of them runs as any other.
+Four optional notifications let a module that plays audio share the speakers with d47 and have its words
+captioned. A module that uses none of them runs as any other.
 
 D47 sends `notifications/d47/busy` to every running module:
 
@@ -230,6 +230,32 @@ fades out and waits, and invented chatter is not played. Asking for music is the
 "Ambient music waits while a module plays." D47 still speaks its callouts and answers. Keep `playing`
 at `true` while your audio is paused for `busy`, and send `false` when it ends or the Commander pauses
 it. D47 clears the state when the module stops, exits or is turned off.
+
+A module whose audio is speech sends `notifications/d47/caption` when a sentence starts to be heard, and
+d47 shows it in the headset caption band:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "notifications/d47/caption",
+  "params": { "text": "It was the best of times." }
+}
+```
+
+Send one sentence at a time. Each takes over from the one before, and `""` says nothing is being spoken.
+The text is cut to 2000 characters, and a `text` that is missing or not a string is ignored:
+
+```csharp
+public const int MaxText = 2000;
+```
+
+D47 wraps and paces the sentence as it does one of its own books, by the Commander's caption settings, with
+no speaker name. It stays up until the next caption, an empty one, or the end of `playing`; after either of
+the last two it clears once there has been time to read it. A caption is ignored unless you last sent
+`playing` as `true`, while the module is muted, and while d47 is speaking. D47's own lines replace a caption
+that is up, and it does not come back by itself: send the sentence again when you carry on. A caption
+replaced within a tenth of a second may not be shown. A caption is only drawn. It is not spoken, and does not
+reach the transcript or the model.
 
 D47 sends `notifications/d47/volume` to a running module whose manifest has `"volume": true`:
 

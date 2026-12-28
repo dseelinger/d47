@@ -6,22 +6,23 @@ using ModelContextProtocol.Protocol;
 namespace D47.Modules;
 
 /// <summary>
-/// A transport that gives one notification method to <paramref name="handler"/> in the order received, and everything
-/// else to the client. <see cref="McpClient"/> runs its own handlers concurrently, so two quick notifications can
-/// swap. <paramref name="handler"/> must not block.
+/// A transport that gives the notifications named in <paramref name="handlers"/> to their handlers in the order received,
+/// and everything else to the client. <see cref="McpClient"/> runs its own handlers concurrently, so two quick
+/// notifications can swap. A handler must not block.
 /// </summary>
-internal sealed class InOrderTransport(IClientTransport inner, string method, Action<JsonRpcNotification> handler) : IClientTransport
+internal sealed class InOrderTransport(
+    IClientTransport inner, IReadOnlyDictionary<string, Action<JsonRpcNotification>> handlers) : IClientTransport
 {
     public string Name => inner.Name;
 
     public async Task<ITransport> ConnectAsync(CancellationToken cancellationToken = default) =>
-        new Session(await inner.ConnectAsync(cancellationToken).ConfigureAwait(false), method, handler);
+        new Session(await inner.ConnectAsync(cancellationToken).ConfigureAwait(false), handlers);
 
-    private sealed class Session(ITransport inner, string method, Action<JsonRpcNotification> handler) : ITransport
+    private sealed class Session(ITransport inner, IReadOnlyDictionary<string, Action<JsonRpcNotification>> handlers) : ITransport
     {
         public string? SessionId => inner.SessionId;
 
-        public ChannelReader<JsonRpcMessage> MessageReader { get; } = new Reader(inner.MessageReader, method, handler);
+        public ChannelReader<JsonRpcMessage> MessageReader { get; } = new Reader(inner.MessageReader, handlers);
 
         public Task SendMessageAsync(JsonRpcMessage message, CancellationToken cancellationToken = default) =>
             inner.SendMessageAsync(message, cancellationToken);
@@ -29,7 +30,8 @@ internal sealed class InOrderTransport(IClientTransport inner, string method, Ac
         public ValueTask DisposeAsync() => inner.DisposeAsync();
     }
 
-    private sealed class Reader(ChannelReader<JsonRpcMessage> inner, string method, Action<JsonRpcNotification> handler)
+    private sealed class Reader(
+        ChannelReader<JsonRpcMessage> inner, IReadOnlyDictionary<string, Action<JsonRpcNotification>> handlers)
         : ChannelReader<JsonRpcMessage>
     {
         public override Task Completion => inner.Completion;
@@ -38,7 +40,7 @@ internal sealed class InOrderTransport(IClientTransport inner, string method, Ac
         {
             while (inner.TryRead(out item))
             {
-                if (item is not JsonRpcNotification notification || notification.Method != method)
+                if (item is not JsonRpcNotification notification || !handlers.TryGetValue(notification.Method, out var handler))
                 {
                     return true;
                 }

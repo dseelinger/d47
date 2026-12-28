@@ -13,6 +13,7 @@ internal sealed class ModuleRunner
 {
     public const string SayMethod = "notifications/d47/say";
     public const string PlayingMethod = "notifications/d47/playing";
+    public const string CaptionMethod = "notifications/d47/caption";
     public const string BusyMethod = "notifications/d47/busy";
     public const string VolumeMethod = "notifications/d47/volume";
 
@@ -20,6 +21,9 @@ internal sealed class ModuleRunner
     private static readonly TimeSpan ExitGrace = TimeSpan.FromSeconds(2);
 
     private static readonly TimeSpan WatchEvery = TimeSpan.FromSeconds(1);
+
+    /// <summary>The sequence of the last caption any module sent.</summary>
+    private static long _lastCaption;
 
     private readonly JobObject _job;
     private readonly ModuleInbox _inbox;
@@ -34,6 +38,7 @@ internal sealed class ModuleRunner
 
     private volatile Session? _session;
     private volatile bool _playing;
+    private volatile ModuleCaption? _caption;
 
     /// <param name="volume">The level the module is told, or null for a module with no volume.</param>
     public ModuleRunner(
@@ -65,6 +70,9 @@ internal sealed class ModuleRunner
 
     /// <summary>Whether the module last said it is playing audio; false once its process has ended.</summary>
     public bool Playing => _playing;
+
+    /// <summary>The last caption the module sent while playing; null before the first and once its process has ended.</summary>
+    public ModuleCaption? Caption => _caption;
 
     /// <summary>Completes once the runner has stopped and its process has ended.</summary>
     public Task Ended { get; private set; } = Task.CompletedTask;
@@ -153,8 +161,11 @@ internal sealed class ModuleRunner
 
             var transport = new InOrderTransport(
                 new StreamClientTransport(process.StandardInput.BaseStream, process.StandardOutput.BaseStream, _loggers),
-                PlayingMethod,
-                OnPlaying);
+                new Dictionary<string, Action<JsonRpcNotification>>(StringComparer.Ordinal)
+                {
+                    [PlayingMethod] = OnPlaying,
+                    [CaptionMethod] = OnCaption,
+                });
             var client = await McpClient.CreateAsync(transport, Options(), _loggers, stop).ConfigureAwait(false);
 
             await using (client.ConfigureAwait(false))
@@ -201,6 +212,7 @@ internal sealed class ModuleRunner
             }
 
             _playing = false;
+            _caption = null;
         }
 
         return health?.LastAnswer;
@@ -386,10 +398,39 @@ internal sealed class ModuleRunner
         if (notification.Params is JsonObject named && named["playing"] is JsonValue value && value.TryGetValue<bool>(out var playing))
         {
             _playing = playing;
+
+            if (!playing)
+            {
+                EndCaption();
+            }
         }
         else
         {
             _logger.LogDebug("Module {Id} sent a d47/playing without a true or false", Id);
+        }
+    }
+
+    private void OnCaption(JsonRpcNotification notification)
+    {
+        if (Text(notification.Params, "text") is not { } text)
+        {
+            _logger.LogDebug("Module {Id} sent a d47/caption without a text", Id);
+        }
+        else if (string.IsNullOrWhiteSpace(ModuleCaption.Cut(text)))
+        {
+            EndCaption();
+        }
+        else if (_playing)
+        {
+            _caption = new ModuleCaption(Id, Interlocked.Increment(ref _lastCaption), text);
+        }
+    }
+
+    private void EndCaption()
+    {
+        if (_caption is { } caption)
+        {
+            _caption = caption with { Ended = true };
         }
     }
 

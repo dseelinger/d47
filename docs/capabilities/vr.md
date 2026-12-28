@@ -566,6 +566,13 @@ file gives it, from the video's position, so a seek or a pause shows the subtitl
 position at once. When Directive 47 speaks during a subtitle, the video pauses and Directive 47's line takes the band;
 the subtitle comes back when Directive 47 has finished and the video plays on.
 
+**A module's audio can be captioned in the same band.** A module that plays its own audio, such as a
+book reader, can send the sentence it is speaking, and it is wrapped, paced and shown as a sentence
+of Directive 47's own books is, by the same caption settings. The module has to be written to do
+this. Directive 47's own lines come first: while it is speaking, the module's sentence is not shown.
+Muting the module takes its caption down. Telling Directive 47 to stop does not: the module is
+still playing.
+
 Captions follow what is actually audible rather than what was generated, so if you say "stop" the
 captions stop with the voice. A caption still sitting there after a silence command is Directive
 47 visibly not having stopped.

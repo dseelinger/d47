@@ -69,6 +69,15 @@ public partial class TheModuleDocsPageQuotesTheCodeAndItsExamplesParseTests
     }
 
     [Fact]
+    public void TheCaptionExampleIsOneTextTheModuleHostReads()
+    {
+        var property = Assert.Single(Params("notifications/d47/caption").EnumerateObject());
+
+        Assert.Equal("text", property.Name);
+        Assert.InRange(property.Value.GetString()!.Length, 1, ModuleCaption.MaxText);
+    }
+
+    [Fact]
     public void TheVolumeExampleIsOneLevelFromZeroToOne()
     {
         var property = Assert.Single(Params("notifications/d47/volume").EnumerateObject());

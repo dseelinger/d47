@@ -6,7 +6,7 @@ using System.Threading.Channels;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
-// A module for the integration tests: echo, pid, say, play, busy, volume, sample and touch tools, and the page d47://pages/main, over stdio.
+// A module for the integration tests: echo, pid, say, play, send, busy, volume, sample and touch tools, and the page d47://pages/main, over stdio.
 // "--protocol <version>" makes it offer that protocol version instead of the newest; "--linger" keeps it
 // running for a second and a half after its input closes; "--deaf" makes it ignore notifications/d47/busy
 // and notifications/d47/volume.
@@ -70,6 +70,18 @@ var options = new McpServerOptions
                 return "sent";
             },
             new McpServerToolCreateOptions { Name = "play" }),
+        McpServerTool.Create(
+            async (McpServer server, string[] notifications, CancellationToken cancellation) =>
+            {
+                foreach (var notification in notifications.Select(text => JsonNode.Parse(text)!))
+                {
+                    await server.SendNotificationAsync(
+                        notification["method"]!.GetValue<string>(), notification["params"], cancellationToken: cancellation);
+                }
+
+                return "sent";
+            },
+            new McpServerToolCreateOptions { Name = "send" }),
         McpServerTool.Create(() => string.Join(" ", heard), new McpServerToolCreateOptions { Name = "busy" }),
         McpServerTool.Create(() => string.Join(" ", levels), new McpServerToolCreateOptions { Name = "volume" }),
         McpServerTool.Create(

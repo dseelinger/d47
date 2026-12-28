@@ -474,6 +474,21 @@ public sealed class AudioArbiter(IAudioSink sink, ILogger<AudioArbiter> logger) 
         }
     }
 
+    /// <summary>Whether a line or a captioned cue is playing, or the gap between two lines; a loop tone does not count.</summary>
+    public bool Speaking
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _current?.Request is { } request
+                    && (request.Channel != AudioChannel.Cue
+                        || request.Caption is { Length: > 0 }
+                        || ReferenceEquals(request.Clip, GapClip));
+            }
+        }
+    }
+
     /// <summary>Subscribes to the sink.</summary>
     public AudioArbiter Start()
     {

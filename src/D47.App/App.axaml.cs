@@ -160,7 +160,8 @@ public partial class App(AppHost? host) : Application
                 paneWidths: new Panel.PaneWidthMemory(host.ViewState, headset: true),
                 columnArrangements: new Panel.ColumnArrangementMemory(host.ViewState, headset: true),
                 storyPlayback: () => host.NewStoryPlayback(headset: true),
-                controllerButtons: host.ControllerButtons);
+                controllerButtons: host.ControllerButtons,
+                moduleCaptions: () => host.Modules?.Host.Captions ?? []);
 
             host.Vr.PanelPressed += host.Presence.PanelPressed;
             host.Speech.Spend.Recorded += host.Vr.RefreshSessionSpend;

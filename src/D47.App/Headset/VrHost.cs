@@ -5,6 +5,7 @@ using D47.App.Panel;
 using D47.Core.Audio;
 using D47.Core.Capabilities.Builtin;
 using D47.Core.Configuration;
+using D47.Core.Modules;
 using D47.Core.Ticking;
 using D47.Core.Vr;
 using D47.Vr;
@@ -29,6 +30,7 @@ public sealed class VrHost : IDisposable
     private readonly VrCaptionSurface _captions;
     private readonly CaptionLayer _layer;
     private readonly VideoCaptions _videoCaptions;
+    private readonly ModuleCaptions? _moduleCaptions;
     private readonly WatchHost? _watch;
     private readonly ILogger<VrHost> _logger;
 
@@ -99,6 +101,7 @@ public sealed class VrHost : IDisposable
         VrLifecycle lifecycle,
         MotionControllerButtons buttons,
         WatchHost? watch,
+        ModuleCaptions? moduleCaptions,
         ILogger<VrHost> logger)
     {
         _settings = settings;
@@ -109,6 +112,7 @@ public sealed class VrHost : IDisposable
         _captions = captions;
         _layer = layer;
         _videoCaptions = new VideoCaptions(layer);
+        _moduleCaptions = moduleCaptions;
         _watch = watch;
         _runtime = runtime;
         _lifecycle = lifecycle;
@@ -231,7 +235,10 @@ public sealed class VrHost : IDisposable
         Func<D47.App.Controls.StoryPlaybackDialog>? storyPlayback = null,
 
         // The motion controllers' buttons, which the aim loop reads and the stick poll binds.
-        MotionControllerButtons? controllerButtons = null)
+        MotionControllerButtons? controllerButtons = null,
+
+        // The sentence each module's own audio is speaking, read on every headset tick.
+        Func<IReadOnlyList<ModuleCaption>>? moduleCaptions = null)
     {
         VrHost? self = null;
 
@@ -315,6 +322,9 @@ public sealed class VrHost : IDisposable
             settings, viewState, panel, avatar, captions, layer, runtime, lifecycle,
             controllerButtons ?? new MotionControllerButtons(),
             watch,
+            moduleCaptions is null
+                ? null
+                : new ModuleCaptions(layer, moduleCaptions, id => settings.Current.ModuleFor(id).Muted, () => audio.Speaking),
             loggers.CreateLogger<VrHost>());
 
         host.Configure();
@@ -589,6 +599,9 @@ public sealed class VrHost : IDisposable
         {
             return;
         }
+
+        // Also while the overlays are off, so the band is up to date when they come on.
+        _moduleCaptions?.Serve(now);
 
         var wanted = _settings.Current.Vr.Enabled;
 

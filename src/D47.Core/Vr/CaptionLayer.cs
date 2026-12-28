@@ -1,13 +1,16 @@
 namespace D47.Core.Vr;
 
 /// <summary>
-/// The caption band (Phase 9, "TheApp appears in the headset"): D47's rolling caption window, and the subtitle cue
-/// covering a video's position.
+/// The caption band (Phase 9, "TheApp appears in the headset"): the rolling caption window D47 and the modules share, and
+/// the subtitle cue covering a video's position.
 /// </summary>
 public sealed class CaptionLayer
 {
-    /// <summary>D47's own window.</summary>
+    /// <summary>The window: D47's lines, or a module's below any of D47's still up.</summary>
     private readonly List<string> _lines = [];
+
+    /// <summary>How many of the newest lines in the window <see cref="Module"/> spoke.</summary>
+    private int _moduleLines;
 
     /// <summary>Lines of the current utterance that have not been shown yet (#200).</summary>
     private readonly Queue<string> _pending = new();
@@ -48,11 +51,14 @@ public sealed class CaptionLayer
     /// <summary>Running average of how fast sentences that ran to their end were spoken.</summary>
     public double SpeakingSpeed { get; private set; } = InitialSpeakingSpeed;
 
+    /// <summary>The id of the module whose audio spoke the current utterance, or null when it is D47's.</summary>
+    public string? Module { get; private set; }
+
     public CaptionSettings Settings { get; set; } = new();
 
     /// <summary>
-    /// The band's text, oldest first: D47's window, or the subtitle. D47's lines take the band alone, and the
-    /// subtitle comes back once the voice has stopped and the video has moved on, or once D47's lines clear.
+    /// The band's text, oldest first: the window, or the subtitle. The window's lines take the band alone, and the
+    /// subtitle comes back once the voice has stopped and the video has moved on, or once the window clears.
     /// </summary>
     public IReadOnlyList<string> Lines => _lines.Count > 0 ? _lines : _cueLines;
 
@@ -78,7 +84,22 @@ public sealed class CaptionLayer
         }
 
         _saying = utterance;
+        Show(text, now, module: null);
+    }
 
+    /// <summary>One sentence a module's audio is speaking; the same one again is shown again.</summary>
+    public void Say(string text, DateTimeOffset now, string module)
+    {
+        ArgumentNullException.ThrowIfNull(module);
+
+        if (Settings.Enabled)
+        {
+            Show(text, now, module);
+        }
+    }
+
+    private void Show(string text, DateTimeOffset now, string? module)
+    {
         var wrapped = Caption.Wrap(text);
 
         if (wrapped.Count == 0)
@@ -87,6 +108,13 @@ public sealed class CaptionLayer
         }
 
         Sample(now);
+
+        if (module != Module)
+        {
+            DropModuleLines();
+            Module = module;
+        }
+
         _quietAt = null;
         _sayStartedAt = now;
         _sayCharacters = string.Join(' ', wrapped).Length;
@@ -121,10 +149,17 @@ public sealed class CaptionLayer
             eventCharacters += line.Length + (taken > 0 ? 1 : 0);
             _lines.Add(line);
 
+            if (Module is not null)
+            {
+                _moduleLines++;
+            }
+
             while (_lines.Count > Caption.WindowLines)
             {
                 _lines.RemoveAt(0);
             }
+
+            _moduleLines = Math.Min(_moduleLines, _lines.Count);
         }
 
         var dwell = Caption.DwellFor(string.Join(' ', _lines), Settings.Sane().CharactersPerSecond);
@@ -151,12 +186,17 @@ public sealed class CaptionLayer
         }
     }
 
-    /// <summary>The voice has stopped.</summary>
-    public void Quiet(DateTimeOffset now)
+    /// <summary>The voice of <paramref name="module"/>, or D47's own, has stopped; nothing happens when the caption is another's.</summary>
+    public void Quiet(DateTimeOffset now, string? module = null)
     {
+        if (module != Module)
+        {
+            return;
+        }
+
         Sample(now);
 
-        if (_lines.Count == 0 || _clearAt is not null)
+        if (_lines.Count == 0 || _quiet)
         {
             return;
         }
@@ -174,8 +214,50 @@ public sealed class CaptionLayer
         _clearAt = now + Caption.DwellFor(string.Join(' ', _lines), Settings.Sane().CharactersPerSecond);
     }
 
-    /// <summary>Interrupted.</summary>
+    /// <summary>D47 was interrupted. A module's caption stays up.</summary>
     public void Silence()
+    {
+        if (Module is null)
+        {
+            Clear();
+        }
+    }
+
+    /// <summary>Takes the module's caption down at once, as when it is muted. D47's lines above it clear in their own time.</summary>
+    public void Remove(string module, DateTimeOffset now)
+    {
+        if (module != Module)
+        {
+            return;
+        }
+
+        DropModuleLines();
+
+        if (_lines.Count == 0)
+        {
+            Forget();
+        }
+        else
+        {
+            Module = null;
+            _pending.Clear();
+            _advanceAt = null;
+            _sayStartedAt = null;
+            _quiet = true;
+            _quietAt = _position;
+            _clearAt = now + Caption.DwellFor(string.Join(' ', _lines), Settings.Sane().CharactersPerSecond);
+        }
+
+        Changed?.Invoke();
+    }
+
+    private void DropModuleLines()
+    {
+        _lines.RemoveRange(_lines.Count - _moduleLines, _moduleLines);
+        _moduleLines = 0;
+    }
+
+    private void Clear()
     {
         if (_lines.Count == 0)
         {
@@ -266,10 +348,12 @@ public sealed class CaptionLayer
         Changed?.Invoke();
     }
 
-    /// <summary>Clears D47's window and what was pacing it.</summary>
+    /// <summary>Clears the window and what was pacing it.</summary>
     private void Forget()
     {
         _lines.Clear();
+        _moduleLines = 0;
+        Module = null;
         _pending.Clear();
         _advanceAt = null;
         _quiet = false;
@@ -298,6 +382,12 @@ public sealed class CaptionLayer
 
         var sample = _sayCharacters / elapsed.TotalSeconds;
 
+        // A module can pause or skip inside a sentence, which gives a speed no voice has.
+        if (Module is not null && sample is < SlowestSpeakingSpeed or > FastestSpeakingSpeed)
+        {
+            return;
+        }
+
         SpeakingSpeed = Math.Clamp(
             (SpeakingSpeed * (1 - SpeedWeight)) + (sample * SpeedWeight),
             SlowestSpeakingSpeed,
@@ -321,6 +411,6 @@ public sealed class CaptionLayer
             return;
         }
 
-        Silence();
+        Clear();
     }
 }
