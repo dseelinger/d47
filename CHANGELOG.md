@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: ask "are there unscanned bodies in this system?" and D47 answers from your honk, as in "25 of the 28 bodies here are not scanned yet." or "Every body here has been found." Before, it said it could not confirm that. "What's left in this system" opens with the same count, and no longer says nothing is left to do while bodies are not scanned. The count is of your own scans, from this session and earlier ones, and what is worth doing now includes bodies you scanned in earlier sessions.
+
 Fixed: an idle remark from **In Ship chatter** is no longer just "Aye." or "Done.", as if answering an order you had not given. When the model writes only an acknowledgement, D47 says nothing.
 
 Fixed: when you drop out of supercruise at your own carrier, the tower and the captain no longer say nearly the same two lines each time. Their lines, and the ones for docking, leaving, plotting a jump and arriving, no longer start from the same line whenever D47 starts, and the captain's answer is not always the same one for a given tower line. When the language model rewords the exchange, it is told to use its own words, and D47 no longer throws away ordinary rewordings from the tower.

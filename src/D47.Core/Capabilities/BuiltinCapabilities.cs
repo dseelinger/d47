@@ -402,8 +402,11 @@ public static class BuiltinCapabilities
         // The sources of the titles in Your list, in Continue watching or playing now, for the video disclosures.
         Func<IReadOnlyList<string>>? heldVideoSources = null,
 
-        // The Commander's own scans, which a body search is corrected by.
+        // The Commander's own scans, which correct a body search and count the bodies not scanned.
         Journal.OwnScanIndex? ownScans = null,
+
+        // The systems each Commander's journals show with every body found.
+        Journal.FullyFoundSystems? fullyFound = null,
 
         // The Guardian logs each Commander has marked decoded.
         Knowledge.GuardianLogStore? guardianLogs = null,
@@ -439,7 +442,10 @@ public static class BuiltinCapabilities
             squadronFactions,
             campaigns,
             mappingThreshold: () => settings.Current.Callouts.BodyValueThreshold,
-            signals: signalSightings),
+            signals: signalSightings,
+            ownScans: OwnScansOf(gameState, ownScans),
+            everyBodyFound: address =>
+                gameState.Active?.Identity.FrontierId is { Length: > 0 } fid && fullyFound?.Contains(fid, address) == true),
         CrewCapability.Create(() => gameState.Active),
         CarrierCapability.Create(() => gameState.Active, now ?? (() => DateTimeOffset.MinValue)),
         GalaxyCapability.Create(
@@ -473,9 +479,7 @@ public static class BuiltinCapabilities
             rareIndex,
             gameStatus,
             navigation,
-            ownScans is null
-                ? null
-                : (address, token) => gameState.Active?.Identity.FrontierId is { Length: > 0 } fid ? ownScans.Read(fid, address, token) : null,
+            OwnScansOf(gameState, ownScans),
             commodityIndex,
             markets),
         RouteCapability.Create(
@@ -731,6 +735,12 @@ public static class BuiltinCapabilities
             about?.PendingUpdateVersion,
             about?.OpenDataFolder),
     ];
+
+    /// <summary>The active Commander's own record of a system, or null where no index is kept. Reads journal files.</summary>
+    private static Func<long, CancellationToken, Journal.OwnSystem?>? OwnScansOf(Journal.GameStateStore gameState, Journal.OwnScanIndex? index) =>
+        index is null
+            ? null
+            : (address, token) => gameState.Active?.Identity.FrontierId is { Length: > 0 } fid ? index.Read(fid, address, token) : null;
 
     private static IEnumerable<CapabilityDescriptor> Optional(bool registered, Func<CapabilityDescriptor> create) =>
         registered ? [create()] : [];

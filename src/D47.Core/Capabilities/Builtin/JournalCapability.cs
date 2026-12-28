@@ -39,6 +39,8 @@ public static class JournalCapability
     /// <param name="liveStatus">The latest Status.json read.</param>
     /// <param name="mappingThreshold">The <c>body-value</c> threshold, which a planet must reach to be worth mapping.</param>
     /// <param name="signals">The FSS signals scanned, for notable stellar phenomena.</param>
+    /// <param name="ownScans">The active Commander's own record of a system. Reads journal files, so it is called on the pool.</param>
+    /// <param name="everyBodyFound">Whether the active Commander's journals show every body of a system found.</param>
     public static CapabilityDescriptor Create(
         GameStateStore gameState,
         Func<HistoryState>? history = null,
@@ -52,7 +54,9 @@ public static class JournalCapability
         Knowledge.SquadronFactions? squadronFactions = null,
         Campaigns.CampaignStore? campaigns = null,
         Func<long>? mappingThreshold = null,
-        SignalSightings? signals = null)
+        SignalSightings? signals = null,
+        Func<long, CancellationToken, OwnSystem?>? ownScans = null,
+        Func<long, bool>? everyBodyFound = null)
     {
         var state = history ?? (() => HistoryState.Done);
         var plotted = route ?? (() => NavRoute.None);
@@ -155,6 +159,8 @@ public static class JournalCapability
                 new("what is worth doing in this system", SystemWorthTool),
                 new("what's left in this system", SystemWorthTool),
                 new("what is left in this system", SystemWorthTool),
+                new("unscanned bodies in this system", SystemWorthTool),
+                new("unscanned bodies here", SystemWorthTool),
                 new("crime status", "get_crime_status"),
                 new("am i wanted", "get_crime_status"),
                 new("my bounties", "get_crime_status"),
@@ -625,18 +631,35 @@ public static class JournalCapability
                 {
                     Name = SystemWorthTool,
                     Exercise =
-                        "In a system you have scanned with the FSS, say \"what's left in this system\". The reply names "
-                        + "up to three things still worth doing, unusual signals first, then biology by value, planets worth "
+                        "Jump to a system with several bodies, honk, and say \"are there unscanned bodies in this "
+                        + "system\". The reply opens with how many of its bodies you have not scanned. Scan them all with "
+                        + "the FSS and say \"what's left in this system\": it opens with \"Every body here has been "
+                        + "found.\" The reply then names up to three things still worth doing, unusual signals first, "
+                        + "then biology by value, planets worth "
                         + "mapping and geology not in your codex, then a count of the rest, and ends with how many bodies "
-                        + "you scanned were undiscovered. With no scan of the system on record it says so.",
+                        + "you scanned were undiscovered. With no honk of the system on record it says so.",
                     Description =
-                        "What is still worth doing in the system the Commander is in, from their own scans: notable "
+                        "How many bodies in the system the Commander is in they have not scanned, or that every body "
+                        + "has been found, and what is still worth doing there, from their own scans: notable "
                         + "stellar phenomena and bodies with Guardian or Thargoid signals, bodies with biology not yet "
                         + "sampled, planets worth mapping that the Commander has not mapped, and likely geology not in "
                         + "the codex for the region, with a count of bodies no one had discovered.",
                     Parameters = [],
-                    Handler = (_, _) => Task.FromResult(ToolResult.Ok(DescribeSystemWorth(
-                        gameState.Active, cartography, mappingThreshold?.Invoke() ?? DefaultMappingThreshold, signals))),
+                    Handler = async (_, cancellationToken) =>
+                    {
+                        var active = gameState.Active;
+                        OwnSystem? own = null;
+                        BodyTally? tally = null;
+
+                        if (ownScans is not null && active?.Location.SystemAddress is { } address)
+                        {
+                            own = await Task.Run(() => ownScans(address, cancellationToken), cancellationToken).ConfigureAwait(false);
+                            tally = Tally(own, everyBodyFound?.Invoke(address) == true, Unread(state()));
+                        }
+
+                        return ToolResult.Ok(DescribeSystemWorth(
+                            active, cartography, mappingThreshold?.Invoke() ?? DefaultMappingThreshold, signals, own, tally));
+                    },
                 },
                 new ToolDefinition
                 {
@@ -711,8 +734,44 @@ public static class JournalCapability
 
     private const int MostWorthNamed = 3;
 
+    /// <param name="Text">How many bodies of the system are not scanned, as said.</param>
+    /// <param name="AnyUnscanned">Whether the honk leaves bodies the Commander has not scanned.</param>
+    private sealed record BodyTally(string Text, bool AnyUnscanned);
+
+    /// <param name="unread">The opening from <see cref="Unread"/>, or null when every older journal is read.</param>
+    private static BodyTally Tally(OwnSystem? own, bool everyBodyFound, string? unread)
+    {
+        var scanned = own?.Bodies.Count ?? 0;
+
+        if (everyBodyFound || own?.BodyCount <= scanned)
+        {
+            return new BodyTally("Every body here has been found.", false);
+        }
+
+        if (own?.BodyCount is not { } total)
+        {
+            return new BodyTally(
+                (unread ?? "I have no discovery scan of this system on record, so ") + "I cannot say how many bodies are not scanned.",
+                false);
+        }
+
+        var left = total - scanned;
+        var caveat = unread is null ? string.Empty : $" {unread}some may be scanned already.";
+
+        return new BodyTally(
+            $"{left} of the {total} bod{(total == 1 ? "y" : "ies")} here {(left == 1 ? "is" : "are")} not scanned yet.{caveat}",
+            true);
+    }
+
+    /// <param name="own">The Commander's own record of the system, or null to read the session's scans.</param>
+    /// <param name="tally">The bodies not scanned, or null where nothing counts them.</param>
     private static string DescribeSystemWorth(
-        CommanderGameState? state, CartographyLedger? cartography, long threshold, SignalSightings? signals)
+        CommanderGameState? state,
+        CartographyLedger? cartography,
+        long threshold,
+        SignalSightings? signals,
+        OwnSystem? own,
+        BodyTally? tally)
     {
         if (state is null)
         {
@@ -725,19 +784,31 @@ public static class JournalCapability
         }
 
         var answer = SystemWorth.For(
-            state, address, state.Location.StarPos, cartography, threshold, signals?.Snapshot() ?? []);
+            state, address, state.Location.StarPos, cartography, threshold, signals?.Snapshot() ?? [], own);
 
         if (!answer.IsKnown && answer.Items.Count == 0)
         {
-            return "I have no scan of this system on record, so I cannot say what is left in it.";
+            return tally switch
+            {
+                null => "I have no scan of this system on record, so I cannot say what is left in it.",
+                { AnyUnscanned: true } => tally.Text,
+                _ => tally.Text + " I have no scan of the bodies here on record, so I cannot say what is left to do.",
+            };
         }
 
         var system = state.Location.StarSystem;
         var report = new StringBuilder();
 
+        if (tally is not null)
+        {
+            report.Append(tally.Text).Append(' ');
+        }
+
         if (answer.Items.Count == 0)
         {
-            report.Append("Nothing I can see in this system is left to do.");
+            report.Append(tally is { AnyUnscanned: true }
+                ? "Nothing on the bodies you have scanned is left to do."
+                : "Nothing I can see in this system is left to do.");
         }
         else
         {

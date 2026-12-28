@@ -611,14 +611,26 @@ yet sold: `get_unsold_exploration` answers the total, and `clear_unsold_explorat
 The clear is Protected: the keyword phrase, the panel and a hotkey reach it, and the model is
 refused.
 
-`get_system_worth` answers what is still worth doing in the system the Commander is in, from their own
-scans: notable stellar phenomena and bodies with Guardian or Thargoid signals first, then bodies with
+`get_system_worth` opens with how many bodies the Commander has not scanned in the system they are in, then
+says what is still worth doing there. The count is the honk's body count less the stars, planets and moons
+they have scanned, in this session or an earlier one:
+
+```text
+25 of the 28 bodies here are not scanned yet.
+Every body here has been found.
+I have no discovery scan of this system on record, so I cannot say how many bodies are not scanned.
+```
+
+It counts the Commander's own scans, so a body that somebody else has scanned is still counted. While older
+journals are being read, the answer says that some may be scanned already. What is worth doing comes from the
+same scans: notable stellar phenomena and bodies with Guardian or Thargoid signals first, then bodies with
 biology not yet sampled by their highest value, planets at or above the `body-value` threshold that the
 Commander has not mapped by value, and landable bodies with likely geology not in the codex for the region.
 Planets for mapping are left out when the ship is known to have no Detailed Surface Scanner. It names at
 most three and counts the rest, and ends with how many of the stars and planets scanned there no one had
-discovered. With no scan of the system on record it says so. "what's left in this system" and "what's
-worth doing here" reach it without the model. It takes no arguments:
+discovered. With no body of the system scanned it gives only the count, or says it has no scan of the bodies
+there. "what's left in this system", "what's worth doing here", "are there unscanned bodies in this system"
+and "any unscanned bodies here" reach it without the model. It takes no arguments:
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}

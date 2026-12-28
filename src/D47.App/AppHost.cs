@@ -3215,6 +3215,7 @@ public sealed class AppHost : IDisposable
                 bgsTick: () => late.Host?.BgsTick?.Last,
                 signalSightings: stores.SignalSightings,
                 ownScans: stores.OwnScans,
+                fullyFound: stores.FullyFound,
                 signalIndex: services.SignalIndexStore,
                 rareIndex: services.RareIndexStore,
                 commodityIndex: services.CommodityIndexStore,
