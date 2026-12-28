@@ -144,6 +144,61 @@ public class TheTargetIsDescribedFromScansThenTheGalaxyRecordTests
         Assert.Contains("1,234 Ls from arrival", recorded, StringComparison.Ordinal);
     }
 
+    private const string FootfallUnknown = "Whether anyone has set foot on it is not known.";
+
+    private static BodyScans FootfallScan(string flag, string landable = "true") => BodyScans.Empty.Apply(Parse(
+        $$"""
+        {"timestamp":"2026-11-10T10:00:00Z","event":"Scan","BodyName":"{{Planet}}","BodyID":{{PlanetId}},"SystemAddress":{{Fixture}},"PlanetClass":"Icy body","Landable":{{landable}},"WasFootfalled":{{flag}}}
+        """));
+
+    private static string DescribePlanet(BodyScans scans, StarSystemProfile? record = null) =>
+        Describe(new StatusDestination(Fixture, PlanetId, Planet), scans, BodySignals.Empty, record);
+
+    [Theory]
+    [InlineData("false", "nobody had set foot on it when you scanned it")]
+    [InlineData("true", "no first footfall available")]
+    public void ALandableBodysScanSaysItsFirstFootfallStatus(string flag, string expected)
+    {
+        var answer = DescribePlanet(FootfallScan(flag), Record(RecordedPlanet));
+
+        Assert.Contains($"landable; {expected}", Part(answer, "From your own scans:"), StringComparison.Ordinal);
+        Assert.DoesNotContain(FootfallUnknown, answer, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheCommandersOwnFirstFootfallIsSaidAsTheirs()
+    {
+        var walked = FootfallScan("false").Apply(Parse(
+            $$"""
+            {"timestamp":"2026-11-10T10:30:00Z","event":"Disembark","OnPlanet":true,"BodyID":{{PlanetId}},"SystemAddress":{{Fixture}}}
+            """));
+
+        var answer = DescribePlanet(walked);
+
+        Assert.Contains("you made the first footfall", Part(answer, "From your own scans:"), StringComparison.Ordinal);
+        Assert.DoesNotContain("nobody had set foot", answer, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALandableBodyWithNoFootfallFlagIsNotKnown()
+    {
+        Assert.EndsWith(". " + FootfallUnknown, DescribePlanet(Scanned(), Record(RecordedPlanet)), StringComparison.Ordinal);
+        Assert.EndsWith(". " + FootfallUnknown, DescribePlanet(BodyScans.Empty, Record(RecordedPlanet)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ABodyThatCannotBeLandedOnHasNoFootfallText()
+    {
+        var scanned = DescribePlanet(FootfallScan("false", landable: "false"), Record(RecordedPlanet));
+        var recorded = DescribePlanet(BodyScans.Empty, Record(RecordedPlanet with { IsLandable = false }));
+
+        Assert.All([scanned, recorded], answer =>
+        {
+            Assert.Contains("not landable", answer, StringComparison.Ordinal);
+            Assert.DoesNotContain("foot", answer, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
     [Fact]
     public void AStationIsMatchedByNameWithItsTypeBodyAndFaction()
     {

@@ -18,6 +18,8 @@ public static class TargetAnswer
 
     private const string FromRecord = "From the galaxy record: ";
 
+    private const string FootfallUnknown = "Whether anyone has set foot on it is not known.";
+
     /// <summary>The answer for <paramref name="target"/>; <paramref name="unavailable"/> follows an unknown target's sentence.</summary>
     public static string Describe(NavTarget target, string? unavailable = null) => target switch
     {
@@ -116,6 +118,11 @@ public static class TargetAnswer
         Take(
             planetScan ? (scan!.Landable ? "landable" : "not landable") : null,
             planetRecord ? (record!.IsLandable ? "landable" : "not landable") : null);
+
+        var landable = planetScan ? scan!.Landable : planetRecord && record!.IsLandable;
+        var footfall = landable ? Footfall(scan) : null;
+        Take(footfall, null);
+
         Take(
             scan?.SurfaceGravity is { } metres ? $"gravity {GravityFromScan(metres)}" : null,
             record?.Gravity is { } g ? $"gravity {Gravity(g)}" : null);
@@ -176,8 +183,21 @@ public static class TargetAnswer
             $"Your target is {body.Name}.",
             scanned.Count > 0 ? FromScans + string.Join("; ", scanned) + "." : null,
             recorded.Count > 0 ? FromRecord + string.Join("; ", recorded) + "." : null,
-            scanned.Count == 0 && recorded.Count == 0 ? "Nothing more is on record about it." : null);
+            scanned.Count == 0 && recorded.Count == 0 ? "Nothing more is on record about it." : null,
+            landable && footfall is null ? FootfallUnknown : null);
     }
+
+    /// <summary>
+    /// The first footfall status a scan gives, or null where it gives none. The Commander's own footfall leaves
+    /// <see cref="BodyScan.WasFootfalled"/> false.
+    /// </summary>
+    private static string? Footfall(BodyScan? scan) => scan switch
+    {
+        { FootfallTakenAt: not null } => "you made the first footfall",
+        { WasFootfalled: false } => "nobody had set foot on it when you scanned it",
+        { WasFootfalled: true } => "no first footfall available",
+        _ => null,
+    };
 
     private static string DescribeStation(StationProfile station)
     {

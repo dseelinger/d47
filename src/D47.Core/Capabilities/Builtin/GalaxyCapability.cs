@@ -493,15 +493,18 @@ public static class GalaxyCapability
                 Exercise =
                     "Target a planet you have scanned in the navigation panel and say \"tell me about my target\". "
                     + "The reply names it and gives its gravity in g, whether it is landable, its atmosphere and its "
-                    + "signals, and says which parts come from your own scans and which from the galaxy record.",
+                    + "signals, says for a landable planet whether first footfall has been made, and says which "
+                    + "parts come from your own scans and which from the galaxy record.",
                 AlwaysLoaded = true,
                 Description =
                     "Everything known about what the Commander has targeted. A locked ship: its hull, pilot, rank, "
                     + "faction, legal status and bounty, and for a Commander's ship only that it is one. A selection in the "
                     + "navigation panel: a body's type, "
-                    + "landing, gravity, atmosphere, temperature, pressure, volcanism, terraforming, radius, distance, "
+                    + "landing, first footfall, gravity, atmosphere, temperature, pressure, volcanism, terraforming, "
+                    + "radius, distance, "
                     + "rings, signals, genera, stations and materials; a station's type, body, faction, government, "
-                    + "economy, pads and services; or a system's description. Says which parts come from the "
+                    + "economy, pads and services; or a system's description. 'No first footfall available' "
+                    + "means somebody has walked there or the system is populated. Says which parts come from the "
                     + "Commander's own scans and which from the galaxy record. Answer follow-up questions about the "
                     + "target from this.",
                 Parameters = [],

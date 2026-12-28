@@ -946,10 +946,10 @@ answer describes the ship, then the selection.
 - **Body 0** is the system itself. The answer is the `describe_system` answer for that system,
   without opening its page.
 - **A body id** that matches one of the Commander's own `Scan` events, or a body in Spansh's record
-  of the system, is a star or planet. The answer gives its type, whether it is landable, gravity in
-  g, atmosphere, surface temperature and pressure, volcanism, terraforming state, radius, distance
-  from arrival, rings, signal counts, genera, the stations and settlements on it, and its surface
-  materials, most first.
+  of the system, is a star or planet. The answer gives its type, whether it is landable, the first
+  footfall status of a landable one, gravity in g, atmosphere, surface temperature and pressure,
+  volcanism, terraforming state, radius, distance from arrival, rings, signal counts, genera, the
+  stations and settlements on it, and its surface materials, most first.
 - **A name** that matches a station in Spansh's record of the system is a station, carrier or
   settlement. A fleet carrier, which Spansh names by its callsign, also matches a name that ends
   with the callsign. The answer gives its type, the body it is on, its distance from arrival, controlling
@@ -966,6 +966,11 @@ converts the journal's values:
 ```csharp
 public static string GravityFromScan(double metresPerSecondSquared) => Gravity(metresPerSecondSquared / StandardGravity);
 ```
+
+First footfall comes from the Commander's scans of this session only. The answer says "you made the
+first footfall", "nobody had set foot on it when you scanned it" or "no first footfall available",
+which means somebody has walked there or the system is populated, where Elite awards none. With no
+scan that says, it ends "Whether anyone has set foot on it is not known."
 
 The distance from arrival and the stations on a body come from the galaxy record only. A scanned
 body is still described when galaxy lookups are off or Spansh cannot be reached.
