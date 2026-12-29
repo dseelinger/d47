@@ -119,7 +119,15 @@ public static class AdventureValidation
         return text.Trim().All(char.IsLetter) && Enum.TryParse(text.Trim(), ignoreCase: true, out kind) && Enum.IsDefined(kind);
     }
 
-    /// <summary>What stops this being stored or begun, each naming where and why. A story being loaded keeps event values the step event table no longer holds.</summary>
+    /// <summary>The problems <paramref name="adventure"/> has that <paramref name="saved"/>, the same story as already stored, does not.</summary>
+    public static IReadOnlyList<string> ProblemsAdded(Adventure adventure, Adventure? saved)
+    {
+        var problems = Problems(adventure);
+
+        return problems.Count == 0 || saved is null ? problems : [.. problems.Except(Problems(saved), StringComparer.Ordinal)];
+    }
+
+    /// <summary>What stops this being stored or begun, each naming where and why. A story being loaded keeps event fields and values the step event table no longer holds.</summary>
     public static IReadOnlyList<string> Problems(Adventure adventure, bool loading = false)
     {
         ArgumentNullException.ThrowIfNull(adventure);
@@ -462,7 +470,7 @@ public static class AdventureValidation
         }
         else
         {
-            foreach (var pair in trigger.Where)
+            foreach (var pair in loading ? EventFilter.None : trigger.Where)
             {
                 var fields = catalogue.FieldsOf(name);
 
@@ -470,7 +478,7 @@ public static class AdventureValidation
                 {
                     yield return $"{where} tests the field \"{pair.Field}\", which {name} does not have; its fields are {string.Join(", ", fields)}.";
                 }
-                else if (!loading && !catalogue.AllowsValue(name, pair.Field, pair.Value))
+                else if (!catalogue.AllowsValue(name, pair.Field, pair.Value))
                 {
                     yield return $"{where} tests {name} {pair.Field} against \"{pair.Value}\", which that field does not allow.";
                 }

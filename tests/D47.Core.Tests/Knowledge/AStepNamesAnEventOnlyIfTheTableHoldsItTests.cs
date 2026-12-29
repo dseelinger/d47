@@ -120,6 +120,26 @@ public sealed class AStepNamesAnEventOnlyIfTheTableHoldsItTests
     }
 
     [Fact]
+    public void OnlyInterdictedSaysWhetherTheCommanderSubmitted()
+    {
+        var shipped = StepEventCatalogue.Default;
+
+        Assert.Contains("Success", shipped.FieldsOf("Interdiction"));
+        Assert.DoesNotContain("Submitted", shipped.FieldsOf("Interdiction"));
+        Assert.Contains("Submitted", shipped.FieldsOf("Interdicted"));
+    }
+
+    [Fact]
+    public void EachInterdictionEventSaysWhoInterdictsWhom()
+    {
+        var described = StepEventCatalogue.Default.Drawable.ToDictionary(row => row.Event, row => row.Description);
+
+        Assert.Contains("the Commander interdicted another ship", described["Interdiction"], StringComparison.Ordinal);
+        Assert.Contains("another ship interdicted the Commander", described["Interdicted"], StringComparison.Ordinal);
+        Assert.Contains("another ship tried to interdict the Commander", described["EscapeInterdiction"], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void OnlyWhitelistedStringFieldsCarryValueRows()
     {
         var allowed = new HashSet<string>(StringComparer.Ordinal)

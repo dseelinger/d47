@@ -591,6 +591,7 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
         lock (_rewriteGate)
         {
             Adventure rewritten;
+            Adventure saved;
 
             lock (_gate)
             {
@@ -607,10 +608,11 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
                     return AdventureStanding.ChoiceRefusal;
                 }
 
+                saved = adventure;
                 rewritten = build(adventure);
             }
 
-            if (AdventureValidation.Problems(rewritten) is { Count: > 0 } problems)
+            if (AdventureValidation.ProblemsAdded(rewritten, saved) is { Count: > 0 } problems)
             {
                 return string.Join(" ", problems);
             }
@@ -707,7 +709,7 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
                 var step = new AdventureStep(standing.Current, now, by, standing.CurrentStep);
                 var stepped = adventure with { Stepped = [.. adventure.Stepped.Where(known => known.Beat != step.Beat || known.Step != step.Step), step] };
 
-                if (AdventureValidation.Problems(stepped) is { Count: > 0 } problems)
+                if (AdventureValidation.ProblemsAdded(stepped, adventure) is { Count: > 0 } problems)
                 {
                     return string.Join(" ", problems);
                 }

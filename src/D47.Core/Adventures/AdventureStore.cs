@@ -132,17 +132,17 @@ public sealed class AdventureStore(string initialPath, IFileSystem files, ILogge
             return true;
         });
 
-    /// <summary>Writes one adventure, adding it or replacing the one with its key.</summary>
+    /// <summary>Writes one adventure, adding it or replacing the one with its key. Problems the replaced one already has do not refuse it.</summary>
     public string? Save(string? frontierId, Adventure adventure)
     {
         ArgumentNullException.ThrowIfNull(adventure);
 
-        if (AdventureValidation.Problems(adventure) is { Count: > 0 } problems)
+        Poll();
+
+        if (AdventureValidation.ProblemsAdded(adventure, Find(frontierId, adventure.Key)) is { Count: > 0 } problems)
         {
             return string.Join(" ", problems);
         }
-
-        Poll();
 
         var commander = frontierId ?? NoCommander;
 

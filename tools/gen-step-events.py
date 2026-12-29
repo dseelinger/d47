@@ -10,9 +10,11 @@ schemas change or when more journals are available:
 Journal events, fields and descriptions come from jixxed/ed-journal-schemas at a pinned commit,
 one JSON Schema per event. Values of a string field come from the schema's `examples`, a
 committed Knowledge table column, and `Journal.*.log` under the folders given, and only for the
-fields on `curated_step_events.WHITELIST`. d47 events come from `docs/capabilities/*.md`.
+fields on `curated_step_events.WHITELIST`. `curated_step_events.NOT_WRITTEN` drops a schema field
+and `curated_step_events.DESCRIPTIONS` replaces a schema description. d47 events come from `docs/capabilities/*.md`.
 
-The script exits, naming the field, when a whitelisted field has no values from any source.
+The script exits, naming the field, when a whitelisted field has no values from any source, and
+when a dropped field or a replaced description names something the schemas do not have.
 """
 
 from __future__ import annotations
@@ -189,16 +191,25 @@ def main() -> None:
     field_rows: list[list[str]] = []
     problems: list[str] = []
 
+    for event in sorted(curated.DESCRIPTIONS.keys() - schemas.keys()):
+        problems.append(f"{event}: has a description, but no schema")
+    for entry in sorted(curated.NOT_WRITTEN):
+        event, field = entry.split(".")
+        if not any(name == field for name, _, _ in declared_fields(schemas.get(event, {}))):
+            problems.append(f"{entry}: listed as not written, but not a field in the schema")
+
     for event in sorted(schemas):
         schema = schemas[event]
         drawable = "yes" if drawable_event(event) else "no"
         event_rows.append([
             "journal", event, drawable, curated.NEEDS.get(event, ""), curated.CAREERS.get(event, ""),
-            clean(schema.get("description", "")),
+            clean(curated.DESCRIPTIONS.get(event, schema.get("description", ""))),
         ])
 
         for field, kind, spec in declared_fields(schema):
             key = f"{event}.{field}"
+            if key in curated.NOT_WRITTEN:
+                continue
             if kind == "boolean":
                 field_rows.append([event, field, kind, "", drawable])
                 field_rows.append([event, field, kind, "false", drawable])

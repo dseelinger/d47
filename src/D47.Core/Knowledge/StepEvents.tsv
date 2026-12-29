@@ -99,7 +99,7 @@ journal	EngineerContribution	yes			When written: when offering items cash or bou
 journal	EngineerCraft	yes			When Written: when requesting an engineer upgrade
 journal	EngineerLegacyConvert	yes			When written: when converting a pre-2.4 engineered module. This is generated when converting, or previewing a conversion of a legacy module to the new system.
 journal	EngineerProgress	yes			When Written: when a player increases their access to an engineer or at startup. At startup the Engineers array is written.
-journal	EscapeInterdiction	yes			When written: Player has escaped interdiction
+journal	EscapeInterdiction	yes			When written: another ship tried to interdict the Commander, and the Commander escaped and stayed in supercruise
 journal	FCMaterials	yes			When trading with a Fleet Carrier Bartender for materials, a file is written with the pricelist to FCMaterials.json
 journal	FSDJump	yes			When written: when jumping from one star system to another
 journal	FSDTarget	yes			When written: when selecting a star system to jump to. When following a multi-jump route, this will typically appear for the next star, during a jump, ie after StartJump but before the FSDJump
@@ -119,8 +119,8 @@ journal	HeatDamage	yes			When written: when taking damage due to overheating
 journal	HeatWarning	yes			When written: when heat exceeds 100%
 journal	HoloscreenHacked	yes			When a holoscreen is hacked
 journal	HullDamage	yes	Danger		When written: when hull health drops below a threshold (20% steps)
-journal	Interdicted	yes	Danger	Combat	When written: player was interdicted by player or npc
-journal	Interdiction	yes			
+journal	Interdicted	yes	Danger	Combat	When written: another ship interdicted the Commander and pulled them out of supercruise; Submitted is true when the Commander submitted and false when they resisted and lost
+journal	Interdiction	yes			When written: the Commander interdicted another ship; Success is true when that ship was pulled out of supercruise and false when it escaped
 journal	InvitedToSquadron	no			
 journal	JetConeBoost	yes			When written: when enough material has been collected from a solar jet code (at a white dwarf or neutron star) for a jump boost
 journal	JetConeDamage	yes			When written: when passing through the jet code from a white dwarf or neutron star has caused damage to a ship module

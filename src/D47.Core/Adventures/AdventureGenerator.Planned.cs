@@ -328,7 +328,7 @@ public sealed partial class AdventureGenerator
                 chapter = StoryAboard.Placed(chapter, story.Due ?? []);
             }
 
-            if (AdventureValidation.Problems(chapter) is { Count: > 0 } rewriteProblems)
+            if (AdventureValidation.ProblemsAdded(chapter, rewrite.Chapter) is { Count: > 0 } rewriteProblems)
             {
                 return Failed(null, string.Join(" ", rewriteProblems), notes, started);
             }

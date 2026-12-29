@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: a new story objective no longer waits on something Elite never records, such as resisting an interdiction on the event for interdicting another ship. The model that writes stories is now told who interdicts whom, and how it ended, for each of the three interdiction events. A story you already have with such an objective still opens, and **Mark done** and **Change objective** still get you past it.
+
 Added: the media keys, the buttons on the Windows volume flyout, and "pause" or "play" on their own now work on a module that plays its own audio, such as a book reader. The flyout shows what the module is playing, and Play resumes whichever of the module and D47's own podcast, book or video played last. Before, they acted on D47's ambient music while the module played on. The module has to be written to use this: see "Playing audio of your own" in [Writing a module](docs/modules.md).
 
 Added: a stock story tells you what ship a later objective in the chapter needs, before you get there. One of the story's characters says it after the chapter's opening or the directions to the next place, as in "Bring a ship that can fight: you need it after NLTT 10259.", when the ship you are flying lacks it. A need to fight is always spoken, because D47 cannot judge how a ship fights. The clue does not say what the objective is. The story's page lists every such need under **Next**, whatever ship you fly, and a short story's page does too, without a name and without speaking it. You can also ask a character on the Story comms channel "what ship should I bring?" Before, you learned this only when the objective became the current one.

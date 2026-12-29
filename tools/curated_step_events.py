@@ -51,6 +51,21 @@ KNOWLEDGE_COLUMNS = {
     "MaterialCollected.Name": ("Materials.tsv", "symbol", False, ("ledger", "material")),
 }
 
+# Fields the schema declares and Elite never writes on that event: "Event.Field".
+NOT_WRITTEN = {
+    "Interdiction.Submitted",
+}
+
+# Descriptions used in place of the schema's.
+DESCRIPTIONS = {
+    "EscapeInterdiction": "When written: another ship tried to interdict the Commander, and the Commander "
+                          "escaped and stayed in supercruise",
+    "Interdicted": "When written: another ship interdicted the Commander and pulled them out of supercruise; "
+                   "Submitted is true when the Commander submitted and false when they resisted and lost",
+    "Interdiction": "When written: the Commander interdicted another ship; Success is true when that ship "
+                    "was pulled out of supercruise and false when it escaped",
+}
+
 # Gates a drawn step needs: ActivityGate names, comma separated.
 NEEDS = {
     "LaunchSRV": "BuggyBay",

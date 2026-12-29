@@ -195,6 +195,42 @@ public sealed class AStepCanWaitOnAnyEventTests
     }
 
     [Fact]
+    public void AnInterdictionStepCannotNameSubmitted()
+    {
+        var submitted = new AdventureTrigger { Kind = TriggerKind.Event, Event = "Interdiction", Where = new EventFilter([new EventField("Submitted", "false")]), Task = "resist an interdiction" };
+
+        Assert.Contains("Interdiction does not have", Assert.Single(AdventureValidation.EventProblems("Beat one", submitted)), StringComparison.Ordinal);
+        Assert.Empty(AdventureValidation.EventProblems("Beat one", submitted with { Event = "Interdicted" }));
+        Assert.Empty(AdventureValidation.EventProblems("Beat one", submitted with { Where = new EventFilter([new EventField("Success", "true")]) }));
+    }
+
+    [Fact]
+    public void AStoredStepOnAFieldTheEventDoesNotHaveLoadsAndCanBeMarkedDone()
+    {
+        var files = new MemoryFileSystem();
+        var step = new AdventureTrigger { Kind = TriggerKind.Event, Event = "Interdiction", Where = new EventFilter([new EventField("Success", "false")]), Count = 1, Task = "resist an interdiction" };
+        var route = LanternRoute(Accepted);
+        var adventure = route with { Beats = [Beat("The Count", "catalyst", step, "Done."), .. route.Beats.Skip(1)] };
+
+        Assert.Null(new AdventureStore(AdventuresFile, files, NullLogger<AdventureStore>.Instance).Save("F1", adventure));
+        files.WriteText(AdventuresFile, files.ReadText(AdventuresFile)!.Replace("\"Success\"", "\"Submitted\"", StringComparison.Ordinal));
+
+        var reread = new AdventureStore(AdventuresFile, files, NullLogger<AdventureStore>.Instance);
+        reread.Poll();
+
+        Assert.Empty(reread.Problems);
+        var stored = reread.Find("F1", adventure.Key)!;
+        Assert.Equal(new EventField("Submitted", "false"), Assert.Single(stored.Beats[0].Trigger.Where));
+
+        var book = new AdventureBook(reread, NullLogger<AdventureBook>.Instance);
+        Assert.Null(book.Step("F1", adventure.Key, Accepted.AddMinutes(1)));
+        Assert.Single(reread.Find("F1", adventure.Key)!.Stepped);
+
+        var worse = stored with { Beats = [stored.Beats[0], Beat("The Second", "midpoint", step with { Where = new EventFilter([new EventField("Submitted", "true")]) }, "Done."), .. stored.Beats.Skip(2)] };
+        Assert.Contains("Interdiction does not have", reread.Save("F1", worse), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AStoredStepKeepsAMaterialNameTheTableNoLongerHolds()
     {
         var files = new MemoryFileSystem();
