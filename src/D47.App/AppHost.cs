@@ -6338,19 +6338,7 @@ public sealed class AppHost : IDisposable
         () => [.. WatchHost.CarryOn().Select(row => row.Title)],
         (query, cancellationToken) => WatchHost.SearchAsync(query, new D47.Core.Viewing.VideoFilters(Order: D47.Core.Viewing.VideoOrder.Relevance), 1, cancellationToken),
         title => WatchHost.Play(title),
-        () => WatchHost.Current is { } title
-            ? new D47.Core.Viewing.VideoNow(
-                title,
-                !WatchHost.Loaded ? D47.Core.Viewing.VideoStanding.Idle
-                : Video.State switch
-                {
-                    D47.App.Media.VideoState.Paused => D47.Core.Viewing.VideoStanding.Paused,
-                    D47.App.Media.VideoState.Failed => D47.Core.Viewing.VideoStanding.Failed,
-                    D47.App.Media.VideoState.Ended => D47.Core.Viewing.VideoStanding.Idle,
-                    _ => D47.Core.Viewing.VideoStanding.Playing,
-                },
-                PlaysOn: Video.PausedFor is D47.App.Media.VideoPause.PushToTalk or D47.App.Media.VideoPause.Speaking)
-            : null,
+        () => WatchHost.Now,
         WatchHost.Pause,
         WatchHost.Resume,
         by => Video.Skip(by),

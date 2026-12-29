@@ -35,7 +35,6 @@ public sealed class TheMediaKeysAndTheBareWordsShareOneOwnerTests
     private bool _book;
     private bool _bookPaused;
     private VideoStanding? _video;
-    private bool _videoPlaysOn;
     private ModuleMediaNow? _module;
 
     private PodcastDesk NewPodcastDesk()
@@ -74,7 +73,7 @@ public sealed class TheMediaKeysAndTheBareWordsShareOneOwnerTests
         (_, _) => Task.FromResult(new VideoPage([], 0)),
         _ => true,
         () => _video is { } standing
-            ? new VideoNow(new VideoTitle("file", "a", "Orbit", VideoKind.Other, string.Empty, null, null, null), standing, _videoPlaysOn)
+            ? new VideoNow(new VideoTitle("file", "a", "Orbit", VideoKind.Other, string.Empty, null, null, null), standing)
             : null,
         () => { },
         () => true,
@@ -182,16 +181,6 @@ public sealed class TheMediaKeysAndTheBareWordsShareOneOwnerTests
         Assert.Equal(MediaOwner.Story, Owner(podcast, book, video));
 
         podcast.Stop();
-    }
-
-    [Fact]
-    public void AVideoHeldWhileD47ListensOrSpeaksStillComesBeforeAModule()
-    {
-        _module = Module(paused: false);
-        _video = VideoStanding.Paused;
-        _videoPlaysOn = true;
-
-        Assert.Equal(MediaOwner.Video, Owner(NewPodcastDesk(), NewBookDesk(), NewWatchDesk()));
     }
 
     [Theory]

@@ -56,7 +56,7 @@ public static class MediaOwners
             return MediaOwner.Podcast;
         }
 
-        if (video?.Underway == true)
+        if (video?.Playing == true)
         {
             return MediaOwner.Video;
         }

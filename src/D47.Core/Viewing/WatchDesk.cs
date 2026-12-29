@@ -1,6 +1,9 @@
 namespace D47.Core.Viewing;
 
-/// <summary>Whether the title the player is on plays, is paused, stopped on a failure, or is not started.</summary>
+/// <summary>
+/// Whether the title the player is on plays, is paused, stopped on a failure, or is not started. A video paused only
+/// while D47 listens or speaks is <see cref="Playing"/>.
+/// </summary>
 public enum VideoStanding
 {
     Playing,
@@ -10,8 +13,7 @@ public enum VideoStanding
 }
 
 /// <summary>The title the player is on and what it is doing.</summary>
-/// <param name="PlaysOn">Paused only while D47 listens or speaks, after which it plays on by itself.</param>
-public sealed record VideoNow(VideoTitle Title, VideoStanding Standing, bool PlaysOn = false);
+public sealed record VideoNow(VideoTitle Title, VideoStanding Standing);
 
 /// <summary>What a request to enter or leave full screen did.</summary>
 public enum FullScreenAnswer
@@ -65,13 +67,10 @@ public sealed class WatchDesk(
         };
     }
 
-    /// <summary>A video is playing, or the Commander has paused it.</summary>
+    /// <summary>A video is playing or paused.</summary>
     public bool Active => now() is { Standing: VideoStanding.Playing or VideoStanding.Paused };
 
     public bool Playing => now() is { Standing: VideoStanding.Playing };
-
-    /// <summary>A video is playing, one held while D47 listens or speaks included.</summary>
-    public bool Underway => now() is { Standing: VideoStanding.Playing } or { Standing: VideoStanding.Paused, PlaysOn: true };
 
     /// <summary>The titles in Your list and in Continue watching, for the phrases that name one.</summary>
     public IReadOnlyList<VideoTitle> Known() =>

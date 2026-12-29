@@ -386,6 +386,19 @@ public sealed class WatchHost : IDisposable
     /// <summary>Whether the current title is the video the playback has.</summary>
     public bool Loaded => Current is { } title && Video.Source == PlaySource(title) && Video.State is not null;
 
+    /// <summary>The current title and what it is doing, or null with none. A video paused only while D47 listens or speaks is playing.</summary>
+    public VideoNow? Now => Current is { } title
+        ? new VideoNow(
+            title,
+            !Loaded ? VideoStanding.Idle
+            : Video.State switch
+            {
+                VideoState.Failed => VideoStanding.Failed,
+                VideoState.Ended => VideoStanding.Idle,
+                _ => Video.Underway ? VideoStanding.Playing : VideoStanding.Paused,
+            })
+        : null;
+
     /// <summary>
     /// The current title's cues: those written from its soundtrack while they are written, otherwise its subtitle
     /// file's, none until that is read or when it has none.

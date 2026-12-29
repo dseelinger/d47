@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: "pause the video" and "pause" now pause a video when you say them over push-to-talk, and so do the media keys and the player's **PAUSE** button while D47 listens or speaks. Before, D47 said "The video is already paused.", because it had paused the video itself to listen, and the video played on afterwards. The player's button and the Windows volume flyout now show the video as playing during such a pause.
+
 Fixed: a new story objective no longer waits on something Elite never records, such as resisting an interdiction on the event for interdicting another ship. The model that writes stories is now told who interdicts whom, and how it ended, for each of the three interdiction events. A story you already have with such an objective still opens, and **Mark done** and **Change objective** still get you past it.
 
 Added: the media keys, the buttons on the Windows volume flyout, and "pause" or "play" on their own now work on a module that plays its own audio, such as a book reader. The flyout shows what the module is playing, and Play resumes whichever of the module and D47's own podcast, book or video played last. Before, they acted on D47's ambient music while the module played on. The module has to be written to use this: see "Playing audio of your own" in [Writing a module](docs/modules.md).

@@ -858,7 +858,7 @@ public sealed class VideoPlayerPage : UserControl, IPageSummary, IPageChrome
 
     private void PlayOrPause()
     {
-        if (HasVideo && _host.Video.State is VideoState.Playing or VideoState.Stalled or VideoState.Opening)
+        if (HasVideo && _host.Video.Underway)
         {
             _host.Pause();
         }
@@ -893,7 +893,7 @@ public sealed class VideoPlayerPage : UserControl, IPageSummary, IPageChrome
             var position = loaded ? video.Position : kept?.Place ?? TimeSpan.Zero;
             var length = Length();
 
-            _play.Content = state is VideoState.Playing or VideoState.Stalled or VideoState.Opening ? "PAUSE" : "PLAY";
+            _play.Content = loaded && video.Underway ? "PAUSE" : "PLAY";
             _play.IsEnabled = _title.Playable;
             _back.IsEnabled = loaded;
             _forward.IsEnabled = loaded;

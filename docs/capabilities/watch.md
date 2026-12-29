@@ -130,7 +130,7 @@ otherwise. With none of them, the bare words go to the music.
 Only one of a video, a book and a podcast plays at a time. Starting a video pauses the book or episode, and
 starting either pauses the video, as if you had paused it; neither resumes by itself. A video does not start or
 resume while a story plays: D47 says "A story is playing." A video pauses while D47 speaks, and plays on once it
-has finished.
+has finished. A pause you ask for while D47 listens or speaks stays.
 
 FULL SCREEN on the player, or "full screen" while a video plays or is paused, makes the picture fill the screen it
 plays on, opening the player there if another page is showing. In the window, d47 covers the monitor it is on, with

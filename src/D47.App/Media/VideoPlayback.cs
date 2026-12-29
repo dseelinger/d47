@@ -129,6 +129,23 @@ public sealed class VideoPlayback
         }
     }
 
+    /// <summary>
+    /// A video is opening or playing, one paused only while D47 listens or speaks included. False once the Commander,
+    /// stop or Cancel pauses it, and when it ended or failed.
+    /// </summary>
+    public bool Underway
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _viewing is { Ended: false } viewing
+                    && viewing.Decoder.Failure is null
+                    && _pause is not (VideoPause.Commander or VideoPause.Interrupted);
+            }
+        }
+    }
+
     public VideoFailure? Failure => Current?.Decoder.Failure;
 
     /// <summary>The picture to show now, or null before the first is decoded.</summary>
@@ -505,14 +522,7 @@ public sealed class VideoPlayback
     {
         lock (_publishing)
         {
-            bool watching;
-
-            lock (_gate)
-            {
-                watching = _viewing is { Ended: false } viewing
-                    && viewing.Decoder.Failure is null
-                    && _pause is not (VideoPause.Commander or VideoPause.Interrupted);
-            }
+            var watching = Underway;
 
             _audio.VideoPlays(watching);
             _music?.Yield(MusicYield.Video, watching);
