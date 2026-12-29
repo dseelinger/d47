@@ -10,7 +10,8 @@ public enum VideoStanding
 }
 
 /// <summary>The title the player is on and what it is doing.</summary>
-public sealed record VideoNow(VideoTitle Title, VideoStanding Standing);
+/// <param name="PlaysOn">Paused only while D47 listens or speaks, after which it plays on by itself.</param>
+public sealed record VideoNow(VideoTitle Title, VideoStanding Standing, bool PlaysOn = false);
 
 /// <summary>What a request to enter or leave full screen did.</summary>
 public enum FullScreenAnswer
@@ -68,6 +69,9 @@ public sealed class WatchDesk(
     public bool Active => now() is { Standing: VideoStanding.Playing or VideoStanding.Paused };
 
     public bool Playing => now() is { Standing: VideoStanding.Playing };
+
+    /// <summary>A video is playing, one held while D47 listens or speaks included.</summary>
+    public bool Underway => now() is { Standing: VideoStanding.Playing } or { Standing: VideoStanding.Paused, PlaysOn: true };
 
     /// <summary>The titles in Your list and in Continue watching, for the phrases that name one.</summary>
     public IReadOnlyList<VideoTitle> Known() =>

@@ -399,6 +399,9 @@ public static class BuiltinCapabilities
         // The video player, Your list and the catalogue, once the host is built.
         Func<Viewing.WatchDesk?>? watchDesk = null,
 
+        // The module audio that can take the bare "play" and "pause", once the host is built.
+        Func<Modules.ModuleMediaNow?>? moduleMedia = null,
+
         // The sources of the titles in Your list, in Continue watching or playing now, for the video disclosures.
         Func<IReadOnlyList<string>>? heldVideoSources = null,
 
@@ -545,7 +548,7 @@ public static class BuiltinCapabilities
             pictureNote),
         PersonaCapability.Create(personas, settings, shipCores),
         SpeechCapability.Create(speech),
-        AudioCapability.Create(audioDrops, openAudioFolder, controlMusic, musicLibrary, watchMusicLibrary, thumbsDownMusic, musicMaintainer, deleteMusicRejects, ownAudio, musicRejectCount, musicRejectsRunning, deleteMusicRejectsNow, watchMusicRejects, audioPlayer, () => adventureDesk?.PlaybackOpen() == true, () => MediaOwners.Of(null, bookDesk, podcastDesk, watchDesk) != MediaOwner.Music),
+        AudioCapability.Create(audioDrops, openAudioFolder, controlMusic, musicLibrary, watchMusicLibrary, thumbsDownMusic, musicMaintainer, deleteMusicRejects, ownAudio, musicRejectCount, musicRejectsRunning, deleteMusicRejectsNow, watchMusicRejects, audioPlayer, () => adventureDesk?.PlaybackOpen() == true, () => MediaOwners.Of(null, bookDesk, podcastDesk, watchDesk, moduleMedia) != MediaOwner.Music),
         ListeningCapability.Create(settings, listening),
         LearnedPhrasesCapability.Create(
             learnedPhrases,
@@ -688,15 +691,19 @@ public static class BuiltinCapabilities
         PodcastCapability.Create(
             podcastDesk ?? (() => null),
             () => adventureDesk?.PlaybackOpen() == true,
-            () => MediaOwners.Of(null, bookDesk, podcastDesk, watchDesk) == MediaOwner.Podcast,
+            () => MediaOwners.Of(null, bookDesk, podcastDesk, watchDesk, moduleMedia) == MediaOwner.Podcast,
+
+            // A module has no tool for skipping by seconds, so these phrases leave modules out.
             () => MediaOwners.Of(null, bookDesk, podcastDesk, watchDesk) == MediaOwner.Video),
 
-        BookCapability.Create(bookDesk ?? (() => null), () => adventureDesk?.PlaybackOpen() == true, () => MediaOwners.Of(null, bookDesk, podcastDesk, watchDesk) == MediaOwner.Book),
+        BookCapability.Create(bookDesk ?? (() => null), () => adventureDesk?.PlaybackOpen() == true, () => MediaOwners.Of(null, bookDesk, podcastDesk, watchDesk, moduleMedia) == MediaOwner.Book),
 
         WatchCapability.Create(
             watchDesk ?? (() => null),
             () => adventureDesk?.PlaybackOpen() == true,
-            () => MediaOwners.Of(null, bookDesk, podcastDesk, watchDesk) == MediaOwner.Video,
+            () => MediaOwners.Of(null, bookDesk, podcastDesk, watchDesk, moduleMedia) == MediaOwner.Video,
+
+            // A module has no tool for skipping by seconds, so these phrases leave modules out.
             () => MediaOwners.Of(null, bookDesk, podcastDesk, watchDesk) == MediaOwner.Video),
 
         GuardianLogsCapability.Create(

@@ -28,6 +28,9 @@ public sealed class BookDesk(
     /// <summary>A book is being read, or the Commander has paused it.</summary>
     public bool Active => now() is not null;
 
+    /// <summary>A book is being read, one held while D47 listens or speaks included.</summary>
+    public bool Playing => now() is { Paused: false };
+
     public IReadOnlyList<ShelfBook> Shelf() => shelf();
 
     /// <summary>Reads the shelf book called <paramref name="title"/>; with none, the book last read.</summary>

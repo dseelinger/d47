@@ -73,12 +73,12 @@ nav_order: 170
 </section>
 <section>
 <h2><span class="num">2</span> Pause and play go to one thing at a time.</h2>
-<svg viewBox="0 0 880 128" role="img" aria-label="Bare pause goes to the story, then the one book, podcast or video, then the music">
+<svg viewBox="0 0 880 128" role="img" aria-label="Bare pause goes to the story, then the book, podcast or video that is playing, then a module's audio, then the paused one, then the music">
  <rect x="20" y="16" width="840" height="96" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>
- <text x="440" y="56" text-anchor="middle" font-size="18" font-weight="700" fill="var(--text)">story playback, then one book, podcast or video, then music</text>
+ <text x="440" y="56" text-anchor="middle" font-size="18" font-weight="700" fill="var(--text)">story, then playing book, podcast or video, then module, then paused one, then music</text>
  <text x="440" y="90" text-anchor="middle" font-size="16" fill="var(--text-muted)">BuiltinCapabilities.cs</text>
 </svg>
-<p class="body">A bare "pause" or "play" goes to an open story playback first, then to the book, podcast or video that is playing, else the one that is paused, and otherwise to the music.</p>
+<p class="body">A bare "pause" or "play" goes to an open story playback first, then to the book, podcast or video that is playing, then to a module's audio, else the one that is paused, and otherwise to the music.</p>
 </section>
 </div></div>
 </details>
@@ -123,7 +123,9 @@ Previous skip 30 seconds forward and back, and the flyout shows its title.
 
 While a video is playing or paused, a bare "pause" or "play" acts on it. A story playback that is open takes
 them first. Of a book, a podcast and a video, the one that is playing takes them, and the skip phrases; when
-none plays, the paused one does, a book before a podcast before a video. With none of them, they go to the music.
+none plays, the paused one does, a book before a podcast before a video. A [module's](../modules.html) audio takes the
+bare words, but not the skip phrases: before the paused ones when it is not paused or played last, and after them
+otherwise. With none of them, the bare words go to the music.
 
 Only one of a video, a book and a podcast plays at a time. Starting a video pauses the book or episode, and
 starting either pauses the video, as if you had paused it; neither resumes by itself. A video does not start or

@@ -466,13 +466,27 @@ public sealed class AudioArbiter(IAudioSink sink, ILogger<AudioArbiter> logger) 
                 return _listening
                     || _turnInFlight
                     || _current is not null
-                    || (_playbackGroup is not null && !_playbackPaused)
-                    || _mediaPlaying
-                    || PodcastPlayingLocked
-                    || _videoPlaying;
+                    || OwnMediaPlaysLocked;
             }
         }
     }
+
+    /// <summary>
+    /// Whether a story, book, podcast or video of d47's own plays, one paused by a callout or the microphone included.
+    /// </summary>
+    public bool OwnMediaPlays
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return OwnMediaPlaysLocked;
+            }
+        }
+    }
+
+    private bool OwnMediaPlaysLocked =>
+        (_playbackGroup is not null && !_playbackPaused) || _mediaPlaying || PodcastPlayingLocked || _videoPlaying;
 
     /// <summary>Whether a line or a captioned cue is playing, or the gap between two lines; a loop tone does not count.</summary>
     public bool Speaking

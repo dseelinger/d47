@@ -1,16 +1,20 @@
+using D47.Core.Capabilities;
+
 namespace D47.Core.Modules;
 
 /// <summary>A tool a running module offers. Every text field is the module's own, untrusted.</summary>
 /// <param name="ModuleName">The manifest's name.</param>
 /// <param name="InputSchemaJson">The tool's JSON Schema as the module sent it.</param>
 /// <param name="Phrases">The exact phrases the module gave in <c>_meta</c> as <c>"d47/phrases"</c>.</param>
+/// <param name="Media">The media key the module gave in <c>_meta</c> as <c>"d47/media"</c>, or null.</param>
 public sealed record ModuleToolOffer(
     string ModuleId,
     string ModuleName,
     string Tool,
     string? Description,
     string InputSchemaJson,
-    IReadOnlyList<string> Phrases);
+    IReadOnlyList<string> Phrases,
+    MediaKey? Media = null);
 
 /// <summary>What a module's tool returned: its text, untrusted.</summary>
 public sealed record ModuleCallResult(bool IsError, string Text);

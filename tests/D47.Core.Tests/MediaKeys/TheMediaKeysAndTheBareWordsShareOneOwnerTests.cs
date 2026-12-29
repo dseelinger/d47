@@ -1,6 +1,7 @@
 using D47.Core.Audio;
 using D47.Core.Books;
 using D47.Core.Capabilities;
+using D47.Core.Modules;
 using D47.Core.Podcasts;
 using D47.Core.Tests.Audio;
 using D47.Core.Tests.Podcasts;
@@ -34,6 +35,8 @@ public sealed class TheMediaKeysAndTheBareWordsShareOneOwnerTests
     private bool _book;
     private bool _bookPaused;
     private VideoStanding? _video;
+    private bool _videoPlaysOn;
+    private ModuleMediaNow? _module;
 
     private PodcastDesk NewPodcastDesk()
     {
@@ -71,7 +74,7 @@ public sealed class TheMediaKeysAndTheBareWordsShareOneOwnerTests
         (_, _) => Task.FromResult(new VideoPage([], 0)),
         _ => true,
         () => _video is { } standing
-            ? new VideoNow(new VideoTitle("file", "a", "Orbit", VideoKind.Other, string.Empty, null, null, null), standing)
+            ? new VideoNow(new VideoTitle("file", "a", "Orbit", VideoKind.Other, string.Empty, null, null, null), standing, _videoPlaysOn)
             : null,
         () => { },
         () => true,
@@ -79,7 +82,7 @@ public sealed class TheMediaKeysAndTheBareWordsShareOneOwnerTests
         _ => { });
 
     private MediaOwner Owner(PodcastDesk podcast, BookDesk book, WatchDesk video) =>
-        MediaOwners.Of(() => _story, () => book, () => podcast, () => video);
+        MediaOwners.Of(() => _story, () => book, () => podcast, () => video, () => _module);
 
     [Fact]
     public void TheOwnerFollowsTheOrderTheBareWordsUse()
@@ -146,6 +149,82 @@ public sealed class TheMediaKeysAndTheBareWordsShareOneOwnerTests
         _story = true;
 
         Assert.Equal(MediaOwner.Story, Owner(NewPodcastDesk(), NewBookDesk(), NewWatchDesk()));
+    }
+
+    private static ModuleMediaNow Module(bool paused, bool playedLast = false) =>
+        new(new ModuleMediaItem("reader", "Reader", "Emma", null, paused, 1), playedLast);
+
+    [Fact]
+    public void AModuleThatIsNotPausedComesAfterWhatD47PlaysAndBeforeWhatIsPaused()
+    {
+        var podcast = NewPodcastDesk();
+        var book = NewBookDesk();
+        var video = NewWatchDesk();
+
+        _module = Module(paused: false);
+        Assert.Equal(MediaOwner.Module, Owner(podcast, book, video));
+
+        _book = true;
+        _bookPaused = true;
+        _video = VideoStanding.Paused;
+        Assert.Equal(MediaOwner.Module, Owner(podcast, book, video));
+
+        _bookPaused = false;
+        Assert.Equal(MediaOwner.Book, Owner(podcast, book, video));
+
+        _video = VideoStanding.Playing;
+        Assert.Equal(MediaOwner.Video, Owner(podcast, book, video));
+
+        _ = podcast.Player.Play(Feed, Show, Episode);
+        Assert.Equal(MediaOwner.Podcast, Owner(podcast, book, video));
+
+        _story = true;
+        Assert.Equal(MediaOwner.Story, Owner(podcast, book, video));
+
+        podcast.Stop();
+    }
+
+    [Fact]
+    public void AVideoHeldWhileD47ListensOrSpeaksStillComesBeforeAModule()
+    {
+        _module = Module(paused: false);
+        _video = VideoStanding.Paused;
+        _videoPlaysOn = true;
+
+        Assert.Equal(MediaOwner.Video, Owner(NewPodcastDesk(), NewBookDesk(), NewWatchDesk()));
+    }
+
+    [Theory]
+    [InlineData("book", MediaOwner.Book)]
+    [InlineData("podcast", MediaOwner.Podcast)]
+    [InlineData("video", MediaOwner.Video)]
+    public void APausedModuleComesFirstOfThePausedOnlyWhenItPlayedLast(string paused, MediaOwner own)
+    {
+        var podcast = NewPodcastDesk();
+        _book = _bookPaused = paused == "book";
+        _video = paused == "video" ? VideoStanding.Paused : null;
+
+        if (paused == "podcast")
+        {
+            _ = podcast.Player.Play(Feed, Show, Episode);
+            podcast.Player.Pause();
+        }
+
+        _module = Module(paused: true, playedLast: true);
+        Assert.Equal(MediaOwner.Module, Owner(podcast, NewBookDesk(), NewWatchDesk()));
+
+        _module = Module(paused: true);
+        Assert.Equal(own, Owner(podcast, NewBookDesk(), NewWatchDesk()));
+
+        podcast.Stop();
+    }
+
+    [Fact]
+    public void APausedModuleComesBeforeTheMusic()
+    {
+        _module = Module(paused: true);
+
+        Assert.Equal(MediaOwner.Module, Owner(NewPodcastDesk(), NewBookDesk(), NewWatchDesk()));
     }
 
     [Fact]

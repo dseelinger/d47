@@ -7,6 +7,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 // A module for the integration tests: echo, pid, say, play, send, busy, volume, sample and touch tools, and the page d47://pages/main, over stdio.
+// resume, hold, hold_too, skip, back and odd carry "d47/media", and keys lists the calls made to them.
 // "--protocol <version>" makes it offer that protocol version instead of the newest; "--linger" keeps it
 // running for a second and a half after its input closes; "--deaf" makes it ignore notifications/d47/busy
 // and notifications/d47/volume.
@@ -14,6 +15,15 @@ const string Page = "d47://pages/main";
 
 var heard = new ConcurrentQueue<string>();
 var levels = new ConcurrentQueue<string>();
+var keys = new ConcurrentQueue<string>();
+
+McpServerTool MediaTool(string name, string key) => McpServerTool.Create(
+    () =>
+    {
+        keys.Enqueue(name);
+        return $"{name} done";
+    },
+    new McpServerToolCreateOptions { Name = name, Meta = new JsonObject { ["d47/media"] = key } });
 
 var options = new McpServerOptions
 {
@@ -112,6 +122,13 @@ var options = new McpServerOptions
                 return "sent";
             },
             new McpServerToolCreateOptions { Name = "touch" }),
+        MediaTool("resume", "play"),
+        MediaTool("hold", "pause"),
+        MediaTool("hold_too", "pause"),
+        MediaTool("skip", "next"),
+        MediaTool("back", "previous"),
+        MediaTool("odd", "stop"),
+        McpServerTool.Create(() => string.Join(" ", keys), new McpServerToolCreateOptions { Name = "keys" }),
     ],
 };
 

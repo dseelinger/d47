@@ -3,6 +3,7 @@ using D47.App.Voice;
 using D47.Core.Audio;
 using D47.Core.Books;
 using D47.Core.Capabilities;
+using D47.Core.Modules;
 using D47.Core.Podcasts;
 using D47.Core.Viewing;
 using static D47.App.Interop.WinRtInterop;
@@ -15,8 +16,8 @@ namespace D47.App.Media;
 /// d47's entry in Windows' media sessions: the keyboard's play/pause and next-track keys and the volume
 /// flyout's buttons reach the ambient music through it. Windows sends the keys to whichever session was
 /// used last, so nothing is taken from other players. The keys and the flyout belong to the item a spoken bare
-/// "pause" would act on (<see cref="MediaOwners.Of"/>): an open story playback, a book, a podcast episode or a
-/// video, else the music.
+/// "pause" would act on (<see cref="MediaOwners.Of"/>): an open story playback, a book, a podcast episode, a
+/// video or a module's audio, else the music.
 /// </summary>
 internal sealed class MediaSession : IDisposable
 {
@@ -53,6 +54,7 @@ internal sealed class MediaSession : IDisposable
         _host.BookPlayer.Changed += OnOwnerChanged;
         _host.Video.Changed += OnOwnerChanged;
         _host.RunPlayer.Changed += OnOwnerChanged;
+        _host.ModuleMedia.Changed += OnOwnerChanged;
 
         Show();
     }
@@ -96,7 +98,7 @@ internal sealed class MediaSession : IDisposable
             owner = MediaOwner.Music;
         }
 
-        // Playing the next podcast episode waits for it to open, so the key does not.
+        // The next podcast episode has to open and a module has to answer; neither is waited for here.
         _ = MediaKeys.Press(owner, pressed, _targets)?.ContinueWith(
             done => _logger.LogInformation(
                 "Media key: {Button} ({Result})", args.Button, done.IsCompletedSuccessfully ? done.Result : "failed"),
@@ -107,7 +109,8 @@ internal sealed class MediaSession : IDisposable
         () => _host.AdventureDesk?.PlaybackOpen() == true,
         () => _host.BookDesk,
         () => _host.PodcastDesk,
-        () => _host.WatchDesk);
+        () => _host.WatchDesk,
+        () => _host.ModuleMedia.Now);
 
     /// <summary>Raised on the tick; the flyout is updated on the UI thread instead.</summary>
     private void OnChanged(MusicState state) => Avalonia.Threading.Dispatcher.UIThread.Post(Show);
@@ -185,6 +188,9 @@ internal sealed class MediaSession : IDisposable
 
         public Task<string> PodcastNext() => podcasts!.Next();
 
+        public Task<string>? ModulePress(MediaKey key) =>
+            host.ModuleMedia.Now is { } now ? host.Capabilities.Modules?.Press(now.Item.ModuleId, key) : null;
+
         public string MusicControl(MusicAction action) => music.Control(action);
 
         public string? StoryTitle => host.RunPlayer.Now?.Run.Title;
@@ -198,6 +204,8 @@ internal sealed class MediaSession : IDisposable
         public VideoTitle? Video => host.WatchHost.Current;
 
         public bool VideoPlaying => host.WatchDesk.Playing;
+
+        public ModuleMediaItem? Module => host.ModuleMedia.Now?.Item;
 
         public MusicState Music => music.State;
     }
@@ -215,6 +223,7 @@ internal sealed class MediaSession : IDisposable
         _host.BookPlayer.Changed -= OnOwnerChanged;
         _host.Video.Changed -= OnOwnerChanged;
         _host.RunPlayer.Changed -= OnOwnerChanged;
+        _host.ModuleMedia.Changed -= OnOwnerChanged;
         _controls.ButtonPressed -= OnButtonPressed;
         _controls.IsEnabled = false;
     }

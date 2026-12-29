@@ -14,6 +14,7 @@ internal sealed class ModuleRunner
     public const string SayMethod = "notifications/d47/say";
     public const string PlayingMethod = "notifications/d47/playing";
     public const string CaptionMethod = "notifications/d47/caption";
+    public const string MediaMethod = "notifications/d47/media";
     public const string BusyMethod = "notifications/d47/busy";
     public const string VolumeMethod = "notifications/d47/volume";
 
@@ -24,6 +25,9 @@ internal sealed class ModuleRunner
 
     /// <summary>The sequence of the last caption any module sent.</summary>
     private static long _lastCaption;
+
+    /// <summary>The count of <c>paused: false</c> any module has sent.</summary>
+    private static long _lastPlayed;
 
     private readonly JobObject _job;
     private readonly ModuleInbox _inbox;
@@ -39,6 +43,10 @@ internal sealed class ModuleRunner
     private volatile Session? _session;
     private volatile bool _playing;
     private volatile ModuleCaption? _caption;
+    private volatile ModuleMediaItem? _media;
+
+    /// <summary><see cref="_lastPlayed"/> as of this module's last <c>paused: false</c>; 0 when its process has sent none.</summary>
+    private long _played;
 
     /// <param name="volume">The level the module is told, or null for a module with no volume.</param>
     public ModuleRunner(
@@ -73,6 +81,9 @@ internal sealed class ModuleRunner
 
     /// <summary>The last caption the module sent while playing; null before the first and once its process has ended.</summary>
     public ModuleCaption? Caption => _caption;
+
+    /// <summary>What the module last said it has to play or resume; null when nothing, and once its process has ended.</summary>
+    public ModuleMediaItem? Media => _media;
 
     /// <summary>Completes once the runner has stopped and its process has ended.</summary>
     public Task Ended { get; private set; } = Task.CompletedTask;
@@ -165,6 +176,7 @@ internal sealed class ModuleRunner
                 {
                     [PlayingMethod] = OnPlaying,
                     [CaptionMethod] = OnCaption,
+                    [MediaMethod] = OnMedia,
                 });
             var client = await McpClient.CreateAsync(transport, Options(), _loggers, stop).ConfigureAwait(false);
 
@@ -213,6 +225,8 @@ internal sealed class ModuleRunner
 
             _playing = false;
             _caption = null;
+            _media = null;
+            _played = 0;
         }
 
         return health?.LastAnswer;
@@ -423,6 +437,31 @@ internal sealed class ModuleRunner
         else if (_playing)
         {
             _caption = new ModuleCaption(Id, Interlocked.Increment(ref _lastCaption), text);
+        }
+    }
+
+    private void OnMedia(JsonRpcNotification notification)
+    {
+        if (Text(notification.Params, "title") is not { } title)
+        {
+            _logger.LogDebug("Module {Id} sent a d47/media without a title", Id);
+        }
+        else if (string.IsNullOrWhiteSpace(title))
+        {
+            _media = null;
+        }
+        else if (notification.Params is JsonObject named && named["paused"] is JsonValue value && value.TryGetValue<bool>(out var paused))
+        {
+            if (!paused)
+            {
+                _played = Interlocked.Increment(ref _lastPlayed);
+            }
+
+            _media = new ModuleMediaItem(Id, Module.Manifest.Name, title, Text(notification.Params, "subtitle"), paused, _played);
+        }
+        else
+        {
+            _logger.LogDebug("Module {Id} sent a d47/media without a true or false for paused", Id);
         }
     }
 

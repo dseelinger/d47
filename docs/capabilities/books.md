@@ -73,12 +73,12 @@ nav_order: 169
 </section>
 <section>
 <h2><span class="num">2</span> Pause and play go to one thing at a time.</h2>
-<svg viewBox="0 0 880 128" role="img" aria-label="Bare pause goes to the story, then the one book or podcast, then the music">
+<svg viewBox="0 0 880 128" role="img" aria-label="Bare pause goes to the story, then the book or podcast that is playing, then a module's audio, then the paused one, then the music">
  <rect x="20" y="16" width="840" height="96" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>
- <text x="440" y="56" text-anchor="middle" font-size="18" font-weight="700" fill="var(--text)">story playback, then one book or podcast, then music</text>
+ <text x="440" y="56" text-anchor="middle" font-size="18" font-weight="700" fill="var(--text)">story, then playing book or podcast, then module, then paused one, then music</text>
  <text x="440" y="90" text-anchor="middle" font-size="16" fill="var(--text-muted)">BookCapability.cs</text>
 </svg>
-<p class="body">A bare "pause" or "play" goes to an open story playback first, then to the book or podcast that is playing, and otherwise to the music.</p>
+<p class="body">A bare "pause" or "play" goes to an open story playback first, then to the book or podcast that is playing, then to a module's audio, else to the one that is paused, and otherwise to the music.</p>
 </section>
 </div></div>
 </details>
@@ -111,8 +111,9 @@ the shelf with a saved place. Read followed by a title reads that book from wher
 finished. The title may be part of the full title.
 
 While a book is playing or paused, a bare "pause" or "play" acts on it. A story playback that is open takes
-them first. A podcast that is playing takes them over a paused book; otherwise the book takes them. With
-neither, they go to the music.
+them first. A podcast that is playing takes them over a paused book, and so does a [module's](../modules.html) audio
+that is not paused, or that is paused but played last; otherwise the book takes them. With none of them, they go to
+the music.
 
 The media keys and the volume flyout's buttons follow the same order. On a book, Next is the next chapter and
 Previous is back a paragraph; the flyout shows the book's title and the chapter title.

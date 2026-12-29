@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using D47.Core.Capabilities;
 using D47.Core.Modules;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
@@ -76,6 +77,18 @@ public sealed class ModuleHost : IDisposable
             lock (_gate)
             {
                 return [.. _runners.Values.Select(runner => runner.Caption).OfType<ModuleCaption>()];
+            }
+        }
+    }
+
+    /// <summary>What each module that is on last said it has to play or resume, without those that have nothing.</summary>
+    public IReadOnlyList<ModuleMediaItem> Media
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _runners.Values.Select(runner => runner.Media).OfType<ModuleMediaItem>()];
             }
         }
     }
@@ -173,7 +186,16 @@ public sealed class ModuleHost : IDisposable
                 async (client, token) => await client.ListToolsAsync(cancellationToken: token).ConfigureAwait(false),
                 cancellation).ConfigureAwait(false);
 
-            return [.. tools.Select(tool => new ModuleTool(id, tool.Name, tool.Description, tool.ProtocolTool.InputSchema, Phrases(tool.ProtocolTool.Meta)))];
+            return
+            [
+                .. tools.Select(tool => new ModuleTool(
+                    id,
+                    tool.Name,
+                    tool.Description,
+                    tool.ProtocolTool.InputSchema,
+                    Phrases(tool.ProtocolTool.Meta),
+                    Key(tool.ProtocolTool.Meta))),
+            ];
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellation.IsCancellationRequested)
         {
@@ -261,6 +283,19 @@ public sealed class ModuleHost : IDisposable
         meta?["d47/phrases"] is JsonArray phrases
             ? [.. phrases.OfType<JsonValue>().Select(value => value.TryGetValue<string>(out var text) ? text : null).OfType<string>()]
             : [];
+
+    /// <summary>The key named by <c>"d47/media"</c>, or null for anything else there.</summary>
+    private static MediaKey? Key(JsonObject? meta) =>
+        meta?["d47/media"] is JsonValue value && value.TryGetValue<string>(out var key)
+            ? key switch
+            {
+                "play" => MediaKey.Play,
+                "pause" => MediaKey.Pause,
+                "next" => MediaKey.Next,
+                "previous" => MediaKey.Previous,
+                _ => null,
+            }
+            : null;
 
     private static string Join(IEnumerable<string> parts)
     {

@@ -72,12 +72,12 @@ nav_order: 168
 </section>
 <section>
 <h2><span class="num">2</span> Pause and play go to one thing at a time.</h2>
-<svg viewBox="0 0 880 128" role="img" aria-label="Bare pause goes to the story, then the podcast, then the music">
+<svg viewBox="0 0 880 128" role="img" aria-label="Bare pause goes to the story, then the podcast that is playing, then a module's audio, then the paused podcast, then the music">
  <rect x="20" y="16" width="840" height="96" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>
- <text x="440" y="56" text-anchor="middle" font-size="18" font-weight="700" fill="var(--text)">story playback, then podcast, then music</text>
+ <text x="440" y="56" text-anchor="middle" font-size="18" font-weight="700" fill="var(--text)">story, then playing podcast, then module, then paused podcast, then music</text>
  <text x="440" y="90" text-anchor="middle" font-size="16" fill="var(--text-muted)">PodcastCapability.cs</text>
 </svg>
-<p class="body">A bare "pause" or "play" goes to an open story playback first, then to a podcast that is playing or paused by you, and otherwise to the music.</p>
+<p class="body">A bare "pause" or "play" goes to an open story playback first, then to a podcast that is playing, then to a module's audio, then to a podcast paused by you, and otherwise to the music.</p>
 </section>
 </div></div>
 </details>
@@ -111,7 +111,8 @@ Podcasts you add, played by voice, the media keys and the feed list. Each episod
 Asking the model to play a named show plays that show's newest unfinished episode.
 
 While an episode is playing or paused by you, a bare "pause" or "play" acts on it. A story playback that is
-open takes them first; with no episode in the slot they go to the music.
+open takes them first. A [module's](../modules.html) audio takes them over a paused episode when it is not paused, or
+is paused but played last. With no episode in the slot and no module's audio they go to the music.
 
 Only one of a podcast and a book plays at a time. Playing or resuming an episode pauses a book being read, and
 starting a book pauses the episode, as if you had paused it; neither resumes by itself. A story playing
@@ -187,8 +188,8 @@ The page edits the same list.
 
 While an episode is playing or paused by you, the keyboard's play/pause key and the volume flyout's buttons act
 on it: next is the next episode, in the same order as "next episode", and previous is skip back 30 seconds. The flyout shows the episode and its show.
-A story playback that is open takes the keys first, and a playing book or video takes them over a paused episode,
-in the same order as the bare words. Otherwise they act on the ambient music.
+A story playback that is open takes the keys first, and a playing book or video, or a module's audio that is not
+paused or played last, takes them over a paused episode, in the same order as the bare words. Otherwise they act on the ambient music.
 
 <details markdown="1">
 <summary>The tool surface, for contributors</summary>

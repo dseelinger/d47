@@ -1,18 +1,11 @@
 using D47.Core.Audio;
 using D47.Core.Books;
 using D47.Core.Capabilities;
+using D47.Core.Modules;
 using D47.Core.Podcasts;
 using D47.Core.Viewing;
 
 namespace D47.App.Media;
-
-public enum MediaKey
-{
-    Play,
-    Pause,
-    Next,
-    Previous,
-}
 
 /// <summary>What each media key does to each owner; <see cref="MediaSession"/> fills it from the host.</summary>
 internal interface IMediaKeyTargets
@@ -45,6 +38,9 @@ internal interface IMediaKeyTargets
 
     Task<string> PodcastNext();
 
+    /// <summary>Calls the module's tool for the key without waiting for it; null when it has none.</summary>
+    Task<string>? ModulePress(MediaKey key);
+
     string MusicControl(MusicAction action);
 }
 
@@ -62,6 +58,8 @@ internal interface IMediaFlyoutSource
     VideoTitle? Video { get; }
 
     bool VideoPlaying { get; }
+
+    ModuleMediaItem? Module { get; }
 
     MusicState Music { get; }
 }
@@ -82,7 +80,7 @@ internal static class MediaKeys
 
     /// <summary>
     /// Applies <paramref name="key"/> to <paramref name="owner"/>. Returns the result for the log, or null when
-    /// the owner ignores the key. The task completes later for a podcast's next episode.
+    /// the owner ignores the key. The task completes later for a podcast's next episode and for a module.
     /// </summary>
     public static Task<string>? Press(MediaOwner owner, MediaKey key, IMediaKeyTargets targets)
     {
@@ -120,6 +118,9 @@ internal static class MediaKeys
                         TaskScheduler.Default),
                 };
 
+            case MediaOwner.Module:
+                return targets.ModulePress(key);
+
             default:
                 return Done(targets.MusicControl(key switch
                 {
@@ -146,6 +147,9 @@ internal static class MediaKeys
 
             case MediaOwner.Video when source.Video is { } video:
                 return Item(video.Title, "Video", source.VideoPlaying);
+
+            case MediaOwner.Module when source.Module is { } module:
+                return Item(module.Title, module.Subtitle ?? module.ModuleName, !module.Paused);
 
             default:
                 var music = source.Music;

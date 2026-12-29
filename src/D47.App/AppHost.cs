@@ -185,6 +185,7 @@ public sealed class AppHost : IDisposable
             (speech, text, progress) => voice.RenderAsync(text, speech.Role, speech.Voice, speech.Pinned, progress),
             _logger);
         RunPlayer = new StoryRunPlayer(audio, RunLineClip, speakAgain: RunVoicing.SpeakAsync);
+        ModuleMedia = new D47.Core.Modules.ModuleMedia(() => _modules?.Host.Media ?? []);
         RunPlayer.Changed += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => Panel.StoryPlayback = RunPlayer.Now is not null);
         Panel.StoryPlayer = RunPlayer;
         Panel.StoryPlaybackProgress = () => audio.SpeechProgress(StoryRunPlayer.Group);
@@ -783,6 +784,9 @@ public sealed class AppHost : IDisposable
 
     /// <summary>The installed modules, or null before the host starts ticking.</summary>
     internal ModuleRunning? Modules => _modules;
+
+    /// <summary>Which module's audio can take the media keys and the bare "play" and "pause".</summary>
+    internal D47.Core.Modules.ModuleMedia ModuleMedia { get; }
 
     private readonly List<IDisposable> _feedSources = [];
 
@@ -3245,6 +3249,7 @@ public sealed class AppHost : IDisposable
                 podcastDesk: () => late.Host?.PodcastDesk,
                 bookDesk: () => late.Host?.BookDesk,
                 watchDesk: () => late.Host?.WatchDesk,
+                moduleMedia: () => late.Host?.ModuleMedia.Now,
                 liveRoute: () => loop.Feed.LiveRoute,
                 installedModules: () => late.Host?._modules?.Installed ?? [],
                 watches: () => late.Host?.WatchesDesk?.Store.Watches ?? [],
@@ -3362,8 +3367,21 @@ public sealed class AppHost : IDisposable
             () =>
             {
                 List<DynamicCommand> others = [.. MacroCapability.Phrases(services.Macros), .. OtherDynamicCommands()];
-                return [.. others, .. moduleTools.Phrases(others)];
+                return [.. others, .. moduleTools.Phrases(others, MediaModule())];
             });
+
+        // The module that takes the bare "play" and "pause" now, or null.
+        string? MediaModule() =>
+            late.Host is { } host
+            && host.ModuleMedia.Now is { } now
+            && MediaOwners.Of(
+                () => services.AdventureDesk.PlaybackOpen(),
+                () => host.BookDesk,
+                () => host.PodcastDesk,
+                () => host.WatchDesk,
+                () => now) == MediaOwner.Module
+                ? now.Item.ModuleId
+                : null;
 
         late.Router = router;
 
@@ -4824,6 +4842,7 @@ public sealed class AppHost : IDisposable
             host.Audio, host.Music, () => host._modules?.Host.AnyPlaying ?? false, busy => host._modules?.Host.TellBusy(busy));
 
         tick.Add("module-audio", context => moduleAudio.Tick(context.Now));
+        tick.Add("module-media", _ => host.ModuleMedia.Tick(host.Audio.OwnMediaPlays));
     }
 
     private static void StartRunning(AppHost host, FoundationParts foundations, LoopParts loop, ServiceParts services, bool startTicking)
@@ -6326,7 +6345,8 @@ public sealed class AppHost : IDisposable
                     D47.App.Media.VideoState.Failed => D47.Core.Viewing.VideoStanding.Failed,
                     D47.App.Media.VideoState.Ended => D47.Core.Viewing.VideoStanding.Idle,
                     _ => D47.Core.Viewing.VideoStanding.Playing,
-                })
+                },
+                PlaysOn: Video.PausedFor is D47.App.Media.VideoPause.PushToTalk or D47.App.Media.VideoPause.Speaking)
             : null,
         WatchHost.Pause,
         WatchHost.Resume,

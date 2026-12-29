@@ -56,7 +56,9 @@ public sealed class FakeModuleTools : IModuleTools
         new(moduleId, moduleId == "bounty" ? "Bounty Board" : moduleId, tool, description, schema, phrases);
 
     /// <summary>Attaches these modules to the registry and returns the router the App builds over them.</summary>
-    public KeywordRouter AttachTo(CapabilityRegistry registry, Func<IReadOnlyList<DynamicCommand>>? others = null)
+    /// <param name="mediaOwner">The module that takes the bare "play" and "pause" now, or null.</param>
+    public KeywordRouter AttachTo(
+        CapabilityRegistry registry, Func<IReadOnlyList<DynamicCommand>>? others = null, Func<string?>? mediaOwner = null)
     {
         var modules = new ModuleTools(this, registry, NullLogger.Instance);
         registry.Modules = modules;
@@ -64,7 +66,7 @@ public sealed class FakeModuleTools : IModuleTools
         return new KeywordRouter(registry, () =>
         {
             var own = others?.Invoke() ?? [];
-            return [.. own, .. modules.Phrases(own)];
+            return [.. own, .. modules.Phrases(own, mediaOwner?.Invoke())];
         });
     }
 }

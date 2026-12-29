@@ -169,7 +169,8 @@ internal sealed class ModuleRunning : IModuleTools, IDisposable
                     tool.Name,
                     tool.Description,
                     tool.InputSchema.ValueKind == System.Text.Json.JsonValueKind.Undefined ? string.Empty : tool.InputSchema.GetRawText(),
-                    tool.Phrases)),
+                    tool.Phrases,
+                    tool.Media)),
             ]);
         });
     }

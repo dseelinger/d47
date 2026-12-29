@@ -78,6 +78,29 @@ public partial class TheModuleDocsPageQuotesTheCodeAndItsExamplesParseTests
     }
 
     [Fact]
+    public void TheMediaExampleHasTheTitleSubtitleAndPausedTheModuleHostReads()
+    {
+        var parameters = Params("notifications/d47/media");
+
+        Assert.Equal(["paused", "subtitle", "title"], parameters.EnumerateObject().Select(property => property.Name).Order());
+        Assert.InRange(parameters.GetProperty("title").GetString()!.Length, 1, ModuleMediaItem.MaxText);
+        Assert.InRange(parameters.GetProperty("subtitle").GetString()!.Length, 1, ModuleMediaItem.MaxText);
+        Assert.Contains(parameters.GetProperty("paused").ValueKind, new[] { JsonValueKind.True, JsonValueKind.False });
+    }
+
+    [Fact]
+    public void TheMediaToolExampleNamesAMediaKey()
+    {
+        var example = Assert.Single(Blocks("json").Select(Parsed), root => Meta(root, "d47/media") is not null);
+
+        Assert.Contains(Meta(example, "d47/media")!.Value.GetString(), new[] { "play", "pause", "next", "previous" });
+        Assert.Equal("object", example.GetProperty("inputSchema").GetProperty("type").GetString());
+    }
+
+    private static JsonElement? Meta(JsonElement root, string name) =>
+        root.TryGetProperty("_meta", out var meta) && meta.TryGetProperty(name, out var value) ? value : null;
+
+    [Fact]
     public void TheVolumeExampleIsOneLevelFromZeroToOne()
     {
         var property = Assert.Single(Params("notifications/d47/volume").EnumerateObject());
@@ -95,7 +118,7 @@ public partial class TheModuleDocsPageQuotesTheCodeAndItsExamplesParseTests
     [Fact]
     public void TheToolExampleIsAnObjectSchemaWithPhrasesThatSurviveAsStrings()
     {
-        var example = Assert.Single(Blocks("json"), block => Parsed(block).TryGetProperty("_meta", out _));
+        var example = Assert.Single(Blocks("json"), block => Meta(Parsed(block), "d47/phrases") is not null);
         var root = Parsed(example);
 
         Assert.Equal("object", root.GetProperty("inputSchema").GetProperty("type").GetString());

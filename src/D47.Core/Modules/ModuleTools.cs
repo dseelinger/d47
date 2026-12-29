@@ -20,10 +20,16 @@ public sealed class ModuleTools(IModuleTools source, CapabilityRegistry registry
 
     public const int MaxResult = 8000;
 
+    /// <summary>How much of a tool's answer to a media key is logged.</summary>
+    private const int MaxPressed = 200;
+
     /// <summary>The capability id a module phrase carries, which no registered capability uses.</summary>
     public const string CapabilityId = "module";
 
     private const string EmptySchema = """{"type":"object"}""";
+
+    private static readonly IReadOnlyDictionary<string, string> NoArguments =
+        System.Collections.ObjectModel.ReadOnlyDictionary<string, string>.Empty;
 
     private readonly ConcurrentDictionary<string, byte> _loggedShadowed = new(StringComparer.Ordinal);
     private readonly Lazy<HashSet<string>> _builtInPhrases = new(() =>
@@ -40,18 +46,29 @@ public sealed class ModuleTools(IModuleTools source, CapabilityRegistry registry
         return deferred ? current.Deferred : current.Loaded;
     }
 
-    /// <summary>The module phrases that no built-in phrase and none of <paramref name="others"/> already holds.</summary>
-    public IEnumerable<DynamicCommand> Phrases(IReadOnlyList<DynamicCommand> others)
+    /// <summary>
+    /// The module phrases that no built-in phrase and none of <paramref name="others"/> already holds, and "play" and
+    /// "pause" for the tools of the module <paramref name="mediaOwner"/>, the one that takes them now, or null for none.
+    /// </summary>
+    public IEnumerable<DynamicCommand> Phrases(IReadOnlyList<DynamicCommand> others, string? mediaOwner = null)
     {
         var phrases = Current().Phrases;
 
-        if (phrases.Count == 0)
+        if (phrases.Count == 0 && mediaOwner is null)
         {
             return [];
         }
 
         var taken = others.Select(command => KeywordRouter.Folded(command.Phrase)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var kept = new List<DynamicCommand>(phrases.Count);
+        var kept = new List<DynamicCommand>(phrases.Count + 2);
+
+        foreach (var (phrase, key) in new[] { ("play", MediaKey.Play), ("pause", MediaKey.Pause) })
+        {
+            if (mediaOwner is not null && !taken.Contains(phrase) && MediaTool(mediaOwner, key) is { } tool)
+            {
+                kept.Add(new DynamicCommand(phrase, CapabilityId, tool, NoArguments));
+            }
+        }
 
         foreach (var phrase in phrases)
         {
@@ -72,6 +89,33 @@ public sealed class ModuleTools(IModuleTools source, CapabilityRegistry registry
         }
 
         return kept;
+    }
+
+    /// <summary>The tool the module gives for a media key, as d47 names it, or null when it gives none.</summary>
+    public string? MediaTool(string moduleId, MediaKey key) => Current().Media.GetValueOrDefault((moduleId, key));
+
+    /// <summary>
+    /// Runs the module's tool for a media key and returns its answer on one line for the log, or returns null at once when
+    /// the module has no tool for the key.
+    /// </summary>
+    public Task<string>? Press(string moduleId, MediaKey key) =>
+        MediaTool(moduleId, key) is { } tool ? PressAsync(tool, moduleId) : null;
+
+    private async Task<string> PressAsync(string tool, string moduleId)
+    {
+        using var timeout = new CancellationTokenSource(ModuleResponsiveness.CallTimeout);
+
+        try
+        {
+            var result = await registry.InvokeAsync(tool, ToolArguments.Empty, timeout.Token, ToolCaller.Commander).ConfigureAwait(false);
+            var words = result.Spoken.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+
+            return $"{tool}: {Cap(string.Join(' ', words), MaxPressed)}";
+        }
+        catch (OperationCanceledException)
+        {
+            return $"{tool}: {source.InstalledName(moduleId) ?? moduleId} did not answer.";
+        }
     }
 
     /// <summary>Runs a module tool, or returns null when <paramref name="name"/> names none.</summary>
@@ -188,12 +232,41 @@ public sealed class ModuleTools(IModuleTools source, CapabilityRegistry registry
                 }
 
                 phrases.Add(new ModulePhrase(
-                    new DynamicCommand(phrase, CapabilityId, name, System.Collections.ObjectModel.ReadOnlyDictionary<string, string>.Empty),
+                    new DynamicCommand(phrase, CapabilityId, name, NoArguments),
                     folded));
             }
         }
 
-        return new Projection(offers, byName, loaded, deferred, phrases);
+        return new Projection(offers, byName, loaded, deferred, phrases, Media(offers, byName));
+    }
+
+    /// <summary>The tool for each media key of each module, the first in the order the module lists them.</summary>
+    private Dictionary<(string ModuleId, MediaKey Key), string> Media(
+        IReadOnlyList<ModuleToolOffer> offers, Dictionary<string, ModuleToolOffer> byName)
+    {
+        var media = new Dictionary<(string ModuleId, MediaKey Key), string>();
+
+        foreach (var offer in offers)
+        {
+            var name = $"{Prefix}{offer.ModuleId}_{offer.Tool}";
+
+            if (offer.Media is not { } key || !ReferenceEquals(byName.GetValueOrDefault(name), offer))
+            {
+                continue;
+            }
+
+            if (!media.TryAdd((offer.ModuleId, key), name))
+            {
+                logger.LogWarning(
+                    "Module {Id} tool {Tool} is not used for the {Key} key: {First} already is",
+                    offer.ModuleId,
+                    offer.Tool,
+                    key,
+                    media[(offer.ModuleId, key)]);
+            }
+        }
+
+        return media;
     }
 
     /// <summary>The schema as sent, or null when it is not an object schema.</summary>
@@ -243,7 +316,8 @@ public sealed class ModuleTools(IModuleTools source, CapabilityRegistry registry
         return arguments.Values.ToDictionary(pair => pair.Key, pair => (object?)pair.Value, StringComparer.Ordinal);
     }
 
-    private static string Cap(string text, int most)
+    /// <summary>Cuts to at most <paramref name="most"/> characters without splitting a surrogate pair.</summary>
+    internal static string Cap(string text, int most)
     {
         if (text.Length <= most)
         {
@@ -260,5 +334,6 @@ public sealed class ModuleTools(IModuleTools source, CapabilityRegistry registry
         Dictionary<string, ModuleToolOffer> ByName,
         IReadOnlyList<ToolAdvertisement> Loaded,
         IReadOnlyList<ToolAdvertisement> Deferred,
-        IReadOnlyList<ModulePhrase> Phrases);
+        IReadOnlyList<ModulePhrase> Phrases,
+        IReadOnlyDictionary<(string ModuleId, MediaKey Key), string> Media);
 }

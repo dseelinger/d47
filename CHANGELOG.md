@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: the media keys, the buttons on the Windows volume flyout, and "pause" or "play" on their own now work on a module that plays its own audio, such as a book reader. The flyout shows what the module is playing, and Play resumes whichever of the module and D47's own podcast, book or video played last. Before, they acted on D47's ambient music while the module played on. The module has to be written to use this: see "Playing audio of your own" in [Writing a module](docs/modules.md).
+
 Added: ask "has anyone had first footfall on the body I'm targeting?" and D47 answers from your scan of it. "Tell me about my target" says it too, for a body you can land on: you made the first footfall, nobody had set foot on it when you scanned it, or no first footfall is available, because somebody has walked there or the system is populated. Before, D47 said it did not know. It still says so for a body you have not scanned this session.
 
 Fixed: a System Authority ship that scans you no longer talks about your fleet carrier, its own patrol or not knowing your name. Before, this happened whenever your carrier was in the same system, however far away it was. D47 now treats you as the carrier's owner in these lines only while you are at your own carrier, and speaks Elite's own line when the rewording brings any of those up.

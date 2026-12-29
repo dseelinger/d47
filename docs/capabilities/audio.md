@@ -452,8 +452,9 @@ Off, nothing more is fetched, the music restarts without the library, and the fi
 ### Pause, resume, next and previous track
 
 The keyboard's play/pause, next-track and previous-track keys act on an open story playback first, then on the
-book, podcast or video that is playing, else the one that is paused, in the same order as a bare "pause"; otherwise
-they control the ambient music. D47 registers as a Windows media session, so it also appears in the volume flyout
+book, podcast or video that is playing, then on a [module's](../modules.html) audio that is not paused, else on the one
+that is paused, in the same order as a bare "pause"; otherwise they control the ambient music. A paused module comes
+before a paused book, podcast or video when it played last, and after them otherwise. D47 registers as a Windows media session, so it also appears in the volume flyout
 with the current track's file name, minus its extension, and working buttons. Speech, cues, alerts and the thinking
 bed do not answer to these keys.
 
@@ -478,8 +479,8 @@ player also open, the keys may go to that player instead.
 
 The same four actions work by voice — "pause", "play", "pause the music", "resume the music", "next track",
 "skip track" or "previous track" — through `manage_music`, which the model can also call. The bare "pause" and "play"
-act on the story playback box instead while it is open, and otherwise on a podcast episode that is playing or paused
-by you before they act on the music ([Podcasts](podcasts.html)); "pause the music" and "next track" always act on the music:
+act on the story playback box instead while it is open, and otherwise on a book, podcast, video or module's audio that
+is playing or paused by you before they act on the music ([Podcasts](podcasts.html)); "pause the music" and "next track" always act on the music:
 
 ```json
 {"type":"object","properties":{"action":{"type":"string","description":"What to do to the music.","enum":["pause","resume","next","previous"]}},"required":["action"],"additionalProperties":false}

@@ -130,8 +130,9 @@ A module is off until the Commander turns it on in Settings.
 D47 is the MCP client. It starts the program with `ProcessStartInfo` set to redirect all three
 standard streams in UTF-8, in the module's folder, with your `args`. Standard error lines are
 written to d47's log. The client declares no capabilities: no sampling, no roots, no
-elicitation. It names itself `d47`, and reads exactly four notifications: the two handled here, and
-`notifications/d47/playing` and `notifications/d47/caption`, which are read in the order you send them.
+elicitation. It names itself `d47`, and reads exactly five notifications: the two handled here, and
+`notifications/d47/playing`, `notifications/d47/caption` and `notifications/d47/media`, which are read in the
+order you send them.
 
 ```csharp
 ClientInfo = new Implementation
@@ -190,8 +191,8 @@ wait in a queue of at most 256 and the oldest is dropped past that.
 
 ### Playing audio of your own
 
-Four optional notifications let a module that plays audio share the speakers with d47 and have its words
-captioned. A module that uses none of them runs as any other.
+Five optional notifications let a module that plays audio share the speakers with d47, have its words
+captioned and answer the media keys. A module that uses none of them runs as any other.
 
 D47 sends `notifications/d47/busy` to every running module:
 
@@ -257,6 +258,45 @@ that is up, and it does not come back by itself: send the sentence again when yo
 replaced within a tenth of a second may not be shown. A caption is only drawn. It is not spoken, and does not
 reach the transcript or the model.
 
+A module that can be paused and resumed sends `notifications/d47/media` when it has something to play or resume,
+and again at each change:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "notifications/d47/media",
+  "params": { "title": "Emma", "subtitle": "Chapter 4", "paused": false }
+}
+```
+
+`title` and `paused` are required and `subtitle` is optional. Send `{"title": ""}`, with no `paused`, when there is
+nothing left to play or resume. A notification whose `title` or `paused` is missing or of the wrong type is ignored.
+The title and the subtitle are each cut to 200 characters:
+
+```csharp
+public const int MaxText = 200;
+```
+
+While your module is the one the media keys act on, the play/pause, next and previous keys, the buttons of the
+Windows volume flyout, and a bare "pause" or "play" from the Commander call your tools marked with `d47/media`, as
+described under [Tools](#tools). The flyout shows your title, and your subtitle or the module's name when you sent
+none. Ambient music is not paused, resumed or skipped by those keys.
+
+The keys act on the first of these there is:
+
+1. a story playback that is open;
+2. a podcast, video or book of d47's own that is playing;
+3. a module that is not paused;
+4. whatever is paused. A module comes first when nothing of d47's own has played since it last played, and last
+   otherwise;
+5. the ambient music.
+
+Of two modules that are both playing, or both paused, the one that last sent `"paused": false` is used.
+
+`paused` is separate from `playing`: it says whether the Commander paused you. Keep it `false` while you wait for
+`busy`, so that the play/pause key pauses you, and send `true` when the Commander pauses you. D47 clears what you
+sent when the module stops, exits or is turned off. A muted module still answers the keys.
+
 D47 sends `notifications/d47/volume` to a running module whose manifest has `"volume": true`:
 
 ```json
@@ -309,6 +349,24 @@ says the same thing or another module tool already has it:
 ```csharp
 meta?["d47/phrases"] is JsonArray phrases
 ```
+
+A tool can also answer a media key. Its `_meta` then has `d47/media`, with `play`, `pause`, `next` or `previous`:
+
+```json
+{
+  "name": "pause_reading",
+  "description": "Pauses the audiobook.",
+  "inputSchema": { "type": "object", "properties": {} },
+  "_meta": { "d47/media": "pause" }
+}
+```
+
+D47 calls the tool with no arguments, as the Commander, for that key, while the module is the one the keys act on
+(see [Playing audio of your own](#playing-audio-of-your-own)). Any other value is ignored. When two tools of a module
+give the same value, the first one listed is used and the second is logged. A key your module has no tool for does
+nothing. A bare "pause" or "play" calls the `pause` or `play` tool with no model in between; without that tool, the
+words are answered as any other request. You cannot ask for those two words through `d47/phrases`, because they are
+d47's own.
 
 A result is cut to 8000 characters and framed so the model treats it as data:
 
