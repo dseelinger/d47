@@ -16,7 +16,8 @@ namespace D47.Core.Tests.Callouts;
 public static class ShippedCatalogue
 {
     public static (CalloutEngine Engine, SettingsService Settings) Build(
-        Func<IReadOnlyList<D47.Core.Input.BindingConflict>?>? bindingConflicts = null)
+        Func<IReadOnlyList<D47.Core.Input.BindingConflict>?>? bindingConflicts = null,
+        GameStateStore? gameState = null)
     {
         var install = new MemoryInstall();
         var surface = TestSurface.For(install);
@@ -38,7 +39,7 @@ public static class ShippedCatalogue
                 ViewState = new ViewStateStore(install.Paths, files, NullLogger<ViewStateStore>.Instance),
                 Ledger = new CommodityLedger(),
                 CommunityGoal = new CommunityGoalSearch(),
-                GameState = surface.GameState,
+                GameState = gameState ?? surface.GameState,
                 CommanderLog = new CommanderLog(files, NullLogger.Instance),
                 Friends = new FriendRoster(),
                 Exobiology = new ExobiologyLedger(Path.Combine(data, "unsold-data.json"), files, NullLogger<ExobiologyLedger>.Instance),

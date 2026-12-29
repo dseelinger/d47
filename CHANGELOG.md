@@ -10,6 +10,8 @@
 
 Added: ask "has anyone had first footfall on the body I'm targeting?" and D47 answers from your scan of it. "Tell me about my target" says it too, for a body you can land on: you made the first footfall, nobody had set foot on it when you scanned it, or no first footfall is available, because somebody has walked there or the system is populated. Before, D47 said it did not know. It still says so for a body you have not scanned this session.
 
+Fixed: a System Authority ship that scans you no longer talks about your fleet carrier, its own patrol or not knowing your name. Before, this happened whenever your carrier was in the same system, however far away it was. D47 now treats you as the carrier's owner in these lines only while you are at your own carrier, and speaks Elite's own line when the rewording brings any of those up.
+
 Fixed: getting out of a Nomad or an SRV on a body nobody has walked on now counts as a first footfall. It counts toward a story's first footfall objective, and D47 says you are the first to set foot there. Before, only getting out of the ship itself counted. A story objective you missed this way is credited the next time D47 starts.
 
 Fixed: ask "are there unscanned bodies in this system?" and D47 answers from your honk, as in "25 of the 28 bodies here are not scanned yet." or "Every body here has been found." Before, it said it could not confirm that. "What's left in this system" opens with the same count, and no longer says nothing is left to do while bodies are not scanned. The count is of your own scans, from this session and earlier ones, and what is worth doing now includes bodies you scanned in earlier sessions.

@@ -50,7 +50,7 @@ public sealed partial class IncomingMessages : ICallout
     /// </summary>
     public const string CarrierCannedKey = "carrier.comms";
 
-    /// <summary>The same road for a System Authority vessel patrolling near the Commander's own carrier.</summary>
+    /// <summary>The same road for a System Authority vessel at the Commander's own carrier.</summary>
     public const string AuthorityCannedKey = "authority.comms";
 
     /// <summary>
@@ -96,9 +96,8 @@ public sealed partial class IncomingMessages : ICallout
     }
 
     /// <summary>
-    /// Whether the Commander currently shares a system with their own carrier (#248's second half,
-    /// asked in the same chat): the condition under which a System Authority vessel's canned line is
-    /// worth the owner treatment.
+    /// Whether the Commander is at their own carrier, in the system it is in: the condition under which a
+    /// System Authority vessel's canned line gets <see cref="AuthorityCannedKey"/>.
     /// </summary>
     public Func<bool> AuthorityNearOwnCarrier { get; set; } = () => false;
 

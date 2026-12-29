@@ -409,7 +409,7 @@ public sealed class GameStateStore
         // A CarrierLocation after LoadGame gives the live state a system but never a callsign. An owned
         // live state is kept, but for its hold. Only a known carrier is applied, so a Commander with none
         // stays at None.
-        Part<CarrierState>(s => s.RestoreCarrier, v => v.IsKnown, (c, v) => c.Carrier = v, (c, v) => c.Carrier = v.With(c.Carrier)),
+        Part<CarrierState>(s => s.RestoreCarrier, v => v.IsKnown, (c, v) => c.Carrier = v.FromEarlierSession(), (c, v) => c.Carrier = v.With(c.Carrier)),
         Part<MissionBoard>(s => s.RestoreMissions, v => v.IsKnown, (c, v) => c.Missions = v, (c, v) => c.Missions = v.With(c.Missions)),
         Part<ColonisationSites>(s => s.RestoreColonisation, v => v.IsKnown, (c, v) => c.Colonisation = v, (c, v) => c.Colonisation = v.With(c.Colonisation)),
         Part<Listening.SpokenNames>(s => s.RestoreNames, v => v.IsKnown, (c, v) => c.Names = v, (c, v) => c.Names = v.With(c.Names.Names)),

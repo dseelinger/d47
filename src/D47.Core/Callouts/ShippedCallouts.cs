@@ -405,7 +405,7 @@ public static class ShippedCallouts
                 // when the state already says it should.
                 AuthorityNearOwnCarrier = () =>
                     gameState.Active is { } active
-                    && active.Carrier.Owned
+                    && active.Carrier is { Owned: true, AtOwnCarrier: true }
                     && active.Carrier.StarSystem is { Length: > 0 } parked
                     && string.Equals(parked, active.Location.StarSystem, StringComparison.OrdinalIgnoreCase),
 

@@ -73,6 +73,12 @@ public sealed record CarrierState
     /// </summary>
     public bool DockedAtOwnCarrier { get; init; }
 
+    /// <summary>
+    /// Whether the Commander is at their own carrier: docked there, or last dropped at or undocked from it
+    /// and not gone since. Always false for a squadron's carrier.
+    /// </summary>
+    public bool AtOwnCarrier { get; init; }
+
     /// <summary>"all", "squadron", "squadronfriends", "friends", "none" — as Elite words it.</summary>
     public string? DockingAccess { get; init; }
 
@@ -156,8 +162,12 @@ public sealed record CarrierState
             DestinationBody = newer.DestinationBody ?? DestinationBody,
             FuelLevel = newer.FuelLevel ?? FuelLevel,
             Hold = CarrierHold.Adopted(Hold, newer.Hold),
+            AtOwnCarrier = newer.AtOwnCarrier,
         };
     }
+
+    /// <summary>This state as recovered from an earlier session, which cannot say where the Commander is now.</summary>
+    public CarrierState FromEarlierSession() => AtOwnCarrier ? this with { AtOwnCarrier = false } : this;
 
     /// <summary>
     /// Whether an event is about the Commander's own fleet carrier rather than a squadron's (reported
@@ -235,8 +245,26 @@ public sealed record CarrierState
     {
         ArgumentNullException.ThrowIfNull(journalEvent);
 
-        return Mine(journalEvent) ? Folded(journalEvent) : this;
+        var next = Mine(journalEvent) ? Folded(journalEvent) : this;
+        var at = next.PlacedBy(journalEvent);
+
+        return at == next.AtOwnCarrier ? next : next with { AtOwnCarrier = at };
     }
+
+    /// <summary>
+    /// <see cref="AtOwnCarrier"/> after this event. <c>SupercruiseExit</c> names no carrier and follows a
+    /// <c>SupercruiseDestinationDrop</c>, so it changes nothing.
+    /// </summary>
+    private bool PlacedBy(JournalEvent journalEvent) => journalEvent.Kind switch
+    {
+        "Docked" or "Undocked" or "SupercruiseDestinationDrop" => IsAtMine(journalEvent),
+        "Location" => journalEvent.Bool("Docked") && IsAtMine(journalEvent),
+        "SupercruiseEntry" or "FSDJump" or "LoadGame" => false,
+        _ => AtOwnCarrier,
+    };
+
+    private bool IsAtMine(JournalEvent journalEvent) =>
+        !IsSquadron && CarrierId is { } id && journalEvent.Long("MarketID") == id;
 
     private CarrierState Folded(JournalEvent journalEvent) => journalEvent.Kind switch
     {

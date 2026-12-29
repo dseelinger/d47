@@ -105,7 +105,7 @@ public class IncomingMessageTests
         Assert.NotNull(FlavourBriefs.For(read, personalityEnabled: true));
     }
 
-    /// <summary>The patrol around the carrier gets the same road: a System Authority vessel's canned line, while the Commander shares a system with their own carrier, is reworded courteously — the owner of the assets being protected is not taunted about a clean scan.</summary>
+    /// <summary>A System Authority vessel's canned line, while the Commander is at their own carrier, is reworded courteously, and the brief mentions no carrier, patrol or name.</summary>
     [Fact]
     public void AuthorityCannedNearYourOwnCarrierGetsTheOwnerTreatment()
     {
@@ -127,6 +127,7 @@ public class IncomingMessageTests
 
         Assert.NotNull(brief);
         Assert.Contains("not subordinate", brief.Instruction, StringComparison.Ordinal);
+        Assert.True(AuthorityLines.Keeps(string.Empty, $"{brief.Speaker} {brief.Instruction}"));
     }
 
     /// <summary>Away from the carrier there is no owner context: the line takes the general canned road and keeps its taunt.</summary>

@@ -513,23 +513,18 @@ public static partial class FlavourBriefs
             };
         }
 
-        // A System Authority vessel's canned line, spoken while the Commander shares a system with their own
-        // carrier (#248's second half).
+        // A System Authority vessel's canned line, spoken while the Commander is at their own carrier.
         if (string.Equals(announcement.Key, IncomingMessages.AuthorityCannedKey, StringComparison.Ordinal))
         {
             return new FlavourBrief
             {
                 Speaker =
-                    "You are the officer on watch aboard a System Authority vessel patrolling "
-                    + "the space around a privately owned fleet carrier. Professional law "
+                    "You are the officer on watch aboard a System Authority vessel. Professional law "
                     + "enforcement — brief, courteous, watchful. One short sentence. Never "
                     + "mention being an AI.",
                 Instruction =
-                    "The pilot in your patrol area owns the fleet carrier you are covering. Say "
-                    + "this in your own words, once: keep every fact, add none, and use no name "
-                    + "you were not given. The canned attitude is yours to replace — a scan that "
-                    + "found nothing is said courteously, not as a taunt. Courteous to the owner "
-                    + "whose assets you are here to protect — you are not subordinate to them, "
+                    "Say this to the pilot in your own words, once: keep every fact and add none. "
+                    + "Replace any taunt with courtesy, but you are not subordinate to the pilot, "
                     + "and the law is still the law: "
                     + $"\"{announcement.Text}\"",
                 NeedsPersona = false,
