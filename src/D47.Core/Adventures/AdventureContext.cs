@@ -142,15 +142,30 @@ public static class AdventureContext
         return $"Now: {current.Title}{function}{place}: waiting to {step.Trigger.Describe()}.{how}{ship}{reason}".Trim();
     }
 
-    /// <summary>The "Now:" line of the running story's chapter among <paramref name="standings"/>, or null.</summary>
-    public static string? StoryNowLine(IReadOnlyList<AdventureStanding> standings)
+    /// <summary>
+    /// The "Now:" line of the running story's chapter among <paramref name="standings"/>, with <see cref="ShipLine"/> after it, or
+    /// null. For the story's cast only; the core is not told what ship is needed.
+    /// </summary>
+    public static string? StoryNowLine(IReadOnlyList<AdventureStanding> standings) =>
+        StoryStanding(standings) is not { } standing ? null
+        : ShipLine(standings) is { } ship ? $"{NowLine(standing)} {ship}"
+        : NowLine(standing);
+
+    /// <summary>What <see cref="ShipLine"/> starts with.</summary>
+    public const string ShipLabel = "What ship to bring:";
+
+    /// <summary>What ship the running story's chapter needs, without what for, or null when it needs none in particular. For the story's cast only.</summary>
+    public static string? ShipLine(IReadOnlyList<AdventureStanding> standings) =>
+        StoryStanding(standings) is { } standing && Stories.ShipClues.Of(standing) is { Count: > 0 } needs
+            ? $"{ShipLabel} {string.Join(' ', needs.Select(Stories.ShipClues.Said))}"
+            : null;
+
+    private static AdventureStanding? StoryStanding(IReadOnlyList<AdventureStanding> standings)
     {
         ArgumentNullException.ThrowIfNull(standings);
 
-        return standings
-            .Where(standing => standing.Adventure is { IsActive: true, StoryId: not null } && !standing.IsDone && !standing.IsFailed)
-            .Select(NowLine)
-            .FirstOrDefault(line => line is not null);
+        return standings.FirstOrDefault(standing =>
+            standing.Adventure is { IsActive: true, StoryId: not null } && !standing.IsDone && !standing.IsFailed && NowLine(standing) is not null);
     }
 
     /// <summary>

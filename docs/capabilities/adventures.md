@@ -35,7 +35,7 @@ nav_order: 115
 <section>
 <h2><span class="num">2</span> Fly. The next objective arrives when your journal earns it.</h2>
 <p class="say">Fly as you normally would, and listen for the next objective.</p>
-<p class="expect">When your journal shows a jump, dock or scan that earns it, your core speaks the next objective.</p>
+<p class="expect">When your journal shows a jump, dock or scan that earns it, your core speaks the next objective. In a stock story, one of its characters also says what ship a later objective needs, when the ship aboard lacks it.</p>
 <svg viewBox="0 0 880 168" role="img" aria-label="A jump or a docking in the journal moves the story to its next objective">
  <rect x="20" y="24" width="250" height="72" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
  <text x="145" y="56" text-anchor="middle" font-size="16" font-weight="700" fill="var(--text)">YOU JUMP</text>
@@ -313,7 +313,8 @@ never sends you to a permit-locked system such as Shinrarta Dezhra or Sol, unles
 **A stock story's cast can be answered.** Every cast member the running stock story has introduced is
 on the Story [comms channel](comms.md#choose-who-your-comms-key-reaches). While one is selected, what you
 say on the comms push-to-talk goes to that member, with no time limit and no limit on replies. They
-answer in the first person, in their own voice, knowing their last line, what has been said since, and the story's current objective with its reason.
+answer in the first person, in their own voice, knowing their last line, what has been said since, the story's current objective with its reason, and what ship the
+rest of the chapter needs. Ask one "what ship should I bring?" and they say, without saying what it is for.
 Push-to-talk still goes to the ship. The member reads
 the hidden story only as far as that member would know it at this point, so they may hint at the secret but never state it, and never
 mislead you about fuel, cargo, credits, routes, rank or danger. A reply that contradicts your ship, such
@@ -341,6 +342,12 @@ Commander looking for a detailed surface scanner when the ship's own scanner was
 meant. It also says that going there counts: a body already scanned writes no second `Scan`, so a
 scan objective is satisfied by the approach as well, and a story cannot strand a Commander on somewhere
 they had already been.
+
+In a stock story, a character's ship clue can follow the hand-off to an arrive, dock, land or scan objective, and the
+chapter's opening: "Bring a ship that can fight: you need it after NLTT 10259." It says what the ship must be able to do and
+which system the need follows, or "later in this chapter", and it does not name the later objective. It is spoken only when
+the ship aboard lacks what is needed. D47 cannot judge how a ship fights, so a need to fight is always spoken. The page
+shows every such need under NEXT, whatever ship is aboard, in short stories too.
 
 **No counts where you read.** The card says the story's name and where it is — *not yet begun*, the
 current objective's title, or *finished*. *Objective 3 of 7* is checklist language and stays off the card.
@@ -719,6 +726,11 @@ each chapter the opening and every objective's line. The chapter writer is told 
 member's name and who they are, and returns a speaker for every line it writes. A chapter that gives a
 line to anyone else is sent back once with the reason, and refused if it comes back the same way.
 
+The ship clue is spoken by the introduced cast member who last spoke in the chapter, or else by the first one introduced,
+in their own voice and in fixed words. It is never spoken by your core or the Narrator. A member heard only in recordings, or
+who does not speak English, is passed over. With nobody to say it, and in a short story, the clue is on the page
+with no name and is not spoken.
+
 The opening and each objective have one to three lines, spoken in order. When you hear a cast member in a
 chapter (a recording plays or a call comes in), their words are a line in their own voice, not a
 description of what they said. A cast member may give their own name only when introducing themselves:
@@ -1038,7 +1050,7 @@ replaced in a rewrite, so the same inputs give the same activities.
 Never drawn: Altruism, AltruismCredits, MassacreThargoid, every set-aside family, and the onfoot, collect, suitmod
 and faction kinds. An activity the story refuses is excluded.
 
-An activity is excluded unless the Commander and one ship they own pass its gate: the ship aboard, or a ship remembered from its last loadout wherever it is parked. One ship must pass every ship gate of the row; a mining laser on one ship and a cargo rack on another do not allow mining. A ship that has been sold does not count. When the ship aboard cannot do a drawn activity, its hand-off and "Now:" line name a ship that can, as "Your Type-8 has the passenger cabins for this.":
+An activity is excluded unless the Commander and one ship they own pass its gate: the ship aboard, or a ship remembered from its last loadout wherever it is parked. One ship must pass every ship gate of the row; a mining laser on one ship and a cargo rack on another do not allow mining. A ship that has been sold does not count. When the ship aboard cannot do a drawn activity, its hand-off and "Now:" line name a ship that can, as "Your Type-8 has the passenger cabins for this." The need is also given before the objective is current, by a story character's ship clue, which names no ship you own:
 
 | Gate | Applies to |
 | --- | --- |

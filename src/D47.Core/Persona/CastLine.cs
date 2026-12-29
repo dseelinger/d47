@@ -23,6 +23,7 @@ namespace D47.Core.Persona;
 /// <param name="system">The Commander's current star system, or null.</param>
 /// <param name="station">The station the Commander is docked at, or null.</param>
 /// <param name="objective">The running story chapter's current objective line with its reason, or null; given to a member outside the cockpit.</param>
+/// <param name="ship">What ship the running story chapter needs, or null; given to a member in the cockpit, whose live state is the core's and leaves it out.</param>
 public sealed class CastLine(
     Func<string, AdventureSpeaker?> member,
     Func<string?> hiddenStory,
@@ -32,7 +33,8 @@ public sealed class CastLine(
     Func<string, bool>? inCockpit = null,
     Func<string?>? system = null,
     Func<string?>? station = null,
-    Func<string?>? objective = null) : ILine
+    Func<string?>? objective = null,
+    Func<string?>? ship = null) : ILine
 {
     private const string KeyPrefix = "cast.reply";
 
@@ -106,6 +108,7 @@ public sealed class CastLine(
             return new LineDecision.Refused(CarrierComms.OutOfRange(far, speaking.Name), TurnRoute.CarrierOutOfRange);
         }
 
+        var seated = inCockpit?.Invoke(castId) == true;
         var said = input.Trim();
 
         if (!_said.TryGetValue(castId, out var exchange))
@@ -122,13 +125,13 @@ public sealed class CastLine(
             new Speaker(
                 VoiceRole.Crew,
                 speaking.Name,
-                Brief(speaking, exchange),
+                Brief(speaking, exchange, seated ? ship?.Invoke() : null),
                 [],
                 OffersTools: false,
                 Signal: away is { } carried ? CastLink.Strength(carried) : 1,
                 Screen: SpeaksEnglish(speaking) ? reply => Screened(reply, castId, speaking.Name) : null,
                 ScreenReply: SpeaksEnglish(speaking) ? null : reply => ScreenedBilingual(reply, castId, speaking.Name),
-                LiveState: inCockpit?.Invoke(castId) == true ? null : () => OffShip(),
+                LiveState: seated ? null : () => OffShip(),
                 HiddenStory: () => StoryClues.ForCast(hiddenStory()),
                 Cast: speaking.Id),
             said.Length == 0 ? "The Commander is trying to get your attention." : said);
@@ -192,7 +195,7 @@ public sealed class CastLine(
     /// <summary>The kept body of one reply: what the Commander said, then the answer.</summary>
     public static string Logged(string asked, string answer) => $"You: {asked.Trim()}\n\n{answer.Trim()}";
 
-    private static string Brief(AdventureSpeaker speaking, List<string> exchange)
+    private static string Brief(AdventureSpeaker speaking, List<string> exchange, string? ship)
     {
         var tongue = SpokenLanguage.NameOf(speaking.Language);
         var language = SpeaksEnglish(speaking)
@@ -200,11 +203,13 @@ public sealed class CastLine(
             : $" You understand the Commander's English but answer only in {tongue}. Write your reply in {tongue}, then a line holding only {BilingualReply.Marker}, then the same reply in English. Nothing else goes before, between or after them.";
         var notes = speaking.Notes is { Length: > 0 } written ? $" The Commander's notes on {speaking.Name}: {written}" : string.Empty;
 
+        var bring = string.IsNullOrWhiteSpace(ship) ? string.Empty : $" {ship.Trim()}";
+
         return $"""
                  You are {speaking.Name}, a person in the story the Commander is playing. {speaking.Who}{notes} {StorySpeaker.MannerRule} {Stories.PlainWords.Rule}
                  The Commander is talking to you. Reply as {speaking.Name}, in the first person, speaking to the Commander,
                  in one to three short sentences, as said aloud. You are not the core and never speak for it. You
-                 have no tools and change nothing aboard. Asked why the Commander is going somewhere, answer from the reason on the Now line, in your own words, and invent none; if it has no reason, say you do not know.{language} The exchange so far:
+                 have no tools and change nothing aboard. Asked why the Commander is going somewhere, answer from the reason on the Now line, in your own words, and invent none; if it has no reason, say you do not know. Asked what ship to bring, answer from the "{AdventureContext.ShipLabel}" line and do not say what it is for; with no such line, say no ship in particular is needed.{bring}{language} The exchange so far:
 
                  {ExchangeLines.Recent(exchange)}
                  """;

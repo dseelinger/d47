@@ -124,6 +124,9 @@ public static class ShippedCallouts
 
         public required Func<bool> StockCoreAboard { get; init; }
 
+        /// <summary>Who gives a chapter's ship clue, as <see cref="D47.Core.Adventures.AdventureCallout.ShipClueSpeaker"/>.</summary>
+        public required Func<string?, D47.Core.Adventures.AdventureStanding, int?, string?> ShipClueSpeaker { get; init; }
+
         /// <summary>The time of the last BGS tick, or null.</summary>
         public required Func<DateTimeOffset?> BgsLastTick { get; init; }
 
@@ -539,6 +542,7 @@ public static class ShippedCallouts
 
                 case D47.Core.Adventures.AdventureCallout adventure:
                     adventure.StockCoreAboard = services.StockCoreAboard;
+                    adventure.ShipClueSpeaker = services.ShipClueSpeaker;
                     break;
 
                 case NarratorCallout narrator:

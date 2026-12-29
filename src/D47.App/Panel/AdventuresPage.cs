@@ -369,10 +369,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
             body.Children.Add(Trigger($"Next: {next}.", Here(), standing.CurrentTrigger?.System, Copy()));
         }
 
-        if (HowTo(standing, _surface.State()) is { } how)
-        {
-            body.Children.Add(how);
-        }
+        body.Children.AddRange(HowTo(standing, _surface));
 
         if (_surface.Book.IsStirring(_surface.Commander(), adventure.Key))
         {
@@ -563,10 +560,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         {
             page.Children.Add(Trigger(Sentence(next), Here(), standing.CurrentTrigger?.System, Copy()));
 
-            if (HowTo(standing, _surface.State()) is { } how)
-            {
-                page.Children.Add(how);
-            }
+            page.Children.AddRange(HowTo(standing, _surface));
         }
 
         var drawnFor = _surface.Commander();
@@ -1719,9 +1713,33 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
     internal static TextBlock Text(string text, double size, string key = ThemeManager.WhiteKey) =>
         Typeset.Text(text, size, key, wrap: true);
 
-    /// <summary>How to do the current step of an objective that stocks the fleet carrier, or null for any other step.</summary>
-    internal static Control? HowTo(AdventureStanding? standing, D47.Core.Journal.CommanderGameState? state) =>
-        standing?.CurrentTrigger is { } trigger && D47.Core.Stories.CarrierStock.HowTo(trigger, state?.Carrier) is { } how ? Muted(how) : null;
+    /// <summary>
+    /// The muted lines under an objective: how to do a step that stocks the fleet carrier, then each thing the chapter still
+    /// needs of a ship, after the name of the story character who gives it.
+    /// </summary>
+    internal static IReadOnlyList<Control> HowTo(AdventureStanding? standing, AdventureSurface surface)
+    {
+        if (standing?.CurrentTrigger is not { } trigger)
+        {
+            return [];
+        }
+
+        var lines = new List<Control>();
+
+        if (D47.Core.Stories.CarrierStock.HowTo(trigger, surface.State()?.Carrier) is { } how)
+        {
+            lines.Add(Muted(how));
+        }
+
+        if (D47.Core.Stories.ShipClues.Of(standing) is { Count: > 0 } needs)
+        {
+            var from = surface.Stories?.ShipClueCharacter(surface.Commander(), standing)?.Shown.Name;
+
+            lines.AddRange(needs.Select(D47.Core.Stories.ShipClues.Said).Select(clue => Muted(from is null ? clue : $"{from}: {clue}")));
+        }
+
+        return lines;
+    }
 
     internal static TextBlock Muted(string text) => Text(text, TypeScale.Body, ThemeManager.GreyKey);
 

@@ -47,7 +47,7 @@ internal static class NotForMeGroupFixture
     internal static AdventureSurface Build(
         TriggerKind kind, Ships? ships = null, string? shipType = null, IReadOnlyList<FleetEntry>? fleet = null, string? engineer = null,
         Func<AdventureAsk, DateTimeOffset, CancellationToken, Task<AdventureOutcome>>? write = null,
-        Func<string?>? commander = null)
+        Func<string?>? commander = null, StoryCatalog? catalog = null)
     {
         var paths = new AppPaths(TempFolders.Create("d47-not-for-me-group"));
         paths.EnsureCreated();
@@ -89,7 +89,7 @@ internal static class NotForMeGroupFixture
         var generator = AdventureFixture.Generator();
 
         var director = new StoryDirector(
-            stories, book, () => StoryFixture.Catalog, write ?? generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
+            stories, book, () => catalog ?? StoryFixture.Catalog, write ?? generator.GenerateAsync, () => null, _ => { }, NullLogger.Instance);
 
         return new AdventureSurface(
             book, generator, () => null, commander ?? (() => "F1"), () => Now, _ => { }, () => true, () => null, () => { },

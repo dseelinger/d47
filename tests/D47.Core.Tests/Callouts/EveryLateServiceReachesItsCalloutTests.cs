@@ -72,6 +72,7 @@ public sealed class EveryLateServiceReachesItsCalloutTests
             StoryRunning = () => true,
             StoryAsides = new StoryMissionAsides(),
             StockCoreAboard = () => wired!.StockCore,
+            ShipClueSpeaker = (_, _, _) => "mara",
             BgsLastTick = () => wired!.BgsTick,
             GalNetArrived = () => wired!.GalNetArrived,
             ServerStatusAnnounce = () => wired!.ServerStatusAnnounce,
@@ -175,6 +176,14 @@ public sealed class EveryLateServiceReachesItsCalloutTests
         wired.Settings.Replace("test", current => current with { Callouts = current.Callouts with { CastReactions = false } });
 
         Assert.False(reaction.Enabled());
+    }
+
+    [Fact]
+    public void TheShipClueSpeakerReachesTheAdventureCallout()
+    {
+        var wired = Connected();
+
+        Assert.Same(wired.Services.ShipClueSpeaker, wired.Shipped<D47.Core.Adventures.AdventureCallout>().ShipClueSpeaker);
     }
 
     [Fact]

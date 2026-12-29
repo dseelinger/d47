@@ -287,10 +287,58 @@ public sealed class StoryDirector(
             return [];
         }
 
+        return Met(story, secret, story.Introduced);
+    }
+
+    /// <summary>
+    /// The character who gives the ship clue of the chapter <paramref name="standing"/> is on: the introduced cast member who last
+    /// spoke in it, or else the first introduced; null when there is none, or the chapter is not the current story's. A member heard
+    /// only in recordings, or who does not speak English, is passed over. The members introduced in the lines of beat
+    /// <paramref name="said"/>, -1 for the opening, count as introduced.
+    /// </summary>
+    public StoryCastMember? ShipClueCharacter(string? frontierId, AdventureStanding standing, int? said = null)
+    {
+        ArgumentNullException.ThrowIfNull(standing);
+
+        var chapter = standing.Adventure;
+
+        if (chapter.StoryId is not { } storyId
+            || stories.Current(frontierId) is not { } story
+            || !string.Equals(story.Id, storyId, StringComparison.OrdinalIgnoreCase)
+            || Hidden(story.Id) is not { } secret)
+        {
+            return null;
+        }
+
+        var introducing = said is { } beat ? LinesOf(chapter, beat).Select(line => line.Introduces).OfType<string>() : [];
+        var able = Met(story, secret, story.Introduced.Concat(introducing).Distinct(StringComparer.Ordinal))
+            .Where(member => !member.Recorded && Audio.SpokenLanguage.IsEnglish(member.Language))
+            .ToList();
+
+        for (var at = standing.Fired.Count - 1; at >= -1; at--)
+        {
+            foreach (var line in Enumerable.Reverse(LinesOf(chapter, at)))
+            {
+                if (able.FirstOrDefault(member => string.Equals(member.Shown.Id, line.Speaker, StringComparison.Ordinal)) is { } spoke)
+                {
+                    return spoke;
+                }
+            }
+        }
+
+        return able.FirstOrDefault();
+    }
+
+    private static IReadOnlyList<AdventureLine> LinesOf(Adventure chapter, int beat) =>
+        (beat < 0 ? chapter.OpeningLines : chapter.Beats.ElementAtOrDefault(beat)?.Lines) ?? [];
+
+    /// <summary>The members with the ids in <paramref name="introduced"/>, in that order, as this Commander meets them.</summary>
+    private IReadOnlyList<StoryCastMember> Met(Story story, StorySecret secret, IEnumerable<string> introduced)
+    {
         var gender = Gender();
         var title = catalog().Find(story.Id)?.Title ?? story.Id;
 
-        return [.. story.Introduced
+        return [.. introduced
             .Select(id => secret.Cast.FirstOrDefault(member => string.Equals(member.Id, id, StringComparison.Ordinal)))
             .OfType<StorySpeaker>()
             .Where(member => member.Versions is null || CommanderGender.IsSet(gender))

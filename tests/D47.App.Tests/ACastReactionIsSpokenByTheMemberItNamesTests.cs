@@ -227,4 +227,27 @@ public sealed class ACastReactionIsSpokenByTheMemberItNamesTests
         Assert.False(built.Director.ReactionWindow(null)!.Reacted);
         Assert.NotNull(built.Reactions.Newest(null, new StoryReactionDue(StoryFixture.Story.Id, 1)));
     }
+
+    [Fact]
+    public async Task AShipClueIsSaidWordForWordByTheCharacterItNames()
+    {
+        var built = Build("Something the model wrote.");
+        var clue = new Announcement($"{D47.Core.Adventures.AdventureCallout.ShipPrefix}chapter-one.0.-1", "Bring a ship that can fight: you need it later in this chapter.")
+        {
+            Voice = VoiceRole.Crew,
+            Cast = "ren",
+            Variant = 0,
+        };
+
+        var said = Assert.Single(await built.Writer.WriteAsync(clue));
+
+        Assert.Equal(clue.Text, said.Text);
+        Assert.Equal(VoiceRole.Crew, said.Voice);
+        Assert.Equal("Ren", said.Speaker);
+        Assert.Equal(built.Director.LineVoice(null, "ren", 0)!.Pinned, said.Pinned);
+        Assert.Equal("pictures/the-test-story.ren.jpg", said.Picture);
+        Assert.False(LineWriter.IsComposed(clue));
+        Assert.False(Announcer.TakesPronouns(said));
+        Assert.Empty(await built.Writer.WriteAsync(clue with { Cast = "nobody" }));
+    }
 }

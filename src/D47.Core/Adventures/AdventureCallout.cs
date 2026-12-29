@@ -52,6 +52,9 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
     /// </summary>
     public const string OfferPrefix = "adventure-offer.";
 
+    /// <summary>A story character's line about the ship the chapter needs, keyed <c>adventure-ship.&lt;story&gt;.&lt;beat&gt;.&lt;step&gt;</c>, with -1 for the step of a whole beat.</summary>
+    public const string ShipPrefix = "adventure-ship.";
+
     public const string BackstoryLine =
         "The story has turned. Your Backstory still describes where it began, and it is yours to change.";
 
@@ -63,6 +66,12 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
 
     /// <summary>Whether the core aboard is a stock core, whose Narrator tells a failure instead of the ship.</summary>
     public Func<bool> StockCoreAboard { get; set; } = () => false;
+
+    /// <summary>
+    /// The cast id of the character who gives a chapter's ship clue, by Commander, standing and the beat whose lines were just
+    /// said (-1 for the opening, null for none); null when no character can.
+    /// </summary>
+    public Func<string?, AdventureStanding, int?, string?> ShipClueSpeaker { get; set; } = (_, _, _) => null;
 
     /// <summary>Whether a Commander's reached beats wait, unsaid, behind lines that must be said first.</summary>
     public Func<string?, bool> Held { get; init; } = _ => false;
@@ -245,6 +254,42 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
         return trigger?.Done() is { } done ? $"{stock} {done}" : stock;
     }
 
+    /// <summary>
+    /// The nearest need the ship aboard lacks, said by a story character after the opening or a hand-off to a place. None in a
+    /// short story, with no character to say it, or when the story is no longer on the objective this moment hands over to.
+    /// </summary>
+    private IEnumerable<Announcement> ShipClue(AdventureMoment moment, CalloutContext context, bool saidLines)
+    {
+        var next = (moment.IsStep ? moment.NextStep : moment.Next?.Steps.ElementAtOrDefault(0))?.Trigger;
+
+        if (moment.Adventure.StoryId is null
+            || (!moment.IsOpening && next?.Kind is not (TriggerKind.Arrive or TriggerKind.Dock or TriggerKind.Land or TriggerKind.Scan))
+            || book.Standing(moment.FrontierId, moment.Adventure.Key) is not { } standing
+            || standing.CurrentTrigger != next)
+        {
+            yield break;
+        }
+
+        var held = context.State is { } state && (state.Identity.FrontierId ?? AdventureStore.NoCommander) == moment.FrontierId
+            ? Stories.ChapterActivities.Held(state.Ranks, state.Ship, odyssey: false)
+            : Stories.ActivityGate.None;
+
+        if (Stories.ShipClues.Lacking(Stories.ShipClues.Of(standing), held) is not { } need
+            || ShipClueSpeaker(moment.FrontierId, standing, saidLines ? moment.Beat : null) is not { } castId)
+        {
+            yield break;
+        }
+
+        yield return new Announcement(CalloutKey.Join(ShipPrefix, moment.Adventure.Key, moment.Beat, moment.Step ?? -1), Stories.ShipClues.Said(need))
+        {
+            Urgency = CalloutUrgency.Routine,
+            Voice = Audio.VoiceRole.Crew,
+            Cast = castId,
+            Variant = moment.Beat,
+            WhileAnotherFlies = moment.IsOpening,
+        };
+    }
+
     public IEnumerable<Announcement> Examine(CalloutContext context)
     {
         var commander = context.State?.Identity.FrontierId;
@@ -393,6 +438,11 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
                     Voice = Audio.VoiceRole.Narrator,
                 };
 
+                foreach (var clue in ShipClue(moment, context, saidLines: false))
+                {
+                    yield return clue;
+                }
+
                 continue;
             }
 
@@ -421,6 +471,11 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
                         Urgency = CalloutUrgency.Routine,
                         Voice = Audio.VoiceRole.Narrator,
                     };
+
+                    foreach (var clue in ShipClue(moment, context, saidLines: false))
+                    {
+                        yield return clue;
+                    }
                 }
 
                 continue;
@@ -476,6 +531,14 @@ public sealed class AdventureCallout(AdventureBook book) : ICallout
                     Voice = Audio.VoiceRole.Narrator,
                     WhileAnotherFlies = moment.IsOpening,
                 };
+            }
+
+            if (lines.Count > 0)
+            {
+                foreach (var clue in ShipClue(moment, context, saidLines: true))
+                {
+                    yield return clue;
+                }
             }
 
             if (!moment.IsOpening

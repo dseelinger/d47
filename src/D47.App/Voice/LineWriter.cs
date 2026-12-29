@@ -540,6 +540,13 @@ internal sealed class LineWriter
         return Voiced(announcement, voice);
     }
 
+    /// <summary>A chapter's ship clue as the character it names says it, word for word; null when that character can no longer be found.</summary>
+    private Announcement? ShipClueVoiced(Announcement clue) =>
+        clue.Cast is { } castId
+        && Stories.LineVoice(GameState.Active?.Identity.FrontierId, castId, clue.Variant) is { Cast: not null } voice
+            ? Voiced(clue, voice)
+            : null;
+
     /// <summary>
     /// The narrator's introduction to say before a story line by a cast member not yet introduced; empty for any other line.
     /// The member is marked introduced once it is said.
@@ -743,6 +750,11 @@ internal sealed class LineWriter
         if (D47.Core.Stories.StoryReactionCallout.Parse(announcement.Key) is ({ } reaction, null))
         {
             return await ComposeReactionAsync(announcement, reaction).ConfigureAwait(false) is { } said ? [said] : [];
+        }
+
+        if (announcement.Key.StartsWith(D47.Core.Adventures.AdventureCallout.ShipPrefix, StringComparison.Ordinal))
+        {
+            return ShipClueVoiced(announcement) is { } clued ? [clued] : [];
         }
 
         // A story chapter's line for the narrator or a cast member is said as written, in that speaker's voice.

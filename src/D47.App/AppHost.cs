@@ -3731,6 +3731,8 @@ public sealed class AppHost : IDisposable
             () => gameState.Active?.Location.StarSystem,
             DockedStation,
             () => D47.Core.Adventures.AdventureContext.StoryNowLine(
+                adventureBook.Audible(gameState.Active?.Identity.FrontierId, SystemWallClock.Instance.UtcNow)),
+            () => D47.Core.Adventures.AdventureContext.ShipLine(
                 adventureBook.Audible(gameState.Active?.Identity.FrontierId, SystemWallClock.Instance.UtcNow))));
 
         ShippedCallouts.Connect(stores.Callouts, new ShippedCallouts.Services
@@ -3746,6 +3748,7 @@ public sealed class AppHost : IDisposable
             StoryRunning = () => storyDirector.IsRunning(gameState.Active?.Identity.FrontierId),
             StoryAsides = storyDirector.MissionAsides,
             StockCoreAboard = () => personas.Current.Stock,
+            ShipClueSpeaker = (frontierId, standing, said) => storyDirector.ShipClueCharacter(frontierId, standing, said)?.Shown.Id,
             BgsLastTick = () => late.Host?.BgsTick?.Last,
             CampaignFaction = () => stores.Campaigns.For(gameState.Active?.Identity.FrontierId).FactionOr(D47.Core.Journal.SquadronFactionResolver.Resolve(gameState.Active, stores.SquadronFactions)),
             Campaigns = stores.Campaigns,

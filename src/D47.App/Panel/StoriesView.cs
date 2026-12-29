@@ -722,10 +722,7 @@ public sealed class StoriesView : UserControl, IPageSummary
         group.Children.Add(AdventuresPage.Trigger(
             AdventuresPage.Sentence(next), _surface.State()?.Location?.StarSystem, current?.System, _copy?.Invoke()));
 
-        if (AdventuresPage.HowTo(_surface.Book.Standing(commander, chapterKey), _surface.State()) is { } how)
-        {
-            group.Children.Add(how);
-        }
+        group.Children.AddRange(AdventuresPage.HowTo(_surface.Book.Standing(commander, chapterKey), _surface));
 
         var ship = ShipObjectiveButtons.For(_surface, current, _nav, _prompts);
 
