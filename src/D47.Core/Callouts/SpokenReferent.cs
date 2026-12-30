@@ -1,8 +1,6 @@
-using System.Globalization;
-
 namespace D47.Core.Callouts;
 
-/// <summary>Says "it" when it has just said the name (docs/plans/change-requests.md item 30).</summary>
+/// <summary>Says "It" for a system just named, where the name is the subject that starts a sentence.</summary>
 public sealed class SpokenReferent
 {
     /// <summary>How long a name stays the referent with nothing else said.</summary>
@@ -42,15 +40,24 @@ public sealed class SpokenReferent
         _last = subject;
         _at = now;
 
-        // Every occurrence when the referent held into this line; all but the first when it did not, so a
-        // fresh mention still introduces itself.
+        // Every subject when the referent held into this line; all but the first mention when it did not, so
+        // a fresh mention still introduces itself.
         var spoken = Replace(text, subject, skipFirst: !held);
 
         return spoken;
     }
 
-    /// <summary>The pronoun.</summary>
-    private const string Pronoun = "it";
+    private const string Pronoun = "It";
+
+    /// <summary>The words after the name that make it a subject. Before any other word the name is said.</summary>
+    private static readonly HashSet<string> Verbs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "is", "was", "has", "had", "does", "did",
+        "can", "cannot", "could", "may", "might", "must", "should", "will", "would",
+        "appears", "belongs", "contains", "holds", "lacks", "lies", "looks", "needs", "offers", "remains",
+        "seems", "sells", "sits",
+        "isn't", "wasn't", "hasn't", "hadn't", "doesn't", "didn't", "can't", "couldn't", "won't", "wouldn't",
+    };
 
     private static string Replace(string text, string name, bool skipFirst)
     {
@@ -77,7 +84,9 @@ public sealed class SpokenReferent
         while (at >= 0)
         {
             built.Append(text, from, at - from);
-            built.Append(FollowsAPlace(text, at) ? text.Substring(at, name.Length) : Fitted(text, at, Pronoun));
+            built.Append(StartsASentence(text, at) && PrecedesAVerb(text, at + name.Length)
+                ? Pronoun
+                : text.Substring(at, name.Length));
 
             from = at + name.Length;
             at = Find(text, name, from);
@@ -107,77 +116,28 @@ public sealed class SpokenReferent
         && text[end] == ' '
         && (char.IsDigit(text[end + 1]) || char.IsUpper(text[end + 1]));
 
-    /// <summary>True for "&lt;Name&gt; in/at &lt;system&gt;", where "it" would point at the name before it.</summary>
-    private static bool FollowsAPlace(string text, int at)
+    private static bool StartsASentence(string text, int at)
     {
-        var end = at;
+        var before = text.AsSpan(0, at).TrimEnd();
 
-        while (end > 0 && char.IsWhiteSpace(text[end - 1]))
-        {
-            end--;
-        }
+        return before.IsEmpty || before[^1] is '.' or '!' or '?';
+    }
 
-        var preposition = text.AsSpan(0, end);
-
-        if (!preposition.EndsWith(" in", StringComparison.OrdinalIgnoreCase)
-            && !preposition.EndsWith(" at", StringComparison.OrdinalIgnoreCase))
+    private static bool PrecedesAVerb(string text, int end)
+    {
+        if (end >= text.Length || text[end] != ' ')
         {
             return false;
         }
 
-        var wordEnd = end - 3;
+        var start = end + 1;
+        var stop = start;
 
-        while (wordEnd > 0 && char.IsWhiteSpace(text[wordEnd - 1]))
+        while (stop < text.Length && (char.IsLetter(text[stop]) || text[stop] is '\'' or '\u2019'))
         {
-            wordEnd--;
+            stop++;
         }
 
-        var wordStart = wordEnd;
-
-        while (wordStart > 0 && !char.IsWhiteSpace(text[wordStart - 1]))
-        {
-            wordStart--;
-        }
-
-        return wordStart < wordEnd
-            && char.IsUpper(text[wordStart])
-            && !StartsASentence(text, wordStart);
+        return Verbs.Contains(text[start..stop].Replace('\u2019', '\''));
     }
-
-    private static bool StartsASentence(string text, int at)
-    {
-        for (var back = at - 1; back >= 0; back--)
-        {
-            if (!char.IsWhiteSpace(text[back]))
-            {
-                return text[back] is '.' or '!' or '?' or ':';
-            }
-        }
-
-        return true;
-    }
-
-    /// <summary>The pronoun with the capitalisation the position needs.</summary>
-    private static string Fitted(string text, int at, string pronoun)
-    {
-        for (var back = at - 1; back >= 0; back--)
-        {
-            var letter = text[back];
-
-            if (char.IsWhiteSpace(letter))
-            {
-                continue;
-            }
-
-            return letter is '.' or '!' or '?' or ':'
-                ? Capitalised(pronoun)
-                : pronoun;
-        }
-
-        // Nothing before it at all: this is the start of the line.
-        return Capitalised(pronoun);
-    }
-
-    private static string Capitalised(string word) =>
-        char.ToUpper(word[0], CultureInfo.InvariantCulture) + word[1..];
 }

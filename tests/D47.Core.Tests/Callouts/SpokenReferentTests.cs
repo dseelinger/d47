@@ -31,8 +31,8 @@ public class SpokenReferentTests
         Say(referent, $"Arrived in {Name}.");
 
         Assert.Equal(
-            "There is a lore entry for it.",
-            Say(referent, $"There is a lore entry for {Name}.", TimeSpan.FromSeconds(20)));
+            "It has a lore entry.",
+            Say(referent, $"{Name} has a lore entry.", TimeSpan.FromSeconds(20)));
     }
 
     /// <summary>
@@ -45,12 +45,12 @@ public class SpokenReferentTests
         var referent = new SpokenReferent();
 
         Assert.Equal(
-            $"{Name} has a station, and it has high grade emissions.",
-            Say(referent, $"{Name} has a station, and {Name} has high grade emissions."));
+            $"{Name} has a station. It has high grade emissions.",
+            Say(referent, $"{Name} has a station. {Name} has high grade emissions."));
     }
 
     [Fact]
-    public void FourLinesRunningSayTheNameOnce()
+    public void ARunOfLinesSaysItOnlyForTheSubject()
     {
         var referent = new SpokenReferent();
 
@@ -62,9 +62,9 @@ public class SpokenReferentTests
             Say(referent, $"{Name} holds high grade emissions.", TimeSpan.FromSeconds(14)),
         };
 
-        Assert.Equal(1, said.Count(line => line.Contains(Name, StringComparison.Ordinal)));
+        Assert.Equal($"Arrived in {Name}.", said[0]);
         Assert.Equal("It is unexplored.", said[1]);
-        Assert.Equal("No stations in it.", said[2]);
+        Assert.Equal($"No stations in {Name}.", said[2]);
         Assert.Equal("It holds high grade emissions.", said[3]);
     }
 
@@ -141,7 +141,7 @@ public class SpokenReferentTests
             referent.Speak("Dock at Wolff's Haven in LTT 7786.", ["LTT 7786"], Start + TimeSpan.FromSeconds(5)));
 
         Assert.Equal(
-            "Arrived in it. No stations in it.",
+            "Arrived in LTT 7786. No stations in LTT 7786.",
             referent.Speak("Arrived in LTT 7786. No stations in LTT 7786.", ["LTT 7786"], Start + TimeSpan.FromSeconds(9)));
     }
 
@@ -149,7 +149,7 @@ public class SpokenReferentTests
     [InlineData("Nobody has set foot on Eotienses ABC 2 c.", "Nobody has set foot on Eotienses ABC 2 c.")]
     [InlineData("Eotienses is unexplored.", "It is unexplored.")]
     [InlineData("Eotienses 2 has biology.", "Eotienses 2 has biology.")]
-    [InlineData("Docked in Eotienses and refuelled.", "Docked in it and refuelled.")]
+    [InlineData("Docked in Eotienses and refuelled.", "Docked in Eotienses and refuelled.")]
     public void ABodyNameKeepsItsSystemName(string line, string spoken)
     {
         var referent = new SpokenReferent();
@@ -157,5 +157,38 @@ public class SpokenReferentTests
         referent.Speak("Arrived in Eotienses.", ["Eotienses"], Start);
 
         Assert.Equal(spoken, referent.Speak(line, ["Eotienses"], Start + TimeSpan.FromSeconds(20)));
+    }
+
+    [Theory]
+    [InlineData("Home. Welcome back to Sol.")]
+    [InlineData("You've done it. You arrived at Sol.")]
+    [InlineData("Next jump is a white dwarf at Sol. Throttle down on arrival.")]
+    [InlineData("1 jump remaining. Next is Sol, a white dwarf — not scoopable.")]
+    [InlineData("Plotting the course to Sol.")]
+    [InlineData("Arrival confirmed. Sol, well done.")]
+    [InlineData("The border runs between Sol and the next sector.")]
+    [InlineData("Next jump: Sol is a white dwarf.")]
+    [InlineData("Welcome home. Sol's star is scoopable.")]
+    [InlineData("Course laid in. Sol next.")]
+    public void ANameThatIsNotTheSubjectIsSaidAgain(string line)
+    {
+        var referent = new SpokenReferent();
+
+        Assert.Equal(line, referent.Speak(line, ["Sol"], Start));
+        Assert.Equal(line, referent.Speak(line, ["Sol"], Start + TimeSpan.FromSeconds(20)));
+    }
+
+    [Theory]
+    [InlineData("Sol is a neutron star — no fuel there.", "It is a neutron star — no fuel there.")]
+    [InlineData("Sol could be running high grade emissions for Iron.", "It could be running high grade emissions for Iron.")]
+    [InlineData("Route warning. Sol is a white dwarf.", "Route warning. It is a white dwarf.")]
+    [InlineData("Sol hasn’t been scanned.", "It hasn’t been scanned.")]
+    public void ANameThatStartsASentenceBeforeAVerbBecomesIt(string line, string spoken)
+    {
+        var referent = new SpokenReferent();
+
+        referent.Speak("Arrived in Sol.", ["Sol"], Start);
+
+        Assert.Equal(spoken, referent.Speak(line, ["Sol"], Start + TimeSpan.FromSeconds(20)));
     }
 }
