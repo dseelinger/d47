@@ -2322,7 +2322,8 @@ public static class CalloutCapability
                 + "with less, Trading Mode says nothing. The row appears only while Trading Mode is on.",
             Advanced = true,
             Label = "Trading Mode requires a cargo capacity of at least (tonnes)",
-            Help = "1 to 50: cargo capacity less the limpets aboard. Below this, Trading Mode says nothing.",
+            Help = "1 to 50: cargo capacity less the limpets aboard. Below this, Trading Mode says nothing. "
+                + "Cargo it can move fewer tonnes of than this is left out.",
             Kind = SettingKind.Number,
             DefaultDisplay = "25",
             DocsAnchor = "trading-mode-min-hold",

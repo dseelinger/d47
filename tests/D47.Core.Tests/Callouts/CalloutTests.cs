@@ -441,6 +441,19 @@ public class CalloutTests
         Assert.Contains(announced, a => a.Key == "danger.shields");
     }
 
+    [Theory]
+    [InlineData("\"Interdictor\":\"Smith\",\"IsPlayer\":false", "Interdicted by Smith.")]
+    [InlineData("\"Interdictor\":\"$npc_name_decorate:#name=Smith;\",\"Interdictor_Localised\":\"Smith\",\"IsPlayer\":false", "Interdicted by Smith.")]
+    [InlineData("\"Interdictor\":\"Smith\",\"IsPlayer\":true", "Interdicted by Commander Smith.")]
+    public void AnInterdictorIsNamedAndOnlyAPlayerIsCalledCommander(string who, string said)
+    {
+        var announced = new DangerCallout().Examine(Context(
+            StateFrom(),
+            events: ["{\"timestamp\":\"3311-01-01T00:00:01Z\",\"event\":\"Interdicted\",\"Submitted\":false," + who + "}"]));
+
+        Assert.Equal(said, announced.Single(a => a.Key == "danger.interdicted").Text);
+    }
+
     [Fact]
     public void SubmittingToAnInterdictionIsNotAnnouncedAsAnEmergency()
     {
@@ -503,6 +516,19 @@ public class CalloutTests
         Hops = [.. hops.Select(hop => new RouteHop(hop.System, hop.Class) { Position = (hop.X, 0, 0) })],
         ReadAt = Start,
     };
+
+    [Fact]
+    public void ATTauriStarAheadIsSaidInWords()
+    {
+        var state = StateFrom(
+            CaspianLoadout(PlainDrive),
+            """{"timestamp":"3311-01-01T00:00:01Z","event":"FSDJump","StarSystem":"Here","JumpDist":40}""");
+        var route = Route(("Here", "K", 0), ("Young One", "TTS", 40), ("Beyond", "K", 80));
+
+        Assert.Contains(
+            new FuelCallout().Examine(Context(state, Status(StatusFlags.None, fuel: 30), route)),
+            a => a.Text == "Next jump is a T Tauri star — no fuel at Young One.");
+    }
 
     [Fact]
     public void AnUnscoopableNextStarWithAnUnreachableOneBeyondItIsUrgent()

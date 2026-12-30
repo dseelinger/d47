@@ -128,8 +128,10 @@ public sealed class DangerCallout : ICallout
 
                 case "Interdicted":
                 {
-                    var by = journalEvent.String("Interdictor");
-                    var pilot = journalEvent.Bool("IsPlayer") ? "Commander" : "NPC";
+                    var by = (journalEvent.String("Interdictor_Localised") ?? journalEvent.String("Interdictor")) is { } named
+                        ? IncomingMessages.Undecorate(named)
+                        : null;
+                    var rank = journalEvent.Bool("IsPlayer") ? "Commander " : string.Empty;
 
                     // Submitting is a choice the Commander made.
                     if (journalEvent.Bool("Submitted"))
@@ -141,7 +143,7 @@ public sealed class DangerCallout : ICallout
                         "danger.interdicted",
                         by is null
                             ? "Interdiction. Someone has pulled us out of supercruise."
-                            : $"Interdicted by {pilot} {by}.",
+                            : $"Interdicted by {rank}{by}.",
                         AlertCue.Interdiction);
                     break;
                 }

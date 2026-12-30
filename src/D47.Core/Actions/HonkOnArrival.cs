@@ -30,7 +30,7 @@ public sealed class HonkOnArrival(
     public static readonly TimeSpan Confirmation = TimeSpan.FromSeconds(3);
 
     /// <summary>Said when neither hold for an arrival produced an <c>FSSDiscoveryScan</c>.</summary>
-    public const string DidNotTake = "The honk did not take";
+    public const string DidNotTake = "The honk missed. You can fire it yourself.";
 
     /// <summary>Said when Elite was not the window in front on both tries for an arrival.</summary>
     public const string NotInFront = "Cannot honk since Elite is not the active window.";

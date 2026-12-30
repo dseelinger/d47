@@ -186,7 +186,7 @@ public sealed class MissionCallout : ICallout
         {
             if (Warn(mission, context.Now) is { } warning)
             {
-                yield return new Announcement($"{ExpiryKey}.{mission.Id}.{warning.Name}", $"{mission.Title} expires in {warning.Said}.");
+                yield return new Announcement($"{ExpiryKey}.{mission.Id}.{warning.Name}", $"A mission expires in {warning.Said}: {mission.Title}.");
             }
         }
     }
@@ -311,7 +311,7 @@ public sealed class MissionCallout : ICallout
         var title = journalEvent.String("LocalisedName") is { Length: > 0 } named ? named : board.For(id)!.Title;
         var station = journalEvent.String("NewDestinationStation");
         var moved = station is { Length: > 0 } ? $"{station} in {system}" : system;
-        var said = $"That's {title} done. Hand-in moved to {moved}.";
+        var said = $"Mission done: {title}. Hand-in moved to {moved}.";
         _deferred = null;
 
         if (string.Equals(here, system, StringComparison.OrdinalIgnoreCase))

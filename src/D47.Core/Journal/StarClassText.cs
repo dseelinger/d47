@@ -9,7 +9,8 @@ public sealed record StarClassLine(string Class, string Name, string Meaning);
 /// <summary>d47's own words for a star's spectral and luminosity class: one phrase per class letter and per luminosity class.</summary>
 public static class StarClassText
 {
-    private sealed record Letter(string? Colour, string Name, string Phrase);
+    /// <summary>One class. <c>Spoken</c> is what is said in place of the class code, null where the code is said.</summary>
+    private sealed record Letter(string? Colour, string Name, string Phrase, string? Spoken = null);
 
     private static readonly Dictionary<string, Letter> Letters = new(StringComparer.Ordinal)
     {
@@ -20,9 +21,9 @@ public static class StarClassText
         ["G"] = new("Yellow", "Yellow star", "yellow, 5,200 to 6,000 K, the Sun's class"),
         ["K"] = new("Orange", "Orange star", "orange, 3,700 to 5,200 K"),
         ["M"] = new("Red", "Red star", "red, 2,400 to 3,700 K, the coolest of the main classes"),
-        ["L"] = new(null, "Brown dwarf", "a brown dwarf, 1,300 to 2,400 K"),
-        ["T"] = new(null, "Brown dwarf", "a brown dwarf, 550 to 1,300 K"),
-        ["Y"] = new(null, "Brown dwarf", "a brown dwarf, below 550 K"),
+        ["L"] = new(null, "Brown dwarf", "a brown dwarf, 1,300 to 2,400 K", "a brown dwarf"),
+        ["T"] = new(null, "Brown dwarf", "a brown dwarf, 550 to 1,300 K", "a brown dwarf"),
+        ["Y"] = new(null, "Brown dwarf", "a brown dwarf, below 550 K", "a brown dwarf"),
         ["D"] = new(null, "White dwarf", "a white dwarf, the core left when a star like the Sun dies"),
         ["N"] = new(null, "Neutron star", "a neutron star, the collapsed core of a massive star"),
         ["H"] = new(null, "Black hole", "a black hole"),
@@ -30,8 +31,8 @@ public static class StarClassText
         ["C"] = new(null, "Carbon star", "a carbon star, a cool giant rich in carbon"),
         ["S"] = new(null, "S-type star", "a cool giant between class M and the carbon stars"),
         ["MS"] = new(null, "MS-type star", "a cool giant between class M and class S"),
-        ["TTS"] = new(null, "T Tauri star", "a young star still contracting"),
-        ["AeBe"] = new(null, "Herbig Ae/Be star", "a young star of class A or B mass still contracting"),
+        ["TTS"] = new(null, "T Tauri star", "a young star still contracting", "a T Tauri star"),
+        ["AeBe"] = new(null, "Herbig Ae/Be star", "a young star of class A or B mass still contracting", "a Herbig star"),
     };
 
     private sealed record Size(string Word, string Phrase);
@@ -48,6 +49,9 @@ public static class StarClassText
         ["VI"] = new("subdwarf", "a subdwarf, dimmer than the main sequence"),
         ["VII"] = new("white dwarf", "a white dwarf"),
     };
+
+    /// <summary>The words said for a class code such as "TTS"; null where the code itself is said.</summary>
+    public static string? Spoken(string starClass) => Letters.GetValueOrDefault(starClass)?.Spoken;
 
     /// <summary>The line for a star's <paramref name="spectralClass"/> ("K7") and <paramref name="luminosity"/> ("V"); null with no class.</summary>
     public static StarClassLine? For(string? spectralClass, string? luminosity, string? subType = null)

@@ -36,7 +36,7 @@ public sealed class TradingModeCallout(ILogger<TradingModeCallout> logger) : ICa
     /// <summary>The service to ask, or null when there is none.</summary>
     public Func<ITradePlanService?> Trade { get; set; } = () => null;
 
-    /// <summary>The least free hold, in tonnes, that is worth a lookup.</summary>
+    /// <summary>The least free hold, in tonnes, that is worth a lookup, and the fewest tonnes a pick is said for.</summary>
     public Func<int> MinHold { get; set; } = () => DefaultMinHold;
 
     /// <summary>The saved trade filters the destination sweep is narrowed by.</summary>
@@ -68,7 +68,10 @@ public sealed class TradingModeCallout(ILogger<TradingModeCallout> logger) : ICa
 
             _answered.Add(finished);
 
-            yield return Announce(found.Search.Destination, found.Answer);
+            if (WorthSaying(found.Answer) is { } worth)
+            {
+                yield return Announce(found.Search.Destination, worth);
+            }
         }
 
         if (context.IsPriming)
@@ -81,7 +84,7 @@ public sealed class TradingModeCallout(ILogger<TradingModeCallout> logger) : ICa
         if (!_armed
             || Where(context) is not { } here
             || Destination(context, here.System) is not { } plotted
-            || Hold(context.State) is var hold && hold < Math.Max(LeastMinHold, MinHold())
+            || Hold(context.State) is var hold && hold < LeastTonnes()
             || Trade() is not { } trade)
         {
             yield break;
@@ -164,6 +167,17 @@ public sealed class TradingModeCallout(ILogger<TradingModeCallout> logger) : ICa
         }
 
         _found.Enqueue(new Found(search, answer));
+    }
+
+    private int LeastTonnes() => Math.Max(LeastMinHold, MinHold());
+
+    /// <summary>The answer without the picks under <see cref="MinHold"/>, or null when that removes every pick.</summary>
+    private BestCargoAnswer? WorthSaying(BestCargoAnswer answer)
+    {
+        var least = LeastTonnes();
+        var kept = answer.Picks.Where(pick => pick.Tonnes >= least).ToList();
+
+        return kept.Count == 0 && answer.Picks.Count > 0 ? null : answer with { Picks = kept };
     }
 
     private static Announcement Announce(string destination, BestCargoAnswer answer) =>

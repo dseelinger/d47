@@ -17,12 +17,12 @@ public class YourOwnCarrierSpeaksToItsOwnerTests
 
     private const string Owner = "Commander Seelinger";
 
-    private static Announcement CarrierLine(string messageKey = "$DockingChatter_Neutral;") =>
-        new(IncomingMessages.CarrierCannedKey, "Ensure to observe starport protocol during your visit, pilot.")
+    private static Announcement CarrierLine(string messageKey = "$STATION_docking_granted;") =>
+        new(IncomingMessages.CarrierCannedKey, "Docking request granted, pilot.")
         {
             Voice = VoiceRole.TowerControl,
             CommsChannel = "npc",
-            Transcript = "Sacred Fire BNH-T2F: Ensure to observe starport protocol during your visit, pilot.\n",
+            Transcript = "Sacred Fire BNH-T2F: Docking request granted, pilot.\n",
             MessageKey = messageKey,
         };
 
@@ -105,7 +105,7 @@ public class YourOwnCarrierSpeaksToItsOwnerTests
         var spoken = await Missing(how);
 
         Assert.NotNull(spoken);
-        Assert.Equal($"Welcome back, {Owner}.", spoken.Text);
+        Assert.Equal($"Docking granted, {Owner}.", spoken.Text);
         Assert.DoesNotContain("pilot", spoken.Text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(Commander, spoken.Text, StringComparison.Ordinal);
     }
@@ -154,6 +154,30 @@ public class YourOwnCarrierSpeaksToItsOwnerTests
         Assert.Equal($"Welcome home, {Owner}.", spoken?.Text);
     }
 
+    [Theory]
+    [InlineData("$DockingChatter_Neutral;")]
+    [InlineData("$DockingChatter_Allied;")]
+    public async Task TheDockingGreetingIsSaidAsAuthoredAndNeverSentToTheModel(string key)
+    {
+        var asked = 0;
+
+        var spoken = await new Rewording(new RewordChance(new Random(1)), null).VaryAsync(
+            CarrierLine(key),
+            hasModel: true,
+            personalityEnabled: true,
+            rewordPercent: 100,
+            () => ShipFacts.Unknown,
+            Commander,
+            (brief, instruction, token) =>
+            {
+                asked++;
+                return From(Replying("Mind the rules, owner."))(brief, instruction, token);
+            });
+
+        Assert.Equal($"Welcome back, {Owner}.", spoken?.Text);
+        Assert.Equal(0, asked);
+    }
+
     /// <summary>
     /// The ship is read once, before the model is asked, and that one snapshot checks the rewrite, its
     /// retry and the authored fallback (#338).
@@ -186,7 +210,7 @@ public class YourOwnCarrierSpeaksToItsOwnerTests
                 return ask(brief, instruction, token);
             });
 
-        Assert.Equal($"Welcome back, {Owner}.", spoken?.Text);
+        Assert.Equal($"Docking granted, {Owner}.", spoken?.Text);
         Assert.Equal(1, readsBeforeFirstAsk);
         Assert.Equal(1, reads);
     }

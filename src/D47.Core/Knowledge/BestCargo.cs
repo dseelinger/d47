@@ -89,7 +89,7 @@ public static class BestCargo
 
         var named = answer.Picks.Take(Picks).Select(pick =>
             $"{pick.Commodity} to {pick.Station}, {Credits(pick.ProfitPerTonne)} a tonne, "
-            + $"{Credits(pick.Total)} for {pick.Tonnes} tonnes");
+            + $"{Credits(pick.Total)} for {pick.Tonnes} {(pick.Tonnes == 1 ? "tonne" : "tonnes")}");
 
         return $"Best cargo for {destination}: {string.Join("; then ", named)}.";
     }

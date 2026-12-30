@@ -20,6 +20,15 @@ Changed: your core repeats itself less.
 
 Fixed: ask "what's my home system" or "where is home" and D47 answers "Your home system is Sol." Ask "do I have any limpets" or "how many limpets do I have" and it answers "16 limpets aboard." or "No limpets aboard." Neither needs a language model. The ship report also names the limpets beside the cargo figure. Before, D47 said it had no record of your home system, and reported the cargo without saying what was in it.
 
+Changed: several lines read better.
+
+- When the arrival honk does not register: "The honk missed. You can fire it yourself."
+- Brown dwarfs, T Tauri stars and Herbig stars are named, where before you heard "class T" or "class TTS": "Next jump is a T Tauri star", for example.
+- An NPC that interdicts you is given by name alone, "Interdicted by Smith." A player is still "Commander Smith".
+- A mission's title comes after what happened to it: "Mission done: Courier 4. Hand-in moved to Jameson Memorial in Sol." and "A mission expires in an hour: Courier 4."
+- **Trading Mode** leaves out cargo it can move fewer tonnes of than its smallest hold, and says nothing when that leaves none. Asking for the best cargo still names it. One tonne is "1 tonne", not "1 tonnes".
+- The tower on your own fleet carrier always greets you with "Welcome back" and your name as you dock. Before, a reworded greeting could remind you of the rules of your own carrier.
+
 Fixed: D47 no longer speaks a line the model did not finish, such as "Thanks. Could the hangar f". An overheard exchange keeps its complete lines, the Narrator keeps complete sentences, and a reworded callout is said in its original words. The model also has more room to finish chatter and narration, and five more seconds for chatter.
 
 Fixed: "set course for Diaguandri" now sets the course when a language model is set up, and so does "set course for there" after D47 has named a system. Before, D47 answered a destination of one word with "Did you mean 'set course for objective', or 'set course for home'?" and plotted nothing. A misheard command, such as "set coarse for home", is still offered the phrase it is close to.

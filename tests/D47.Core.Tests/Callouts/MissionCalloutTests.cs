@@ -163,7 +163,7 @@ public class MissionCalloutTests
             said.AddRange(Run(callout, state, Start.AddMinutes(minute)).Select(a => a.Text));
         }
 
-        Assert.Equal(["Courier 1 expires in an hour.", "Courier 1 expires in ten minutes."], said);
+        Assert.Equal(["A mission expires in an hour: Courier 1.", "A mission expires in ten minutes: Courier 1."], said);
     }
 
     [Fact]
@@ -175,7 +175,7 @@ public class MissionCalloutTests
         Run(callout, state, Start, true);
 
         Assert.Empty(Run(callout, state, Start.AddSeconds(1)));
-        Assert.Equal("Courier 1 expires in ten minutes.", Assert.Single(Run(callout, state, Start.AddMinutes(20))).Text);
+        Assert.Equal("A mission expires in ten minutes: Courier 1.", Assert.Single(Run(callout, state, Start.AddMinutes(20))).Text);
     }
 
     [Fact]

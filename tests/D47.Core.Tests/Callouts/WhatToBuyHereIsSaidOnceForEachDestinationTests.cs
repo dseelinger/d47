@@ -148,6 +148,43 @@ public class WhatToBuyHereIsSaidOnceForEachDestinationTests
             said.Text);
     }
 
+    [Fact]
+    public async Task APickUnderTheSmallestHoldIsLeftOut()
+    {
+        var (callout, _, dispatched) = Build(new BestCargoAnswer(
+            [
+                new CargoPick("Painite", "Newholm Station", 90_000, 24, CargoLimit.Demand),
+                new CargoPick("Gold", "Newholm Station", 8_204, 25, CargoLimit.Demand),
+            ],
+            280));
+        callout.MinHold = () => 25;
+        var state = Commander();
+        var route = Route(Home, Far);
+
+        Assert.Empty(callout.Examine(Context(state, route, lines: Plotted)));
+        await RunDispatched(dispatched);
+
+        var said = Assert.Single(callout.Examine(Context(state, route))).Text;
+
+        Assert.Contains("Gold", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("Painite", said, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithEveryPickUnderTheSmallestHoldNothingIsSaid()
+    {
+        var (callout, _, dispatched) = Build(new BestCargoAnswer(
+            [new CargoPick("Painite", "Newholm Station", 90_000, 1, CargoLimit.Demand)], 280));
+        callout.MinHold = () => 25;
+        var state = Commander();
+        var route = Route(Home, Far);
+
+        Assert.Empty(callout.Examine(Context(state, route, lines: Plotted)));
+        await RunDispatched(dispatched);
+
+        Assert.Empty(callout.Examine(Context(state, route)));
+    }
+
     private static LiveRoute LiveFor(NavRoute file, string target, int jumps)
     {
         var live = new LiveRoute();

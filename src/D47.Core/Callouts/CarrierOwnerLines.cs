@@ -37,6 +37,15 @@ public static class CarrierOwnerLines
         return Lines.TryGetValue(key, out var line) ? line(owner) : null;
     }
 
+    /// <summary>Whether the line is the carrier's docking greeting, which is said as authored and never reworded.</summary>
+    public static bool IsGreeting(Announcement announcement)
+    {
+        ArgumentNullException.ThrowIfNull(announcement);
+
+        return string.Equals(announcement.Key, IncomingMessages.CarrierCannedKey, StringComparison.Ordinal)
+            && announcement.MessageKey?.StartsWith(DockingChatter, StringComparison.OrdinalIgnoreCase) == true;
+    }
+
     /// <summary>
     /// The announcement to speak when no rewrite is used: a carrier canned line with an authored line
     /// takes it, and anything else is returned unchanged.

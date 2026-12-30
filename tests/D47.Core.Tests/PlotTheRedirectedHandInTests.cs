@@ -39,7 +39,7 @@ public class PlotTheRedirectedHandInTests
         var said = Run(new MissionCallout { Offer = offer }, state, redirect);
 
         Assert.Equal(
-            "That's Courier 1 done. Hand-in moved to Jameson Memorial in Sol. Say plot it to set the course.",
+            "Mission done: Courier 1. Hand-in moved to Jameson Memorial in Sol. Say plot it to set the course.",
             Assert.Single(said).Text);
         Assert.Equal("Sol", offer.System);
     }
@@ -107,7 +107,7 @@ public class PlotTheRedirectedHandInTests
 
         var said = Run(new MissionCallout { Offer = offer }, state, redirect);
 
-        Assert.Equal("That's Courier 1 done. Hand-in moved to Jameson Memorial in Sol.", Assert.Single(said).Text);
+        Assert.Equal("Mission done: Courier 1. Hand-in moved to Jameson Memorial in Sol.", Assert.Single(said).Text);
         Assert.Null(offer.System);
     }
 
@@ -122,7 +122,7 @@ public class PlotTheRedirectedHandInTests
 
         var said = Run(callout, state, disembark, redirect);
 
-        Assert.Equal("That's Courier 1 done. Hand-in moved to Jameson Memorial in Sol.", Assert.Single(said).Text);
+        Assert.Equal("Mission done: Courier 1. Hand-in moved to Jameson Memorial in Sol.", Assert.Single(said).Text);
         Assert.Null(offer.System);
 
         var embark = Embark("Anlave");
@@ -215,7 +215,7 @@ public class PlotTheRedirectedHandInTests
 
         Assert.Equal("Hand-in for Courier 1 is in Sol. Say plot it to set the course.", said[0].Text);
         Assert.Equal(
-            "That's Courier 2 done. Hand-in moved to Ohm City in Alpha Centauri. Say plot it to set the course.",
+            "Mission done: Courier 2. Hand-in moved to Ohm City in Alpha Centauri. Say plot it to set the course.",
             said[1].Text);
         Assert.Equal("Alpha Centauri", offer.System);
     }

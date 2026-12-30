@@ -173,7 +173,7 @@ Three things have to be true, and it tells you when they are not:
   I did not honk: the discovery scanner only fires in analysis mode, and you are in combat mode.
   ```
 - **The scanner in your current fire group.** Directive 47 cannot see your fire groups. If you
-  hear "The honk did not take" after every jump, this is the likely reason.
+  hear "The honk missed. You can fire it yourself." after every jump, this is the likely reason.
 - **A fire button it can press.** A key or a mouse button works. A stick button does not,
   and you get told which device it is on.
 
@@ -186,7 +186,7 @@ within three seconds of the hold ending, and you are still flying in analysis mo
 once more. If that also produces no scan, it says so:
 
 ```text
-The honk did not take
+The honk missed. You can fire it yourself.
 ```
 
 It presses nothing into another window. If Elite is not the window in front when it is about to
@@ -198,7 +198,7 @@ once and does nothing more for that arrival:
 Cannot honk since Elite is not the active window.
 ```
 
-That line is also said in place of "The honk did not take" when a hold produced no scan and
+That line is also said in place of "The honk missed. You can fire it yourself." when a hold produced no scan and
 Elite is not in front by the end of the wait for it.
 
 It says nothing about the honk when the system's layout is already known: when Elite reports

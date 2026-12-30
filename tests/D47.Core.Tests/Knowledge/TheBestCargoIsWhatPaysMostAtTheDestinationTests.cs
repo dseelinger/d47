@@ -156,6 +156,14 @@ public class TheBestCargoIsWhatPaysMostAtTheDestinationTests
     }
 
     [Fact]
+    public void ASingleTonneIsSaidInTheSingular() =>
+        Assert.Equal(
+            "Best cargo for Away: Gold to Ray Gateway, 5,174 Cr a tonne, 5,174 Cr for 1 tonne.",
+            BestCargo.Describe(
+                "Away",
+                new BestCargoAnswer([new CargoPick("Gold", "Ray Gateway", 5_174, 1, CargoLimit.Demand)], 100)));
+
+    [Fact]
     public void TheSentenceNamesTwoHoweverManyAreKept()
     {
         var answer = new BestCargoAnswer(

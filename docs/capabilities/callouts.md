@@ -365,7 +365,7 @@ where to stop.
 and it becomes urgent when the jump beyond it is further than your range:
 
 ```text
-Route warning. Hyades Sector DB-X d1-112 is class T and cannot be scooped, and the jump beyond
+Route warning. Hyades Sector DB-X d1-112 is a brown dwarf and cannot be scooped, and the jump beyond
 it is 61.2 light years against a maximum range of 52.3. Replot before you jump.
 ```
 
@@ -2032,7 +2032,7 @@ When a mission is redirected, D47 also says where the hand-in moved
 ([#663](https://github.com/dseelinger/d47/issues/663)):
 
 ```text
-That's Courier 4 done. Hand-in moved to Jameson Memorial in Sol. Say plot it to set the course.
+Mission done: Courier 4. Hand-in moved to Jameson Memorial in Sol. Say plot it to set the course.
 ```
 
 Saying "plot it", "plot the hand-in" or "set course for the hand-in" then plots that system, or copies
@@ -2129,7 +2129,8 @@ Some lines are put to the model at every percentage, `0` included:
 - promotions, a codex entry that may be a first for its region, and notable ships;
 - the recap of your last session and the figures your core pays attention to;
 - briefings from your Power's handler and your campaign contacts, and a mission line tied to your story;
-- the stock lines your own carrier sends by radio.
+- the stock lines your own carrier sends by radio, except its greeting as you dock, which is always "Welcome
+  back" and your name.
 
 A message another player typed is never reworded, at any percentage, and neither is a callout that is
 always said as written, such as fuel, danger and route progress. A station's notice that you have entered
@@ -2161,7 +2162,9 @@ In credits, default 500,000. The least a planet would pay if mapped efficiently 
 #### Trading Mode hold {#trading-mode-min-hold}
 
 In tonnes, 1 to 50, default 25. [Trading Mode](#trading-mode) says nothing when your cargo capacity
-less the limpets aboard is under this, which keeps it quiet in a ship you are not trading in.
+less the limpets aboard is under this, which keeps it quiet in a ship you are not trading in. It also leaves out a
+commodity it could move fewer tonnes of than this, and says nothing when that leaves none. Asking for the
+best cargo still names it.
 
 #### Home system {#home-system}
 

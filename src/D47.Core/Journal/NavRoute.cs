@@ -137,7 +137,7 @@ public static class StarClasses
         "N" => "a neutron star",
         "H" or "SupermassiveBlackHole" => "a black hole",
         { } dwarf when IsWhiteDwarf(dwarf) => "a white dwarf",
-        { } other => SpeakClass(other),
+        { } other => StarClassText.Spoken(other) ?? SpeakClass(other),
     };
 
     private static string SpeakClass(string starClass)

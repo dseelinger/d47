@@ -40,7 +40,7 @@ public class ASpeechHoldSilencesTheFirstRunTests
     {
         var (voice, provider) = Build();
 
-        await voice.AnnounceAsync(new Announcement("fuel", "Bolones is class Y — no fuel there.") { Cue = AlertCue.Interdiction });
+        await voice.AnnounceAsync(new Announcement("fuel", "Bolones is a brown dwarf — no fuel there.") { Cue = AlertCue.Interdiction });
 
         Assert.Empty(provider.Texts);
     }
@@ -70,7 +70,7 @@ public class ASpeechHoldSilencesTheFirstRunTests
     {
         var (voice, provider) = Build();
 
-        await voice.AnnounceAsync("Bolones is class Y — no fuel there.");
+        await voice.AnnounceAsync("Bolones is a brown dwarf — no fuel there.");
         voice.Held = false;
         await Task.Delay(100, TestContext.Current.CancellationToken);
 

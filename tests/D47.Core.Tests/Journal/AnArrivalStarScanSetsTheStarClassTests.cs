@@ -74,7 +74,13 @@ public class AnArrivalStarScanSetsTheStarClassTests
     [InlineData("M_RedGiant", "class M red giant")]
     [InlineData("M_RedSuperGiant", "class M red supergiant")]
     [InlineData("K", "class K")]
-    public void GiantCodesAreSpokenInWords(string code, string spoken)
+    [InlineData("L", "a brown dwarf")]
+    [InlineData("T", "a brown dwarf")]
+    [InlineData("Y", "a brown dwarf")]
+    [InlineData("TTS", "a T Tauri star")]
+    [InlineData("AeBe", "a Herbig star")]
+    [InlineData("MS", "class MS")]
+    public void StarCodesAreSpokenInWords(string code, string spoken)
     {
         Assert.Equal(spoken, StarClasses.Speak(code));
     }

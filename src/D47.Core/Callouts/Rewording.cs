@@ -47,6 +47,11 @@ public sealed class Rewording(RewordChance chance, ILogger? logger)
             return announcement;
         }
 
+        if (CarrierOwnerLines.IsGreeting(announcement))
+        {
+            return AsWritten(announcement, "owner's greeting", ship, commanderName, checkFacts: false);
+        }
+
         if (!hasModel)
         {
             return AsWritten(announcement, "no model", ship, commanderName, checkFacts: false);
