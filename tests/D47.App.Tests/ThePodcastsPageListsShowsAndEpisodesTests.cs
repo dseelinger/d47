@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using D47.App.Panel;
+using D47.App.Theming;
 using D47.Core.Audio;
 using D47.Core.Capabilities.Builtin;
 using D47.Core.Configuration;
@@ -64,7 +65,7 @@ public class ThePodcastsPageListsShowsAndEpisodesTests
             Host = new PodcastsHost(
                 Settings,
                 player,
-                () => [.. shows.Where(show => Feeds.Contains(show.Feed))],
+                () => [.. shows.Where(show => Feeds.Contains(show.Feed)).Select(show => show with { })],
                 () => Feeds,
                 () =>
                 {
@@ -147,6 +148,41 @@ public class ThePodcastsPageListsShowsAndEpisodesTests
 
         window.Close();
     }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheShowWhoseEpisodesAreListedIsTheOnlySelectedRow(bool big)
+    {
+        using var look = AppLook.PutForCapture(ThemeCatalog.Elite);
+        var fixture = new Fixture();
+        var panel = new PanelView { DataContext = new PanelViewModel() };
+        var page = new PodcastsPage(fixture.Host, panel.Nav, big: big);
+        var window = new Window { Content = page, Width = 1280, Height = 900 };
+
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal([FeedOne.AbsoluteUri], SelectedShows(page));
+
+        Click(page.GetVisualDescendants().OfType<Button>().First(button => button.Name == PodcastsPage.ShowName && (string?)button.Tag == FeedTwo.AbsoluteUri));
+        Assert.Equal([FeedTwo.AbsoluteUri], SelectedShows(page));
+
+        await page.RefreshAsync();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal([FeedTwo.AbsoluteUri], SelectedShows(page));
+
+        Click(Named(page, PodcastsPage.EpisodeName));
+        Assert.NotNull(fixture.Host.Player.State);
+        Assert.Equal([FeedTwo.AbsoluteUri], SelectedShows(page));
+        window.SaveFrame(big ? "podcasts-selected-big.png" : "podcasts-selected-desktop.png");
+
+        window.Close();
+    }
+
+    private static IReadOnlyList<string?> SelectedShows(Control root) =>
+        [.. root.GetVisualDescendants().OfType<Button>()
+            .Where(button => button.Name == PodcastsPage.ShowName && button.Classes.Contains(ListRow.SelectedClass))
+            .Select(button => button.Tag as string)];
 
     private static IEnumerable<string> NavLabel(PanelView panel) => panel.Nav.Roots(PanelTab.Media).Select(root => root.Word);
 

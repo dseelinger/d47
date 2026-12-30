@@ -373,7 +373,7 @@ public sealed class PodcastsPage : UserControl, IPageSummary, IPageChrome
                 Content = dock,
             };
             AutomationProperties.SetName(row, show.Show.Title);
-            ListRow.Dress(row, ReferenceEquals(show, chosen));
+            ListRow.Dress(row, string.Equals(show.Feed.AbsoluteUri, chosen?.Feed.AbsoluteUri, StringComparison.Ordinal));
             row.Click += (_, _) =>
             {
                 _host.Selected = show.Feed.AbsoluteUri;
