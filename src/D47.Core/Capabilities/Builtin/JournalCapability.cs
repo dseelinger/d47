@@ -279,11 +279,12 @@ public static class JournalCapability
                     Name = "get_ship",
                     Exercise =
                         "Say \"what am I flying\". The reply names the ship and reports its hull, fuel, cargo and "
-                        + "fitted modules. Say \"my jump range\" to hear the unladen jump range alone.",
+                        + "fitted modules. Say \"my jump range\" to hear the unladen jump range alone, or "
+                        + "\"how many limpets do I have\" to hear the limpets aboard alone.",
                     AlwaysLoaded = true,
                     Description =
                         "Report a ship: type, name, hull health, jump range, fuel, cargo held and capacity, "
-                        + "and the modules fitted. Omit ship for the one the Commander is flying, live where "
+                        + "limpets aboard, and the modules fitted. Omit ship for the one the Commander is flying, live where "
                         + "the journal has described it this session and remembered otherwise. Name any other "
                         + "ship they own to read it from the loadout last seen for it, dated.",
                     Parameters =
@@ -293,8 +294,12 @@ public static class JournalCapability
                             "jump_range",
                             "Answer with the unladen jump range alone. Set it only when they asked "
                             + "for the jump range and nothing else about the ship."),
+                        ToolParameter.Flag(
+                            "limpets",
+                            "Answer with the number of limpets aboard the ship being flown alone. Set it only "
+                            + "when they asked about limpets and nothing else about the ship."),
                     ],
-                    Commands = [.. Asking(Flying), .. Asking(JumpRange, WithJumpRange)],
+                    Commands = [.. Asking(Flying), .. Asking(JumpRange, WithJumpRange), .. Asking(Limpets, WithLimpets)],
                     Handler = (arguments, _) => Task.FromResult(DescribeShip(gameState, arguments)),
                 },
                 new ToolDefinition
@@ -903,6 +908,9 @@ public static class JournalCapability
     private static readonly IReadOnlyDictionary<string, string> WithJumpRange =
         new Dictionary<string, string>(StringComparer.Ordinal) { ["jump_range"] = "true" };
 
+    private static readonly IReadOnlyDictionary<string, string> WithLimpets =
+        new Dictionary<string, string>(StringComparer.Ordinal) { ["limpets"] = "true" };
+
     private static readonly IReadOnlyDictionary<string, string> WithShips =
         new Dictionary<string, string>(StringComparer.Ordinal) { ["ships"] = "true" };
 
@@ -943,6 +951,11 @@ public static class JournalCapability
     private static readonly string[] JumpRange =
     [
         "what is my jump range", "what's my jump range", "my jump range", "jump range",
+    ];
+
+    private static readonly string[] Limpets =
+    [
+        "how many limpets do i have", "do i have any limpets", "how many limpets are aboard",
     ];
 
     private static readonly string[] Held =
@@ -1224,6 +1237,12 @@ public static class JournalCapability
 
         var named = arguments.Text("ship")?.Trim();
         var rangeOnly = arguments.TryGetBoolean("jump_range", out var wantsRange) && wantsRange;
+        var limpetsOnly = arguments.TryGetBoolean("limpets", out var wantsLimpets) && wantsLimpets;
+
+        if (limpetsOnly && named is null)
+        {
+            return ToolResult.Ok(DescribeLimpets(active.Hold));
+        }
 
         if (named is null)
         {
@@ -1252,10 +1271,27 @@ public static class JournalCapability
         }
 
         var isCurrent = active.Ship.IsKnown && active.Ship.ShipId == found.Loadout.ShipId;
+
+        if (limpetsOnly)
+        {
+            return ToolResult.Ok(isCurrent
+                ? DescribeLimpets(active.Hold)
+                : $"I only know the hold of the ship you are flying, not {found.Loadout.Describe()}.");
+        }
+
         return rangeOnly
             ? JumpRangeOnly(found.Loadout, named: true, isCurrent ? null : found.SeenAt)
             : Report(active, found.Loadout, isFlown: isCurrent, isCurrent ? null : found.SeenAt);
     }
+
+    private static string DescribeLimpets(CargoHold hold) =>
+        hold is not { IsKnown: true, IsShip: true }
+            ? "I have not read your ship's hold, so I do not know how many limpets are aboard."
+            : hold.Of(LimpetCallout.Limpet) is > 0 and var limpets
+                ? $"{LimpetCount(limpets)} aboard."
+                : "No limpets aboard.";
+
+    private static string LimpetCount(int count) => count == 1 ? "1 limpet" : $"{count} limpets";
 
     private static ToolResult JumpRangeOnly(ShipLoadout ship, bool named, DateTimeOffset? seenAt)
     {
@@ -1303,6 +1339,7 @@ public static class JournalCapability
             // remembered ship's last-seen capacity.
             metrics.Add(seenAt is null && active.Hold is { IsKnown: true, IsShip: true } hold
                 ? $"cargo {hold.Count}/{cargo} t"
+                  + (hold.Of(LimpetCallout.Limpet) is > 0 and var limpets ? $" including {LimpetCount(limpets)}" : "")
                 : $"cargo capacity {cargo} t");
         }
 

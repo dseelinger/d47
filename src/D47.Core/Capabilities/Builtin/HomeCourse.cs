@@ -25,6 +25,21 @@ public static class HomeCourse
         "plot a route home",
     ];
 
+    /// <summary>The questions <c>get_home_system</c> answers without a model.</summary>
+    public static readonly string[] Questions =
+    [
+        "what's my home system",
+        "what is my home system",
+        "where is home",
+        "where's home",
+        "where is my home system",
+        "where's my home system",
+    ];
+
+    /// <summary>The answer to <see cref="Questions"/>.</summary>
+    public static string Describe(string? homeSystem) =>
+        string.IsNullOrWhiteSpace(homeSystem) ? NotSet : $"Your home system is {homeSystem.Trim()}.";
+
     public static bool IsHome(string? system) =>
         string.Equals(system?.Trim(), Word, StringComparison.OrdinalIgnoreCase);
 

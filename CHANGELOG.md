@@ -18,6 +18,8 @@ Changed: your core repeats itself less.
 - When route progress is due and the next star is a white dwarf or neutron star, D47 says one line instead of two: "2 jumps remaining. Next is a white dwarf, LHS 4058. Throttle down on arrival."
 - Idle remarks from **In Ship chatter** no longer mention how many people live in the system.
 
+Fixed: ask "what's my home system" or "where is home" and D47 answers "Your home system is Sol." Ask "do I have any limpets" or "how many limpets do I have" and it answers "16 limpets aboard." or "No limpets aboard." Neither needs a language model. The ship report also names the limpets beside the cargo figure. Before, D47 said it had no record of your home system, and reported the cargo without saying what was in it.
+
 Fixed: D47 no longer speaks a line the model did not finish, such as "Thanks. Could the hangar f". An overheard exchange keeps its complete lines, the Narrator keeps complete sentences, and a reworded callout is said in its original words. The model also has more room to finish chatter and narration, and five more seconds for chatter.
 
 Fixed: "set course for Diaguandri" now sets the course when a language model is set up, and so does "set course for there" after D47 has named a system. Before, D47 answered a destination of one word with "Did you mean 'set course for objective', or 'set course for home'?" and plotted nothing. A misheard command, such as "set coarse for home", is still offered the phrase it is close to.

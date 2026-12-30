@@ -2169,6 +2169,14 @@ Where you consider home, for the arrival callout. It is per Commander: each Comm
 machine has their own, and it is blank until they set one. There is no
 default — no journal event reports that.
 
+Ask for it, and D47 answers without a language model:
+
+> "what's my home system" / "where is home"
+
+```
+Your home system is Sol.
+```
+
 ---
 
 **The model can ask what Directive 47 is watching for; it cannot switch a warning off.** Every
@@ -2481,6 +2489,14 @@ nothing you say reaches it. Saying "Narrator" starts no conversation with it.
 #### `get_callouts`
 
 Read-only. Takes no arguments.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
+```
+
+#### `get_home_system`
+
+Read-only. Takes no arguments. Reads the [Home system](#home-system) row, or says none is set.
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}

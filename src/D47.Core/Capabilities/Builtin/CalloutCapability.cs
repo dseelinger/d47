@@ -125,6 +125,10 @@ public static class CalloutCapability
     public const string RouteEveryKey = "callouts.routeEveryNJumps";
     public const string LongJumpSecondsKey = "callouts.longJumpSeconds";
     public const string HomeSystemKey = "callouts.homeSystem";
+
+    /// <summary>The tool that reads the home system back.</summary>
+    public const string HomeSystemTool = "get_home_system";
+
     /// <summary>One line at the start of a session, picking up where the Commander left off (Phase 31).</summary>
     public const string ContinuityKey = "callouts.continuity";
 
@@ -158,7 +162,10 @@ public static class CalloutCapability
     public const string NarratorSecondsKey = "callouts.narratorSeconds";
     public const string NarratorMaxSecondsKey = "callouts.narratorMaxSeconds";
 
-    public static CapabilityDescriptor Create(Func<string> describe, RegionFirstReporting? regionFirsts = null) => new()
+    public static CapabilityDescriptor Create(
+        Func<string> describe,
+        RegionFirstReporting? regionFirsts = null,
+        Func<string?>? homeSystem = null) => new()
     {
         Id = Id,
         Group = "Voice",
@@ -195,6 +202,18 @@ public static class CalloutCapability
                 Description =
                     "List the things D47 announces without being asked, and whether each one is currently on.",
                 Handler = (_, _) => Task.FromResult(ToolResult.Ok(describe())),
+            },
+            new ToolDefinition
+            {
+                Name = HomeSystemTool,
+                Exercise =
+                    "Say \"what's my home system\". The reply names the system in the Home system row, or says "
+                    + "you have not set one.",
+                Description =
+                    "Read the Commander's current home system, as they set it, or that none is set. It does not "
+                    + "set or suggest one.",
+                Commands = [.. HomeCourse.Questions.Select(phrase => new ToolCommandPhrase(phrase))],
+                Handler = (_, _) => Task.FromResult(ToolResult.Ok(HomeCourse.Describe(homeSystem?.Invoke()))),
             },
             RegionFirstReporting.Definition(regionFirsts),
         ],

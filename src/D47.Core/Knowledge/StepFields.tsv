@@ -1644,6 +1644,7 @@ ToolRun	Tool	string	get_galnet_article	no
 ToolRun	Tool	string	get_goal_step	no
 ToolRun	Tool	string	get_goals	no
 ToolRun	Tool	string	get_headset_status	no
+ToolRun	Tool	string	get_home_system	no
 ToolRun	Tool	string	get_journal_reminders	no
 ToolRun	Tool	string	get_listening_status	no
 ToolRun	Tool	string	get_material_farming_route	no
