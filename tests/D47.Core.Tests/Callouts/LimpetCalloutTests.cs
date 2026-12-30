@@ -249,6 +249,67 @@ public class LimpetCalloutTests
             StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A 256 tonne ship with a limpet controller and no limpets, carrying <paramref name="silver"/>, after a
+    /// run that refined <paramref name="refined"/> tonnes of it and was closed by <paramref name="closing"/>.
+    /// </summary>
+    private static CommanderGameState Hauler(int silver, int refined = 0, JournalEvent? closing = null)
+    {
+        var state = Commander(256, 0, "Ship", "int_dronecontrol_collection_size3_class5");
+
+        for (var tonne = 0; tonne < refined; tonne++)
+        {
+            state.Apply(Event("MiningRefined", ("Type", "$silver_name;"), ("Type_Localised", "Silver")));
+        }
+
+        state.Apply(closing ?? Docked());
+        state.Hold = state.Hold with { Items = [new CargoItem("silver", silver)], Count = silver };
+
+        return state;
+    }
+
+    [Theory]
+    [InlineData(200, false)]
+    [InlineData(128, false)]
+    [InlineData(127, true)]
+    public void CargoFillingHalfTheHoldIsHaulingAndSaysNothing(int silver, bool reminded)
+    {
+        Assert.Equal(reminded, Callout().Examine(Context(Hauler(silver))).Any());
+    }
+
+    [Theory]
+    [InlineData(200, 200, true)]
+    [InlineData(200, 20, false)]
+    public void CargoRefinedInTheRunThisDockingClosedIsNotHauling(int silver, int refined, bool reminded)
+    {
+        Assert.Equal(reminded, Callout().Examine(Context(Hauler(silver, refined))).Any());
+    }
+
+    [Fact]
+    public void RefiningMoreThanIsAboardDoesNotOffsetOtherCargo()
+    {
+        var state = Hauler(silver: 20, refined: 200);
+        state.Hold = state.Hold with { Items = [.. state.Hold.Items, new CargoItem("gold", 150)], Count = 170 };
+
+        Assert.Empty(Callout().Examine(Context(state)));
+    }
+
+    [Fact]
+    public void ARunClosedByAnEarlierDockingDoesNotCountAsJustMined()
+    {
+        var earlier = Event("Docked", ("timestamp", "2026-08-21T16:00:00Z"));
+
+        Assert.Empty(Callout().Examine(Context(Hauler(200, refined: 200, closing: earlier))));
+    }
+
+    [Fact]
+    public void LimpetsAreNotCountedAsCargoBeingHauled()
+    {
+        var callout = new LimpetCallout { Floor = () => 64, Percent = () => 80 };
+
+        Assert.Single(callout.Examine(Context(Commander(256, 200))));
+    }
+
     /// <summary>The thresholds are read through, so moving a slider takes effect at once.</summary>
     [Fact]
     public void TheThresholdsAreReadEveryTimeRatherThanCaptured()

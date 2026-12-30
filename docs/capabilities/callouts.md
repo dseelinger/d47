@@ -1014,7 +1014,8 @@ No limpets aboard, and this station sells them. You have 256 tonnes to fill. Buy
 ```
 
 The reminder is not given to a ship with no limpet controller fitted, of any kind. Where D47
-cannot tell what is fitted, it is given.
+cannot tell what is fitted, it is given. It is also not given when cargo you did not just mine fills
+half the hold or more.
 
 Limpets are bought through **Advanced Maintenance**, not the commodity market — which is why D47
 looks for the station's re-arm service rather than reading its market. Most stations have it; the

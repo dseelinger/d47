@@ -460,10 +460,10 @@ public static class CalloutCapability
                 "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
                 + "open Settings › Your core › Mining and materials, group Mining and material callouts, and turn "
                 + "Limpet reminders on (it is off by default). Dock at a station that sells limpets with a big "
-                + "hold and few limpets aboard: D47 reminds you to buy some. It is silent when you already carry "
-                + "enough. Say \"stop calling out limpet reminders\": the row shows off and that is no longer said. "
-                + "Say \"start calling out limpet reminders\" and the row shows on. The row is absent while Speak "
-                + "without being asked is off.",
+                + "hold and few limpets aboard: D47 reminds you to buy some. It is silent when you carry enough "
+                + "limpets or are hauling cargo. Say \"stop calling out limpet reminders\": the row shows "
+                + "off and that is no longer said. Say \"start calling out limpet reminders\" and the row shows "
+                + "on. The row is absent while Speak without being asked is off.",
                 "Limpet reminders",
                 "On docking somewhere that sells limpets, with a big hold and few aboard. Off by default: "
                 + "it is for Commanders who fly limpets.",
@@ -2169,8 +2169,8 @@ public static class CalloutCapability
                 "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
                 + "open Settings › Your core › Mining and materials, group Mining and material callouts, with "
                 + "Limpet reminders on, and set Only remind me about limpets above to 64. Dock at a station that "
-                + "sells limpets in a ship with a hold over 64 tonnes and few limpets aboard: D47 reminds you. In "
-                + "a ship with a hold of 64 tonnes or less it is silent.",
+                + "sells limpets in a ship with a hold over 64 tonnes, few limpets aboard and the hold otherwise "
+                + "empty: D47 reminds you. In a ship with a hold of 64 tonnes or less it is silent.",
             Advanced = true,
             Label = "Only remind me about limpets above",
             Help = "Cargo capacity, in tonnes. Below it you are not running limpets and the reminder is noise.",
@@ -2200,7 +2200,8 @@ public static class CalloutCapability
                 "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
                 + "open Settings › Your core › Mining and materials, group Mining and material callouts, with "
                 + "Limpet reminders on, and set Remind me when limpets are under to 5. In a 256 tonne hold, dock "
-                + "where limpets are sold with 12 limpets aboard: D47 reminds you. With 13 or more it is silent.",
+                + "where limpets are sold with 12 limpets aboard and the hold otherwise empty: D47 reminds you. With "
+                + "13 or more it is silent.",
             Advanced = true,
             Label = "Remind me when limpets are under",
 

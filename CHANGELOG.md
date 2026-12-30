@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: **Limpet reminders** no longer tells you to buy limpets when you dock hauling cargo, which means that cargo you did not just mine fills half the hold or more. Limpets do not count as cargo here. You are still reminded when you come back from mining with a full hold.
+
 Fixed: D47 no longer speaks a line the model did not finish, such as "Thanks. Could the hangar f". An overheard exchange keeps its complete lines, the Narrator keeps complete sentences, and a reworded callout is said in its original words. The model also has more room to finish chatter and narration, and five more seconds for chatter.
 
 Fixed: "set course for Diaguandri" now sets the course when a language model is set up, and so does "set course for there" after D47 has named a system. Before, D47 answered a destination of one word with "Did you mean 'set course for objective', or 'set course for home'?" and plotted nothing. A misheard command, such as "set coarse for home", is still offered the phrase it is close to.

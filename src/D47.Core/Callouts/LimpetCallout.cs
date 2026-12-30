@@ -23,6 +23,8 @@ public sealed class LimpetCallout(ILogger? logger = null) : ICallout
     /// <summary>The service that gates Advanced Maintenance, and therefore limpets.</summary>
     public const string Service = "rearm";
 
+    private const int HaulingPercent = 50;
+
     /// <summary>
     /// The smallest hold worth reminding about, in tonnes, and the limpet threshold as a percentage of
     /// that hold's capacity — the Commander's ruling, 2026-08-21.
@@ -61,6 +63,11 @@ public sealed class LimpetCallout(ILogger? logger = null) : ICallout
                 continue;
             }
 
+            if (Hauling(state, journalEvent, capacity))
+            {
+                continue;
+            }
+
             var held = state.Hold.Of(Limpet);
 
             // Percent of capacity, stated as a multiplication so no rounding is invented: held×100 against
@@ -86,6 +93,22 @@ public sealed class LimpetCallout(ILogger? logger = null) : ICallout
 
         return state.Fitted(Controller, asking, logger) is not false
             || state.Fitted(MultiController, asking, logger) is not false;
+    }
+
+    /// <summary>
+    /// Whether cargo other than limpets, less what was refined in the run this docking closed, fills at least
+    /// <see cref="HaulingPercent"/> of the hold.
+    /// </summary>
+    private static bool Hauling(CommanderGameState state, JournalEvent docked, int capacity)
+    {
+        var cargo = state.Hold.Items.Where(item => item.Symbol != Limpet).Sum(item => item.Count);
+
+        if (state.Mining.Last is { ClosedBy: "Docked" } run && run.ClosedAt == docked.Timestamp)
+        {
+            cargo -= run.Refined.Values.Sum(material => Math.Min(material.Tonnes, state.Hold.Of(material.Symbol)));
+        }
+
+        return cargo * 100 >= capacity * HaulingPercent;
     }
 
     private static bool Sells(JournalEvent journalEvent) =>
