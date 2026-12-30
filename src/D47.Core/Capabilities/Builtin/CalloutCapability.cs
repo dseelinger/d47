@@ -382,12 +382,12 @@ public static class CalloutCapability
                 ArrivalKey,
                 "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
                 + "open Settings › Your core › Exploring, group Exploration callouts, and find Arrivals (on by "
-                + "default). Arrive in your home system, or a system holding your carrier or stored ships: "
-                + "D47 says so on arrival. Say \"stop calling out arrivals\": the row "
+                + "default). Arrive in your home system, or elsewhere in a system holding your carrier or stored "
+                + "ships: D47 says so on arrival. Say \"stop calling out arrivals\": the row "
                 + "shows off and that is no longer said. Say \"start calling out arrivals\" and the row shows on. "
                 + "The row is absent while Speak without being asked is off.",
                 "Arrivals",
-                "Your home system, where your carrier is, and ships you have stored there.",
+                "Your home system, and elsewhere where your carrier is and ships you have stored there.",
                 "arrival",
                 "arrivals",
                 s => s.Callouts.Arrival,
@@ -428,11 +428,11 @@ public static class CalloutCapability
                 "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
                 + "open Settings › Your core › Mining and materials, group Mining and material callouts, and find "
                 + "Material milestones (on by default). Collect a material you have none of: D47 names it. Keep "
-                + "collecting and it reports progress toward a full stock. Say \"stop calling out materials\": the "
+                + "collecting and it says how many you have when the stock is half full, and again when it is full. Say \"stop calling out materials\": the "
                 + "row shows off and that is no longer said. Say \"start calling out materials\" and the row shows "
                 + "on. The row is absent while Speak without being asked is off.",
                 "Material milestones",
-                "The first unit of a material, and progress towards a full stock where the cap is known.",
+                "The first unit of a material, then half full and full where the cap is known.",
                 "materials",
                 "materials",
                 s => s.Callouts.Materials,
@@ -1215,7 +1215,7 @@ public static class CalloutCapability
                 + "and that is no longer said. Say \"start calling out powerplay merits\" and the row shows on. The "
                 + "row is absent while Speak without being asked is off.",
                 "Powerplay merits",
-                "Which way the merit modifier leans, on first entering normal space in a Powerplay system you can reinforce or undermine.",
+                "Which way the merit modifier leans, once a day on entering normal space in a Powerplay system you can reinforce or undermine.",
                 "powerplay-merits",
                 "powerplay merits",
                 s => s.Callouts.PowerplayMerits,

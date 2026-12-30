@@ -10,6 +10,14 @@
 
 Fixed: **Limpet reminders** no longer tells you to buy limpets when you dock hauling cargo, which means that cargo you did not just mine fills half the hold or more. Limpets do not count as cargo here. You are still reminded when you come back from mining with a full hold.
 
+Changed: your core repeats itself less.
+
+- The Powerplay merit line, such as "Undermining here earns fifteen percent more merits.", is said at most once a day in each system. Before, it was said every time you came back.
+- A material is announced when it is half full and when it is full, and no longer at 25 and 75 percent. The half-full line gives the count alone: "Iron, 151 of 300."
+- Arriving in your home system is one line, "Home. Welcome back to Sol." Your carrier and stored ships are mentioned only in other systems.
+- When route progress is due and the next star is a white dwarf or neutron star, D47 says one line instead of two: "2 jumps remaining. Next is a white dwarf, LHS 4058. Throttle down on arrival."
+- Idle remarks from **In Ship chatter** no longer mention how many people live in the system.
+
 Fixed: D47 no longer speaks a line the model did not finish, such as "Thanks. Could the hangar f". An overheard exchange keeps its complete lines, the Narrator keeps complete sentences, and a reworded callout is said in its original words. The model also has more room to finish chatter and narration, and five more seconds for chatter.
 
 Fixed: "set course for Diaguandri" now sets the course when a language model is set up, and so does "set course for there" after D47 has named a system. Before, D47 answered a destination of one word with "Did you mean 'set course for objective', or 'set course for home'?" and plotted nothing. A misheard command, such as "set coarse for home", is still offered the phrase it is close to.

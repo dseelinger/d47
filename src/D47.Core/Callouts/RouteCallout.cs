@@ -23,6 +23,8 @@ public sealed class RouteCallout(ILogger? logger = null) : ICallout
     /// <summary>How often to say how far there is left to go, in jumps.</summary>
     public int EveryNJumps { get; set; } = 5;
 
+    private static readonly TimeSpan ProgressCooldown = TimeSpan.FromSeconds(20);
+
     private string? _lastAnnouncedSystem;
     private int _jumpsSinceProgress;
 
@@ -91,15 +93,14 @@ public sealed class RouteCallout(ILogger? logger = null) : ICallout
         _lastAnnouncedSystem = current;
 
         var next = ahead[0];
-        var reported = false;
 
         foreach (var announcement in Speak(state, next.StarSystem, next.StarClass, ahead.Count))
         {
-            reported |= announcement.Key == "route.progress";
             yield return announcement;
         }
 
-        if (!reported)
+        // Speak resets the count on a reporting jump.
+        if (_jumpsSinceProgress != 0)
         {
             yield break;
         }
@@ -118,31 +119,41 @@ public sealed class RouteCallout(ILogger? logger = null) : ICallout
         }
     }
 
-    /// <summary>The hazard on the next jump, and on a reporting jump the jumps left and the next system.</summary>
+    /// <summary>One line: the hazard on the next jump, the jumps left and the next system on a reporting jump, or both together.</summary>
     private IEnumerable<Announcement> Speak(CommanderGameState state, string nextSystem, string? nextClass, int remaining)
     {
-        // A hazard on the very next jump outranks the progress report and is said whether or not this was a
-        // reporting jump.
+        var reporting = EveryNJumps > 0 && _jumpsSinceProgress >= EveryNJumps;
+        var left = $"{remaining} jump{(remaining == 1 ? "" : "s")} remaining.";
+
+        if (reporting)
+        {
+            _jumpsSinceProgress = 0;
+        }
+
+        // A hazard on the very next jump is said whether or not this is a reporting jump.
         if (StarClasses.IsHazardous(nextClass))
         {
             yield return new Announcement(
                 "route.hazard",
-                $"Next jump is {StarClasses.Speak(nextClass)} at {nextSystem}. "
+                (reporting
+                    ? $"{left} Next is {StarClasses.Speak(nextClass)}, {nextSystem}. "
+                    : $"Next jump is {StarClasses.Speak(nextClass)} at {nextSystem}. ")
                 + "Throttle down on arrival.",
                 CalloutUrgency.Urgent)
             {
-                Cooldown = TimeSpan.FromMinutes(1),
+                // Shorter on a reporting jump, so a hazard line said just before does not silence the report.
+                Cooldown = reporting ? ProgressCooldown : TimeSpan.FromMinutes(1),
             };
+
+            yield break;
         }
 
-        if (_jumpsSinceProgress < EveryNJumps || EveryNJumps <= 0)
+        if (!reporting)
         {
             yield break;
         }
 
-        _jumpsSinceProgress = 0;
-
-        var report = $"{remaining} jump{(remaining == 1 ? "" : "s")} remaining. Next is {nextSystem}";
+        var report = $"{left} Next is {nextSystem}";
 
         // Scoopability of the next star, stated only when the class is actually known.
         var scoopable = state.Fitted(ShipLoadout.FuelScoop, "FSDJump", logger) is false
@@ -158,7 +169,7 @@ public sealed class RouteCallout(ILogger? logger = null) : ICallout
 
         yield return new Announcement("route.progress", report)
         {
-            Cooldown = TimeSpan.FromSeconds(20),
+            Cooldown = ProgressCooldown,
         };
     }
 }

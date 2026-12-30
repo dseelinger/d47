@@ -13,7 +13,8 @@ internal static class SystemTopics
     internal const int ShipRemarkOffset = 53;
 
     /// <summary>Every topic the journal location supports; a null or <c>None</c> field gives none.</summary>
-    internal static List<string> Known(JournalLocation? place)
+    /// <param name="population">Whether how many people live there is one of them.</param>
+    internal static List<string> Known(JournalLocation? place, bool population = true)
     {
         List<string> known = [];
 
@@ -32,9 +33,9 @@ internal static class SystemTopics
             known.Add($"living with the {state} the local faction is in");
         }
 
-        if (place?.Population is > 0 and var population)
+        if (population && place?.Population is > 0 and var people)
         {
-            known.Add($"living in {Describe(population)}");
+            known.Add($"living in {Describe(people)}");
         }
 
         if (place?.ControllingPower is { Length: > 0 } power && !IsNone(power))
@@ -81,9 +82,9 @@ internal static class SystemTopics
         (noun[0] is 'A' or 'E' or 'I' or 'O' or 'U' ? "an " : "a ") + noun;
 
     /// <summary>One topic for the exchange at <paramref name="index"/>, on one index in three; null otherwise.</summary>
-    internal static string? For(int index, int oneInThreeOffset, int topicOffset, JournalLocation? place)
+    internal static string? For(int index, int oneInThreeOffset, int topicOffset, JournalLocation? place, bool population = true)
     {
-        var known = Known(place);
+        var known = Known(place, population);
 
         return known.Count == 0 || !NpcChatter.Pick(index, oneInThreeOffset, OneInThree)
             ? null

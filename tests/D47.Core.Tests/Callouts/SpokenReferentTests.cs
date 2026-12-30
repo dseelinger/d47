@@ -163,6 +163,7 @@ public class SpokenReferentTests
     [InlineData("Home. Welcome back to Sol.")]
     [InlineData("You've done it. You arrived at Sol.")]
     [InlineData("Next jump is a white dwarf at Sol. Throttle down on arrival.")]
+    [InlineData("2 jumps remaining. Next is a white dwarf, Sol. Throttle down on arrival.")]
     [InlineData("1 jump remaining. Next is Sol, a white dwarf — not scoopable.")]
     [InlineData("Plotting the course to Sol.")]
     [InlineData("Arrival confirmed. Sol, well done.")]

@@ -28,47 +28,47 @@ public class TheFullestMaterialIsSpokenFirstTests
     [Fact]
     public void LinesOnSeparateTicksAreSaidFullestFirst()
     {
-        Holding(("iron", 24, 100), ("nickel", 99, 100), ("carbon", 49, 100));
+        Holding(("iron", 49, 100), ("nickel", 99, 100), ("carbon", 49, 100));
 
         Tick(0, ("iron", 1));
         Tick(0.7, ("nickel", 1));
-        Tick(1.4, ("carbon", 1));
+        Tick(1.4, ("carbon", 2));
         Quiet(1.5, 3);
 
         Assert.Equal(
-            ["nickel is full. 100 of 100.", "carbon at 50 percent. 50 of 100.", "iron at 25 percent. 25 of 100."],
+            ["nickel is full. 100 of 100.", "carbon, 51 of 100.", "iron, 50 of 100."],
             Texts);
     }
 
     [Fact]
     public void TheOrderIsByShareOfCapacityAndNotByCount()
     {
-        Holding(("iron", 60, 250), ("nickel", 70, 100));
+        Holding(("iron", 120, 250), ("nickel", 45, 100));
 
-        Tick(0, ("iron", 40));
-        Tick(0.5, ("nickel", 5));
+        Tick(0, ("iron", 10));
+        Tick(0.5, ("nickel", 15));
         Quiet(0.6, 3);
 
-        Assert.Equal(["nickel at 75 percent. 75 of 100.", "iron at 25 percent. 100 of 250."], Texts);
+        Assert.Equal(["nickel, 60 of 100.", "iron, 130 of 250."], Texts);
     }
 
     [Fact]
     public void AFirstUnitIsPlacedByItsOwnShareAndComesDirectlyBeforeItsMilestone()
     {
-        Holding(("iron", 24, 100), ("nickel", 0, 100), ("carbon", 0, 100), ("sulphur", 49, 100));
+        Holding(("iron", 49, 100), ("nickel", 0, 100), ("carbon", 0, 100), ("sulphur", 99, 100));
 
         Tick(0, ("carbon", 1));
         Tick(0.3, ("iron", 1));
-        Tick(0.6, ("nickel", 30));
+        Tick(0.6, ("nickel", 60));
         Tick(0.9, ("sulphur", 1));
         Quiet(1, 3);
 
         Assert.Equal(
             [
-                "sulphur at 50 percent. 50 of 100.",
+                "sulphur is full. 100 of 100.",
                 "First nickel.",
-                "nickel at 25 percent. 30 of 100.",
-                "iron at 25 percent. 25 of 100.",
+                "nickel, 60 of 100.",
+                "iron, 50 of 100.",
                 "First carbon.",
             ],
             Texts);
@@ -77,7 +77,7 @@ public class TheFullestMaterialIsSpokenFirstTests
     [Fact]
     public void AMaterialOfUnknownCapacityComesLastAndTiesKeepJournalOrder()
     {
-        Holding(("iron", 24, 100), ("nickel", 49, 200), ("carbon", 0, 300));
+        Holding(("iron", 49, 100), ("nickel", 99, 200), ("carbon", 0, 300));
 
         Tick(0, ("mystery", 3), ("riddle", 200));
         Tick(0.5, ("nickel", 1), ("carbon", 1), ("iron", 1));
@@ -85,8 +85,8 @@ public class TheFullestMaterialIsSpokenFirstTests
 
         Assert.Equal(
             [
-                "nickel at 25 percent. 50 of 200.",
-                "iron at 25 percent. 25 of 100.",
+                "nickel, 100 of 200.",
+                "iron, 50 of 100.",
                 "First carbon.",
                 "First mystery.",
                 "First riddle.",
@@ -97,31 +97,31 @@ public class TheFullestMaterialIsSpokenFirstTests
     [Fact]
     public void OnlyTheHigherOfTwoMilestonesCrossedDuringTheWaitIsSaid()
     {
-        Holding(("iron", 24, 100));
+        Holding(("iron", 49, 100));
 
         Tick(0, ("iron", 1));
-        Tick(1, ("iron", 25));
+        Tick(1, ("iron", 50));
         Quiet(1.1, 4);
 
-        Assert.Equal(["iron at 50 percent. 50 of 100."], Texts);
+        Assert.Equal(["iron is full. 100 of 100."], Texts);
     }
 
     [Fact]
     public void TheWaitIsFixedFromTheFirstLineAndALaterLineStartsItsOwn()
     {
-        Holding(("iron", 24, 100), ("nickel", 49, 100), ("carbon", 99, 100));
+        Holding(("iron", 49, 100), ("nickel", 49, 100), ("carbon", 99, 100));
 
         Tick(0, ("iron", 1));
         Quiet(0.1, 1.8);
-        Tick(1.9, ("nickel", 1));
+        Tick(1.9, ("nickel", 2));
         Tick(2);
         Tick(2.5, ("carbon", 1));
         Quiet(2.6, 6);
 
         Assert.Equal(
             [
-                (2.0, "nickel at 50 percent. 50 of 100."),
-                (2.0, "iron at 25 percent. 25 of 100."),
+                (2.0, "nickel, 51 of 100."),
+                (2.0, "iron, 50 of 100."),
                 (4.5, "carbon is full. 100 of 100."),
             ],
             _said);
@@ -130,7 +130,7 @@ public class TheFullestMaterialIsSpokenFirstTests
     [Fact]
     public void PrimingClearsWhatIsWaitingAndSaysNothing()
     {
-        Holding(("iron", 24, 100), ("nickel", 49, 100));
+        Holding(("iron", 49, 100), ("nickel", 49, 100));
 
         Tick(0, ("iron", 1));
         Examine(0.1, priming: true, ("nickel", 1));
@@ -145,13 +145,13 @@ public class TheFullestMaterialIsSpokenFirstTests
     [InlineData(60)]
     public void LinesWaitingWhileTheCalloutWasOffAreDroppedAndNewOnesAreSaid(double backOnAt)
     {
-        Holding(("iron", 24, 100), ("nickel", 49, 100));
+        Holding(("iron", 49, 100), ("nickel", 49, 100));
 
         Tick(0, ("iron", 1));
         Tick(backOnAt, ("nickel", 1));
         Quiet(backOnAt + 0.1, backOnAt + 3);
 
-        Assert.Equal(["nickel at 50 percent. 50 of 100."], Texts);
+        Assert.Equal(["nickel, 50 of 100."], Texts);
     }
 
     private IEnumerable<string> Texts => _said.Select(line => line.Text);

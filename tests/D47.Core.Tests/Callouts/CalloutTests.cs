@@ -969,6 +969,34 @@ public class CalloutTests
     }
 
     [Fact]
+    public void AHazardOnAReportingJumpIsOneLineWithTheJumpsLeft()
+    {
+        var callout = new RouteCallout { EveryNJumps = 2 };
+        var route = Route(("A", "K", 0), ("B", "DA", 10), ("C", "K", 20));
+        var jump = """{"timestamp":"3311-01-01T00:00:01Z","event":"FSDJump","StarSystem":"A","JumpDist":10}""";
+
+        var between = Assert.Single(callout.Examine(Context(StateFrom(jump), route: route, events: [jump])));
+        Assert.Equal("Next jump is a white dwarf at B. Throttle down on arrival.", between.Text);
+
+        var reporting = Assert.Single(callout.Examine(Context(StateFrom(jump), route: route, events: [jump], atSecond: 30)));
+        Assert.Equal("route.hazard", reporting.Key);
+        Assert.Equal(CalloutUrgency.Urgent, reporting.Urgency);
+        Assert.Equal("2 jumps remaining. Next is a white dwarf, B. Throttle down on arrival.", reporting.Text);
+    }
+
+    [Fact]
+    public void HazardsFurtherOutAreStillSaidWhenTheNextJumpIsOneToo()
+    {
+        var callout = new RouteCallout { EveryNJumps = 1 };
+        var route = Route(("A", "K", 0), ("B", "DA", 10), ("C", "N", 20));
+        var jump = """{"timestamp":"3311-01-01T00:00:01Z","event":"FSDJump","StarSystem":"A","JumpDist":10}""";
+
+        Assert.Equal(
+            ["route.hazard", "route.ahead"],
+            callout.Examine(Context(StateFrom(jump), route: route, events: [jump])).Select(a => a.Key));
+    }
+
+    [Fact]
     public void OffTheRouteTheRouteCalloutSaysNothing()
     {
         var callout = new RouteCallout { EveryNJumps = 1 };
@@ -1012,6 +1040,21 @@ public class CalloutTests
 
         // Sitting in the system is not arriving in it again.
         Assert.Empty(callout.Examine(Context(home, atSecond: 2)));
+    }
+
+    [Theory]
+    [InlineData("Sol", new[] { "Home. Welcome back to Sol." })]
+    [InlineData("Deciat", new[] { "Far Reach is here.", "2 of your ships are stored here." })]
+    public void TheCarrierAndStoredShipsAreSaidOnlyAwayFromHome(string home, string[] expected)
+    {
+        var state = StateFrom(
+            """{"timestamp":"3311-01-01T00:00:00Z","event":"CarrierStats","CarrierID":1,"Callsign":"ABC-123","Name":"Far Reach"}""",
+            """{"timestamp":"3311-01-01T00:00:01Z","event":"CarrierJump","Docked":true,"StationName":"ABC-123","StationType":"FleetCarrier","MarketID":1,"StarSystem":"Sol","SystemAddress":1}""",
+            """{"timestamp":"3311-01-01T00:00:02Z","event":"StoredShips","StationName":"Galileo","MarketID":2,"StarSystem":"Sol","ShipsHere":[{"ShipID":5,"ShipType":"python","Value":1},{"ShipID":6,"ShipType":"anaconda","Value":1}],"ShipsRemote":[]}""");
+
+        var said = new ArrivalCallout { HomeSystem = () => home }.Examine(Context(state));
+
+        Assert.Equal(expected, said.Select(a => a.Text));
     }
 
     [Fact]
@@ -1096,17 +1139,18 @@ public class CalloutTests
     public void AMilestoneIsAnnouncedOnlyWhenAPickupCrossesItFromTheHolding()
     {
         var callout = new MaterialMilestoneCallout { Capacity = _ => 100 };
-        var held = """{"timestamp":"3311-01-01T00:00:00Z","event":"Materials","Raw":[{"Name":"iron","Count":70}],"Manufactured":[],"Encoded":[]}""";
+        var held = """{"timestamp":"3311-01-01T00:00:00Z","event":"Materials","Raw":[{"Name":"iron","Count":45}],"Manufactured":[],"Encoded":[]}""";
         var first = """{"timestamp":"3311-01-01T00:00:01Z","event":"MaterialCollected","Category":"Raw","Name":"iron","Count":3}""";
-        var second = """{"timestamp":"3311-01-01T00:00:02Z","event":"MaterialCollected","Category":"Raw","Name":"iron","Count":3}""";
-        var third = """{"timestamp":"3311-01-01T00:00:03Z","event":"MaterialCollected","Category":"Raw","Name":"iron","Count":10}""";
+        var second = """{"timestamp":"3311-01-01T00:00:02Z","event":"MaterialCollected","Category":"Raw","Name":"iron","Name_Localised":"Iron","Count":3}""";
+        var third = """{"timestamp":"3311-01-01T00:00:03Z","event":"MaterialCollected","Category":"Raw","Name":"iron","Count":30}""";
 
         Assert.Empty(SaidOnceTheWaitEnds(callout, StateFrom(held, first), first, atSecond: 1));
 
         var said = Assert.Single(SaidOnceTheWaitEnds(callout, StateFrom(held, first, second), second, atSecond: 4));
         Assert.Equal("materials.milestone.iron", said.Key);
-        Assert.Contains("75 percent", said.Text);
+        Assert.Equal("Iron, 51 of 100.", said.Text);
 
+        // From 51 to 81: 75 percent is not a milestone.
         Assert.Empty(SaidOnceTheWaitEnds(callout, StateFrom(held, first, second, third), third, atSecond: 7));
     }
 
@@ -1157,9 +1201,7 @@ public class CalloutTests
         Assert.Equal(
             [
                 "materials.first.iron",
-                "materials.milestone.iron",  // 30% crosses 25
-                "materials.milestone.iron",  // 60% crosses 50
-                "materials.milestone.iron",  // 80% crosses 75
+                "materials.milestone.iron",  // 60% crosses 50; 30% and 80% say nothing
                 "materials.full.iron",
             ],
             said);
@@ -1204,7 +1246,7 @@ public class CalloutTests
         // Gathering it again.
         Collect(26, 3);
 
-        Assert.Equal(["materials.milestone.iron"], said);
+        Assert.Empty(said);
 
         // And so is the rest of the way back up.
         said.Clear();
@@ -1213,7 +1255,7 @@ public class CalloutTests
         Collect(100, 6);
 
         Assert.Equal(
-            ["materials.milestone.iron", "materials.milestone.iron", "materials.full.iron"],
+            ["materials.milestone.iron", "materials.full.iron"],
             said);
     }
 

@@ -294,7 +294,11 @@ public static class ShippedCallouts
                 RememberSaidDay = day => sources.ViewState.Save(sources.ViewState.Load() with { CommunityMentionedOn = day }),
             })
 
-            .Add(new PowerplayMeritsCallout())
+            .Add(new PowerplayMeritsCallout
+            {
+                LastSaidDay = system => sources.ViewState.Load().MeritsSaidOn(system),
+                RememberSaidDay = (system, day) => sources.ViewState.Save(sources.ViewState.Load().WithMeritsSaid(system, day)),
+            })
             .Add(new PowerplaySalvageCallout())
             .Add(new PowerplayCycleCallout
             {

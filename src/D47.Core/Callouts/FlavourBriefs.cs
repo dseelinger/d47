@@ -131,7 +131,7 @@ public static partial class FlavourBriefs
 
         if (brief is not null
             && announcement.Key.StartsWith(AmbientCallout.KeyPrefix, StringComparison.Ordinal)
-            && SystemTopics.For(announcement.Variant ?? 0, SystemTopics.ShipRemarkOffset, SystemTopics.TopicOffset, place) is { } topic)
+            && SystemTopics.For(announcement.Variant ?? 0, SystemTopics.ShipRemarkOffset, SystemTopics.TopicOffset, place, population: false) is { } topic)
         {
             brief = brief with { Instruction = brief.Instruction + $" If it fits, the remark may touch on {topic}." };
         }
@@ -269,7 +269,8 @@ public static partial class FlavourBriefs
                     + "You are speaking to the Commander, in character, not describing the view. "
                     + "No scene-setting, no telling them what hangs where, "
                     + "no atmosphere. One or two sentences. Do not ask a question, do not offer "
-                    + "help, and do not comment on the Commander's decisions. This authored line "
+                    + "help, do not comment on the Commander's decisions, and do not mention how many "
+                    + "people live in the system. This authored line "
                     + "has the register wanted — compose your own line in that voice rather than "
                     + $"rewording it: \"{announcement.Text}\"",
                 NeedsPersona = true,

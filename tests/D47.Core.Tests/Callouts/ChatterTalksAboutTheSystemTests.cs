@@ -85,6 +85,24 @@ public class ChatterTalksAboutTheSystemTests
     }
 
     [Fact]
+    public void AnIdleShipRemarkNeverTakesUpHowManyPeopleLiveInTheSystem()
+    {
+        Assert.DoesNotContain(SystemTopics.Known(Place, population: false), topic => topic.Contains("people", StringComparison.Ordinal));
+
+        var crowded = JournalLocation.Unknown with { Population = 5_000_000_000 };
+
+        Assert.All(Indices, index =>
+        {
+            var instruction = FlavourBriefs.For(Remark(index), true, place: crowded)!.Instruction;
+
+            Assert.DoesNotContain("billion people", instruction, StringComparison.Ordinal);
+            Assert.Contains("do not mention how many people live in the system", instruction, StringComparison.Ordinal);
+        });
+
+        Assert.Contains(Indices, index => NpcChatter.LocalTopic(index, crowded) == "living in a system of about 5 billion people");
+    }
+
+    [Fact]
     public void AnIdleShipRemarkIsNotTiedToTheStoryIndex()
     {
         var topicAndStory = Indices.Count(index =>

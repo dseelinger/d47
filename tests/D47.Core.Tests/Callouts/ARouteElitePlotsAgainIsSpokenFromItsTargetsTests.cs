@@ -76,11 +76,10 @@ public class ARouteElitePlotsAgainIsSpokenFromItsTargetsTests
         Assert.Equal("route.progress", first.Key);
         Assert.Equal("4 jumps remaining. Next is LP 988-175, scoopable.", first.Text);
 
-        // The target's own class sets the hazard and the scoopability.
+        // The target's own class sets the hazard.
         Assert.Equal(
             [
-                "route.hazard: Next jump is a white dwarf at LHS 4058. Throttle down on arrival.",
-                "route.progress: 3 jumps remaining. Next is LHS 4058, a white dwarf — not scoopable.",
+                "route.hazard: 3 jumps remaining. Next is a white dwarf, LHS 4058. Throttle down on arrival.",
                 "fuel.route.unscoopable: Next jump is a white dwarf — no fuel at LHS 4058.",
             ],
             arrivals[1].Said.Select(announcement => $"{announcement.Key}: {announcement.Text}"));

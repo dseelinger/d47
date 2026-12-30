@@ -53,6 +53,9 @@ public sealed class ArrivalCallout : ICallout
             {
                 Cooldown = TimeSpan.FromMinutes(5),
             };
+
+            // Home is one line: the carrier and the stored ships are said only elsewhere.
+            yield break;
         }
 
         if (state.Carrier is { Owned: true, StarSystem: { } carrierSystem } carrier &&

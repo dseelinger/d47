@@ -33,6 +33,32 @@ public sealed record ViewState
     /// <summary>The local day (<c>yyyy-MM-dd</c>) the Discord line was last queued, or null.</summary>
     public string? CommunityMentionedOn { get; init; }
 
+    /// <summary>Each system whose Powerplay merit line has been said, and the local day (<c>yyyy-MM-dd</c>) it was.</summary>
+    public IReadOnlyDictionary<string, string> MeritsSaid { get; init; } =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The local day a system's Powerplay merit line was last said, or null.</summary>
+    public string? MeritsSaidOn(string system) =>
+        MeritsSaid.FirstOrDefault(said => string.Equals(said.Key, system, StringComparison.OrdinalIgnoreCase)).Value;
+
+    /// <summary>Records a system's Powerplay merit line as said on a day, and drops the entries of every other day.</summary>
+    public ViewState WithMeritsSaid(string system, string day)
+    {
+        var next = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var (said, on) in MeritsSaid)
+        {
+            if (string.Equals(on, day, StringComparison.Ordinal))
+            {
+                next[said] = on;
+            }
+        }
+
+        next[system] = day;
+
+        return this with { MeritsSaid = next };
+    }
+
     /// <summary>The start (<c>yyyy-MM-ddTHH</c>, UTC) of the Powerplay cycle its closing reminder was last said in, or null.</summary>
     public string? PowerplayCycleSaidFor { get; init; }
 

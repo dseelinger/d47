@@ -3,7 +3,7 @@ using D47.Core.Journal;
 namespace D47.Core.Callouts;
 
 /// <summary>
-/// Progress towards filling a material: the first unit held, then 25/50/75% and full, each measured from
+/// Progress towards filling a material: the first unit, then half full and full, each measured from
 /// what the Commander held before the pickup. Lines close together are said fullest material first.
 /// </summary>
 public sealed class MaterialMilestoneCallout : ICallout
@@ -22,7 +22,8 @@ public sealed class MaterialMilestoneCallout : ICallout
     /// </summary>
     private static readonly TimeSpan StaleAfter = TimeSpan.FromSeconds(1);
 
-    private static readonly int[] Thresholds = [25, 50, 75];
+    /// <summary>The percentage said on the way to full.</summary>
+    private const int Halfway = 50;
 
     /// <summary>The highest milestone already announced per material, so each fires once.</summary>
     private readonly Dictionary<string, int> _announced = new(StringComparer.OrdinalIgnoreCase);
@@ -107,24 +108,18 @@ public sealed class MaterialMilestoneCallout : ICallout
                 continue;
             }
 
-            var crossed = Thresholds.Where(threshold => percent >= threshold && already < threshold).ToArray();
-
-            if (crossed.Length == 0)
+            if (percent < Halfway || already >= Halfway)
             {
                 continue;
             }
 
-            // The highest crossed, not each one: collecting six units at once can cross two thresholds, and
-            // announcing both is saying the same thing twice.
-            var reached = crossed.Max();
-            _announced[name] = reached;
+            _announced[name] = Halfway;
 
             Wait(context.Now, new Waiting(
                 name,
                 fullness,
                 null,
-                new Announcement(
-                    "materials.milestone." + name, $"{spoken} at {reached} percent. {count} of {capacity}.")));
+                new Announcement("materials.milestone." + name, $"{spoken}, {count} of {capacity}.")));
         }
 
         if (_waiting.Count == 0 || context.Now < _due)
@@ -215,9 +210,7 @@ public sealed class MaterialMilestoneCallout : ICallout
 
     /// <summary>The milestone a holding of this size is at, said or not.</summary>
     private static int Standing(int count, int capacity, int percent) =>
-        count >= capacity
-            ? 100
-            : Thresholds.Where(threshold => percent >= threshold).DefaultIfEmpty(0).Max();
+        count >= capacity ? 100 : percent >= Halfway ? Halfway : 0;
 
     /// <summary>
     /// Brings the tracker up to date with a backlog without saying any of it, so the first live

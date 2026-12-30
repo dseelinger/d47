@@ -31,8 +31,8 @@ public class PowerplayMeritsTests
         .. lines,
     ]);
 
-    private static CalloutContext Context(CommanderGameState state, bool priming = false) =>
-        new(Start, priming, state, GameStatus.Unknown, NavRoute.None, []);
+    private static CalloutContext Context(CommanderGameState state, bool priming = false, int day = 0) =>
+        new(Start.AddDays(day), priming, state, GameStatus.Unknown, NavRoute.None, []);
 
     [Fact]
     public void ALocationHoldsThePowerplayStateAndBothScores()
@@ -125,7 +125,7 @@ public class PowerplayMeritsTests
     }
 
     [Fact]
-    public void LeavingAndComingBackSaysItAgain()
+    public void LeavingAndComingBackSaysItAgainOnlyOnALaterDay()
     {
         var callout = new PowerplayMeritsCallout();
         var cubeo = StateFrom(Pledge, Jump("Cubeo", "Yuri Grom", "Exploited"), Exit("Cubeo"));
@@ -133,7 +133,10 @@ public class PowerplayMeritsTests
 
         Assert.Single(callout.Examine(Context(cubeo)));
         Assert.Single(callout.Examine(Context(deciat)));
-        Assert.Single(callout.Examine(Context(cubeo)));
+        Assert.Empty(callout.Examine(Context(cubeo)));
+        Assert.Empty(callout.Examine(Context(deciat)));
+        Assert.Single(callout.Examine(Context(cubeo, day: 1)));
+        Assert.Single(callout.Examine(Context(deciat, day: 1)));
     }
 
     [Fact]
@@ -147,8 +150,38 @@ public class PowerplayMeritsTests
             Exit("Wolf 359"));
 
         Assert.Single(callout.Examine(Context(cubeo)));
-        Assert.Empty(callout.Examine(Context(wolf)));
-        Assert.Single(callout.Examine(Context(cubeo)));
+        Assert.Empty(callout.Examine(Context(wolf, day: 1)));
+        Assert.Single(callout.Examine(Context(cubeo, day: 1)));
+    }
+
+    [Fact]
+    public void ARestartDoesNotForgetWhatWasSaidToday()
+    {
+        var view = new ViewState();
+        PowerplayMeritsCallout Started() => new()
+        {
+            LastSaidDay = system => view.MeritsSaidOn(system),
+            RememberSaidDay = (system, day) => view = view.WithMeritsSaid(system, day),
+        };
+
+        var cubeo = StateFrom(Pledge, Jump("Cubeo", "Yuri Grom", "Exploited"), Exit("Cubeo"));
+
+        Assert.Single(Started().Examine(Context(cubeo)));
+        Assert.Empty(Started().Examine(Context(cubeo)));
+        Assert.Single(Started().Examine(Context(cubeo, day: 1)));
+    }
+
+    [Fact]
+    public void RememberingASystemDropsTheEntriesOfEarlierDays()
+    {
+        var view = new ViewState()
+            .WithMeritsSaid("Cubeo", "2026-12-29")
+            .WithMeritsSaid("Deciat", "2026-12-30")
+            .WithMeritsSaid("Sol", "2026-12-30");
+
+        Assert.Null(view.MeritsSaidOn("Cubeo"));
+        Assert.Equal("2026-12-30", view.MeritsSaidOn("deciat"));
+        Assert.Equal(2, view.MeritsSaid.Count);
     }
 
     [Fact]

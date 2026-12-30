@@ -1,16 +1,24 @@
+using System.Globalization;
 using D47.Core.Journal;
 using D47.Core.Knowledge;
 
 namespace D47.Core.Callouts;
 
 /// <summary>
-/// Says which way the Powerplay merit modifier leans on first entering normal space in a system, once per visit.
-/// The system the Commander is in at priming counts as already said, so a restart of d47 or the game says nothing
-/// until the Commander leaves and arrives somewhere.
+/// Says which way the Powerplay merit modifier leans on first entering normal space in a system, once per visit
+/// and once per system per local day. The system the Commander is in at priming counts as already said this visit, so
+/// a restart of d47 or the game says nothing until the Commander leaves and arrives somewhere.
 /// </summary>
 public sealed class PowerplayMeritsCallout : ICallout
 {
     public string Id => "powerplay-merits";
+
+    /// <summary>The local day (<c>yyyy-MM-dd</c>) a system's line was last said, or null; and how to remember a new one.</summary>
+    public Func<string, string?>? LastSaidDay { get; set; }
+
+    public Action<string, string>? RememberSaidDay { get; set; }
+
+    private readonly Dictionary<string, string> _sessionSaidDays = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The system said this visit, or null once the Commander is in a different one.</summary>
     private string? _said;
@@ -54,9 +62,28 @@ public sealed class PowerplayMeritsCallout : ICallout
             _ => null,
         };
 
-        if (text is not null)
+        if (text is null)
         {
-            yield return new Announcement($"powerplay.merits.{system}", text);
+            yield break;
         }
+
+        var today = context.Now.LocalDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var lastSaid = LastSaidDay is { } last ? last(system) : _sessionSaidDays.GetValueOrDefault(system);
+
+        if (string.Equals(lastSaid, today, StringComparison.Ordinal))
+        {
+            yield break;
+        }
+
+        if (RememberSaidDay is { } remember)
+        {
+            remember(system, today);
+        }
+        else
+        {
+            _sessionSaidDays[system] = today;
+        }
+
+        yield return new Announcement($"powerplay.merits.{system}", text);
     }
 }

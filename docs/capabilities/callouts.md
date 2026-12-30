@@ -487,7 +487,13 @@ Jumps remaining, what is next, and what is coming:
 Ahead on the route: Praea Euq QI-T d3-3 (a neutron star).
 ```
 
-A hazard on the *very next* jump is always mentioned, whether or not it was a reporting jump.
+A hazard on the *very next* jump is always mentioned, whether or not it was a reporting jump. On a
+reporting jump the two are one line:
+
+```text
+2 jumps remaining. Next is a white dwarf, LHS 4058. Throttle down on arrival.
+```
+
 Arriving unprepared at a neutron star is the thing this exists to prevent, and every-five-jumps
 would miss it four times out of five.
 
@@ -514,7 +520,8 @@ With personality on and a language model set, many of these lines are said in yo
 
 #### Arrivals {#arrival}
 
-Your home system, where your carrier is, and ships you have stored where you have just arrived:
+Your home system or, anywhere else you arrive, that your carrier is there and which of your ships are
+stored there. Arriving home is one line; the carrier and the stored ships are not said there:
 
 ```text
 Home. Welcome back to Shinrarta Dezhra.
@@ -552,19 +559,23 @@ Stop 3 of 12. Refuel here. Next is Colonia, 1,240 light years.
 
 #### Material milestones {#materials}
 
-Your first unit of a material, then a quarter, half and three-quarters full, and full. Each
-milestone is measured from what you already hold: it is said only when a pickup carries you across
-it, so a material you already hold in quantity is not announced as a first, and a pickup between
-three-quarters and full says nothing. Lines that arrive within two seconds of each other are spoken
-together, fullest material first.
+Your first unit of a material, then half full and full. Each milestone is measured from what you
+already hold: it is said only when a pickup carries you across it, so a material you already hold in
+quantity is not announced as a first, and a pickup between half full and full says nothing. Lines
+that arrive within two seconds of each other are spoken together, fullest material first.
+
+```text
+Iron, 151 of 300.
+Iron is full. 300 of 300.
+```
 
 Start Directive 47 after Elite and it catches up on the session so far first, so materials you
 already had do not all announce themselves as firsts.
 
 Elite never reports how much of a material you can carry — the game simply stops accepting more —
-so the percentages come from a table of material grades built from the community-maintained id
+so the capacities come from a table of material grades built from the community-maintained id
 list that Coriolis and EDEngineer use, rather than from anyone's memory. A material too new for
-that table still announces your first unit; the percentages stay quiet rather than being counted
+that table still announces your first unit; the half full and full lines stay quiet rather than being counted
 against a number nobody checked.
 
 #### Promotions {#promotion}
@@ -627,10 +638,10 @@ thing it actually knows — that where you are is hostile — instead of implyin
 
 #### Powerplay merits {#powerplay-merits}
 
-If you fly for a Power, Directive 47 says which way the merit modifier leans the first time you
-enter normal space after arriving in a Powerplay system, and not again until you leave the system.
-Restarting Directive 47 or the game while you are still there does not say it again; arriving
-somewhere and coming back does. It says nothing in an unoccupied system, and nothing for a
+If you fly for a Power, Directive 47 says which way the merit modifier leans when you enter
+normal space after arriving in a Powerplay system, at most once a day in each system. Leaving and coming
+back the same day does not say it again, and neither does restarting Directive 47 or the game; coming
+back the next day, by your local date, does. The days are kept in `view-state.json`. It says nothing in an unoccupied system, and nothing for a
 Powerplay state it has no rule for.
 
 ```text
@@ -2206,7 +2217,7 @@ the sky, the Quartermaster about what the run cost. It also knows who it is flyi
 [Backstory](conversation.md#backstory) with about one in four, so the remarks differ by who is
 flying and not just by wording.
 
-About one remark in three may touch on the system the Commander is in: its economy, the controlling faction's situation, its population, the Power that holds it, its government, its security.
+About one remark in three may touch on the system the Commander is in: its economy, the controlling faction's situation, the Power that holds it, its government, its security. It does not mention how many people live there.
 
 **Chatter is model-written or it is nothing.** With no language model configured there are no
 In Ship chatter at all, and these rows are absent from this page — a switch governing something
