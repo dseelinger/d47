@@ -159,22 +159,37 @@ public sealed class PhraseBook
     /// <summary>
     /// The phrases an utterance could have meant, best first: read the four ways
     /// <see cref="KeywordRouter.MatchSetting"/> reads it, one candidate per phrase and per thing reached,
-    /// named by the phrase closest to what was said.
+    /// named by the phrase closest to what was said. With <paramref name="leaveDestinations"/>, a reading
+    /// that is a course phrase with another last word names a destination, and is no near miss for a phrase
+    /// it differs from only in that word.
     /// </summary>
-    public IReadOnlyList<PhraseCandidate> Candidates(string utterance, InputSource source)
+    public IReadOnlyList<PhraseCandidate> Candidates(
+        string utterance, InputSource source, bool leaveDestinations = false)
     {
         var said = KeywordRouter.Utterance(utterance);
 
         var readings = KeywordRouter.Readings(said);
 
-        var scored = Entries
+        var live = Entries
             .Select((entry, order) => (Entry: entry, Order: order))
             .Where(item => source == InputSource.Spoken || item.Entry.Source != PhraseSource.SpokenKeyword)
             .Where(item => item.Entry.When?.Invoke() ?? true)
+            .ToList();
+
+        HashSet<string> naming = leaveDestinations
+            ? readings
+                .Where(reading => live.Any(item =>
+                    EndsInDestination(item.Entry) && PhraseScore.DifferOnlyInLastWord(reading, item.Entry.Phrase)))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : [];
+
+        var scored = live
             .Select(item => (
                 item.Entry,
                 item.Order,
                 Match: readings
+                    .Where(reading => !naming.Contains(reading)
+                                      || !PhraseScore.DifferOnlyInLastWord(reading, item.Entry.Phrase))
                     .Select(reading => PhraseScore.Score(reading, item.Entry.Phrase))
                     .Where(match => match is not null)
                     .OrderBy(match => match == PhraseMatch.Equivalent ? 0 : 1)
@@ -198,6 +213,11 @@ public sealed class PhraseBook
                     group.Any(choice => choice.Guarded))),
         ];
     }
+
+    /// <summary>Whether the last word of a phrase is where it sets course to; "set a course" ends in the command.</summary>
+    private static bool EndsInDestination(PhraseEntry entry) =>
+        entry.ToolName is "plot_course" or AdventureCapability.SetCourseTool
+        && !string.Equals(entry.Phrase, CommunityGoalCourse.SetCourse, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>One sentence saying what an entry reaches, built from the setting, game action or tool it names.</summary>
     public static string Describe(PhraseEntry entry, CapabilityRegistry registry)

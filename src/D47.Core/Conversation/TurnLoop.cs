@@ -770,8 +770,10 @@ public sealed class TurnLoop(
             yield break;
         }
 
-        // Near misses: one unguarded Equivalent runs, anything else is offered.
-        var candidates = keywordRouter.Book.Candidates(input, source);
+        // Near misses: one unguarded Equivalent runs, anything else is offered. A destination no phrase names
+        // is left to the model when there is one.
+        var candidates = keywordRouter.Book.Candidates(
+            input, source, leaveDestinations: Provider is not null && availability.CanAttemptModelTurn);
 
         if (candidates is [{ Match: PhraseMatch.Equivalent, Guarded: false } only])
         {

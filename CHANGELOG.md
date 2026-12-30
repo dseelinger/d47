@@ -10,6 +10,8 @@
 
 Fixed: D47 no longer speaks a line the model did not finish, such as "Thanks. Could the hangar f". An overheard exchange keeps its complete lines, the Narrator keeps complete sentences, and a reworded callout is said in its original words. The model also has more room to finish chatter and narration, and five more seconds for chatter.
 
+Fixed: "set course for Diaguandri" now sets the course when a language model is set up, and so does "set course for there" after D47 has named a system. Before, D47 answered a destination of one word with "Did you mean 'set course for objective', or 'set course for home'?" and plotted nothing. A misheard command, such as "set coarse for home", is still offered the phrase it is close to.
+
 Fixed: D47 says a system's name again where the name is the point of the line, as in "Home. Welcome back to Sol." or "Next jump is a white dwarf at Sol." Before, when it had named the system in the last three minutes, it said "Welcome back to it." It still says "it" for a sentence that starts with the name, as in "It is a neutron star — no fuel there."
 
 Fixed: D47 no longer speaks a reworded line that describes itself, such as "Notice only, no instruction.", or one that reads out a stage direction, such as "sighs quietly". It speaks the original line instead. A reworded line that comes back in quotation marks is spoken without them.

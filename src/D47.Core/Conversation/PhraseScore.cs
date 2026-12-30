@@ -54,6 +54,18 @@ public static class PhraseScore
         return WordEditDistance(foldedUtterance, foldedPhrase) == 1 ? PhraseMatch.Near : null;
     }
 
+    /// <summary>Whether two utterances are the same words but for the last one, folded as <see cref="Score"/> folds them.</summary>
+    internal static bool DifferOnlyInLastWord(string utterance, string phrase)
+    {
+        var said = Fold(KeywordRouter.Words(KeywordRouter.Utterance(utterance)));
+        var declared = Fold(KeywordRouter.Words(KeywordRouter.Utterance(phrase)));
+
+        return said.Length == declared.Length
+               && said.Length > 1
+               && said[..^1].SequenceEqual(declared[..^1], StringComparer.OrdinalIgnoreCase)
+               && !string.Equals(said[^1], declared[^1], StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>How many words apart two utterances are as said, before any folding.</summary>
     internal static int Distance(string utterance, string phrase) =>
         WordEditDistance(
