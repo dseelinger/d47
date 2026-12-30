@@ -171,6 +171,7 @@ internal sealed class LineWriter
                     hiddenStory: brief.NeedsPersona ? HiddenStory(VoiceRole.ShipAi)
                         : announcement.Voice == VoiceRole.Narrator ? HiddenStory(VoiceRole.Narrator)
                         : null,
+                    maxOutputTokens: Rewording.IsNarration(announcement) ? FlavourTurn.ComposedCeiling : null,
                     thinking: Rewording.IsNarration(announcement),
                     recentDelivery: Noted(speaker, directed)));
             },
@@ -201,7 +202,7 @@ internal sealed class LineWriter
             {
                 using var budget = new CancellationTokenSource(AcknowledgementsBudget);
 
-                reply = await FlavourTurn.AskAsync(
+                reply = (await FlavourTurn.AskForAsync(
                     Turns.Provider,
                     Turns.BackgroundModel,
                     Personas.RenderBlock(personalityEnabled: true),
@@ -212,7 +213,7 @@ internal sealed class LineWriter
                     PriceTable.Default,
                     _logger,
                     purpose: SpendPurposes.RewordedCallout,
-                    budget.Token).ConfigureAwait(false);
+                    budget.Token).ConfigureAwait(false)).FullLines;
             }
         }
         catch (Exception ex)
@@ -239,7 +240,7 @@ internal sealed class LineWriter
         CastFor(new Announcement(NpcChatter.LineKey, string.Empty) { Voice = VoiceRole.Comms, CommsChannel = "npc" });
 
     /// <summary>How long an exchange may spend being written.</summary>
-    private static readonly TimeSpan ChatterBudget = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan ChatterBudget = TimeSpan.FromSeconds(15);
 
     /// <summary>
     /// The invented exchange a chatter marker asked for (#244), as one announcement per parsed line.
@@ -317,7 +318,7 @@ internal sealed class LineWriter
 
         var directed = DirectableIn(VoiceGroup.Npcs);
 
-        var script = await FlavourTurn.AskAsync(
+        var script = (await FlavourTurn.AskForAsync(
             Turns.Provider,
             Turns.BackgroundModel,
             NpcChatter.Speaker,
@@ -344,9 +345,10 @@ internal sealed class LineWriter
             _logger,
             purpose: SpendPurposes.NpcChatter,
             budget.Token,
+            maxOutputTokens: FlavourTurn.ComposedCeiling,
             canBeDirected: directed,
             hiddenStory: scene is null ? null : HiddenStory(VoiceRole.Comms),
-            recentDelivery: Noted("group:npc", directed)).ConfigureAwait(false);
+            recentDelivery: Noted("group:npc", directed)).ConfigureAwait(false)).FullLines;
 
         Remember("group:npc", directed, script);
 
@@ -374,7 +376,7 @@ internal sealed class LineWriter
                     line.Text,
                     facts,
                     async contradiction => NpcChatter.Rewritten(
-                        await FlavourTurn.AskAsync(
+                        (await FlavourTurn.AskForAsync(
                             Turns.Provider,
                             Turns.BackgroundModel,
                             SpeakerAccent.Join(NpcChatter.Speaker, accent),
@@ -386,7 +388,7 @@ internal sealed class LineWriter
                             _logger,
                             purpose: SpendPurposes.NpcChatter,
                             budget.Token,
-                            canBeDirected: DirectableIn(VoiceGroup.Npcs)).ConfigureAwait(false),
+                            canBeDirected: DirectableIn(VoiceGroup.Npcs)).ConfigureAwait(false)).Whole,
                         line.Role,
                         carrier),
                     _logger,
@@ -617,7 +619,15 @@ internal sealed class LineWriter
 
         var speaker = SpeakerOf(voice, cast);
 
-        async Task<string?> AskAsync(string ask) => Remember(speaker, directed, await FlavourTurn.AskAsync(
+        async Task<string?> AskAsync(string ask)
+        {
+            var reply = await AskForAsync(ask).ConfigureAwait(false);
+
+            // A bilingual reply ends with the English, so one that was cut off is incomplete whatever it holds.
+            return Remember(speaker, directed, voice == VoiceRole.Narrator && language is null ? reply.FullSentences : reply.Whole);
+        }
+
+        Task<FlavourReply> AskForAsync(string ask) => FlavourTurn.AskForAsync(
             Turns.Provider,
             Turns.BackgroundModel,
             ship ? Personas.RenderBlock(personalityEnabled: true) : brief.Speaker,
@@ -632,7 +642,7 @@ internal sealed class LineWriter
             canBeDirected: directed,
             scenario: ScenarioFor(brief, voice),
             hiddenStory: cast is null ? HiddenStory(voice) : D47.Core.Stories.StoryClues.ForCast(HiddenStory(voice)),
-            recentDelivery: Noted(speaker, directed)).ConfigureAwait(false));
+            recentDelivery: Noted(speaker, directed));
 
         var facts = ShipFacts.Of(GameState.Active);
 
@@ -680,7 +690,7 @@ internal sealed class LineWriter
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         budget.CancelAfter(TimeSpan.FromSeconds(15));
 
-        return await FlavourTurn.AskAsync(
+        return (await FlavourTurn.AskForAsync(
             Turns.Provider,
             Turns.Model,
             ask.Speaker,
@@ -693,7 +703,7 @@ internal sealed class LineWriter
             purpose: SpendPurposes.StoryLines,
             budget.Token,
             canBeDirected: DirectableIn(VoiceGroups.Of(VoiceRole.Narrator, null)),
-            underway: true).ConfigureAwait(false);
+            underway: true).ConfigureAwait(false)).FullSentences;
     }
 
     /// <summary>

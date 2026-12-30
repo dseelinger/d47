@@ -9,7 +9,7 @@ public class OverheardChatterIsWrittenFromTheOffShipStateTests
     public void TheChatterCallPassesTheOffShipStateAndNotTheLiveGameState()
     {
         var compose = AppSource.Method("ComposeNpcChatterAsync").Text;
-        var call = compose[compose.IndexOf("FlavourTurn.AskAsync", StringComparison.Ordinal)..];
+        var call = compose[compose.IndexOf("FlavourTurn.AskForAsync", StringComparison.Ordinal)..];
         call = call[..call.IndexOf(");", StringComparison.Ordinal)];
 
         Assert.Contains("OffShipKnowledge.Of(location)", call, StringComparison.Ordinal);

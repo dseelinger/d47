@@ -72,14 +72,25 @@ public sealed class Rewording(RewordChance chance, ILogger? logger)
 
         using var budget = new CancellationTokenSource(IsNarration(announcement) ? NarrationBudget : Budget);
 
-        var reply = await ask(brief, brief.Instruction, budget.Token).ConfigureAwait(false);
+        var narration = IsNarration(announcement);
+        FlavourCutOff? cutOff = null;
+
+        // A narration cut off at the token limit keeps its complete sentences; any other line is dropped whole.
+        async Task<FlavourReply> AskAsync(string instruction)
+        {
+            var asked = await ask(brief, instruction, budget.Token).ConfigureAwait(false);
+            cutOff = asked.CutOff;
+
+            return asked with { Line = narration ? asked.FullSentences : asked.Whole };
+        }
+
+        var reply = await AskAsync(brief.Instruction).ConfigureAwait(false);
 
         var said = await ContradictedClaims.SayableAsync(
             reply.Line,
             snapshot,
             async contradiction =>
-                (await ask(brief, $"{brief.Instruction} {contradiction.Correction}", budget.Token)
-                    .ConfigureAwait(false)).Line,
+                (await AskAsync($"{brief.Instruction} {contradiction.Correction}").ConfigureAwait(false)).Line,
             logger,
             announcement.Key,
             $"{brief.Speaker} {brief.Instruction}").ConfigureAwait(false);
@@ -119,8 +130,7 @@ public sealed class Rewording(RewordChance chance, ILogger? logger)
                 said,
                 snapshot,
                 async contradiction =>
-                    (await ask(brief, $"{brief.Instruction} {contradiction.Correction}", budget.Token)
-                        .ConfigureAwait(false)).Line,
+                    (await AskAsync($"{brief.Instruction} {contradiction.Correction}").ConfigureAwait(false)).Line,
                 logger,
                 announcement.Key,
                 $"{brief.Speaker} {brief.Instruction}").ConfigureAwait(false);
@@ -148,8 +158,15 @@ public sealed class Rewording(RewordChance chance, ILogger? logger)
             return announcement with { Text = said };
         }
 
+        if (narration && cutOff is not null)
+        {
+            logger?.LogInformation("{Key} was not spoken: the reply was cut off {Where}.", announcement.Key, cutOff.Describe());
+            return null;
+        }
+
         var reason = figure is not null
             ? $"recap figure check: the reply added \"{figure}\""
+            : cutOff is not null ? $"cut off {cutOff.Describe()}"
             : reply.Miss switch
         {
             FlavourMiss.None => "rejected",

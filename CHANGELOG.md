@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: D47 no longer speaks a line the model did not finish, such as "Thanks. Could the hangar f". An overheard exchange keeps its complete lines, the Narrator keeps complete sentences, and a reworded callout is said in its original words. The model also has more room to finish chatter and narration, and five more seconds for chatter.
+
 Fixed: D47 says a system's name again where the name is the point of the line, as in "Home. Welcome back to Sol." or "Next jump is a white dwarf at Sol." Before, when it had named the system in the last three minutes, it said "Welcome back to it." It still says "it" for a sentence that starts with the name, as in "It is a neutron star — no fuel there."
 
 Fixed: Your story no longer says "No stories under way" when a stock story's chapter has just ended. It shows the story and what it is waiting for, as in "chapter 2 is finished. Chapter 3 is written once the next clue has been said." It also shows a story that is paused, with a **Resume** button, and one that is switched off. The Catalogue says the same, where before it said the finished chapter was under way.

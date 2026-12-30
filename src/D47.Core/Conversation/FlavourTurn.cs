@@ -1,4 +1,5 @@
 using System.Globalization;
+using D47.Core.Books;
 using Microsoft.Extensions.Logging;
 
 namespace D47.Core.Conversation;
@@ -17,6 +18,9 @@ public static class FlavourTurn
 
     /// <summary>Room for a model to think before it answers (#97).</summary>
     public const int ReasoningHeadroom = 800;
+
+    /// <summary>The ceiling for a line that thinks first and has 15 seconds: invented chatter and a narration.</summary>
+    public const int ComposedCeiling = AnswerBudget + (2 * ReasoningHeadroom);
 
     /// <summary><param name="instruction"> What to say and why, as a user turn.</summary>
     /// <param name="instruction">What to say and why, as a user turn.</param>
@@ -381,6 +385,32 @@ public sealed record FlavourReply(string? Line, FlavourMiss Miss = FlavourMiss.N
 {
     /// <summary>Where the reply was cut off, or null when it finished.</summary>
     public FlavourCutOff? CutOff { get; init; }
+
+    /// <summary>The line, or null when it was cut off.</summary>
+    public string? Whole => CutOff is null ? Line : null;
+
+    /// <summary>The line; when it was cut off, its complete sentences, or null when it has none.</summary>
+    public string? FullSentences
+    {
+        get
+        {
+            if (CutOff is null || Line is null)
+            {
+                return Line;
+            }
+
+            // The added word starts a sentence, so the last piece is always the unfinished one.
+            var pieces = BookSentences.Split(Line + " X");
+
+            return pieces.Count > 1 ? string.Join(' ', pieces.Take(pieces.Count - 1)) : null;
+        }
+    }
+
+    /// <summary>The reply; when it was cut off, every line but the last, or null when it has only one.</summary>
+    public string? FullLines =>
+        CutOff is null || Line is null ? Line
+        : Line.LastIndexOf('\n') is var end and > 0 ? Line[..end].TrimEnd()
+        : null;
 
     /// <summary>Whether the endpoint refused the prompt as larger than the model's context.</summary>
     public bool ContextExceeded { get; init; }

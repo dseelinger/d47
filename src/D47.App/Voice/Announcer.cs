@@ -331,7 +331,7 @@ public sealed class Announcer : IDisposable
         {
             using var budget = new CancellationTokenSource(LoreLookup.Budget);
 
-            var found = await FlavourTurn.AskAsync(
+            var found = (await FlavourTurn.AskForAsync(
                 Turns.Provider,
                 Turns.BackgroundModel,
 
@@ -348,7 +348,7 @@ public sealed class Announcer : IDisposable
                 webSearch: true,
 
                 // The same cold sampling the notes window asks for, from the same place.
-                sampling: LoreLookup.Sampling).ConfigureAwait(false);
+                sampling: LoreLookup.Sampling).ConfigureAwait(false)).FullSentences;
 
             // Dropped rather than spoken when the Commander has moved on.
             if (LoreLookup.Spoken(found) is not { } line)

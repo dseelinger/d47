@@ -5812,7 +5812,7 @@ public sealed class AppHost : IDisposable
 
                     // Named because #338's retry asks the same question again with the contradiction
                     // appended, and only the instruction differs.
-                    Task<string?> AskAsync(string ask) => FlavourTurn.AskAsync(
+                    async Task<string?> AskAsync(string ask) => (await FlavourTurn.AskForAsync(
                         Turns.Provider,
                         Turns.BackgroundModel,
                         Personas.RenderBlock(Settings.Current.Llm.PersonalityEnabled),
@@ -5828,7 +5828,7 @@ public sealed class AppHost : IDisposable
                         _logger,
                         purpose: SpendPurposes.CoreGreeting,
                         humor: Writer.HumorFor(HumorGroup.Cores, canBeDirected: false),
-                        hiddenStory: Writer.HiddenStory(VoiceRole.ShipAi));
+                        hiddenStory: Writer.HiddenStory(VoiceRole.ShipAi)).ConfigureAwait(false)).Whole;
 
                     // A stock core says its authored line and asks no model.
                     var generated = change.Current.Stock ? null : await AskAsync(instruction).ConfigureAwait(false);
@@ -5852,7 +5852,7 @@ public sealed class AppHost : IDisposable
                 {
                     // The authored intro is a sample of how this core sounds rather than the script it reads,
                     // so it goes through the model like everything else d47 says in character.
-                    Task<string?> AskAsync(string ask) => FlavourTurn.AskAsync(
+                    async Task<string?> AskAsync(string ask) => (await FlavourTurn.AskForAsync(
                         Turns.Provider,
                         Turns.BackgroundModel,
                         Personas.RenderBlock(brief.NeedsPersona),
@@ -5865,7 +5865,7 @@ public sealed class AppHost : IDisposable
                         purpose: SpendPurposes.CoreGreeting,
                         humor: Writer.HumorFor(HumorGroup.Cores, canBeDirected: false),
                         scenario: Writer.ScenarioFor(brief, VoiceRole.ShipAi),
-                        hiddenStory: Writer.HiddenStory(VoiceRole.ShipAi));
+                        hiddenStory: Writer.HiddenStory(VoiceRole.ShipAi)).ConfigureAwait(false)).Whole;
 
                     var generated = await AskAsync(brief.Instruction).ConfigureAwait(false);
 
