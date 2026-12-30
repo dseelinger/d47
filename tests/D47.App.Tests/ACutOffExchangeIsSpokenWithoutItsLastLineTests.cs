@@ -51,7 +51,8 @@ public sealed class ACutOffExchangeIsSpokenWithoutItsLastLineTests
             _ => new VoiceCast(),
             () => false,
             _ => null,
-            new StoryReactionCallout(new NearbyFight()));
+            new StoryReactionCallout(new NearbyFight()),
+            new ChatterMemory());
 
         return (await writer.WriteAsync(new Announcement(NpcChatter.KeyPrefix + "passersby", string.Empty))).Select(line => line.Text);
     }

@@ -94,7 +94,8 @@ public sealed record NpcChatterRoster(
 
     /// <summary>
     /// Casts the slots for one exchange from the NPC cast: new voices for the speakers the kind needs,
-    /// and the NPCs already heard here with the voices they already have, less any in <paramref name="dead"/>.
+    /// and the NPCs already heard here with the voices they already have, less any in <paramref name="dead"/>
+    /// or <paramref name="hostile"/>.
     /// </summary>
     public static NpcChatterRoster Cast(
         VoiceCast cast,
@@ -105,7 +106,8 @@ public sealed record NpcChatterRoster(
         string? towerAccent = null,
         string? captainAccent = null,
         IReadOnlySet<string>? dead = null,
-        Func<string, Audio.VoiceGender>? sexOf = null)
+        Func<string, Audio.VoiceGender>? sexOf = null,
+        IReadOnlySet<string>? hostile = null)
     {
         ArgumentNullException.ThrowIfNull(cast);
 
@@ -117,9 +119,11 @@ public sealed record NpcChatterRoster(
             slots.Add(new NpcChatterSlot(TagOf(slots.Count), voice, cast.AccentOf(voice), cast.GenderOf(voice)));
         }
 
-        var living = cast.MetHere.Where(met => dead is null || !dead.Contains(met.Name, StringComparer.OrdinalIgnoreCase));
+        var castable = cast.MetHere.Where(met =>
+            dead?.Contains(met.Name, StringComparer.OrdinalIgnoreCase) != true
+            && hostile?.Contains(met.Name, StringComparer.OrdinalIgnoreCase) != true);
 
-        foreach (var (name, voice) in living.Take(MostMet))
+        foreach (var (name, voice) in castable.Take(MostMet))
         {
             var gender = cast.GenderOf(voice);
 
@@ -323,15 +327,25 @@ public static partial class NpcChatter
     /// </summary>
     public static IReadOnlyList<string> MannersFor(int exchangeIndex, int speakers)
     {
-        var fraction = unchecked((uint)(exchangeIndex + MannerOffset) * 2654435761u) / 4294967296.0;
-        var first = (int)(fraction * Manners.Count);
+        var left = new List<string>();
+        var drawn = new List<string>(speakers);
 
-        return [.. Enumerable.Range(0, speakers).Select(speaker => Manners[(first + speaker * MannerStep) % Manners.Count])];
+        for (var speaker = 0; speaker < speakers; speaker++)
+        {
+            if (left.Count == 0)
+            {
+                left.AddRange(Manners);
+            }
+
+            var at = (int)(Fraction(exchangeIndex, MannerOffset + speaker) * left.Count);
+            drawn.Add(left[at]);
+            left.RemoveAt(at);
+        }
+
+        return drawn;
     }
 
-    /// <summary>The stride between one speaker's manner and the next; coprime with the table's length.</summary>
-    private const int MannerStep = 5;
-
+    /// <summary>The first speaker's offset; each speaker after takes the next one.</summary>
     private const int MannerOffset = 31;
 
     private const string MannerMeaning =
@@ -434,8 +448,8 @@ public static partial class NpcChatter
     /// </param>
     /// <param name="exchangeIndex">
     /// This exchange's place in the sequence <see cref="NpcChatterCallout"/> counts — the same number
-    /// that picks its kind — used to rotate the passers-by cast, topic and opening beat so a replayed
-    /// session picks the same script every time (#45).
+    /// that picks its kind — used to pick the cast, the manners, the hulls and the topic about the system, so a
+    /// replayed session picks the same ones every time (#45).
     /// </param>
     /// <param name="stationType">
     /// The journal's <c>StationType</c> for the dock, or null when it is not known — used to say
@@ -443,6 +457,8 @@ public static partial class NpcChatter
     /// </param>
     /// <param name="roster">The voices cast for this exchange, or null to let the model name them freely.</param>
     /// <param name="fight">The fight the <see cref="NpcChatterKind.Combat"/> scene reacts to.</param>
+    /// <param name="situation">What the exchange is about, from <see cref="ChatterMemory.Draw"/>.</param>
+    /// <param name="usedNames">The names invented lately, which no new speaker may have.</param>
     public static string Instruction(
         NpcChatterKind kind,
         NpcChatterCarrier? carrier = null,
@@ -454,18 +470,33 @@ public static partial class NpcChatter
         FightSnapshot? fight = null,
         string? scenario = null,
         JournalLocation? place = null,
-        bool supercruise = false)
+        bool supercruise = false,
+        string? situation = null,
+        IReadOnlyList<string>? usedNames = null)
     {
         var about = carrier ?? NpcChatterCarrier.None;
         var cast = roster ?? NpcChatterRoster.None;
 
         return Situation(docked, supercruise, stationType)
-            + Scene(kind, about, docked, supercruise, exchangeIndex, fight, stationType, place)
+            + Scene(kind, about, docked, supercruise, exchangeIndex, fight, stationType, place, situation)
             + (cast.Slots.Count > 0 ? Roster(cast, exchangeIndex) : UnslottedManners(kind, exchangeIndex))
             + (cast.Slots.Count > 0 ? Slotted : Unslotted)
             + Contract
+            + NamesToAvoid(usedNames, cast)
             + Carrier(about, spotlight, cast)
             + Scenario(scenario);
+    }
+
+    /// <summary>The names no new speaker may have: the used ones, less any somebody in this exchange already has.</summary>
+    private static string NamesToAvoid(IReadOnlyList<string>? used, NpcChatterRoster roster, params string?[] here)
+    {
+        var avoid = (used ?? [])
+            .Except(roster.Slots.Select(slot => slot.Name).Concat(here).OfType<string>(), StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        return avoid.Count == 0
+            ? string.Empty
+            : $" These names have been used lately; give none of them to a new speaker: {string.Join(", ", avoid)}.";
     }
 
     /// <summary>The scenario chatter may carry: only when everyone is told, and only when there is one.</summary>
@@ -486,11 +517,12 @@ public static partial class NpcChatter
     /// </summary>
     public static string SceneInstruction(
         SceneBeat beat, string scenario, NpcChatterRoster? roster = null, int exchangeIndex = 0, Stories.MissionAside? aside = null,
-        JournalLocation? place = null)
+        JournalLocation? place = null, IReadOnlyList<string>? usedNames = null)
     {
         ArgumentNullException.ThrowIfNull(beat);
 
         var cast = roster ?? NpcChatterRoster.None;
+        var avoid = NamesToAvoid(usedNames, cast, beat.Victim, beat.Killer, beat.Interdictor);
 
         if (beat.Place == ScenePlace.Mission)
         {
@@ -506,7 +538,8 @@ public static partial class NpcChatter
                       + "reply with nothing at all: no lines and no other text. ")
                 + (cast.Slots.Count > 0 ? Roster(cast, exchangeIndex) : UnslottedManners(NpcChatterKind.Scene, exchangeIndex))
                 + (cast.Slots.Count > 0 ? Slotted : Unslotted)
-                + SceneContract;
+                + SceneContract
+                + avoid;
         }
 
         var aboard = beat.Place == ScenePlace.Ship;
@@ -518,7 +551,8 @@ public static partial class NpcChatter
             + (aboard ? FightMoment(beat) : SceneMoment(beat, exchangeIndex, place))
             + (cast.Slots.Count > 0 ? Roster(cast, exchangeIndex) : UnslottedManners(NpcChatterKind.Scene, exchangeIndex))
             + (cast.Slots.Count > 0 ? Slotted : Unslotted)
-            + SceneContract;
+            + SceneContract
+            + avoid;
     }
 
     private static string SceneSituation(SceneBeat beat)
@@ -763,7 +797,7 @@ public static partial class NpcChatter
 
     private static string Scene(
         NpcChatterKind kind, NpcChatterCarrier carrier, bool docked, bool supercruise, int exchangeIndex, FightSnapshot? fight,
-        string? stationType, JournalLocation? place) =>
+        string? stationType, JournalLocation? place, string? situation) =>
         kind switch
         {
             NpcChatterKind.Combat => CombatScene(fight ?? FightSnapshot.None),
@@ -773,14 +807,14 @@ public static partial class NpcChatter
             // rather than left for the model to guess at.
             NpcChatterKind.Controller when carrier.Present =>
                 "An invented pilot and the tower controller aboard the Commander's own fleet carrier "
-                + $"{Called(carrier)}exchange 2 to 4 short lines of routine traffic — "
-                + $"{ControllerScene(exchangeIndex)} {ControllerPilotFlies(exchangeIndex, stationType)}Procedure with a human edge. The Commander is not "
+                + $"{Called(carrier)}exchange 2 to 4 short lines of radio traffic{About(situation)}"
+                + $"{ControllerPilotFlies(exchangeIndex, stationType)}Procedure with a human edge. The Commander is not "
                 + "part of it. ",
 
             NpcChatterKind.Controller =>
                 "An invented pilot and the controller of the station or carrier where the Commander "
-                + "is docked exchange 2 to 4 short lines of routine traffic — "
-                + $"{ControllerScene(exchangeIndex)} {ControllerPilotFlies(exchangeIndex, stationType)}Procedure with a human edge. The Commander is not "
+                + $"is docked exchange 2 to 4 short lines of radio traffic{About(situation)}"
+                + $"{ControllerPilotFlies(exchangeIndex, stationType)}Procedure with a human edge. The Commander is not "
                 + "part of it. ",
 
             NpcChatterKind.Hail when supercruise =>
@@ -801,7 +835,7 @@ public static partial class NpcChatter
                 + "the bar. Statements only: they are not starting a conversation. "
                 + LocalHail(exchangeIndex, place),
 
-            _ => PassersbyScene(exchangeIndex, docked, supercruise, stationType, place),
+            _ => PassersbyScene(exchangeIndex, docked, supercruise, stationType, place, situation),
         };
 
     private static string CombatScene(FightSnapshot fight)
@@ -824,15 +858,13 @@ public static partial class NpcChatter
 
     /// <summary>
     /// A dock hand noticing a pad and a courier saying "not my problem" was one script wearing
-    /// different names (#45): the cast, the topic and the opening beat now each rotate off
-    /// <paramref name="exchangeIndex"/>, and the completions that shape is known to reach for are
-    /// named off limits.
+    /// different names (#45): the cast is picked by <paramref name="exchangeIndex"/>, one exchange in three is about
+    /// the system and the rest about <paramref name="situation"/>, and the completions that shape is known to reach
+    /// for are named off limits.
     /// </summary>
-    private static string PassersbyScene(int exchangeIndex, bool docked, bool supercruise, string? stationType, JournalLocation? place)
+    private static string PassersbyScene(int exchangeIndex, bool docked, bool supercruise, string? stationType, JournalLocation? place, string? situation)
     {
         var cast = Pick(exchangeIndex, CastOffset, docked ? DockedCasts : supercruise ? SupercruiseCasts : OpenSpaceCasts);
-        var topic = LocalTopic(exchangeIndex, place) ?? Pick(exchangeIndex, TopicOffset, Topics);
-        var opening = Pick(exchangeIndex, OpeningOffset, Openings);
 
         var noStation = docked
             ? string.Empty
@@ -846,65 +878,27 @@ public static partial class NpcChatter
             ? "Two invented commanders in supercruise near the Commander"
             : "Two invented people near the Commander";
 
-        return $"{who} — {cast} — exchange 2 to 4 short lines, "
-            + $"opening on {opening}, about {topic}. "
+        return $"{who} — {cast} — exchange 2 to 4 short lines"
+            + About(LocalTopic(exchangeIndex, place) ?? situation)
             + PassersbyFly(exchangeIndex, stationType)
             + noStation
             + noticed
             + PassersbyBans;
     }
 
-    /// <summary>
-    /// The controller scene's subject and opening, rotated off <paramref name="exchangeIndex"/> the way
-    /// <see cref="PassersbyScene"/> rotates cast, topic and opening (#291): a fixed "clearances, pad
-    /// assignments, a telling-off" was the same line spoken at every visit.
-    /// </summary>
-    private static string ControllerScene(int exchangeIndex)
-    {
-        var subject = Pick(exchangeIndex, ControllerSubjectOffset, ControllerSubjects);
-        var opening = Pick(exchangeIndex, ControllerOpeningOffset, ControllerOpenings);
-
-        return $"{subject}, opening on {opening}.";
-    }
+    private static string About(string? subject) =>
+        subject is null
+            ? ". "
+            : $" about {subject}. The speakers may be the people in it or others talking about it. The first line starts "
+                + "in the middle of it: nobody introduces or explains it. ";
 
     /// <summary>
-    /// What the traffic is about — routine business only, never a jump (#291's own carrier drops any
-    /// exchange that mentions one while none is scheduled, so a rotated subject must not risk it).
+    /// Whether an exchange is about a situation from <see cref="ChatterSituations"/>: one with a controller, and one
+    /// between passers-by that is not about the system.
     /// </summary>
-    internal static readonly string[] ControllerSubjects =
-    [
-        "clearances and pad assignments",
-        "a delayed pad assignment and a docking request",
-        "a customs check and a paperwork snag",
-        "a fuel allocation and a queue dispute",
-        "a maintenance hold and a curt correction",
-        "a beacon check and a pad swap",
-        "a telling-off over a sloppy approach",
-        "a lost landing slot and a patient apology",
-        "a cargo scan and a short argument over a seal",
-        "a pad closed for cleaning and a reshuffled queue",
-        "a medical flag and a quick all-clear",
-        "a noise complaint and a polite reminder",
-    ];
-
-    internal static readonly string[] ControllerOpenings =
-    [
-        "a queue backing up",
-        "a pad running late",
-        "a pad mix-up",
-        "a hold nobody wants",
-        "a shift change running behind",
-        "a lift stuck between pads",
-        "a scanner reading twice",
-        "a clearance given to the wrong callsign",
-        "a pad light that will not stay green",
-        "a schedule nobody can find",
-        "a tug late to the apron",
-        "a request read back wrong",
-    ];
-
-    private const int ControllerSubjectOffset = 23;
-    private const int ControllerOpeningOffset = 29;
+    internal static bool TakesASituation(NpcChatterKind kind, int exchangeIndex, JournalLocation? place) =>
+        kind == NpcChatterKind.Controller
+        || (kind == NpcChatterKind.Passersby && LocalTopic(exchangeIndex, place) is null);
 
     /// <summary>Cast pairs for a scene with a station around it.</summary>
     private static readonly string[] DockedCasts =
@@ -939,40 +933,6 @@ public static partial class NpcChatter
         "a commander on a first trip here and one who has flown it for years",
     ];
 
-    /// <summary>What the pair's own small business is about.</summary>
-    internal static readonly string[] Topics =
-    [
-        "a cargo manifest",
-        "prices at the last stop",
-        "a bad landing somebody else made",
-        "a rumour going around",
-        "food",
-        "weather on a planet nobody has been to",
-        "a bet",
-        "a cousin's wedding",
-        "which station has the worst coffee",
-        "a rumoured new engine design",
-        "an old ship someone used to fly",
-        "a game of cards that ran too long",
-    ];
-
-    /// <summary>What the exchange opens on — never the Commander's ship.</summary>
-    internal static readonly string[] Openings =
-    [
-        "a delivery running late",
-        "a manifest that has come up short",
-        "a rumour just heard",
-        "a bet neither of them has settled",
-        "the weather rolling in",
-        "a sandwich gone missing",
-        "a joke that did not land",
-        "a long night of sleeping badly",
-        "a price that looks wrong",
-        "a song stuck in somebody's head",
-        "a spare part nobody can find",
-        "a question about the shortest route",
-    ];
-
     /// <summary>One exchange in three, a topic about the system; null otherwise.</summary>
     internal static string? LocalTopic(int exchangeIndex, JournalLocation? place) =>
         SystemTopics.For(exchangeIndex, LocalOffset, LocalTopicOffset, place);
@@ -983,8 +943,6 @@ public static partial class NpcChatter
     private const int LocalOffset = SystemTopics.OneInThreeOffset;
     private const int LocalTopicOffset = SystemTopics.TopicOffset;
     private const int CastOffset = 3;
-    private const int TopicOffset = 7;
-    private const int OpeningOffset = 13;
     private const int NoticeOffset = 19;
     private const int HullOffset = 37;
 
@@ -999,16 +957,25 @@ public static partial class NpcChatter
         + "or \"I could be wrong\" — "
         + "overused lines, off limits here. ";
 
-    /// <summary>
-    /// One pick off a fixed list, spaced by the same Knuth multiplicative hash <see
-    /// cref="NpcChatterCallout"/> spreads exchanges with and <see cref="Beat"/> paces lines with, so a
-    /// replayed session lands on the same pick every time (#45).
-    /// </summary>
-    internal static T Pick<T>(int exchangeIndex, int offset, T[] options)
-    {
-        var fraction = unchecked((uint)(exchangeIndex + offset) * 2654435761u) / 4294967296.0;
+    /// <summary>One pick off a list: the same for the same exchange, and unrelated to a pick at another offset (#45).</summary>
+    internal static T Pick<T>(int exchangeIndex, int offset, T[] options) =>
+        options[(int)(Fraction(exchangeIndex, offset) * options.Length)];
 
-        return options[(int)(fraction * options.Length)];
+    /// <summary>
+    /// A number from 0 up to 1 for an exchange and an offset. The bits are mixed, so the numbers two offsets give the
+    /// same exchange are unrelated.
+    /// </summary>
+    private static double Fraction(int exchangeIndex, int offset)
+    {
+        var mixed = unchecked((uint)exchangeIndex * 2654435761u + (uint)offset * 2246822519u);
+
+        mixed ^= mixed >> 16;
+        mixed = unchecked(mixed * 2246822507u);
+        mixed ^= mixed >> 13;
+        mixed = unchecked(mixed * 3266489909u);
+        mixed ^= mixed >> 16;
+
+        return mixed / 4294967296.0;
     }
 
     private static string HullPhrase(int exchangeIndex, int speaker, string? stationType) =>
@@ -1039,8 +1006,7 @@ public static partial class NpcChatter
             .Where(hull => !outpost || !string.Equals(hull.Ship.Pad, "large", StringComparison.OrdinalIgnoreCase))
             .ToArray();
 
-        var key = unchecked((uint)(exchangeIndex * 2 + speaker + HullOffset) * 2654435761u) / 4294967296.0;
-        var target = key * allowed.Sum(hull => hull.Weight);
+        var target = Fraction(exchangeIndex, HullOffset + speaker) * allowed.Sum(hull => hull.Weight);
 
         var running = 0.0;
         foreach (var (ship, weight) in allowed)

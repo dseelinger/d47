@@ -36,7 +36,7 @@ public sealed class NpcChatterCallout(NearbyFight fight) : ICallout
     private DateTimeOffset _lastCombatAt;
     private DateTimeOffset _sceneTookKillAt;
 
-    /// <summary>Added to the exchange number that picks cast, topic and opening, so launches start at different picks.</summary>
+    /// <summary>Added to the exchange number that picks cast, manners, hulls and the topic about the system, so launches start at different picks.</summary>
     public int VariantOffset { get; init; }
 
     /// <summary>How long a ship kill stays worth reacting to.</summary>

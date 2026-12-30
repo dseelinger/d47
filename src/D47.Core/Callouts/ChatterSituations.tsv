@@ -1,0 +1,402 @@
+# Situations for invented chatter: key, place, condition, text.
+# A key is kept when its text is edited and never given to another situation: used ones are remembered by key.
+s001	anywhere		a pilot who named every limpet and has just lost one
+s002	anywhere		two haulers who find they are carrying the same crate in opposite directions
+s003	anywhere		somebody selling a map to a Guardian site that is plainly a car park
+s004	anywhere		a passenger who will not leave the ship until it "feels like Tuesday"
+s005	anywhere		a pilot whose ship's computer has started calling them by somebody else's name
+s006	anywhere		an argument over whether a ship can be haunted if it was bought new
+s007	anywhere		somebody who has been left a fleet carrier in a will and cannot afford to move it
+s008	anywhere		a pilot who apologizes to asteroids after hitting them
+s009	anywhere		a crew voting on whether to keep a stowaway who has been fixing things
+s010	anywhere		somebody who paid for a ship name to be painted and got a spelling mistake
+s011	anywhere		a pilot learning a musical instrument between jumps, badly
+s012	anywhere		a cat aboard that nobody admits to bringing
+s013	anywhere		somebody who has won a year's supply of algae
+s014	anywhere		two people who each think the other is the captain
+s015	anywhere		a retired pilot who cannot stop giving directions
+s016	anywhere		a love letter delivered to the wrong ship
+s017	anywhere		somebody who has been wearing their flight suit backwards since morning
+s018	anywhere		a disagreement over how to say the name of a system
+s019	anywhere		a pilot who will only turn left
+s020	anywhere		somebody who sold their old ship and has just seen it with new paint
+s021	anywhere		a crew member who talks to the reactor and gets better output
+s022	anywhere		a plant growing in the ventilation that everybody has become fond of
+s023	anywhere		a pilot who has been "five minutes away" for two days
+s024	anywhere		somebody trying to return a used escape pod
+s025	anywhere		twins who swapped ships and are not sure they swapped back
+s026	anywhere		a cook who has only one recipe and has renamed it nine times
+s027	anywhere		somebody who insists they invented a well-known docking technique
+s028	anywhere		an insurance form that asks for the color of the explosion
+s029	anywhere		a pilot who keeps a list of every star they did not like
+s030	anywhere		somebody who has mistaken a comms advert for a personal message
+s031	anywhere		a bounty hunter whose target turned out to be very good company
+s032	anywhere		a crew that has been arguing over a board game rule since the last system
+s033	anywhere		somebody who was paid in tea
+s034	anywhere		a pilot who has taught their cargo drones to queue
+s035	anywhere		a birthday that three people remembered on three different days
+s036	anywhere		a mystery button on a second-hand ship that nobody has pressed yet
+s037	anywhere		somebody who has discovered their co-pilot has been asleep, not thoughtful
+s038	anywhere		a statue being delivered in more pieces than it left in
+s039	anywhere		a pilot who refuses to fly on a full tank because it is "heavy luck"
+s040	anywhere		two rivals who have to share a hotel room at the next port
+s041	anywhere		somebody reading out a very bad online review of their own ship
+s042	anywhere		a crew that adopted a broken maintenance drone
+s043	anywhere		a pilot who has written a poem about a heat sink
+s044	anywhere		somebody whose alarm clock is the ship's collision warning
+s045	anywhere		an heirloom that turned out to be a mass-produced cup
+s046	anywhere		somebody who got a job as a stunt pilot by accident
+s047	anywhere		a passenger who has asked for a window that opens
+s048	anywhere		a pilot who has been banned from a museum
+s049	anywhere		a parrot that has learned the docking computer's voice
+s050	anywhere		a debt being paid back in instalments of cheese
+s051	anywhere		somebody who has started a fan club for a particular nebula
+s052	anywhere		a crew trying to work out who has been leaving encouraging notes
+s053	anywhere		a pilot who is certain their ship is shorter than last week
+s054	anywhere		an art thief who only steals frames
+s055	anywhere		somebody whose name was entered as the ship and the ship's as the pilot
+s056	anywhere		a chess game played by message that has reached its eleventh year
+s057	anywhere		a pilot training for a marathon in a cockpit
+s058	anywhere		somebody who has kept every receipt since their first Sidewinder
+s059	anywhere		a new crew member who has never been told what the ship actually hauls
+s060	anywhere		a dispute over who owns a snow globe found in the cargo bay
+s061	anywhere		a pilot who narrates their own flying out loud
+s062	anywhere		somebody who has booked the wrong moon for a holiday
+s063	anywhere		an engineer who will only be paid in compliments
+s064	anywhere		a crew that found a door they had not noticed before
+s065	anywhere		somebody who bought a telescope and is disappointed by space
+s066	anywhere		a pilot who has been mistaken for a celebrity and is going along with it
+s067	anywhere		a couple renewing their vows over an open channel to save money
+s068	anywhere		a goldfish that has more light years than its owner
+s069	anywhere		somebody who cannot remember which of their ships they are in
+s070	anywhere		a pilot asked to be godparent to a ship
+s071	anywhere		a fashion for hats that has got out of hand on one crew
+s072	anywhere		somebody who has been paying rent on an empty locker for six years
+s073	anywhere		a self-help recording that has stuck on one sentence
+s074	anywhere		an old war story that has a different ending each time
+s075	anywhere		a pilot who thinks "scoopable" is about ice cream
+s076	anywhere		somebody who has been sent a bill for a planet
+s077	anywhere		a crew that communicates only through the suggestion box
+s078	anywhere		a pilot who has been chased by the same very slow debt collector for a year
+s079	anywhere		somebody who has built a model of their own ship out of its spare parts
+s080	anywhere		a dream that two people both had
+s081	anywhere		a pilot who has never once admitted to being lost
+s082	anywhere		a lucky coin that has now been in four crashes
+s083	anywhere		somebody trying to sell a slightly used parachute
+s084	anywhere		an academic writing a paper about hauler slang and getting it all wrong
+s085	anywhere		a pilot whose mother follows them two jumps behind
+s086	anywhere		a ship with a smell nobody can agree on
+s087	anywhere		somebody who has been practicing an evil laugh
+s088	anywhere		a crew deciding what to name a dent
+s089	anywhere		a translator device that is being too honest
+s090	anywhere		a pilot who has accidentally joined a religion
+s091	anywhere		a magician whose assistant really did disappear
+s092	anywhere		somebody who has found their own missing-person notice
+s093	anywhere		a dispute about whether a moon counts as a view
+s094	anywhere		a pilot who collects other stations' towels
+s095	anywhere		a very small package with a very large insurance value
+s096	anywhere		a haircut done in zero gravity
+s097	anywhere		somebody who has read the ship's manual and will not stop quoting it
+s098	anywhere		a crew's only pen going missing on the day they need a signature
+s099	anywhere		a pilot who is retiring for the fourth time
+s100	anywhere		somebody who mistook a mining laser for a reading light
+s101	anywhere		a jigsaw of empty space, with one piece left over
+s102	anywhere		a rescue that turned out to be a surprise party
+s103	anywhere		a pilot who has been learning a language from cargo labels
+s104	anywhere		somebody who will not say what is in the box, only that it is awake
+s105	anywhere		a bad tattoo of a good ship
+s106	anywhere		an old rival who has sent flowers
+s107	anywhere		a crew that has run out of things to say and is describing the wall
+s108	anywhere		a pilot who has been using the wrong name for a colleague for years
+s109	anywhere		somebody who has been offered a job by their own competitor's ship
+s110	anywhere		a theater company with forty costumes and no script
+s111	anywhere		a pilot who gives their passengers marks out of ten
+s112	anywhere		a small robot that has formed an opinion
+s113	anywhere		somebody who traded a good engine for a better story
+s114	anywhere		a holiday photograph with a stranger in every shot
+s115	anywhere		a pilot who hums before every jump and does not know it
+s116	anywhere		a beekeeper who will not say how many bees
+s117	anywhere		a disagreement over who saw a comet first
+s118	anywhere		somebody whose diary has been published
+s119	anywhere		a crew splitting up a lottery ticket five ways and losing it
+s120	anywhere		a pilot who thinks gravity is getting stronger
+s121	anywhere		a fortune teller who has asked for directions
+s122	anywhere		somebody trying to give away a piano
+s123	anywhere		a sandwich nobody will admit to eating
+s124	anywhere		a pilot who has been dared to be polite for a whole day
+s125	anywhere		an inventor whose new product is a quieter spoon
+s126	anywhere		somebody who has kept a secret for thirty years and forgotten it
+s127	anywhere		a ghost story told by somebody who was the ghost
+s128	anywhere		a pilot who has just learned what the red light meant
+s129	anywhere		a crew electing a new captain because the old one is bored
+s130	anywhere		somebody who has made friends with a beacon
+s131	docked		a vending machine that gives advice
+s132	docked		a dock hand who has found forty left gloves
+s133	docked		a lost child who is directing traffic better than the staff
+s134	docked		a station tour that ended in a cupboard
+s135	docked		a crate that has been on the same trolley for a year
+s136	docked		a barber who only knows one style
+s137	docked		somebody proposing marriage at the customs desk
+s138	docked		a loading robot that has gone on strike by itself
+s139	docked		a bar that has changed its name again to avoid a bill
+s140	docked		a cleaner who knows everybody's secrets
+s141	docked		a protest with only one person and four signs
+s142	docked		a hotel room with somebody else's luggage and the same name
+s143	docked		an elevator that announces the wrong deck with great confidence
+s144	docked		a street performer juggling fuses
+s145	docked		a station cat with its own security pass
+s146	docked		somebody who has walked the whole ring to win an argument
+s147	docked		a gift shop selling models of the wrong station
+s148	docked		a haunted laundry room
+s149	docked		a landlord who has rented one bunk to three shifts
+s150	docked		a mural that includes somebody who owes money
+s151	docked		a lecture on safety interrupted by a small fire
+s152	docked		an artist painting ships as they were before repairs
+s153	docked		a noodle stall with a six-month waiting list
+s154	docked		a courier trying to deliver to somebody who changed their name that morning
+s155	docked		a dock hand retiring after forty years and refusing a speech
+s156	docked		a wrong turn that led to somebody's living room
+s157	docked		a shop that sells only one shoe size
+s158	docked		a fake inspector who turned out to be very thorough
+s159	docked		a repair estimate written as a poem
+s160	docked		an escaped shipment of crickets
+s161	docked		a queue nobody remembers the purpose of
+s162	docked		a tailor who takes measurements by guessing
+s163	docked		a station choir that is short of everybody but basses
+s164	docked		a forgotten statue in the hold of the lost property office
+s165	docked		a crane operator who names every crate
+s166	docked		a dentist who advertises on the docking channel
+s167	docked		a card reader that rejects anybody who is cheerful
+s168	docked		a dock hand teaching a trainee which noises are bad
+s169	docked		a museum of failed cargo
+s170	docked		a wrestling match booked in the same hall as a tea dance
+s171	docked		somebody who has been paid twice and is trying to give it back
+s172	docked		a pigeon that should not be possible
+s173	docked		a clock on the concourse that has started running backwards
+s174	docked		a promotion that came with a smaller desk
+s175	docked		a second-hand ship dealer who cries at every sale
+s176	docked		a locksmith locked out of their own shop
+s177	docked		an unclaimed trophy for a sport nobody recognizes
+s178	docked		a dock crew's secret garden behind the coolant tanks
+s179	docked		a visiting inspector who is only there for the soup
+s180	docked		a crate labeled "do not label"
+s181	docked		a fire drill that everybody treated as a break
+s182	docked		a lost ring that three people have claimed
+s183	docked		a dock hand who can tell a ship's owner by its scratches
+s184	docked		a busker who has been asked to play quieter by the engines
+s185	docked		a storage unit auction with a bed still warm in it
+s186	docked		an apprentice who has polished the wrong ship
+s187	docked		a delivery of four hundred identical hats
+s188	docked		a station newsletter with one reader
+s189	docked		a mechanic who diagnoses by smell
+s190	docked		a wedding and a funeral sharing one caterer
+s191	open-space		a salvage crew finding a perfectly laid dinner table adrift
+s192	open-space		a buoy that has been broadcasting a recipe
+s193	open-space		a race that nobody told the other pilot about
+s194	open-space		a tow that has turned into a tug of war
+s195	open-space		a wreck with its welcome mat still out
+s196	open-space		a crew painting their hull from the outside and disagreeing about the shade
+s197	open-space		a lost tool drifting past for the third time
+s198	open-space		somebody who has parked to look at the view and cannot find it
+s199	open-space		a rescue ship that needs rescuing
+s200	open-space		two escorts who have each been told to follow the other
+s201	open-space		a canister that ticks
+s202	open-space		a pilot practicing a formation of one
+s203	open-space		a drone that has come back with something it was not sent for
+s204	open-space		a scout who has mapped the same rock twice under different names
+s205	open-space		a spacewalk being put off with better and better excuses
+s206	open-space		a billboard nobody can turn off
+s207	open-space		a pilot who has locked themselves outside
+s208	open-space		a flotilla of rubber ducks from a broken container
+s209	open-space		a minute's silence that nobody knows how to end
+s210	open-space		a decoy that has been more successful than the ship
+s211	open-space		two pilots trying to swap seats without docking
+s212	open-space		a survey marker that has moved
+s213	open-space		a floating garden that belonged to somebody
+s214	open-space		a shuttle driver whose passengers are all asleep
+s215	open-space		a photographer asking a ship to do that again, but slower
+s216	open-space		a message in a bottle, in vacuum
+s217	open-space		an old satellite that has started answering back
+s218	open-space		a pilot who thinks they are being followed by their own reflection
+s219	open-space		a repair made with nothing but tape and confidence
+s220	open-space		a hull inspection that has turned up a signature
+s221	open-space		a crew holding a funeral for a gearbox
+s222	open-space		a wingmate who has been flying upside down to see whether anybody noticed
+s223	open-space		a pilot trying to teach a landing camera to focus
+s224	open-space		a trader who only trades stories
+s225	open-space		a small ship towing a much larger one and refusing help
+s226	open-space		a cable that is longer than anybody has measured
+s227	open-space		a signal that turned out to be somebody singing
+s228	open-space		an argument about which way is up
+s229	open-space		a deep-freeze that has been left on "defrost"
+s230	open-space		a pilot testing whether a joke works over a bad link
+s231	open-space		a lookout who has seen something and will not say what
+s232	open-space		a spare airlock for sale, collection only
+s233	open-space		a scrap dealer who has fallen for a wreck
+s234	open-space		a crew trying to get a tune out of the hull plates
+s235	open-space		a retired warship being used to sell mattresses
+s236	supercruise		a commander who overshot because they were waving
+s237	supercruise		two commanders comparing the worst advice they were ever given
+s238	supercruise		a commander on their first long trip who has packed only socks
+s239	supercruise		an explorer back after eight months, asking who won everything
+s240	supercruise		a commander who has named a route after an ex
+s241	supercruise		a long-haul pilot who has read every book aboard twice, including the manual
+s242	supercruise		a commander who keeps a tally of beautiful sunrises
+s243	supercruise		two commanders who both claim to have discovered the same dull moon
+s244	supercruise		a commander who has not spoken aloud in nine days and is out of practice
+s245	supercruise		a pilot trying to finish a crossword with nobody aboard to ask
+s246	supercruise		a commander who is late to their own welcome party
+s247	supercruise		a commander who has been counting stars and has lost count
+s248	supercruise		two commanders who trained together and remember it differently
+s249	supercruise		a commander who thinks autopilot is cheating at being alone
+s250	supercruise		a pilot flying home to apologize
+s251	supercruise		a commander who has bet they can cross the system without complaining
+s252	supercruise		a commander who took a shortcut and is now a local expert on it
+s253	supercruise		two old friends who pass here once a year and never stop
+s254	supercruise		a commander delivering a single egg
+s255	supercruise		a pilot who has discovered their seat reclines
+s256	supercruise		a commander asking what everybody does with their hands
+s257	supercruise		a commander who saw something beautiful and has no picture of it
+s258	supercruise		two commanders debating the best star to be stuck near
+s259	supercruise		a pilot whose passengers think they have already arrived
+s260	supercruise		a commander who has started dressing for dinner alone
+s261	supercruise		a commander on the way to collect a prize they do not deserve
+s262	supercruise		a commander who measures distance in songs, and is out of songs
+s263	supercruise		two commanders discussing whether silence has a sound
+s264	supercruise		a pilot who has rehearsed what to say on arrival and forgotten it
+s265	supercruise		a commander who gave a lift to a stranger who then took the good chair
+s266	supercruise		a commander who is only here because of a typing mistake
+s267	supercruise		a pilot who has been congratulated for somebody else's discovery
+s268	supercruise		two commanders agreeing that the last port was nicer before
+s269	supercruise		a commander teaching themselves to juggle at high speed
+s270	supercruise		a commander who writes to the same person at every star
+s271	supercruise		a pilot who has found the one squeak in the cockpit and lost it again
+s272	supercruise		a commander moving house with everything they own aboard
+s273	supercruise		two commanders who have realized they are each other's rival online
+s274	supercruise		a commander who thought this was the way to Sol
+s275	supercruise		a pilot who is flying slowly on purpose, to miss a meeting
+s276	supercruise		a commander who has been handed a baby to look after for one trip
+s277	supercruise		a commander returning a library book, forty years late
+s278	supercruise		two commanders on whether to turn back for a forgotten hat
+s279	supercruise		a pilot who says goodnight to every planet
+s280	supercruise		a commander with a perfect record who is afraid of losing it
+s281	docked-or-open-space	state=War|CivilWar	a tailor making the same uniform for both sides
+s282	docked-or-open-space	state=War|CivilWar	somebody who slept through a battle
+s283	docked-or-open-space	state=War|CivilWar	a truce called for a football match
+s284	docked-or-open-space	state=Election	a candidate who has promised everybody a different thing
+s285	docked-or-open-space	state=Election	somebody who voted for the best haircut
+s286	docked-or-open-space	state=Boom	a street where every shop has become a shipyard broker
+s287	docked-or-open-space	state=Bust	a shop holding its fourth closing-down sale
+s288	docked-or-open-space	state=Outbreak	a doctor who has caught it and is grading the symptoms
+s289	docked-or-open-space	state=Famine	a black market in seeds
+s290	docked-or-open-space	state=Lockdown	a card game that has lasted the whole curfew
+s291	docked-or-open-space	state=Expansion	a sign maker who cannot keep up with new names
+s292	docked-or-open-space	economy=Extraction	a miner who has kept the ugliest rock
+s293	docked-or-open-space	economy=Extraction	a drill that will only start for one person
+s294	docked-or-open-space	economy=Agriculture	a cow with a better view than the staff
+s295	docked-or-open-space	economy=Tourism	a guide who makes it up and is never corrected
+s296	docked-or-open-space	economy=High Tech	a prototype that nobody will admit to switching on
+s297	docked	station=Outpost	the only two people on shift, who are not speaking
+s298	docked	station=CraterPort|CraterOutpost|SurfaceStation	a storm that has rearranged the garden furniture
+s299	docked	station=FleetCarrier	a visitor who thought this was a station and has unpacked
+s300	docked	station=MegaShip	somebody who has lived aboard for years and never seen the bridge
+c001	controller		a pilot who asks for the same pad as last time, for luck
+c002	controller		a ship too proud to admit it does not fit
+c003	controller		a very polite pilot in a very long queue
+c004	controller		a request to dock sideways
+c005	controller		a pilot who answers every instruction with a question
+c006	controller		a pad that has been booked for a photograph
+c007	controller		two ships with the same name
+c008	controller		a pilot asking who is on shift before agreeing to land
+c009	controller		a loose animal on the apron
+c010	controller		a pilot reading back the instructions in the wrong order
+c011	controller		a landing being recorded for a training film
+c012	controller		a ship that has been "just leaving" for an hour
+c013	controller		a pilot asking whether the pad can be dimmed
+c014	controller		a cargo handler asleep in a cargo rack
+c015	controller		a pilot who has landed perfectly and needs everybody to know
+c016	controller		a complaint about the hold music
+c017	controller		a ship trailing somebody's washing line
+c018	controller		a new controller's first solo shift, with the old one listening
+c019	controller		a pilot disputing the parking charge
+c020	controller		a delivery addressed only to "the tall one"
+c021	controller		a pilot who will not take pad thirteen
+c022	controller		an inspection of the inspectors
+c023	controller		a ship painted the same color as the bay
+c024	controller		a passenger list with one name too many
+c025	controller		a pilot asking for directions to a different station
+c026	controller		a controller settling a bet between two crews
+c027	controller		a ship that leaks glitter
+c028	controller		a pilot who has forgotten what they came for
+c029	controller		a birthday announcement on the wrong channel
+c030	controller		a docking computer that has been given a nickname and answers to it
+c031	controller		a pilot who apologizes before anything has gone wrong
+c032	controller		a missing cone
+c033	controller		a ship asking to be weighed
+c034	controller		a controller with a cold being misunderstood
+c035	controller		a pilot trying to pay in souvenirs
+c036	controller		a formal protest about another ship's horn
+c037	controller		an outbound ship that has left its owner behind
+c038	controller		a pilot asking for a pad nearer the bar
+c039	controller		a cargo of balloons in a pressurized hold
+c040	controller		a ship whose landing gear squeaks a tune
+c041	controller		a pilot with a signed permit from a controller who does not exist
+c042	controller		a tour ship asking everybody to wave
+c043	controller		a missed handover note that explains everything
+c044	controller		a pilot who has brought the controller a gift
+c045	controller		a ship registered as a boat
+c046	controller		a small ship asking for a large pad "for the feel of it"
+c047	controller		a request for a slower elevator
+c048	controller		an argument over which of two ships was invited
+c049	controller		a pilot landing to settle a family matter in the bay
+c050	controller		a controller who has to spell a very long ship name
+c051	controller		a tug driver who has gone home with the keys
+c052	controller		a pilot asking for a second opinion on a clearance
+c053	controller		a crate humming in bay two
+c054	controller		a visiting choir's equipment blocking a walkway
+c055	controller		a pilot who has practiced the approach only in a simulator
+c056	controller		a ship that has arrived a day early for an appointment
+c057	controller		a ship that has arrived a year late for one
+c058	controller		a request to name a pad after somebody
+c059	controller		a pilot who thanks the pad
+c060	controller		a warning about wet paint
+c061	controller		a rehearsal for a visiting dignitary
+c062	controller		a pilot who has been told to expect a band
+c063	controller		a lost glove with a reward
+c064	controller		a ship asking whether anybody has seen its cook
+c065	controller		a controller correcting the pronunciation of the station
+c066	controller		a pilot asking for the bay lights in blue
+c067	controller		a customs form filled in by a child
+c068	controller		a pilot who has mistaken a warning light for a greeting
+c069	controller		a ship with nobody answering and very loud music
+c070	controller		a dispute over a cushion left in the pilot's lounge
+c071	controller		a freighter asking to be told it did well
+c072	controller		a pilot trying to cancel a landing already made
+c073	controller		a maintenance crew that has found a room behind the bay
+c074	controller		a pilot requesting silence for a proposal
+c075	controller		a ship that reports itself as "mostly fine"
+c076	controller		a controller reading out lost property
+c077	controller		a pilot who will only speak through their co-pilot
+c078	controller		a shuttle full of people who thought it was the restaurant
+c079	controller		a pilot whose ship has been clamped by mistake
+c080	controller		an old hand greeting a ship from thirty years ago
+c081	controller		a request to land in time with a countdown
+c082	controller		a pilot asking whether the station has always been that shape
+c083	controller		a cleaning robot that has claimed a pad
+c084	controller		a pilot disputing the time zone
+c085	controller		a ship asking for a receipt for the approach
+c086	controller		a controller who has to announce a raffle
+c087	controller		a crew asking to repaint their pad number
+c088	controller		a pilot returning a borrowed ladder
+c089	controller		a very quiet pilot being asked to speak up
+c090	controller		a transport of mirrors that is confusing everybody
+c091	controller		a pilot asking to circle until a song ends
+c092	controller		a misdelivered throne
+c093	controller		a controller recognizing a voice from school
+c094	controller		a ship that insists on being called "she" and corrects everybody
+c095	controller		a pilot asking what the controller can see from there
+c096	controller		a hold for a parade of maintenance drones
+c097	controller		a pilot who keeps calling the controller "Mum"
+c098	controller		a crew demanding a recount of their crates
+c099	controller		a pilot confessing to an old scratch on the bay wall
+c100	controller		a controller on the last hour of the last shift

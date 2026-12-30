@@ -74,6 +74,9 @@ public sealed record ViewState
     /// <summary>The last ambient music situation folder that played, so play can start it with Elite closed; or null.</summary>
     public string? LastMusicFolder { get; init; }
 
+    /// <summary>The situations and names NPC chatter has used.</summary>
+    public D47.Core.Callouts.ChatterUse Chatter { get; init; } = new();
+
     /// <summary>Where the Commander put the flat mini panel, or null if they never moved it (Phase 48).</summary>
     public OverlayPlacement? Overlay { get; init; }
 

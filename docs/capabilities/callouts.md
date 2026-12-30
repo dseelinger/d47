@@ -2254,6 +2254,8 @@ sounds further off than a hail and has its own row, Overheard chatter, in the au
 
 It plays docked, in normal space and in supercruise, and never in a hyperspace jump. In supercruise the voices are other commanders crossing the system.
 
+About one exchange in three between passers-by is about the system. Each of the others, and each one with the dock, is about one of 400 situations, such as a crate labeled "do not label". Some fit only a station, open space or supercruise, and some only a system at war, an outpost and so on. A situation does not repeat until all the others that fit the place have been used, and restarting d47 does not reset that. The last 40 names made up are not given to anybody new. A pirate, or anybody who has attacked, interdicted or threatened you in the system, is not cast as a bystander.
+
 **You can answer them on comms.** Everyone you hear is on the System
 [comms channel](comms.md#choose-who-your-comms-key-reaches) until you jump or they sign off, and a
 hail moves the selection to the hailer. What you say on the comms push-to-talk goes to whoever the

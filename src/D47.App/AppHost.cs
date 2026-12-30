@@ -138,7 +138,8 @@ public sealed class AppHost : IDisposable
             AddressedVoices.CastFor,
             () => CanSearch,
             cast => SpeakerPictures.For(cast),
-            storyReaction);
+            storyReaction,
+            new D47.Core.Callouts.ChatterMemory(viewState));
         Records = new StoryRecords(messages, stories, adventures, personas, gameState, cast => SpeakerPictures.For(cast), storyReaction);
         Settings = settings;
         Secrets = secrets;

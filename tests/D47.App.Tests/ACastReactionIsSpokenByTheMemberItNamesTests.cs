@@ -97,7 +97,8 @@ public sealed class ACastReactionIsSpokenByTheMemberItNamesTests
             _ => throw new InvalidOperationException("No cast is looked up for a reaction."),
             () => false,
             PictureOf,
-            reactions);
+            reactions,
+            new ChatterMemory());
 
         var records = new StoryRecords(messages, director, surface.Book, personas, gameState, PictureOf, reactions);
 

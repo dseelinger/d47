@@ -124,7 +124,8 @@ public sealed class AStrangerIsIntroducedBeforeTheyFirstSpeakTests
             _ => throw new InvalidOperationException("No cast is looked up here."),
             () => false,
             PictureOf,
-            reactions);
+            reactions,
+            new ChatterMemory());
 
         return new Built(writer, new StoryRecords(messages, director, surface.Book, personas, gameState, PictureOf, reactions), director, messages, settings);
     }

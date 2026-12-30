@@ -229,6 +229,14 @@ public sealed class AnnouncedAttackCallout : ICallout
         };
     }
 
+    /// <summary>Whether an NPC message is from a pirate, or from anybody announcing or making an attack on the Commander.</summary>
+    internal static bool IsFromAnAttacker(JournalEvent journalEvent) =>
+        Read(journalEvent) is not null
+        || (string.Equals(journalEvent.String("Channel"), NpcChannel, StringComparison.OrdinalIgnoreCase)
+            && journalEvent.String("Message") is ['$', .. var id]
+            && (IncomingMessages.FamilyOf(id).StartsWith("Pirate", StringComparison.OrdinalIgnoreCase)
+                || Hunted.Any(prefix => id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))));
+
     private static bool IsHunterWarning(Announcement warning) =>
         string.Equals(warning.Key, HunterPirateKey, StringComparison.Ordinal)
         || string.Equals(warning.Key, HunterHitmanKey, StringComparison.Ordinal);

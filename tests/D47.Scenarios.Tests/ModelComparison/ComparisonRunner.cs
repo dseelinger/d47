@@ -263,7 +263,11 @@ public sealed partial class ComparisonRunner(
                     model,
                     NpcChatter.Speaker,
                     null,
-                    NpcChatter.Instruction(quiet.Chatter, docked: quiet.Docked, stationType: quiet.StationType),
+                    NpcChatter.Instruction(
+                        quiet.Chatter,
+                        docked: quiet.Docked,
+                        stationType: quiet.StationType,
+                        situation: new ChatterMemory(random: new Random(run)).Draw(quiet.Chatter, 0, quiet.Docked, supercruise: false, at: null)),
                     world.LiveGameState(),
                     null,
                     null,

@@ -46,6 +46,7 @@
     <EmbeddedResource Include="Knowledge\StepFields.tsv" LogicalName="D47.Core.StepFields" />
     <EmbeddedResource Include="Knowledge\FirstNames.tsv" LogicalName="D47.Core.FirstNames" />
     <EmbeddedResource Include="Knowledge\RingMaterials.tsv" LogicalName="D47.Core.RingMaterials" />
+    <EmbeddedResource Include="Callouts\ChatterSituations.tsv" LogicalName="D47.Core.ChatterSituations" />
   </ItemGroup>
 
   <ItemGroup>

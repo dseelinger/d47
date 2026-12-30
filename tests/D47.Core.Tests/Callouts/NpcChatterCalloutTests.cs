@@ -579,21 +579,21 @@ public class NpcChatterScriptTests
 
     /// <summary>
     /// The dock hand and the courier saying "not my problem" was one script wearing different names
-    /// (#45). The cast, the topic and the opening beat now rotate off the exchange index the same way
-    /// as everything else this callout paces, and the worn lines the logs measured are named off
-    /// limits every time.
+    /// (#45). The cast is picked by the exchange index, the situation is drawn, and the worn lines the
+    /// logs measured are named off limits every time.
     /// </summary>
     [Fact]
     public void PassersbyChatterRotatesTheScriptRatherThanRepeatingOne()
     {
         var casts = new HashSet<string>();
-        var topics = new HashSet<string>();
-        var openings = new HashSet<string>();
+        var abouts = new HashSet<string>();
+        var memory = new ChatterMemory(random: new Random(1));
 
         for (var index = 0; index < 12; index++)
         {
+            var situation = memory.Draw(NpcChatterKind.Passersby, index, docked: true, supercruise: false, at: null);
             var instruction = NpcChatter.Instruction(
-                NpcChatterKind.Passersby, NpcChatterCarrier.None, docked: true, exchangeIndex: index);
+                NpcChatterKind.Passersby, NpcChatterCarrier.None, docked: true, exchangeIndex: index, situation: situation);
 
             Assert.Contains("Do not write", instruction, StringComparison.Ordinal);
             Assert.Contains("not my problem", instruction, StringComparison.Ordinal);
@@ -605,24 +605,22 @@ public class NpcChatterScriptTests
             Assert.Equal(
                 instruction,
                 NpcChatter.Instruction(
-                    NpcChatterKind.Passersby, NpcChatterCarrier.None, docked: true, exchangeIndex: index));
+                    NpcChatterKind.Passersby, NpcChatterCarrier.None, docked: true, exchangeIndex: index, situation: situation));
 
-            var opening = instruction[(instruction.IndexOf("opening on ", StringComparison.Ordinal) + 11)..];
+            Assert.Contains($"exchange 2 to 4 short lines about {situation}.", instruction, StringComparison.Ordinal);
 
             casts.Add(instruction[..instruction.IndexOf(" — exchange", StringComparison.Ordinal)]);
-            topics.Add(opening[(opening.IndexOf(", about ", StringComparison.Ordinal) + 8)..].Split('.')[0]);
-            openings.Add(opening.Split(',')[0]);
+            abouts.Add(situation!);
         }
 
         Assert.True(casts.Count > 1, "Twelve exchanges never picked a second cast pair.");
-        Assert.True(topics.Count > 1, "Twelve exchanges never picked a second topic.");
-        Assert.True(openings.Count > 1, "Twelve exchanges never picked a second opening beat.");
+        Assert.Equal(12, abouts.Count);
     }
 
     /// <summary>
     /// "Clearances, pad assignments, a telling-off" was one scene at the tower every visit (#291): the
-    /// controller scene now rotates its subject and its opening off the exchange index too, at the
-    /// Commander's own carrier and at any other station.
+    /// controller scene is about a drawn situation too, at the Commander's own carrier and at any other
+    /// station.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -638,13 +636,21 @@ public class NpcChatterScriptTests
 
         Assert.Equal(present, carrier.Present);
 
-        var scenes = new HashSet<string>();
+        var memory = new ChatterMemory(random: new Random(1));
+        var situations = new HashSet<string>();
 
         for (var index = 0; index < 10; index++)
         {
-            scenes.Add(NpcChatter.Instruction(NpcChatterKind.Controller, carrier, docked: true, exchangeIndex: index));
+            var situation = memory.Draw(NpcChatterKind.Controller, index, docked: true, supercruise: false, at: null);
+
+            Assert.Contains(
+                $"radio traffic about {situation}.",
+                NpcChatter.Instruction(NpcChatterKind.Controller, carrier, docked: true, exchangeIndex: index, situation: situation),
+                StringComparison.Ordinal);
+
+            situations.Add(situation!);
         }
 
-        Assert.True(scenes.Count >= 3, $"Ten exchanges only ever picked {scenes.Count} scene(s).");
+        Assert.Equal(10, situations.Count);
     }
 }

@@ -53,6 +53,8 @@ internal sealed class LineWriter
 
     private D47.Core.Stories.StoryReactionCallout Reactions { get; }
 
+    private ChatterMemory Chatter { get; }
+
     internal LineWriter(
         SettingsService settings,
         PersonaHost personas,
@@ -71,7 +73,8 @@ internal sealed class LineWriter
         Func<Announcement, VoiceCast> castFor,
         Func<bool> canSearch,
         Func<D47.Core.Stories.StorySpeakerShown?, string?> pictureOf,
-        D47.Core.Stories.StoryReactionCallout reactions)
+        D47.Core.Stories.StoryReactionCallout reactions,
+        ChatterMemory chatter)
     {
         Settings = settings;
         Personas = personas;
@@ -91,6 +94,7 @@ internal sealed class LineWriter
         CanSearch = canSearch;
         PictureOf = pictureOf;
         Reactions = reactions;
+        Chatter = chatter;
         _rewording = new Rewording(new RewordChance(), logger);
     }
 
@@ -312,7 +316,13 @@ internal sealed class LineWriter
             posts.AccentOf(posts.For(VoiceRole.TowerControl).VoiceId),
             posts.AccentOf(posts.For(VoiceRole.CarrierCaptain).VoiceId),
             Fight.Snapshot.Dead,
-            SexOfHeard).Rolled(_accent, Settings.Current.Speech.AccentPercent);
+            SexOfHeard,
+
+            // A ship scene is written about the Commander's attackers, so there they may speak.
+            scene?.Place == ScenePlace.Ship ? null : Fight.Snapshot.Hostile).Rolled(_accent, Settings.Current.Speech.AccentPercent);
+
+        var supercruise = live.Has(StatusFlags.Supercruise);
+        var situation = Chatter.Draw(kind, marker.Variant ?? 0, docked, supercruise, location);
 
         using var budget = new CancellationTokenSource(ChatterBudget);
 
@@ -327,14 +337,15 @@ internal sealed class LineWriter
                 scene is null
                     ? NpcChatter.Instruction(kind, carrier, docked, spotlight, marker.Variant ?? 0, location?.StationType, roster, Fight.Snapshot,
                         NpcChatter.ScenarioFor(Settings.Current.Llm.ScenarioAudience, scenario), location,
-                        live.Has(StatusFlags.Supercruise))
+                        supercruise, situation, Chatter.Names)
                     : NpcChatter.SceneInstruction(
                         scene,
                         scenario!,
                         roster,
                         marker.Variant ?? 0,
                         scene.Place == ScenePlace.Mission ? Stories.MissionAsides.Take(scene.Missions ?? []) : null,
-                        location),
+                        location,
+                        Chatter.Names),
                 carrier,
                 Settings.Current.Persona,
                 _humor,
@@ -362,7 +373,10 @@ internal sealed class LineWriter
         var heard = new List<Announcement>();
         var exchange = marker.Variant ?? 0;
 
-        foreach (var line in NpcChatter.Parse(script, kind, carrier, roster))
+        var lines = NpcChatter.Parse(script, kind, carrier, roster);
+        Chatter.Invented(lines, roster);
+
+        foreach (var line in lines)
         {
             var accent = roster.IsFlavoured(line)
                 ? SpeakerAccent.Sentence(line.Role is { } post

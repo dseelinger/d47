@@ -15,10 +15,15 @@ public sealed record FightSnapshot(
 {
     public static readonly FightSnapshot None = new(
         0, null, null, null, null, null, ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The NPCs who have attacked, interdicted or threatened the Commander in this system, and every pirate heard in it.
+    /// </summary>
+    public ImmutableHashSet<string> Hostile { get; init; } = ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>
-/// Kills and attacks in the current system, folded from the journal. A kill is a <c>Bounty</c> or a
+/// Kills, attacks and attackers in the current system, folded from the journal. A kill is a <c>Bounty</c> or a
 /// <c>FactionKillBond</c>; an action is a kill or an <c>UnderAttack</c>.
 /// </summary>
 public sealed class NearbyFight
@@ -42,7 +47,10 @@ public sealed class NearbyFight
 
         var next = journalEvent.Kind switch
         {
-            "LoadGame" or "Died" => FightSnapshot.None,
+            "LoadGame" => Ended(current),
+            "Died" => Against(Ended(current), journalEvent, "KillerName"),
+            "Interdicted" or "EscapeInterdiction" when !journalEvent.Bool("IsPlayer") => Against(current, journalEvent, "Interdictor"),
+            "ReceiveText" when AnnouncedAttackCallout.IsFromAnAttacker(journalEvent) => Against(current, journalEvent, "From"),
             "FSDJump" or "CarrierJump" or "Location" => Arrived(journalEvent, current),
             "Bounty" or "FactionKillBond" => Killed(journalEvent, current, now, priming),
             "UnderAttack" when !priming => current with { LastActionAt = now },
@@ -72,6 +80,18 @@ public sealed class NearbyFight
 
         return FightSnapshot.None;
     }
+
+    /// <summary>No fight, in a system that still has its attackers.</summary>
+    private static FightSnapshot Ended(FightSnapshot current) =>
+        current.Hostile.IsEmpty ? FightSnapshot.None : FightSnapshot.None with { Hostile = current.Hostile };
+
+    /// <summary>Adds the NPC the event names in <paramref name="property"/>, by the name its messages are voiced under.</summary>
+    private static FightSnapshot Against(FightSnapshot current, JournalEvent journalEvent, string property) =>
+        (journalEvent.String(property + "_Localised") ?? journalEvent.String(property)) is { Length: > 0 } named
+        && IncomingMessages.Undecorate(named) is { Length: > 0 } name
+        && !current.Hostile.Contains(name)
+            ? current with { Hostile = current.Hostile.Add(name) }
+            : current;
 
     private static FightSnapshot Killed(
         JournalEvent journalEvent, FightSnapshot current, DateTimeOffset now, bool priming)
