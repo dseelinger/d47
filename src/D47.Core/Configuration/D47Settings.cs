@@ -1538,7 +1538,7 @@ public enum PodcastOrder
     NewestFirst,
 }
 
-/// <summary>Whether a show carries on to its next episode by itself, and in which order.</summary>
+/// <summary>The order a show's episodes are listed and played in, and whether it carries on to the next by itself.</summary>
 public sealed record PodcastShowPlay
 {
     /// <inheritdoc cref="D47Settings.Extra"/>
@@ -1548,9 +1548,10 @@ public sealed record PodcastShowPlay
     /// <summary>The feed's address, as <see cref="Uri.AbsoluteUri"/> gives it.</summary>
     public string Feed { get; init; } = string.Empty;
 
+    /// <summary>Autoplay.</summary>
     public bool Continuous { get; init; }
 
-    public PodcastOrder Order { get; init; }
+    public PodcastOrder Order { get; init; } = PodcastOrder.NewestFirst;
 }
 
 /// <summary>The podcast feeds the Commander added, as RSS feed URLs, and how each show carries on.</summary>
@@ -1562,10 +1563,10 @@ public sealed record PodcastSettings
 
     public IReadOnlyList<string> Feeds { get; init; } = [];
 
-    /// <summary>Continuous play per feed; a feed with no entry, or one not in <see cref="Feeds"/>, is off and oldest first.</summary>
+    /// <summary>Autoplay and order per feed; a feed with no entry, or one not in <see cref="Feeds"/>, is off and newest first.</summary>
     public IReadOnlyList<PodcastShowPlay> Shows { get; init; } = [];
 
-    /// <summary>How <paramref name="feed"/> carries on: off and oldest first unless it is added and has an entry.</summary>
+    /// <summary>How <paramref name="feed"/> carries on: off and newest first unless it is added and has an entry.</summary>
     public PodcastShowPlay PlayFor(Uri feed)
     {
         ArgumentNullException.ThrowIfNull(feed);
@@ -1580,7 +1581,7 @@ public sealed record PodcastSettings
         return (Shows ?? []).FirstOrDefault(entry => string.Equals(entry?.Feed, feed.AbsoluteUri, StringComparison.Ordinal)) ?? plain;
     }
 
-    /// <summary>These settings with the feed's continuous play and order changed where given; the same instance when the feed is not added.</summary>
+    /// <summary>These settings with the feed's autoplay and order changed where given; the same instance when the feed is not added.</summary>
     public PodcastSettings WithPlay(Uri feed, bool? continuous = null, PodcastOrder? order = null)
     {
         ArgumentNullException.ThrowIfNull(feed);

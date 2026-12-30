@@ -88,19 +88,19 @@ public static class PodcastCapability
                 + "you left it and the ambient music stands aside. Say \"pause the podcast\" or \"pause\", then \"resume "
                 + "the podcast\" or \"play\"; \"skip back thirty seconds\" and \"skip forward thirty seconds\" move "
                 + "within the episode; \"next episode\" plays the next unfinished episode of the same show; \"stop the "
-                + "podcast\" ends it and the music returns. \"Refresh podcasts\" fetches every feed again. Say \"continuous play "
-                + "on\" while an episode plays, and when it ends the next episode of that show starts by itself with no "
-                + "chatter or music between; \"continuous play newest first\" makes it the latest earlier episode instead "
-                + "of the earliest later one, and \"continuous play off\" stops it. With nothing playing, \"next "
-                + "episode\" and the continuous play phrases answer that no podcast is playing.",
+                + "podcast\" ends it and the music returns. \"Refresh podcasts\" fetches every feed again. Say \"autoplay on\" "
+                + "while an episode plays, and when it ends the next unfinished episode down that show's list starts by "
+                + "itself with no chatter or music between; \"autoplay oldest first\" and \"autoplay newest first\" turn "
+                + "it on and sort the list, and \"autoplay off\" stops it carrying on. With nothing playing, \"next "
+                + "episode\" and the autoplay phrases answer that no podcast is playing.",
             Description =
                 "Plays, pauses, resumes or stops a podcast episode, skips 30 seconds back or forward, plays the next "
                 + "episode of the same show, or refreshes the added feeds. Play with a show plays that show's newest "
                 + "unfinished episode; without one it carries on the current episode or plays the newest unfinished "
-                + "episode of any show. Each episode resumes where it was left. The continuous actions turn a show's "
-                + "continuous play on or off, or set its order and turn it on: after an episode plays to its end the "
-                + "next episode of the show starts, oldest first by default or newest first. They act on the show named "
-                + "by show, or else the show playing.",
+                + "episode of any show. Each episode resumes where it was left. Next follows the show's order, newest "
+                + "first by default or oldest first. The continuous actions turn a show's autoplay on or off, or set its "
+                + "order and turn autoplay on: after an episode plays to its end the next unfinished episode in that order "
+                + "starts. They act on the show named by show, or else the show playing.",
             Parameters =
             [
                 ToolParameter.OneOf("action", "What to do.", ActionNames, required: true),
@@ -122,6 +122,10 @@ public static class PodcastCapability
                 Phrase("skip forward thirty seconds", "skip_forward") with { When = NotVideo },
                 Phrase("forward thirty seconds", "skip_forward") with { When = NotVideo },
                 Phrase("refresh podcasts", "refresh"),
+                Phrase("autoplay on", "continuous_on"),
+                Phrase("autoplay off", "continuous_off"),
+                Phrase("autoplay newest first", "continuous_newest"),
+                Phrase("autoplay oldest first", "continuous_oldest"),
                 Phrase("continuous play on", "continuous_on"),
                 Phrase("continuous play off", "continuous_off"),
                 Phrase("continuous play newest first", "continuous_newest"),
@@ -151,10 +155,10 @@ public static class PodcastCapability
                     "skip_back" => podcasts.SkipBack(),
                     "skip_forward" => podcasts.SkipForward(),
                     "refresh" => await podcasts.Refresh().ConfigureAwait(false),
-                    "continuous_on" => podcasts.SetContinuous(arguments.Text("show"), true, null),
-                    "continuous_off" => podcasts.SetContinuous(arguments.Text("show"), false, null),
-                    "continuous_newest" => podcasts.SetContinuous(arguments.Text("show"), true, PodcastOrder.NewestFirst),
-                    "continuous_oldest" => podcasts.SetContinuous(arguments.Text("show"), true, PodcastOrder.OldestFirst),
+                    "continuous_on" => podcasts.SetAutoplay(arguments.Text("show"), true, null),
+                    "continuous_off" => podcasts.SetAutoplay(arguments.Text("show"), false, null),
+                    "continuous_newest" => podcasts.SetAutoplay(arguments.Text("show"), true, PodcastOrder.NewestFirst),
+                    "continuous_oldest" => podcasts.SetAutoplay(arguments.Text("show"), true, PodcastOrder.OldestFirst),
                     _ => null,
                 };
 

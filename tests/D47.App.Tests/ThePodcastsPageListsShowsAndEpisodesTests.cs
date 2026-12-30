@@ -50,7 +50,7 @@ public class ThePodcastsPageListsShowsAndEpisodesTests
 
         public SilentSink Sink { get; } = new();
 
-        public Fixture(bool fail = false)
+        public Fixture(bool fail = false, int more = 0)
         {
             var arbiter = new AudioArbiter(Sink, NullLogger<AudioArbiter>.Instance).Start();
             var music = new AmbientMusic(arbiter, () => CueLibrary.Load());
@@ -58,7 +58,7 @@ public class ThePodcastsPageListsShowsAndEpisodesTests
 
             CachedShow[] shows =
             [
-                new(FeedOne, new PodcastShow("Deep Space Radio", [Episode("a", 21), Episode("b", 14), Episode("c", 7)])),
+                new(FeedOne, new PodcastShow("Deep Space Radio", [Episode("a", 21), Episode("b", 14), Episode("c", 7), .. Enumerable.Range(1, more).Reverse().Select(day => Episode($"m{day}", day))])),
                 new(FeedTwo, new PodcastShow("Coriolis Commons", [Episode("x", 3)])),
             ];
 
@@ -504,38 +504,95 @@ public class ThePodcastsPageListsShowsAndEpisodesTests
         window.Close();
     }
 
-    private static CheckBox Continuous(Control root) =>
-        root.GetVisualDescendants().OfType<CheckBox>().First(box => box.Name == PodcastsPage.ContinuousName);
+    private static CheckBox Autoplay(Control root) =>
+        root.GetVisualDescendants().OfType<CheckBox>().First(box => box.Name == PodcastsPage.AutoplayName);
 
     private static D47.App.Controls.Segment Order(Control root) =>
         root.GetVisualDescendants().OfType<D47.App.Controls.Segment>().First(segment => segment.Name == PodcastsPage.OrderName);
 
     [AvaloniaFact]
-    public void AShowWithNoSettingReadsOffOldestFirstAndNamesTheKeptOrder()
+    public void AShowWithNoSettingReadsOffNewestFirstWithTheOrderLive()
     {
         var (window, panel) = Open(new Fixture());
 
-        Assert.False(Continuous(panel).IsChecked);
-        Assert.False(Order(panel).IsEnabled);
-        Assert.Equal(0, Order(panel).SelectedIndex);
-        Assert.Contains("Order kept for when it is on: oldest first", Drawn(panel));
+        Assert.Contains("Autoplay", Drawn(panel));
+        Assert.False(Autoplay(panel).IsChecked);
+        Assert.True(Order(panel).IsEnabled);
+        Assert.Equal(1, Order(panel).SelectedIndex);
+        Assert.Equal(["a", "b", "c"], ListedEpisodes(panel));
+        Assert.DoesNotContain(Drawn(panel), text => text.StartsWith("Order kept", StringComparison.Ordinal));
+
+        window.Close();
+    }
+
+    private static IReadOnlyList<string?> ListedEpisodes(Control root) =>
+        [.. root.GetVisualDescendants().OfType<Button>().Where(button => button.Name == PodcastsPage.EpisodeName).Select(button => button.Tag as string)];
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnOrderPressedWhileAutoplayIsOffSortsTheListAndLeavesAutoplayOff(bool big)
+    {
+        using var look = AppLook.PutForCapture(ThemeCatalog.Elite);
+        var fixture = new Fixture();
+        var panel = new PanelView { DataContext = new PanelViewModel() };
+        var page = new PodcastsPage(fixture.Host, panel.Nav, big: big);
+        var window = new Window { Content = page, Width = big ? 1024 : 1280, Height = big ? 640 : 900 };
+
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(["a", "b", "c"], ListedEpisodes(page));
+
+        Press(Order(page), 0);
+
+        Assert.Equal([(null, PodcastOrder.OldestFirst)], fixture.Sets);
+        Assert.Equal(["c", "b", "a"], ListedEpisodes(page));
+        Assert.False(Autoplay(page).IsChecked);
+        Assert.True(Order(page).IsEnabled);
+        window.SaveFrame(big ? "podcasts-oldest-big.png" : "podcasts-oldest-desktop.png");
+
+        Press(Order(page), 1);
+
+        Assert.Equal(["a", "b", "c"], ListedEpisodes(page));
 
         window.Close();
     }
 
     [AvaloniaFact]
-    public void AShowOnNewestFirstEnablesTheOrderAndDropsTheKeptLine()
+    public void TheBigPanelReturnsToItsFirstPageWhenTheOrderChanges()
+    {
+        var fixture = new Fixture(more: 3);
+        var panel = new PanelView { DataContext = new PanelViewModel() };
+        var page = new PodcastsPage(fixture.Host, panel.Nav, big: true);
+        var window = new Window { Content = page, Width = 1024, Height = 640 };
+
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Click(Named(page, PodcastsPage.NextPageName));
+        Assert.Contains("5–6 of 6", Drawn(page));
+
+        fixture.Host.SetPlay(FeedOne, null, PodcastOrder.OldestFirst);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Contains("1–4 of 6", Drawn(page));
+        Assert.Equal("m1", ListedEpisodes(page)[0]);
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void AShowOnAutoplayOldestFirstShowsBoth()
     {
         var fixture = new Fixture();
 
-        fixture.Plays[FeedOne.AbsoluteUri] = new PodcastShowPlay { Feed = FeedOne.AbsoluteUri, Continuous = true, Order = PodcastOrder.NewestFirst };
+        fixture.Plays[FeedOne.AbsoluteUri] = new PodcastShowPlay { Feed = FeedOne.AbsoluteUri, Continuous = true, Order = PodcastOrder.OldestFirst };
 
         var (window, panel) = Open(fixture);
 
-        Assert.True(Continuous(panel).IsChecked);
+        Assert.True(Autoplay(panel).IsChecked);
         Assert.True(Order(panel).IsEnabled);
-        Assert.Equal(1, Order(panel).SelectedIndex);
-        Assert.DoesNotContain(Drawn(panel), text => text.StartsWith("Order kept", StringComparison.Ordinal));
+        Assert.Equal(0, Order(panel).SelectedIndex);
+        Assert.Equal(["c", "b", "a"], ListedEpisodes(panel));
 
         window.Close();
     }
@@ -545,17 +602,17 @@ public class ThePodcastsPageListsShowsAndEpisodesTests
     {
         var fixture = new Fixture();
 
-        fixture.Plays[FeedOne.AbsoluteUri] = new PodcastShowPlay { Feed = FeedOne.AbsoluteUri, Order = PodcastOrder.NewestFirst };
+        fixture.Plays[FeedOne.AbsoluteUri] = new PodcastShowPlay { Feed = FeedOne.AbsoluteUri, Order = PodcastOrder.OldestFirst };
 
         var (window, panel) = Open(fixture);
 
-        Continuous(panel).IsChecked = true;
+        Autoplay(panel).IsChecked = true;
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal((true, null), fixture.Sets.Last());
         Assert.True(fixture.Plays[FeedOne.AbsoluteUri].Continuous);
         Assert.True(Order(panel).IsEnabled);
-        Assert.Equal(1, Order(panel).SelectedIndex);
+        Assert.Equal(0, Order(panel).SelectedIndex);
 
         window.Close();
     }
@@ -565,7 +622,7 @@ public class ThePodcastsPageListsShowsAndEpisodesTests
     {
         var fixture = new Fixture();
 
-        fixture.Plays[FeedOne.AbsoluteUri] = new PodcastShowPlay { Feed = FeedOne.AbsoluteUri, Continuous = true };
+        fixture.Plays[FeedOne.AbsoluteUri] = new PodcastShowPlay { Feed = FeedOne.AbsoluteUri, Continuous = true, Order = PodcastOrder.OldestFirst };
 
         var (window, panel) = Open(fixture);
         var newest = Order(panel).GetVisualDescendants().OfType<RadioButton>().Last();
@@ -580,18 +637,19 @@ public class ThePodcastsPageListsShowsAndEpisodesTests
     }
 
     [AvaloniaFact]
-    public void ASettingChangedFromOutsideRedrawsTheRow()
+    public void ASettingChangedFromOutsideRedrawsTheRowAndTheList()
     {
         var fixture = new Fixture();
         var (window, panel) = Open(fixture);
 
-        fixture.Plays[FeedOne.AbsoluteUri] = new PodcastShowPlay { Feed = FeedOne.AbsoluteUri, Continuous = true, Order = PodcastOrder.NewestFirst };
+        fixture.Plays[FeedOne.AbsoluteUri] = new PodcastShowPlay { Feed = FeedOne.AbsoluteUri, Continuous = true, Order = PodcastOrder.OldestFirst };
         fixture.Host.RaiseChanged();
         Dispatcher.UIThread.RunJobs();
 
-        Assert.True(Continuous(panel).IsChecked);
+        Assert.True(Autoplay(panel).IsChecked);
         Assert.True(Order(panel).IsEnabled);
-        Assert.Equal(1, Order(panel).SelectedIndex);
+        Assert.Equal(0, Order(panel).SelectedIndex);
+        Assert.Equal(["c", "b", "a"], ListedEpisodes(panel));
 
         window.Close();
     }

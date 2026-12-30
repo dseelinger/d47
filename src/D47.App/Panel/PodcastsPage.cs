@@ -15,14 +15,14 @@ using D47.Core.Podcasts;
 
 namespace D47.App.Panel;
 
-/// <summary>Media › Podcasts: the shows followed, the selected show's episodes newest first, and the transport.</summary>
+/// <summary>Media › Podcasts: the shows followed, the selected show's episodes in its order, and the transport.</summary>
 public sealed class PodcastsPage : UserControl, IPageSummary, IPageChrome
 {
     public const string RootKey = MediaFurnishing.PodcastsRoot;
 
     public const string AddKey = "media-podcasts.add";
 
-    public const string PageSummary = "The shows you follow and their episodes, newest first.";
+    public const string PageSummary = "The shows you follow and their episodes.";
 
     public const string NoShows = "No shows yet. Add one here, or ask D47 to find one.";
 
@@ -58,15 +58,13 @@ public sealed class PodcastsPage : UserControl, IPageSummary, IPageChrome
 
     public const string RetryName = "PodcastRetry";
 
-    public const string ContinuousName = "PodcastContinuous";
+    public const string AutoplayName = "PodcastAutoplay";
 
     public const string OrderName = "PodcastOrder";
 
     public const string LevelName = "PodcastLevel";
 
-    public const string KeptOrderName = "PodcastKeptOrder";
-
-    public const string ContinuousLabel = "Play another episode when one ends";
+    public const string AutoplayLabel = "Autoplay";
 
     public static readonly IReadOnlyList<string> OrderLabels = ["Oldest first", "Newest first"];
 
@@ -114,6 +112,7 @@ public sealed class PodcastsPage : UserControl, IPageSummary, IPageChrome
     private bool _removing;
     private int _first;
     private string? _paged;
+    private PodcastOrder? _pagedOrder;
     private TimeSpan? _known;
     private TextBlock? _nowAside;
 
@@ -316,6 +315,14 @@ public sealed class PodcastsPage : UserControl, IPageSummary, IPageChrome
             _removing = false;
         }
 
+        var order = chosen is null ? (PodcastOrder?)null : _host.PlayFor(chosen.Feed).Order;
+
+        if (order != _pagedOrder)
+        {
+            _pagedOrder = order;
+            _first = 0;
+        }
+
         _shows.Content = ShowList(chosen);
         DrawEpisodes(chosen);
         Poll();
@@ -334,7 +341,7 @@ public sealed class PodcastsPage : UserControl, IPageSummary, IPageChrome
 
         foreach (var show in shows)
         {
-            var lines = PodcastBrowse.Episodes(show.Feed, show.Show, listening);
+            var lines = PodcastBrowse.Episodes(show.Feed, show.Show, listening, PodcastOrder.NewestFirst);
             var fresh = PodcastBrowse.NewCount(lines);
             var main = new StackPanel
             {
@@ -484,7 +491,7 @@ public sealed class PodcastsPage : UserControl, IPageSummary, IPageChrome
             return;
         }
 
-        var lines = PodcastBrowse.Episodes(chosen.Feed, chosen.Show, _host.Player.Listening);
+        var lines = PodcastBrowse.Episodes(chosen.Feed, chosen.Show, _host.Player.Listening, _host.PlayFor(chosen.Feed).Order);
         var state = _host.Player.State;
         var playing = state is not null && state.Feed.AbsoluteUri == chosen.Feed.AbsoluteUri ? state.Episode.Id : null;
 
@@ -498,7 +505,7 @@ public sealed class PodcastsPage : UserControl, IPageSummary, IPageChrome
 
         if (_big)
         {
-            _episodes.Children.Add(ContinuousRow(chosen));
+            _episodes.Children.Add(AutoplayRow(chosen));
             rows.Children.Add(ListRow.Head($"{chosen.Show.Title} · {Plural(lines.Count, "episode")}"));
         }
         else
@@ -507,7 +514,7 @@ public sealed class PodcastsPage : UserControl, IPageSummary, IPageChrome
                 chosen.Show.Title,
                 Typeset.Chrome(Plural(lines.Count, "episode").ToUpperInvariant(), 12, ThemeManager.GreyKey, vertical: VerticalAlignment.Bottom)));
 
-            _episodes.Children.Add(ContinuousRow(chosen));
+            _episodes.Children.Add(AutoplayRow(chosen));
 
             var hint = Typeset.Prose("Press an episode to play it from where you left off.", 15, ThemeManager.GreyKey, wrap: true, vertical: VerticalAlignment.Center);
             var removal = Removal(chosen, wide: true);
@@ -533,13 +540,13 @@ public sealed class PodcastsPage : UserControl, IPageSummary, IPageChrome
         }
     }
 
-    /// <summary>The selected show's continuous play: a checkbox, and the order, which is disabled and named below while it is off.</summary>
-    private StackPanel ContinuousRow(CachedShow show)
+    /// <summary>The selected show's autoplay checkbox, and the order its episodes are listed and played in.</summary>
+    private DockPanel AutoplayRow(CachedShow show)
     {
         var play = _host.PlayFor(show.Feed);
-        var (box, _) = LabeledCheckBox.Build(ContinuousLabel);
+        var (box, _) = LabeledCheckBox.Build(AutoplayLabel);
 
-        box.Name = ContinuousName;
+        box.Name = AutoplayName;
         box.IsChecked = play.Continuous;
         box.MinHeight = TypeScale.MinimumTarget;
         box.IsCheckedChanged += (_, _) => _host.SetPlay(show.Feed, box.IsChecked == true, null);
@@ -550,31 +557,13 @@ public sealed class PodcastsPage : UserControl, IPageSummary, IPageChrome
             ItemsSource = OrderLabels,
             SelectedIndex = play.Order == PodcastOrder.NewestFirst ? 1 : 0,
             Width = _big ? BigOrderWidth : WindowOrderWidth,
-            IsEnabled = play.Continuous,
         };
 
         AutomationProperties.SetName(order, "Order");
         order.SelectionChanged += (_, _) => _host.SetPlay(show.Feed, null, order.SelectedIndex == 1 ? PodcastOrder.NewestFirst : PodcastOrder.OldestFirst);
         DockPanel.SetDock(order, Dock.Right);
 
-        var row = new StackPanel { Spacing = 4, Margin = new Thickness(0, 0, 0, 12) };
-
-        row.Children.Add(new DockPanel { LastChildFill = true, Children = { order, box } });
-
-        if (!play.Continuous)
-        {
-            var kept = Typeset.Chrome(
-                $"Order kept for when it is on: {(play.Order == PodcastOrder.NewestFirst ? "newest" : "oldest")} first",
-                11,
-                ThemeManager.GreyKey,
-                align: Avalonia.Media.TextAlignment.Right);
-
-            kept.Name = KeptOrderName;
-            kept.HorizontalAlignment = HorizontalAlignment.Right;
-            row.Children.Add(kept);
-        }
-
-        return row;
+        return new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 12), Children = { order, box } };
     }
 
     private Button EpisodeRow(CachedShow show, PodcastEpisodeLine line, bool now, PodcastPlayerState? state)

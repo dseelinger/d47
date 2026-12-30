@@ -386,6 +386,7 @@ public sealed class KeywordRouter(
                 ("2 d", "2d"),
                 ("two d", "2d"),
                 ("closest", "nearest"),
+                ("auto play", "autoplay"),
             }
             .Select(entry => (Run: entry.Run.Split(' '), entry.Spelling))
             .OrderByDescending(entry => entry.Run.Length)];

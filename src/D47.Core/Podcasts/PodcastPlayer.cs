@@ -25,7 +25,7 @@ public sealed record PodcastPlayerState(
 /// Plays podcast episodes in the arbiter's podcast slot, resuming each where the Commander left it, and keeps the
 /// listening record in a file. Ambient music yields while an episode plays, including while D47 holds it, and comes
 /// back when the Commander pauses it. An episode that plays to its end is marked finished; playback then stops, or
-/// carries on with the show's next episode when the show is on continuous play. Positions are saved on pause, stop, finish
+/// carries on with the show's next episode when the show is on autoplay. Positions are saved on pause, stop, finish
 /// and <see cref="SaveNow"/>, and every <see cref="SaveEvery"/> while playing; saves are written off the caller's
 /// thread.
 /// </summary>
@@ -78,7 +78,7 @@ public sealed class PodcastPlayer
 
     /// <param name="open">The episode as a track; nothing may be requested until the track is opened.</param>
     /// <param name="background">Runs a save off the caller's thread; the thread pool when null.</param>
-    /// <param name="playFor">How a feed's show carries on after an episode; off and oldest first when null.</param>
+    /// <param name="playFor">How a feed's show carries on after an episode; off and newest first when null.</param>
     public PodcastPlayer(
         AudioArbiter audio,
         AmbientMusic music,
@@ -443,9 +443,8 @@ public sealed class PodcastPlayer
     }
 
     /// <summary>
-    /// Plays the episode that follows the one playing, or the one that just ended, in the show's order: the earliest
-    /// unfinished episode published after it, or with the show on continuous play newest first, the latest one
-    /// published before it. With none, says so and stops.
+    /// Plays the next unfinished episode after the one playing, or the one that just ended, in the show's order,
+    /// whether or not the show is on autoplay. With none, says so and stops.
     /// </summary>
     public Task<string> Next()
     {
@@ -461,12 +460,12 @@ public sealed class PodcastPlayer
                 return Task.FromResult(NothingPlaying);
             }
 
-            next = Following(now, NewestFirst(now.Feed));
+            next = Following(now);
         }
 
         if (next is null)
         {
-            var direction = NewestFirst(now.Feed) ? "earlier" : "later";
+            var direction = _playFor(now.Feed).Order == PodcastOrder.NewestFirst ? "earlier" : "later";
             Stop();
             return Task.FromResult($"There is no {direction} unfinished episode of {now.Show.Title}.");
         }
@@ -552,18 +551,11 @@ public sealed class PodcastPlayer
         }
     }
 
-    private bool NewestFirst(Uri feed) => _playFor(feed) is { Continuous: true, Order: PodcastOrder.NewestFirst };
-
-    /// <summary>The unfinished episode that follows <paramref name="after"/> in the given order, or null. Under <see cref="_gate"/>.</summary>
-    private PodcastEpisode? Following(Playback after, bool newestFirst)
-    {
-        var unfinished = after.Show.Episodes
-            .Where(episode => _listening.Find(after.Feed, episode.Id) is not { Finished: true });
-
-        return newestFirst
-            ? unfinished.Where(episode => episode.Published < after.Episode.Published).MaxBy(episode => episode.Published)
-            : unfinished.Where(episode => episode.Published > after.Episode.Published).MinBy(episode => episode.Published);
-    }
+    /// <summary>The next unfinished episode below <paramref name="after"/> in the show's order, or null. Under <see cref="_gate"/>.</summary>
+    private PodcastEpisode? Following(Playback after) =>
+        PodcastBrowse.Ordered(after.Show, _playFor(after.Feed).Order)
+            .SkipWhile(episode => episode.Id != after.Episode.Id)
+            .FirstOrDefault(episode => episode.Id != after.Episode.Id && _listening.Find(after.Feed, episode.Id) is not { Finished: true });
 
     private string Skip(TimeSpan by)
     {
@@ -642,9 +634,9 @@ public sealed class PodcastPlayer
                 _listening = _listening.With(ended.Feed, ended.Episode.Id, TimeSpan.Zero, finished: true);
                 _dirty = true;
 
-                if (_playFor(ended.Feed) is { Continuous: true } play)
+                if (_playFor(ended.Feed).Continuous)
                 {
-                    following = Following(ended, play.Order == PodcastOrder.NewestFirst);
+                    following = Following(ended);
                     _continuing = following is not null;
                 }
             }

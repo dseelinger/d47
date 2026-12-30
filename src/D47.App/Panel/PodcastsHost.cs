@@ -27,7 +27,7 @@ public sealed class PodcastsHost(
     /// <summary>The feed the page has selected, as an absolute address; both surfaces share it.</summary>
     public string? Selected { get; set; }
 
-    /// <summary>Raised, on any thread, after a show was refreshed, added or removed, or its continuous play changed.</summary>
+    /// <summary>Raised, on any thread, after a show was refreshed, added or removed, or its autoplay or order changed.</summary>
     public event Action? Changed;
 
     /// <summary>The cached show of each feed added, in the order added.</summary>
@@ -77,10 +77,10 @@ public sealed class PodcastsHost(
         RaiseChanged();
     }
 
-    /// <summary>How the feed carries on: off and oldest first unless it has a setting.</summary>
+    /// <summary>How the feed carries on: off and newest first unless it has a setting.</summary>
     public PodcastShowPlay PlayFor(Uri feed) => playFor(feed);
 
-    /// <summary>Sets the feed's continuous play and, where given, its order.</summary>
+    /// <summary>Sets the feed's autoplay and its order, each where given.</summary>
     public void SetPlay(Uri feed, bool? continuous, PodcastOrder? order) => setPlay(feed, continuous, order);
 
     /// <summary>Carries on the show's episode in the slot, or plays its newest unfinished one; says what it did.</summary>

@@ -11,7 +11,7 @@ using Xunit;
 
 namespace D47.Core.Tests.Podcasts;
 
-/// <summary>A show on continuous play starts its next episode when one ends, in the show's order (#2691).</summary>
+/// <summary>A show on autoplay starts its next episode when one ends, in the show's order (#2691, #3074).</summary>
 public sealed class AShowCanContinueToItsNextEpisodeTests
 {
     private const string ListeningPath = @"C:\d47\data\podcasts\listening.json";
@@ -253,28 +253,40 @@ public sealed class AShowCanContinueToItsNextEpisodeTests
         Assert.Equal(Second.Id, player.State?.Episode.Id);
     }
 
-    [Fact]
-    public void NextFollowsTheShowsOrderWhileItIsOnNewestFirst()
+    [Theory]
+    [InlineData(true, PodcastOrder.NewestFirst, "e1")]
+    [InlineData(false, PodcastOrder.NewestFirst, "e1")]
+    [InlineData(true, PodcastOrder.OldestFirst, "e3")]
+    [InlineData(false, PodcastOrder.OldestFirst, "e3")]
+    public void NextFollowsTheShowsOrderWithAutoplayOnOrOff(bool on, PodcastOrder order, string next)
     {
-        Continuous(PodcastOrder.NewestFirst);
-        var player = Player();
-
-        _ = player.Play(Feed, Show, Third);
-        _ = player.Next();
-
-        Assert.Equal(Second.Id, Live.Track!.Name);
-    }
-
-    [Fact]
-    public void NextIsOldestFirstWhileTheShowIsOff()
-    {
-        _settings = _settings.WithPlay(Feed, false, PodcastOrder.NewestFirst);
+        _settings = _settings.WithPlay(Feed, on, order);
         var player = Player();
 
         _ = player.Play(Feed, Show, Second);
         _ = player.Next();
 
-        Assert.Equal(Third.Id, Live.Track!.Name);
+        Assert.Equal(next, Live.Track!.Name);
+    }
+
+    [Theory]
+    [InlineData(PodcastOrder.NewestFirst, "e4", "twin b", "twin a", "e1")]
+    [InlineData(PodcastOrder.OldestFirst, "e1", "twin a", "twin b", "e4")]
+    public void EpisodesWithTheSameDateArePlayedInTheListsOrder(PodcastOrder order, params string[] expected)
+    {
+        var show = new PodcastShow("Deep Space Hour", [Fourth, Episode("twin b", 2), Episode("twin a", 2), First]);
+        _settings = _settings.WithPlay(Feed, false, order);
+        var player = Player();
+
+        Assert.Equal(expected, PodcastBrowse.Ordered(show, order).Select(episode => episode.Id));
+
+        _ = player.Play(Feed, show, show.Episodes.Single(episode => episode.Id == expected[0]));
+
+        foreach (var id in expected[1..])
+        {
+            _ = player.Next();
+            Assert.Equal(id, Live.Track!.Name);
+        }
     }
 
     [Fact]
@@ -291,12 +303,12 @@ public sealed class AShowCanContinueToItsNextEpisodeTests
     }
 
     [Fact]
-    public void AFeedWithNoEntryIsOffAndOldestFirst()
+    public void AFeedWithNoEntryIsOffAndNewestFirst()
     {
         var play = _settings.PlayFor(Feed);
 
         Assert.False(play.Continuous);
-        Assert.Equal(PodcastOrder.OldestFirst, play.Order);
+        Assert.Equal(PodcastOrder.NewestFirst, play.Order);
     }
 
     [Fact]
@@ -313,13 +325,13 @@ public sealed class AShowCanContinueToItsNextEpisodeTests
     }
 
     [Fact]
-    public void AShowRemovedAndAddedAgainStartsOff()
+    public void AShowRemovedAndAddedAgainStartsOffAndNewestFirst()
     {
-        var set = _settings.WithPlay(Feed, true, PodcastOrder.NewestFirst);
+        var set = _settings.WithPlay(Feed, true, PodcastOrder.OldestFirst);
 
         var viaMethod = set.WithoutFeed(Feed).WithFeed(Feed);
         Assert.False(viaMethod.PlayFor(Feed).Continuous);
-        Assert.Equal(PodcastOrder.OldestFirst, viaMethod.PlayFor(Feed).Order);
+        Assert.Equal(PodcastOrder.NewestFirst, viaMethod.PlayFor(Feed).Order);
 
         var row = PodcastCapability.Create(() => null).Settings.Single();
         var removed = row.Binding!.Write!(new D47Settings { Podcasts = set }, string.Empty);
@@ -342,9 +354,18 @@ public sealed class AShowCanContinueToItsNextEpisodeTests
     }
 
     [Theory]
-    [InlineData("continuous play on", true, PodcastOrder.OldestFirst, "Continuous play is on for Deep Space Hour, oldest first.")]
-    [InlineData("continuous play newest first", true, PodcastOrder.NewestFirst, "Continuous play is on for Deep Space Hour, newest first.")]
-    [InlineData("continuous play oldest first", true, PodcastOrder.OldestFirst, "Continuous play is on for Deep Space Hour, oldest first.")]
+    [InlineData("autoplay on", true, PodcastOrder.NewestFirst, "Autoplay is on for Deep Space Hour, newest first.")]
+    [InlineData("autoplay off", false, PodcastOrder.NewestFirst, "Autoplay is off for Deep Space Hour.")]
+    [InlineData("autoplay newest first", true, PodcastOrder.NewestFirst, "Autoplay is on for Deep Space Hour, newest first.")]
+    [InlineData("autoplay oldest first", true, PodcastOrder.OldestFirst, "Autoplay is on for Deep Space Hour, oldest first.")]
+    [InlineData("Auto play on.", true, PodcastOrder.NewestFirst, "Autoplay is on for Deep Space Hour, newest first.")]
+    [InlineData("auto play off", false, PodcastOrder.NewestFirst, "Autoplay is off for Deep Space Hour.")]
+    [InlineData("auto-play oldest first", true, PodcastOrder.OldestFirst, "Autoplay is on for Deep Space Hour, oldest first.")]
+    [InlineData("auto play newest first", true, PodcastOrder.NewestFirst, "Autoplay is on for Deep Space Hour, newest first.")]
+    [InlineData("continuous play on", true, PodcastOrder.NewestFirst, "Autoplay is on for Deep Space Hour, newest first.")]
+    [InlineData("continuous play off", false, PodcastOrder.NewestFirst, "Autoplay is off for Deep Space Hour.")]
+    [InlineData("continuous play newest first", true, PodcastOrder.NewestFirst, "Autoplay is on for Deep Space Hour, newest first.")]
+    [InlineData("continuous play oldest first", true, PodcastOrder.OldestFirst, "Autoplay is on for Deep Space Hour, oldest first.")]
     public async Task ThePhrasesSetTheShowInTheSlot(string said, bool on, PodcastOrder order, string reply)
     {
         var player = Player();
@@ -362,7 +383,7 @@ public sealed class AShowCanContinueToItsNextEpisodeTests
     }
 
     [Fact]
-    public async Task ContinuousPlayOffKeepsTheOrderAndNamesTheShow()
+    public async Task AutoplayOffKeepsTheOrderAndNamesTheShow()
     {
         var player = Player();
         var desk = Desk(player);
@@ -370,11 +391,11 @@ public sealed class AShowCanContinueToItsNextEpisodeTests
         var token = TestContext.Current.CancellationToken;
         _ = player.Play(Feed, Show, Second);
 
-        await Say(registry, "continuous play newest first", token);
-        var off = await Say(registry, "continuous play off", token);
+        await Say(registry, "autoplay oldest first", token);
+        var off = await Say(registry, "autoplay off", token);
 
-        Assert.Equal("Continuous play is off for Deep Space Hour.", off.Content);
-        Assert.Equal(PodcastOrder.NewestFirst, _settings.PlayFor(Feed).Order);
+        Assert.Equal("Autoplay is off for Deep Space Hour.", off.Content);
+        Assert.Equal(PodcastOrder.OldestFirst, _settings.PlayFor(Feed).Order);
     }
 
     [Fact]
@@ -396,7 +417,7 @@ public sealed class AShowCanContinueToItsNextEpisodeTests
             PodcastCapability.ManagePodcastTool,
             new ToolArguments(new Dictionary<string, string> { ["action"] = "continuous_newest", ["show"] = "deep space" }),
             token);
-        Assert.Equal("Continuous play is on for Deep Space Hour, newest first.", named.Content);
+        Assert.Equal("Autoplay is on for Deep Space Hour, newest first.", named.Content);
     }
 
     private static Task<ToolResult> Say(CapabilityRegistry registry, string said, CancellationToken token)

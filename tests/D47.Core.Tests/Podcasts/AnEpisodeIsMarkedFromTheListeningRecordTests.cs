@@ -15,14 +15,32 @@ public sealed class AnEpisodeIsMarkedFromTheListeningRecordTests
     private static readonly PodcastShow Show = new("Deep Space Hour", [Episode(1), Episode(5), Episode(3), Episode(4), Episode(2)]);
 
     private static PodcastEpisodeMark[] Marks(PodcastListening listening) =>
-        [.. PodcastBrowse.Episodes(Feed, Show, listening).Select(line => line.Mark)];
+        [.. PodcastBrowse.Episodes(Feed, Show, listening, PodcastOrder.NewestFirst).Select(line => line.Mark)];
 
     [Fact]
-    public void EpisodesComeNewestFirst()
+    public void EpisodesComeInTheOrderAsked()
     {
-        var order = PodcastBrowse.Episodes(Feed, Show, new PodcastListening()).Select(line => line.Episode.Id);
+        Assert.Equal(["e5", "e4", "e3", "e2", "e1"], Ids(PodcastOrder.NewestFirst));
+        Assert.Equal(["e1", "e2", "e3", "e4", "e5"], Ids(PodcastOrder.OldestFirst));
 
-        Assert.Equal(["e5", "e4", "e3", "e2", "e1"], order);
+        static IEnumerable<string> Ids(PodcastOrder order) =>
+            PodcastBrowse.Episodes(Feed, Show, new PodcastListening(), order).Select(line => line.Episode.Id);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnEpisodesMarkIsTheSameInBothOrders(bool started)
+    {
+        var listening = started
+            ? new PodcastListening().With(Feed, "e3", TimeSpan.FromMinutes(12), finished: false).With(Feed, "e1", TimeSpan.Zero, finished: true)
+            : new PodcastListening();
+
+        var newest = PodcastBrowse.Episodes(Feed, Show, listening, PodcastOrder.NewestFirst);
+        var oldest = PodcastBrowse.Episodes(Feed, Show, listening, PodcastOrder.OldestFirst);
+
+        Assert.Equal(newest.Reverse(), oldest);
+        Assert.Equal(PodcastBrowse.NewCount(newest), PodcastBrowse.NewCount(oldest));
     }
 
     [Fact]
@@ -42,7 +60,7 @@ public sealed class AnEpisodeIsMarkedFromTheListeningRecordTests
             .With(Feed, "e3", TimeSpan.FromMinutes(12), finished: false)
             .With(Feed, "e1", TimeSpan.Zero, finished: true);
 
-        var lines = PodcastBrowse.Episodes(Feed, Show, listening);
+        var lines = PodcastBrowse.Episodes(Feed, Show, listening, PodcastOrder.NewestFirst);
 
         Assert.Equal(
             [PodcastEpisodeMark.New, PodcastEpisodeMark.New, PodcastEpisodeMark.InProgress, PodcastEpisodeMark.None, PodcastEpisodeMark.Finished],
@@ -56,7 +74,7 @@ public sealed class AnEpisodeIsMarkedFromTheListeningRecordTests
     {
         var listening = new PodcastListening().With(Feed, "e5", TimeSpan.Zero, finished: true);
 
-        Assert.Equal(0, PodcastBrowse.NewCount(PodcastBrowse.Episodes(Feed, Show, listening)));
+        Assert.Equal(0, PodcastBrowse.NewCount(PodcastBrowse.Episodes(Feed, Show, listening, PodcastOrder.NewestFirst)));
     }
 
     [Fact]

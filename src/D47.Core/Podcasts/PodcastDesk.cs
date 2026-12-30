@@ -80,10 +80,10 @@ public sealed class PodcastDesk(
     public Task<string> Next() => Player.Next();
 
     /// <summary>
-    /// Turns continuous play on or off for the show whose title is, or contains, <paramref name="show"/>, or the show in
+    /// Turns autoplay on or off for the show whose title is, or contains, <paramref name="show"/>, or the show in
     /// the slot, and sets its order where given; says what is now set.
     /// </summary>
-    public string SetContinuous(string? show, bool? on, PodcastOrder? order)
+    public string SetAutoplay(string? show, bool? on, PodcastOrder? order)
     {
         Uri feed;
         string title;
@@ -116,15 +116,15 @@ public sealed class PodcastDesk(
 
         if (setPlay is null || playFor is null)
         {
-            return "Continuous play is not available.";
+            return "Autoplay is not available.";
         }
 
         setPlay(feed, on, order);
         var set = playFor(feed);
 
         return set.Continuous
-            ? $"Continuous play is on for {title}, {(set.Order == PodcastOrder.NewestFirst ? "newest" : "oldest")} first."
-            : $"Continuous play is off for {title}.";
+            ? $"Autoplay is on for {title}, {(set.Order == PodcastOrder.NewestFirst ? "newest" : "oldest")} first."
+            : $"Autoplay is off for {title}.";
     }
 
     public string SkipBack() => Player.SkipBack();

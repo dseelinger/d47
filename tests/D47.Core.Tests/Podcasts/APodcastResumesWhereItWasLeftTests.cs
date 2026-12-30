@@ -1,4 +1,5 @@
 using D47.Core.Audio;
+using D47.Core.Configuration;
 using D47.Core.Journal;
 using D47.Core.Podcasts;
 using D47.Core.Storage;
@@ -56,7 +57,8 @@ public sealed class APodcastResumesWhereItWasLeftTests
             ListeningPath,
             NullLogger<PodcastPlayer>.Instance,
             _queued.Add,
-            _time);
+            _time,
+            feed => new PodcastShowPlay { Feed = feed.AbsoluteUri, Order = PodcastOrder.OldestFirst });
 
     private void Saved(PodcastEpisode episode, TimeSpan position, bool finished = false) =>
         _files.WriteText(ListeningPath, new PodcastListening().With(Feed, episode.Id, position, finished).ToJson());

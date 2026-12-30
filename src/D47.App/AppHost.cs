@@ -4355,7 +4355,7 @@ public sealed class AppHost : IDisposable
             feed => podcasts.AddAsync(feed, host.Settings),
             feed => host.Settings.Current.Podcasts.PlayFor(feed),
             (feed, continuous, order) => host.Settings.Replace(
-                "a podcast show's continuous play was set",
+                "a podcast show's autoplay or order was set",
                 current => current with { Podcasts = current.Podcasts.WithPlay(feed, continuous, order) }));
         host.Music.Played += track => _ = host.MusicPack.Played(track);
         host.MusicRejectDeleter = new MusicRejectDeleter(
@@ -6293,7 +6293,7 @@ public sealed class AppHost : IDisposable
                     },
                     feed => Settings.Current.Podcasts.PlayFor(feed),
                     (feed, continuous, order) => Settings.Replace(
-                        "a podcast show's continuous play was set",
+                        "a podcast show's autoplay or order was set",
                         current => current with { Podcasts = current.Podcasts.WithPlay(feed, continuous, order) }),
                     feed => PodcastDesk is { } desk
                         ? desk.PlayFeed(feed)

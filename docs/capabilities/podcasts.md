@@ -94,7 +94,7 @@ nav_order: 168
 
 ## The details
 
-Podcasts you add, played by voice, the media keys and the feed list. Each episode resumes where you left it. A show can continue to its next episode by itself when one ends.
+Podcasts you add, played by voice, the media keys and the feed list. Each episode resumes where you left it. With **Autoplay** on, a show carries on to its next episode by itself when one ends.
 
 ### Ask for it
 
@@ -104,8 +104,8 @@ Podcasts you add, played by voice, the media keys and the feed list. Each episod
 > "skip back thirty seconds", "back thirty seconds"
 > "skip forward thirty seconds"
 > "refresh podcasts"
-> "continuous play on", "continuous play off"
-> "continuous play newest first", "continuous play oldest first"
+> "autoplay on", "autoplay off"
+> "autoplay newest first", "autoplay oldest first"
 
 "Play the podcast" carries on the episode in the slot, or plays the newest unfinished episode of any show.
 Asking the model to play a named show plays that show's newest unfinished episode.
@@ -120,16 +120,15 @@ pauses the episode until the story ends or is paused. The episode also pauses wh
 steps back two seconds when it carries on. Stop or Cancel while D47 is speaking over the episode leaves it to carry on; otherwise they pause it as if you had. Ambient music fades out and stays silent while an episode plays, and comes back when you pause it; a pause for
 push-to-talk, a callout or a story keeps it off. Invented chatter is not played while an episode plays.
 
-"Next episode" plays the earliest unfinished episode of the same show that was published after the current
-one. With a show on continuous play newest first it plays the latest unfinished episode published before the
-current one instead. With none it says so and stops. After an episode ends by itself, or stops on a failure, it plays the one
+"Next episode" plays the next unfinished episode down the show's list, in the order the list is sorted, whether
+Autoplay is on or off. With none it says so and stops. After an episode ends by itself, or stops on a failure, it plays the one
 after that. It says "No podcast is playing." when nothing is in the slot, and after you stop the podcast.
 
-Each show has continuous play, off by default. With it on, an episode of that show that plays to its end starts
-the next one by itself, with no music or chatter in between, and it stops when none is left in that direction. Say
-"continuous play on" or "continuous play off" while an episode of the show plays, or ask the model to set a named
-show. "Continuous play newest first" and "continuous play oldest first" set the order, oldest first by default,
-and turn it on; turning it off and on again keeps the order. An episode that stops on a failure, or that you stop,
+Each show has Autoplay, off by default. With it on, an episode of that show that plays to its end starts the next
+unfinished one down the list by itself, with no music or chatter in between, and it stops when none is left. Say
+"autoplay on" or "autoplay off" while an episode of the show plays, or ask the model to set a named show.
+"Autoplay newest first" and "autoplay oldest first" set the show's order, newest first by default, and turn
+Autoplay on; turning it off and on again keeps the order. An episode that stops on a failure, or that you stop,
 starts nothing. Nothing is spoken when the next episode starts. With nothing playing these answer "No podcast is
 playing."
 
@@ -146,8 +145,8 @@ are kept until the next search. Adding takes the number, not an address.
 
 ### The page {#page}
 
-Media › Podcasts lists the shows you follow on the left and the selected show's episodes on the right, newest
-first. Opening the page fetches every feed again, and says which could not be read. Each episode reads **New**,
+Media › Podcasts lists the shows you follow on the left and the selected show's episodes on the right, in
+that show's order. Opening the page fetches every feed again, and says which could not be read. Each episode reads **New**,
 **In progress** with where you stopped, **Finished**, or nothing. An unfinished episode is new when it is newer
 than every episode of that show you have started; a show you have not started has only its newest episode new.
 
@@ -155,11 +154,9 @@ On the window, double-clicking a show plays it: the episode in the player's slot
 and otherwise the show's newest unfinished episode starts. When every episode is finished the page says so. The
 big panel has no double-click; an episode row plays there.
 
-Above the selected show's episodes one row sets its continuous play: the checkbox **Play another episode when
-one ends** and the order, **Oldest first** or **Newest first**. While the box is clear the order is disabled and
-a line under the row says which order is kept, for example "Order kept for when it is on: oldest first". Ticking
-the box turns the order on with that order selected. The row reads the same setting the voice phrases change, so
-"continuous play newest first" shows on an open page.
+Above the selected show's episodes one row has the **Autoplay** checkbox and the order, **Oldest first** or
+**Newest first**. Pressing an order sorts the list, whether Autoplay is on or off, and each show keeps its own. The
+row reads the same setting the voice phrases change, so "autoplay oldest first" sorts an open page.
 
 Press an episode to play it from where you left off. Under the lists the transport shows the episode and its
 show, a seek bar with the elapsed time and the length, and **Back 30 s**, **Pause** or **Play**, **Forward
@@ -175,7 +172,7 @@ RSS address. **Remove this show** asks first, then removes the feed and forgets 
 Adding a feed by address and removing one are made here and in the settings row, never by voice.
 
 The big panel has the same page, with four episodes at a time and **Previous** and **Next** under them. The transport is three lines: the episode, the seek bar, then the buttons with **Podcast level** at the right. Each episode row shows the episode's date under its title. The
-continuous play row sits above the episode list's head, and the shows column keeps **Add a show** and **Remove
+Autoplay row sits above the episode list's head, and the shows column keeps **Add a show** and **Remove
 this show**.
 
 ### The feed list
@@ -199,7 +196,7 @@ paused or played last, takes them over a paused episode, in the same order as th
 Plays, pauses, resumes or stops a podcast episode, skips 30 seconds back or forward, plays the next episode of
 the same show, or refreshes the added feeds. Play with a show plays that show's newest unfinished episode;
 without one it carries on the current episode or plays the newest unfinished episode of any show. Each episode
-resumes where it was left. The continuous actions turn a show's continuous play on or off, or set its order and turn it on: after an episode plays to its end the next episode of the show starts, oldest first by default or newest first. They act on the show named by show, or else the show playing.
+resumes where it was left. Next follows the show's order, newest first by default or oldest first. The continuous actions turn a show's autoplay on or off, or set its order and turn autoplay on: after an episode plays to its end the next unfinished episode in that order starts. They act on the show named by show, or else the show playing.
 
 ```json
 {"type":"object","properties":{"action":{"type":"string","description":"What to do.","enum":["play","pause","resume","stop","next","skip_back","skip_forward","refresh","continuous_on","continuous_off","continuous_newest","continuous_oldest"]},"show":{"type":"string","description":"With play or the continuous actions: the show title, or part of it. Optional."}},"required":["action"],"additionalProperties":false}

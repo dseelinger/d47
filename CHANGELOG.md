@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Changed: on **Media › Podcasts**, **Oldest first** and **Newest first** can always be pressed and sort the episode list, in the window and on the big panel. Each show keeps its own order, and a show you have not set is newest first. "Play another episode when one ends" is now **Autoplay**. Autoplay and **Next episode** play the next unfinished episode down the list as it is sorted, so on a show you have not set they now move to older episodes. Say "autoplay on", "autoplay off", "autoplay newest first" or "autoplay oldest first"; the "continuous play" phrases still work.
+
 Fixed: **Media › Podcasts** highlights the show whose episodes are listed, in the window and on the big panel. Before, every show in the list looked the same.
 
 Changed: **NPC chatter** has 400 situations to talk about, 100 of them for the dock, in place of a few short lists, and does not repeat one until it has used all the others that fit where you are. It remembers this when you restart d47. The people it makes up no longer get any of the last 40 names used, and an NPC who has attacked, interdicted or threatened you no longer turns up in friendly chatter in the same system.
