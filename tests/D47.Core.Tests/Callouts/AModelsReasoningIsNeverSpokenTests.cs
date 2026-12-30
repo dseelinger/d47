@@ -109,6 +109,81 @@ public class AModelsReasoningIsNeverSpokenTests
         Assert.True(FlavourBriefs.MayBeSpoken("Bay four was never empty, you know.", brief.Instruction));
     }
 
+    private static string ZonePrompt(string key, string text)
+    {
+        var brief = FlavourBriefs.For(
+            new Announcement("message.canned.STATION", text) { MessageKey = key + ";", CommsChannel = "npc" },
+            personalityEnabled: true)!;
+
+        return $"{brief.Speaker} {brief.Instruction}";
+    }
+
+    private static string AmbientPrompt() => Prompt(AmbientCallout.KeyPrefix + "Supercruise", "Long way between lights out here.");
+
+    [Theory]
+    [InlineData("\"You've cleared the no-fire zone, pilot.\" Freshly worded, no instruction given.")]
+    [InlineData("You have left the no-fire zone, pilot. Notice only, no instruction.")]
+    public void AZoneNoticeThatDescribesItselfIsRejected(string reply)
+    {
+        Assert.False(FlavourBriefs.MayBeSpoken(reply, ZonePrompt(StationNotices.Exited, "You have left the no-fire zone, pilot.")));
+    }
+
+    [Theory]
+    [InlineData("Fills the silence with an idle remark, in the Witness's voice. Frame shift is doing the work.")]
+    [InlineData("Filling the quiet while we cross. Everything we have is quieter than it was, Commander.")]
+    [InlineData("*[Klaxon fading, a long low tick from the hull] Hull temperature has settled. We can breathe again.*")]
+    [InlineData("Aye, but there is nothing said to answer. Let us go on.")]
+    public void AnIdleRemarkThatDescribesItselfIsRejected(string reply)
+    {
+        Assert.False(FlavourBriefs.MayBeSpoken(reply, AmbientPrompt()));
+    }
+
+    [Theory]
+    [InlineData("sighs quietly Traffic control has us logged.")]
+    [InlineData("sighs. Traffic control has us logged.")]
+    [InlineData("chuckles Traffic control has us logged.")]
+    [InlineData("quietly Traffic control has us logged.")]
+    [InlineData("clears throat Traffic control has us logged.")]
+    [InlineData("*Traffic control has us logged.*")]
+    public void AnUnbracketedStageDirectionIsRejected(string reply)
+    {
+        Assert.False(FlavourBriefs.MayBeSpoken(reply, AmbientPrompt()));
+        Assert.False(FlavourBriefs.MayBeSpoken(reply));
+    }
+
+    [Theory]
+    [InlineData("*sighs* Traffic control has us logged.")]
+    [InlineData("(quietly) Traffic control has us logged.")]
+    [InlineData("\"Traffic control has us logged.\" Short and dry.")]
+    [InlineData("“Traffic control has us logged” Short and dry.")]
+    public void ADirectionOrCommentaryAroundARewordedLineIsRejected(string reply)
+    {
+        Assert.False(FlavourBriefs.MayBeSpoken(reply, AmbientPrompt()));
+    }
+
+    [Theory]
+    [InlineData("Quietly does it, Commander.")]
+    [InlineData("\"Rust Bucket\" is running well tonight, Commander.")]
+    [InlineData("The scoop is quiet, and so is the silence behind it.")]
+    [InlineData("We have nothing to answer for out here.")]
+    [InlineData("[sighs] Traffic control has us logged.")]
+    [InlineData("I *never* liked this star.")]
+    public void AnOrdinaryLineNearADirectionIsSaid(string reply)
+    {
+        Assert.True(FlavourBriefs.MayBeSpoken(reply, AmbientPrompt()));
+    }
+
+    [Theory]
+    [InlineData("\"Request granted, you're cleared to dock.\"", "Request granted, you're cleared to dock.")]
+    [InlineData("“Request granted, you're cleared to dock.”", "Request granted, you're cleared to dock.")]
+    [InlineData("[flat] \"Request granted, you're cleared to dock.\"", "[flat] Request granted, you're cleared to dock.")]
+    public async Task AReplyThatIsOnlyAQuotedSentenceIsSpokenWithoutItsQuotationMarks(string reply, string spoken)
+    {
+        var said = await Vary("message.canned.STATION", "Docking request granted.", reply);
+
+        Assert.Equal(spoken, said?.Text);
+    }
+
     [Fact]
     public async Task ACleanStationRewordingIsSpokenUnchanged()
     {

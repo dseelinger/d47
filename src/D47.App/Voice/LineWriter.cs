@@ -673,7 +673,7 @@ internal sealed class LineWriter
             _logger,
             key,
             instruction).ConfigureAwait(false) is { } screened && spoken is not null
-            ? (spoken, language is null ? null : screened)
+            ? (FlavourBriefs.Unquoted(spoken), language is null ? null : screened)
             : null;
     }
 

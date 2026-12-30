@@ -445,6 +445,8 @@ public static class ContradictedClaims
     {
         ArgumentNullException.ThrowIfNull(again);
 
+        line = FlavourBriefs.Unquoted(line);
+
         if (!FlavourBriefs.MayBeSpoken(line, prompt))
         {
             return null;
@@ -457,7 +459,7 @@ public static class ContradictedClaims
 
         Dropped(logger, what, "the composed line", line!, contradiction);
 
-        var retry = await again(contradiction).ConfigureAwait(false);
+        var retry = FlavourBriefs.Unquoted(await again(contradiction).ConfigureAwait(false));
 
         if (!FlavourBriefs.MayBeSpoken(retry, prompt))
         {

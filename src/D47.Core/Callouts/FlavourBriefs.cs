@@ -265,9 +265,9 @@ public static partial class FlavourBriefs
                 Instruction =
                     "Say one short idle thing to the Commander while you are "
                     + $"{AmbientLines.Describe(SituationOf(announcement.Key))}. Nothing has happened "
-                    + "and the Commander has given no order, so do not acknowledge or confirm anything; "
-                    + "this is you filling a quiet moment in character, speaking to the Commander — "
-                    + "not describing the view. No scene-setting, no telling them what hangs where, "
+                    + "and the Commander has given no order, so do not acknowledge or confirm anything. "
+                    + "You are speaking to the Commander, in character, not describing the view. "
+                    + "No scene-setting, no telling them what hangs where, "
                     + "no atmosphere. One or two sentences. Do not ask a question, do not offer "
                     + "help, and do not comment on the Commander's decisions. This authored line "
                     + "has the register wanted — compose your own line in that voice rather than "
@@ -761,7 +761,7 @@ public static partial class FlavourBriefs
     private static FlavourBrief Occasion(string text, string aim) => new()
     {
         Instruction =
-            $"{aim} Put this in your own voice, freshly worded: \"{text}\" Leave every name and number in it "
+            $"{aim} Put this in your own voice and your own words: \"{text}\" Leave every name and number in it "
             + "unchanged and add no facts. One sentence, or two when the line has two. Do not ask a question.",
         NeedsPersona = true,
         NeedsGameState = false,
@@ -778,9 +778,9 @@ public static partial class FlavourBriefs
             : CannedSpeakers.For(CannedSpeakers.StationFamily),
         Instruction =
             (notice == StationNotices.Entered
-                ? "A pilot has crossed your boundary inward. Tell them, freshly worded, building on this order: "
+                ? "A pilot has crossed your boundary inward. Tell them so in your own words, building on this order: "
                   + $"\"keep weapons {StationNotices.WeaponsKept(announcement.OnFoot)}\". "
-                : "A pilot has crossed your boundary outward. Tell them, freshly worded, and give no order. ")
+                : "A pilot has crossed your boundary outward. Tell them so in your own words, and leave weapons out of it. ")
             + $"The standard wording is \"{announcement.Text}\" Use the name \"no-fire zone\" for the area, and address "
             + "the pilot only as the standard wording does. Add no threat and no other fact. One or two short sentences.",
         NeedsPersona = false,
@@ -894,6 +894,17 @@ public static partial class FlavourBriefs
     /// <summary>Whether a model's answer to a rewording brief may be spoken (GitHub issue 46).</summary>
     /// <param name="prompt">What the model was told, when the caller has it; the reply may not quote or repeat it.</param>
     public static bool MayBeSpoken(string? line, string? prompt = null) =>
+        Unquoted(line) is { } said && Passes(said, prompt);
+
+    /// <summary>The reply without the quotation marks around the whole of it; a delivery tag ahead of them stays.</summary>
+    [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(line))]
+    public static string? Unquoted(string? line) =>
+        line is null ? null : WhollyQuoted().Replace(line, "${tags}${said}");
+
+    [GeneratedRegex(@"^\s*(?<tags>(?:\[[^\]]+\]\s*)*)[""“](?<said>[^""“”]+)[""”]\.?\s*$")]
+    private static partial Regex WhollyQuoted();
+
+    private static bool Passes(string line, string? prompt) =>
         !string.IsNullOrWhiteSpace(line)
         && !TalkingAboutItself.Any(said => line.Contains(said, StringComparison.OrdinalIgnoreCase))
         && !GameState().IsMatch(line)

@@ -12,6 +12,8 @@ Fixed: D47 no longer speaks a line the model did not finish, such as "Thanks. Co
 
 Fixed: D47 says a system's name again where the name is the point of the line, as in "Home. Welcome back to Sol." or "Next jump is a white dwarf at Sol." Before, when it had named the system in the last three minutes, it said "Welcome back to it." It still says "it" for a sentence that starts with the name, as in "It is a neutron star — no fuel there."
 
+Fixed: D47 no longer speaks a reworded line that describes itself, such as "Notice only, no instruction.", or one that reads out a stage direction, such as "sighs quietly". It speaks the original line instead. A reworded line that comes back in quotation marks is spoken without them.
+
 Fixed: Your story no longer says "No stories under way" when a stock story's chapter has just ended. It shows the story and what it is waiting for, as in "chapter 2 is finished. Chapter 3 is written once the next clue has been said." It also shows a story that is paused, with a **Resume** button, and one that is switched off. The Catalogue says the same, where before it said the finished chapter was under way.
 
 Fixed: "pause the video" and "pause" now pause a video when you say them over push-to-talk, and so do the media keys and the player's **PAUSE** button while D47 listens or speaks. Before, D47 said "The video is already paused.", because it had paused the video itself to listen, and the video played on afterwards. The player's button and the Windows volume flyout now show the video as playing during such a pause.
