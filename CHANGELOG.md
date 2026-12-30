@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: Your story no longer says "No stories under way" when a stock story's chapter has just ended. It shows the story and what it is waiting for, as in "chapter 2 is finished. Chapter 3 is written once the next clue has been said." It also shows a story that is paused, with a **Resume** button, and one that is switched off. The Catalogue says the same, where before it said the finished chapter was under way.
+
 Fixed: "pause the video" and "pause" now pause a video when you say them over push-to-talk, and so do the media keys and the player's **PAUSE** button while D47 listens or speaks. Before, D47 said "The video is already paused.", because it had paused the video itself to listen, and the video played on afterwards. The player's button and the Windows volume flyout now show the video as playing during such a pause.
 
 Fixed: a new story objective no longer waits on something Elite never records, such as resisting an interdiction on the event for interdicting another ship. The model that writes stories is now told who interdicts whom, and how it ended, for each of the three interdiction events. A story you already have with such an objective still opens, and **Mark done** and **Change objective** still get you past it.

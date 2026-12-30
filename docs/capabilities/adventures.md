@@ -427,7 +427,9 @@ Every objective said is also kept as a written message, from whoever said it, so
 is not lost. A stock story's lines are listed on that run's page on the **Story bench**, below. **Your story**,
 the first sub-tab of the Stories tab, shows the endings waiting for your answer and nothing else from the messages. With one
 chapter under way, Your story is that chapter's page, below any endings waiting for your answer; otherwise it lists the stories
-under way and the drafts, and a chapter opened from the list takes the whole width.
+under way and the drafts, and a chapter opened from the list takes the whole width. Between chapters, or while the story is
+paused or switched off with no chapter under way, it shows the stock story and what the story is waiting for, such as "chapter 2 is finished.
+Chapter 3 is written once the next clue has been said." A paused story has a **Resume** button there.
 
 **Waiting for your answer** shows each story ending still waiting for your choice, with its
 answers, **Play** and **Change voice**. A message that was spoken has a

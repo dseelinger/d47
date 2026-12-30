@@ -157,6 +157,7 @@ public sealed class AdventureMini : UserControl
                     _body.Children.Add(progress);
                     return;
 
+                case StoryStandingKind.Between:
                 case StoryStandingKind.UnderWay:
                     break;
 

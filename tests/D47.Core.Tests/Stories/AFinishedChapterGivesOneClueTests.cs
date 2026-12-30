@@ -83,10 +83,12 @@ public sealed class AFinishedChapterGivesOneClueTests
             RoundScriptedLlmProvider.Saying(NothingObjected)));
 
         await fixtures.PickAndScanTheBeaconAsync(Now);
+        Assert.Equal(StoryWait.None, fixtures.Director.Waiting("F1"));
         fixtures.Finish("F1", fixtures.Stories.Current("F1")!.CurrentChapter!, Now);
 
         Assert.Equal(1, fixtures.Stories.Current("F1")!.ClueChapter);
         Assert.Null(fixtures.Director.ClueDue("F1"));
+        Assert.Equal(StoryWait.NextChapter, fixtures.Director.Waiting("F1"));
         Assert.Null(await fixtures.Director.Tick("F1", Now)!);
 
         Assert.Equal("Break into Two", fixtures.Asks[^1].Story!.Stage);
@@ -98,6 +100,7 @@ public sealed class AFinishedChapterGivesOneClueTests
         var due = fixtures.Director.ClueDue("F1");
 
         Assert.Equal(new StoryClueDue(Id, 0), due);
+        Assert.Equal(StoryWait.Clue, fixtures.Director.Waiting("F1"));
         Assert.Equal((Card.Title, Secret.Clues[0].Text), fixtures.Director.Clue("F1", due!));
         Assert.DoesNotContain(Secret.Clues[0].Text, fixtures.Director.HiddenBrief("F1")!);
         Assert.Null(fixtures.Director.Tick("F1", Now.AddHours(1)));

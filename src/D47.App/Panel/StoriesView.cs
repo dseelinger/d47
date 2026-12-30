@@ -864,9 +864,20 @@ public sealed class StoriesView : UserControl, IPageSummary
             return new StoryStanding(StoryStandingKind.Off, "switched off. No objectives, nudges or clues until you switch it on.");
         }
 
-        return story.State == StoryState.Paused
-            ? new StoryStanding(StoryStandingKind.Paused, $"paused, chapter {told.ToString(CultureInfo.InvariantCulture)} was abandoned.")
-            : new StoryStanding(StoryStandingKind.UnderWay, $"chapter {told.ToString(CultureInfo.InvariantCulture)} under way.");
+        var last = told.ToString(CultureInfo.InvariantCulture);
+
+        if (story.State == StoryState.Paused)
+        {
+            return new StoryStanding(StoryStandingKind.Paused, $"paused, chapter {last} was abandoned.");
+        }
+
+        return director.Waiting(commander) switch
+        {
+            StoryWait.Clue => new StoryStanding(StoryStandingKind.Between, $"chapter {last} is finished. Chapter {next} is written once the next clue has been said."),
+            StoryWait.NextChapter => new StoryStanding(StoryStandingKind.Between, $"chapter {last} is finished. Chapter {next} is next."),
+            StoryWait.Ending => new StoryStanding(StoryStandingKind.Between, $"chapter {last} is finished. The story ends once its last line has been said."),
+            _ => new StoryStanding(StoryStandingKind.UnderWay, $"chapter {last} under way."),
+        };
     }
 
     private Control BuildReading(string id)
@@ -1574,6 +1585,9 @@ internal enum StoryStandingKind
     Failed,
     Off,
     Paused,
+
+    /// <summary>The chapter is finished and the next is not being written yet.</summary>
+    Between,
     UnderWay,
 }
 

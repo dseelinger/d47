@@ -3171,6 +3171,20 @@ public sealed class StoryDirector(
                 story is { Detour: null, Rewrite: null, CurrentChapter: { } key } && IsOver(book.Standing(frontierId, key)))
             : null;
 
+    /// <summary>What the running story waits for once its chapter is finished, whether or not it is switched on.</summary>
+    public StoryWait Waiting(string? frontierId)
+    {
+        if (stories.Current(frontierId) is not { State: StoryState.Running, Detour: null, Rewrite: null, CurrentChapter: { } key } story
+            || book.Standing(frontierId, key) is not { IsDone: true, IsFailed: false })
+        {
+            return StoryWait.None;
+        }
+
+        return story.FinaleChapter >= story.Pacing.FinaleChapters ? StoryWait.Ending
+            : Owed(frontierId, story) is { Finale: false } ? StoryWait.Clue
+            : StoryWait.NextChapter;
+    }
+
     /// <summary>Whether a chapter is finished, with any ending it reached stored.</summary>
     private static bool IsOver(AdventureStanding? standing) => standing is { IsDone: true } and not { Reached: not null, Adventure.IsEnded: false };
 

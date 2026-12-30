@@ -230,7 +230,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
             return;
         }
 
-        var storyCard = WritingStoryCard(standings);
+        var storyCard = StoryBetweenChaptersCard(standings);
 
         if (storyCard is not null)
         {
@@ -264,13 +264,13 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         }
     }
 
-    /// <summary>The key of the one chapter under way when it is all Your story would list: no draft, no writing card, no other chapter.</summary>
+    /// <summary>The key of the one chapter under way when it is all Your story would list: no draft, no story card, no other chapter.</summary>
     internal static string? SoleChapter(AdventureSurface surface) =>
         SoleChapter(surface, surface.Book.Standings(surface.Commander()));
 
     private static string? SoleChapter(AdventureSurface surface, IReadOnlyList<AdventureStanding> standings)
     {
-        if (WritingStory(surface, standings) is not null || standings.Any(standing => standing.Adventure.IsDraft))
+        if (StoryBetweenChapters(surface, standings) is not null || standings.Any(standing => standing.Adventure.IsDraft))
         {
             return null;
         }
@@ -283,8 +283,8 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return cards.Count == 1 ? cards[0].Adventure.Key : null;
     }
 
-    /// <summary>The Commander's stock story while its next chapter is being written or its write failed and no chapter of it is live.</summary>
-    private static (Story Story, bool Writing)? WritingStory(AdventureSurface surface, IReadOnlyList<AdventureStanding> standings)
+    /// <summary>The Commander's stock story while no chapter of it is live: between chapters, while one is written or its write failed, paused, or off.</summary>
+    private static Story? StoryBetweenChapters(AdventureSurface surface, IReadOnlyList<AdventureStanding> standings)
     {
         if (surface.Stories is not { } director)
         {
@@ -292,55 +292,70 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         }
 
         var commander = surface.Commander();
-        var writing = director.IsWriting(commander);
 
-        if (director.Stories.Current(commander) is not { } story || !(writing || director.WriteFailed(commander)))
+        if (director.Stories.Current(commander) is not { } story
+            || !(story.Chapters.Count > 0 || director.IsWriting(commander) || director.WriteFailed(commander)))
         {
             return null;
         }
 
-        if (story.CurrentChapter is { } key
-            && standings.Any(standing => standing.Adventure.Key == key
+        return standings.Any(standing => (standing.Adventure.Key == story.CurrentChapter || standing.Adventure.Key == story.Detour?.Key)
                 && !standing.Adventure.IsDraft && !standing.IsDone && !standing.IsFailed
-                && !standing.Adventure.IsAbandoned && !standing.Adventure.IsEnded))
-        {
-            return null;
-        }
-
-        return (story, writing);
+                && !standing.Adventure.IsAbandoned && !standing.Adventure.IsEnded)
+            ? null
+            : story;
     }
 
-    /// <summary>A card for the Commander's stock story while its next chapter is being written or its write failed and no chapter of it is live.</summary>
-    private Control? WritingStoryCard(IReadOnlyList<AdventureStanding> standings)
+    /// <summary>A card for <see cref="StoryBetweenChapters"/>: what the story waits for, the bar during a write, and Write it again or Resume.</summary>
+    private Control? StoryBetweenChaptersCard(IReadOnlyList<AdventureStanding> standings)
     {
-        if (WritingStory(_surface, standings) is not var (story, writing) || _surface.Stories is not { } director)
+        if (StoryBetweenChapters(_surface, standings) is not { } story || _surface.Stories is not { } director)
         {
             return null;
         }
 
         var commander = _surface.Commander();
+        var shown = StoriesView.StandingOf(director, story, commander);
 
         var card = Row();
         var body = (StackPanel)card.Child!;
         body.Children.Add(RowName(story.Title));
-        body.Children.Add(RowSecondary("Your story — " + StoriesView.StandingOf(director, story, commander).Clause));
+        body.Children.Add(RowSecondary("Your story — " + shown.Clause));
 
-        if (writing && director.Progress(commander) is { } progress)
+        switch (shown.Kind)
         {
-            var bar = new WriteProgressBar("Writing the chapter", () => director.Progress(commander));
-            bar.Show(progress);
-            body.Children.Add(bar);
-        }
-        else
-        {
-            var again = new Button { Content = "Write it again", HorizontalAlignment = HorizontalAlignment.Left };
-            again.Click += (_, _) => _ = Task.Run(() => director.WriteNextAsync(commander, _surface.Now(), CancellationToken.None));
-            body.Children.Add(Buttons(again));
+            case StoryStandingKind.Writing when director.Progress(commander) is { } progress:
+                var bar = new WriteProgressBar("Writing the chapter", () => director.Progress(commander));
+                bar.Show(progress);
+                body.Children.Add(bar);
+                break;
+
+            case StoryStandingKind.Failed:
+                body.Children.Add(StoryButton("Write it again", () => director.WriteNextAsync(commander, _surface.Now(), CancellationToken.None)));
+                break;
+
+            case StoryStandingKind.Paused:
+                body.Children.Add(StoryButton("Resume", async () =>
+                {
+                    if (await director.ResumeAsync(commander, _surface.Now(), CancellationToken.None).ConfigureAwait(false) is { } refusal)
+                    {
+                        Dispatcher.UIThread.Post(() => _surface.Say(refusal));
+                    }
+                }));
+                break;
         }
 
         card.Margin = new Thickness(0, 0, 0, 10);
         ListRow.Opens(card, () => _nav.Drill(new NavCrumb(StoriesView.ReadPrefix + story.Id, story.Title) { Level = StoriesView.ReadPrefix, Whole = true }));
         return card;
+    }
+
+    /// <summary>A button that runs <paramref name="act"/> on the pool.</summary>
+    private static Control StoryButton(string label, Func<Task> act)
+    {
+        var button = new Button { Content = label, HorizontalAlignment = HorizontalAlignment.Left };
+        button.Click += (_, _) => _ = Task.Run(act);
+        return Buttons(button);
     }
 
     /// <summary>Whether a short story can be asked for: a model is available to write it.</summary>

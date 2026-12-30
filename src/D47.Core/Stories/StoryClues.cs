@@ -11,6 +11,22 @@ namespace D47.Core.Stories;
 /// </summary>
 public sealed record StoryClueDue(string StoryId, int Index, bool Finale = false);
 
+/// <summary>What a running story waits for between chapters.</summary>
+public enum StoryWait
+{
+    /// <summary>Nothing: its chapter is not finished.</summary>
+    None,
+
+    /// <summary>The clue the finished chapter made due.</summary>
+    Clue,
+
+    /// <summary>The next chapter, with no clue owed before it.</summary>
+    NextChapter,
+
+    /// <summary>The story's end, after its last chapter.</summary>
+    Ending,
+}
+
 /// <summary>Where a story stands in its beat sheet.</summary>
 public enum StoryStage
 {

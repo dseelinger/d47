@@ -34,6 +34,7 @@ public sealed class AStoryFinishesAfterItsFinaleTests
         // The last finale clue is still owed, so the story waits for it.
         Assert.Null(fixtures.Director.Tick("F1", Now.AddDays(400)));
         Assert.True(fixtures.Stories.Current("F1")!.IsCurrent);
+        Assert.Equal(StoryWait.Ending, fixtures.Director.Waiting("F1"));
 
         var due = fixtures.Director.ClueDue("F1");
 
