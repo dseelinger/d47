@@ -1056,8 +1056,8 @@ MaterialCollected	Name	string	wornshieldemitters	yes
 MaterialCollected	Name	string	yttrium	yes
 MaterialCollected	Name	string	zinc	yes
 MaterialCollected	Name	string	zirconium	yes
-MaterialDiscarded	Category	string		yes
-MaterialDiscarded	Name	string		yes
+MaterialDiscarded	Category	string		no
+MaterialDiscarded	Name	string		no
 MaterialDiscovered	Category	string		yes
 MaterialDiscovered	Name	string		yes
 MaterialTrade	TraderType	string		yes
@@ -1172,11 +1172,11 @@ ModuleSwap	Ship	string		yes
 ModuleSwap	ToItem	string		yes
 ModuleSwap	ToSlot	string		yes
 Music	MusicTrack	string		no
-NewCommander	FID	string		yes
-NewCommander	Name	string		yes
-NewCommander	Package	string		yes
+NewCommander	FID	string		no
+NewCommander	Name	string		no
+NewCommander	Package	string		no
 NpcCrewPaidWage	NpcCrewName	string		yes
-NpcCrewRank	NpcCrewName	string		yes
+NpcCrewRank	NpcCrewName	string		no
 Outfitting	Horizons	boolean		no
 Outfitting	Horizons	boolean	false	no
 Outfitting	Horizons	boolean	true	no
@@ -1194,16 +1194,16 @@ PayFines	Faction	string		yes
 Powerplay	Power	string		no
 PowerplayCollect	Power	string		yes
 PowerplayCollect	Type	string		yes
-PowerplayDefect	FromPower	string		yes
-PowerplayDefect	ToPower	string		yes
+PowerplayDefect	FromPower	string		no
+PowerplayDefect	ToPower	string		no
 PowerplayDeliver	Power	string		yes
 PowerplayDeliver	Type	string		yes
-PowerplayFastTrack	Power	string		yes
+PowerplayFastTrack	Power	string		no
 PowerplayJoin	Power	string		yes
 PowerplayLeave	Power	string		yes
 PowerplayMerits	Power	string		yes
 PowerplayRank	Power	string		yes
-PowerplaySalary	Power	string		yes
+PowerplaySalary	Power	string		no
 PowerplayVote	Power	string		yes
 PowerplayVote	System	string		yes
 PowerplayVoucher	Power	string		yes
@@ -1371,8 +1371,8 @@ Screenshot	Filename	string		yes
 Screenshot	System	string		yes
 SearchAndRescue	Name	string		yes
 SellDrones	Type	string		yes
-SellShipOnRebuy	ShipType	string		yes
-SellShipOnRebuy	System	string		yes
+SellShipOnRebuy	ShipType	string		no
+SellShipOnRebuy	System	string		no
 SellSuit	Name	string		yes
 SellWeapon	Name	string		yes
 SendText	Message	string		yes

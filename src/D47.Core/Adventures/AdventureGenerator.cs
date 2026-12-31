@@ -3219,7 +3219,7 @@ public sealed partial class AdventureGenerator(
     /// <summary>An event slot as the writer is told it: the event, what it means, the field test in words and the count.</summary>
     private static string EventSlotLine(DrawnActivity slot)
     {
-        var row = StepEventCatalogue.Default.Drawable.FirstOrDefault(entry => entry.Event == slot.Event);
+        var row = StepEventCatalogue.Default.Find(slot.Event);
         var what = $"{slot.Event}: {row?.Description.TrimEnd('.')}";
         var pairs = string.Join(" and ", slot.Where.Select(pair => $"{pair.Field} is {pair.Value}"));
         var count = slot.Count.ToString(CultureInfo.InvariantCulture);

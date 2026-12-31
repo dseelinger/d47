@@ -10,6 +10,8 @@
 
 Changed: on **Media › Podcasts**, **Oldest first** and **Newest first** can always be pressed and sort the episode list, in the window and on the big panel. Each show keeps its own order, and a show you have not set is newest first. "Play another episode when one ends" is now **Autoplay**. Autoplay and **Next episode** play the next unfinished episode down the list as it is sorted, so on a show you have not set they now move to older episodes. Say "autoplay on", "autoplay off", "autoplay newest first" or "autoplay oldest first"; the "continuous play" phrases still work.
 
+Fixed: new story chapters no longer give you an objective that cannot be completed, such as receiving a Powerplay salary, which Elite no longer records. They also no longer ask you to discard materials, sell a ship on the rebuy screen, wait for a crew member's rank to rise, or create a new Commander. If a chapter you already have waits on one of these, use **Mark done** or **Change objective**.
+
 Fixed: **Media › Podcasts** highlights the show whose episodes are listed, in the window and on the big panel. Before, every show in the list looked the same.
 
 Fixed: a story objective that asks you to sell exploration data now completes when you sell at Universal Cartographics. Before, some of these objectives waited on a sale event Elite does not write, and never completed. A chapter already stuck this way moves on the next time you start d47, if you have made the sale since the objective appeared.

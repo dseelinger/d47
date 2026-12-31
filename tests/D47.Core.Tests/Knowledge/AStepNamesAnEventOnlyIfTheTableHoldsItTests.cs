@@ -119,6 +119,23 @@ public sealed class AStepNamesAnEventOnlyIfTheTableHoldsItTests
         Assert.Equal(["custom", "planned ship", "ship", "suit", "system", "weapon"], StepFieldValues.Shipped("ChecklistLineAdded", "Group"));
     }
 
+    [Theory]
+    [InlineData("PowerplaySalary")]
+    [InlineData("PowerplayFastTrack")]
+    [InlineData("PowerplayDefect")]
+    [InlineData("MaterialDiscarded")]
+    [InlineData("SellShipOnRebuy")]
+    [InlineData("NpcCrewRank")]
+    [InlineData("NewCommander")]
+    public void AnEventAStoryCannotAskForExistsAndIsNotDrawable(string name)
+    {
+        var shipped = StepEventCatalogue.Default;
+
+        Assert.True(shipped.Exists(name));
+        Assert.DoesNotContain(shipped.Drawable, row => row.Event == name);
+        Assert.False(shipped.Find(name)!.Drawable);
+    }
+
     [Fact]
     public void OnlyInterdictedSaysWhetherTheCommanderSubmitted()
     {

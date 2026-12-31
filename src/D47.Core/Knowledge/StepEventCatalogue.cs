@@ -94,6 +94,9 @@ public sealed class StepEventCatalogue
         && _events.TryGetValue(name, out var row)
         && (row.Source != JournalSource || HandledEvents.ActedOn.Contains(name));
 
+    /// <summary>The event's row, drawable or not, or null for an event a step may not name.</summary>
+    public StepEvent? Find(string? name) => Exists(name) ? _events[name!] : null;
+
     /// <summary>The fields a step may name on the event, in name order; none for an event that does not exist.</summary>
     public IReadOnlyList<string> FieldsOf(string? name) =>
         Exists(name) && _fields.TryGetValue(name!, out var byField)

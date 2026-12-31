@@ -14,7 +14,7 @@ fields on `curated_step_events.WHITELIST`. `curated_step_events.NOT_WRITTEN` dro
 and `curated_step_events.DESCRIPTIONS` replaces a schema description. d47 events come from `docs/capabilities/*.md`.
 
 The script exits, naming the field, when a whitelisted field has no values from any source, and
-when a dropped field or a replaced description names something the schemas do not have.
+when an unaskable event, a dropped field or a replaced description names something the schemas do not have.
 """
 
 from __future__ import annotations
@@ -176,7 +176,8 @@ def main() -> None:
     schemas = read_schemas()
 
     def drawable_event(event: str) -> bool:
-        return event not in curated.SNAPSHOT_EVENTS and not curated.NOT_DRAWABLE.search(event)
+        return (event not in curated.SNAPSHOT_EVENTS and event not in curated.UNASKABLE_EVENTS
+                and not curated.NOT_DRAWABLE.search(event))
 
     wanted: dict[str, set[str]] = {}
     for entry in curated.WHITELIST:
@@ -191,6 +192,8 @@ def main() -> None:
     field_rows: list[list[str]] = []
     problems: list[str] = []
 
+    for event in sorted(curated.UNASKABLE_EVENTS - schemas.keys()):
+        problems.append(f"{event}: listed as unaskable, but no schema")
     for event in sorted(curated.DESCRIPTIONS.keys() - schemas.keys()):
         problems.append(f"{event}: has a description, but no schema")
     for entry in sorted(curated.NOT_WRITTEN):

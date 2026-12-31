@@ -14,6 +14,20 @@ SNAPSHOT_EVENTS = {
     "SquadronStartup", "CarrierStats", "ShipLocker", "Backpack", "ModuleInfo", "Location",
 }
 
+# Events a story cannot ask for: ones the game does not write now, and ones that are not the Commander's to perform.
+UNASKABLE_EVENTS = {
+    # Written only before Powerplay 2.0.
+    "PowerplaySalary", "PowerplayFastTrack", "PowerplayDefect",
+    # Material storage is capped per material, so there is no reason to discard.
+    "MaterialDiscarded",
+    # Needs a lost ship the Commander cannot pay for.
+    "SellShipOnRebuy",
+    # A hired crew member's rank; hired crew has no ActivityGate.
+    "NpcCrewRank",
+    # Needs a new Commander.
+    "NewCommander",
+}
+
 # Events whose prerequisite (owning a fleet carrier, being in a squadron) has no ActivityGate.
 NOT_DRAWABLE = re.compile(r"^(Carrier|Squadron)|Squadron")
 

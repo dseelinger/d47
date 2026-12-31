@@ -196,6 +196,16 @@ public sealed class EventStepsAreDrawnIntoChaptersTests
     }
 
     [Fact]
+    public async Task ASavedSlotForAnEventNoLongerDrawnKeepsItsDescription()
+    {
+        var salary = new DrawnActivity(TriggerKind.Event, null, 1) { Event = "PowerplaySalary" };
+        var (outcome, provider) = await Written(Chapter(Bounties, salary), "collect your salary");
+
+        Assert.True(outcome.Succeeded, outcome.Refusal);
+        Assert.Contains("for the event PowerplaySalary: When written: when receiving salary payment from a power, count 1", PromptOf(provider, 0));
+    }
+
+    [Fact]
     public async Task AChapterWithoutAnEventSlotAsksForNoTask()
     {
         var (_, provider) = await Written(Chapter(Bounties), [null]);

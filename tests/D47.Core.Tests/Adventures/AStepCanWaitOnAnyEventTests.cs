@@ -265,6 +265,43 @@ public sealed class AStepCanWaitOnAnyEventTests
         Assert.Contains("Interdiction does not have", reread.Save("F1", worse), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("PowerplaySalary")]
+    [InlineData("PowerplayFastTrack")]
+    [InlineData("PowerplayDefect")]
+    [InlineData("MaterialDiscarded")]
+    [InlineData("SellShipOnRebuy")]
+    [InlineData("NpcCrewRank")]
+    [InlineData("NewCommander")]
+    public void AStoredStepOnAnEventNoStoryDrawsLoadsAndCanBeMarkedDoneOrChanged(string name)
+    {
+        var step = new AdventureTrigger { Kind = TriggerKind.Event, Event = name, Count = 1, Task = "wait for it" };
+        var route = LanternRoute(Accepted);
+        var adventure = route with { Beats = [Beat("The Count", "catalyst", step, "Done."), .. route.Beats.Skip(1)] };
+
+        AdventureBook Reread()
+        {
+            var files = new MemoryFileSystem();
+            Assert.Null(new AdventureStore(AdventuresFile, files, NullLogger<AdventureStore>.Instance).Save("F1", adventure));
+
+            var store = new AdventureStore(AdventuresFile, files, NullLogger<AdventureStore>.Instance);
+            store.Poll();
+            Assert.Empty(store.Problems);
+            Assert.Equal(step, store.Find("F1", adventure.Key)!.Beats[0].Trigger);
+
+            return new AdventureBook(store, NullLogger<AdventureBook>.Instance);
+        }
+
+        var marked = Reread();
+        Assert.Null(marked.Step("F1", adventure.Key, Accepted.AddMinutes(1)));
+        Assert.Single(marked.Store.Find("F1", adventure.Key)!.Stepped);
+
+        var changed = Reread();
+        var replacement = new BeatStep { Trigger = new AdventureTrigger { Kind = TriggerKind.Bounty, Count = 2 } };
+        Assert.Null(changed.ReplaceStep("F1", adventure.Key, 0, 0, replacement, Accepted.AddMinutes(1)));
+        Assert.Equal(TriggerKind.Bounty, changed.Store.Find("F1", adventure.Key)!.Beats[0].Trigger.Kind);
+    }
+
     [Fact]
     public void AStoredStepKeepsAMaterialNameTheTableNoLongerHolds()
     {

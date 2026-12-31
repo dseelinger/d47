@@ -146,7 +146,7 @@ journal	MarketID	yes			When Written: ?
 journal	MarketSell	yes	Cargo	Trading	When Written: when selling goods in the market
 journal	MassModuleStore	yes			When written: when putting multiple modules into storage
 journal	MaterialCollected	yes			When Written: whenever materials are collected
-journal	MaterialDiscarded	yes			When Written: if materials are discarded
+journal	MaterialDiscarded	no			When Written: if materials are discarded
 journal	MaterialDiscovered	yes			When Written: when a new material is discovered
 journal	MaterialTrade	yes			When written: when exchanging materials at the Material trader contact
 journal	Materials	no			When written: at startup, when loading from main menu into game
@@ -170,9 +170,9 @@ journal	Music	no
 journal	NavBeaconScan	yes			When written: when scanning a navigation beacon, before the scan data for all the bodies in the system is written into the journal
 journal	NavRoute	no			When plotting a multi-star route, the file NavRoute.json is written in the same directory as the journal, with a list of stars along that route
 journal	NavRouteClear	yes			When written: When the current plotted nav route is cleared. Can be written to NavRoute.json with an empty Route array.
-journal	NewCommander	yes			When written: Creating a new commander
+journal	NewCommander	no			When written: Creating a new commander
 journal	NpcCrewPaidWage	yes			This is written when crew receive wages
-journal	NpcCrewRank	yes			This is written when a crew member's combat rank increases
+journal	NpcCrewRank	no			This is written when a crew member's combat rank increases
 journal	Outfitting	no			Written when accessing the outfitting menu. The full parts pricelist is written to a separate file Outfitting.json.
 journal	PVPKill	yes			When written: when this player has killed another player
 journal	Passengers	yes			When written: at startup, when loading the saved game file
@@ -180,14 +180,14 @@ journal	PayBounties	yes			When written: when paying off bounties
 journal	PayFines	yes			When written: when paying fines
 journal	Powerplay	no			When written: at startup, if player has pledged to a power
 journal	PowerplayCollect	yes			When written: when collecting powerplay commodities for delivery
-journal	PowerplayDefect	yes			When written: when a player defects from one power to another
+journal	PowerplayDefect	no			When written: when a player defects from one power to another
 journal	PowerplayDeliver	yes			When written: when delivering powerplay commodities
-journal	PowerplayFastTrack	yes			When written: when paying to fast-track allocation of commodities
+journal	PowerplayFastTrack	no			When written: when paying to fast-track allocation of commodities
 journal	PowerplayJoin	yes			When written: when joining up with a power
 journal	PowerplayLeave	yes			When written: when leaving a power
 journal	PowerplayMerits	yes			When written: when receiving merits from a power
 journal	PowerplayRank	yes			When written: when ranking up with a power
-journal	PowerplaySalary	yes			When written: when receiving salary payment from a power
+journal	PowerplaySalary	no			When written: when receiving salary payment from a power
 journal	PowerplayVote	yes			When written: when voting for a system expansion
 journal	PowerplayVoucher	yes			When written: when receiving payment for powerplay combat
 journal	Progress	no			When written: at startup
@@ -225,7 +225,7 @@ journal	SellDrones	yes			When Written: when selling unwanted drones back to the 
 journal	SellExplorationData	yes		Exploration	When Written: when selling exploration data in Cartographics
 journal	SellMicroResources	yes	Odyssey		This event is logged when a player sells Microresources for cash
 journal	SellOrganicData	yes	Odyssey	Exobiology	This event records that a player has sold organic data (see ScanOrganic)
-journal	SellShipOnRebuy	yes			When written: When selling a stored ship to raise funds when on insurance/rebuy screen
+journal	SellShipOnRebuy	no			When written: When selling a stored ship to raise funds when on insurance/rebuy screen
 journal	SellSuit	yes			This event is logged when a player sells a flight suit
 journal	SellWeapon	yes			This event is logged when a player sells a hand weapon
 journal	SendText	yes			When written: when a text message is sent to another player
