@@ -455,9 +455,8 @@ public static class AdventureFold
             TriggerKind.DataSale =>
                 journalEvent.Kind switch
                 {
-                    "SellExplorationData" or "MultiSellExplorationData" => trigger.Organic != true,
                     "SellOrganicData" => trigger.Organic != false,
-                    _ => false,
+                    var kind => IsCartographicsSale(kind) && trigger.Organic != true,
                 },
 
             TriggerKind.Salvage =>
@@ -522,12 +521,18 @@ public static class AdventureFold
                 && raw.Int("Rank") >= trigger.Rank,
 
             TriggerKind.Event =>
-                journalEvent.Kind == trigger.Event
+                SameEvent(trigger, journalEvent.Kind)
                 && trigger.Where.All(pair => FieldHolds(raw, pair)),
 
             _ => false,
         };
     }
+
+    /// <summary>The two cartographics sale events count as one; any other event matches its own name only.</summary>
+    private static bool SameEvent(AdventureTrigger trigger, string kind) =>
+        kind == trigger.Event || (IsCartographicsSale(kind) && IsCartographicsSale(trigger.Event));
+
+    private static bool IsCartographicsSale(string? kind) => kind is "SellExplorationData" or "MultiSellExplorationData";
 
     private static bool IsPictureOnRecord(JournalEvent journalEvent) =>
         journalEvent.Kind == D47Event.CodexPicture && journalEvent.Raw.String("OnRecord") == "true";

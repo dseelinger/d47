@@ -12,6 +12,8 @@ Changed: on **Media › Podcasts**, **Oldest first** and **Newest first** can al
 
 Fixed: **Media › Podcasts** highlights the show whose episodes are listed, in the window and on the big panel. Before, every show in the list looked the same.
 
+Fixed: a story objective that asks you to sell exploration data now completes when you sell at Universal Cartographics. Before, some of these objectives waited on a sale event Elite does not write, and never completed. A chapter already stuck this way moves on the next time you start d47, if you have made the sale since the objective appeared.
+
 Changed: **NPC chatter** has 400 situations to talk about, 100 of them for the dock, in place of a few short lists, and does not repeat one until it has used all the others that fit where you are. It remembers this when you restart d47. The people it makes up no longer get any of the last 40 names used, and an NPC who has attacked, interdicted or threatened you no longer turns up in friendly chatter in the same system.
 
 Fixed: **Limpet reminders** no longer tells you to buy limpets when you dock hauling cargo, which means that cargo you did not just mine fills half the hold or more. Limpets do not count as cargo here. You are still reminded when you come back from mining with a full hold.

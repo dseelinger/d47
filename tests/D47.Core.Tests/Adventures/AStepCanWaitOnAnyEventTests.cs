@@ -30,6 +30,16 @@ public sealed class AStepCanWaitOnAnyEventTests
 
     private static string Docked(string fields) => $$"""{ "timestamp":"@", "event":"Docked"{{fields}} }""";
 
+    private static AdventureTrigger Selling(string waited, int count = 1) => new()
+    {
+        Kind = TriggerKind.Event,
+        Event = waited,
+        Task = "sell exploration data in Cartographics",
+        Count = count,
+    };
+
+    private static string Sold(string name) => $$"""{ "timestamp":"@", "event":"{{name}}", "TotalEarnings":5000 }""";
+
     private static IReadOnlyList<string> Problems(AdventureTrigger trigger) => [.. AdventureValidation.CountedProblems("Beat one", trigger)];
 
     [Fact]
@@ -81,6 +91,31 @@ public sealed class AStepCanWaitOnAnyEventTests
     public void AnEventStepWithNoPairsCountsEveryEventOfItsName()
     {
         Assert.Equal(2, Fold(Waiting(), Organic(Aleoids)).Current);
+    }
+
+    [Theory]
+    [InlineData("SellExplorationData", "MultiSellExplorationData")]
+    [InlineData("MultiSellExplorationData", "SellExplorationData")]
+    public void AStepWaitingOnOneCartographicsSaleFiresOnTheOther(string waited, string written)
+    {
+        Assert.Equal(2, Fold(Selling(waited), Sold(written)).Current);
+    }
+
+    [Theory]
+    [InlineData("SellExplorationData")]
+    [InlineData("MultiSellExplorationData")]
+    public void AStepWaitingOnACartographicsSaleDoesNotFireOnAnOrganicSale(string waited)
+    {
+        Assert.Equal(1, Fold(Selling(waited), Sold("SellOrganicData")).Current);
+    }
+
+    [Theory]
+    [InlineData("SellExplorationData")]
+    [InlineData("MultiSellExplorationData")]
+    public void ACountedStepAddsOneForEachCartographicsSaleOfEitherName(string waited)
+    {
+        Assert.Equal(2, Fold(Selling(waited, 3), Sold("SellExplorationData"), Sold("MultiSellExplorationData")).Counted);
+        Assert.Equal(2, Fold(Selling(waited, 3), Sold("SellExplorationData"), Sold("MultiSellExplorationData"), Sold("MultiSellExplorationData")).Current);
     }
 
     [Fact]
