@@ -19,6 +19,8 @@ public static class ColonisationCapability
 
     public const string KeySecretName = "ravencolonial.apiKey";
 
+    public const string PlanChainTool = "plan_colony_chain";
+
     /// <summary><param name="commander"> The active Commander, or null before any journal has been read.</summary>
     /// <param name="commander">
     /// The active Commander, or null before any journal has been read.
@@ -52,6 +54,7 @@ public static class ColonisationCapability
             "how far along is the construction",
             "what am I carrying for the build",
             "find me somewhere worth colonising",
+            "plan a chain of colonies to Betelgeuse",
         ],
         // Phrases rather than bare words. "construction" alone would hijack any sentence that happens to
         // contain it, and both spellings of "colonisation" belong to the plan as much as to the tracking —
@@ -151,6 +154,29 @@ public static class ColonisationCapability
                 ],
                 Handler = (arguments, cancellationToken) =>
                     CandidatesAsync(galaxy, settings, commander, arguments, cancellationToken),
+            },
+            new ToolDefinition
+            {
+                Name = PlanChainTool,
+                Exercise =
+                    "Ask D47 to plan a chain of colonies to an unpopulated system within 300 light years of a "
+                    + "populated one. The reply names the system to start from, then each system to claim in order "
+                    + "with its link length and body count, and says to finish each primary port before the next claim.",
+                Description =
+                    "Plan a chain of colony claims to a distant unpopulated system: where to start, each system to "
+                    + "claim in order, each link 15 light years or less, in the fewest claims. Use this when the "
+                    + "destination is too far to claim in one step. It cannot see other Commanders' claims, so "
+                    + "every system has to be checked at the System Colonisation Contact.",
+                Parameters =
+                [
+                    ToolParameter.Text("to", "The system the chain has to reach.", required: true),
+                    ToolParameter.Text(
+                        "from",
+                        "Start from this system, which has to be populated or the Commander's own colony. Leave "
+                            + "out to start from whichever takes the fewest claims."),
+                ],
+                Handler = (arguments, cancellationToken) =>
+                    PlanChainAsync(galaxy, commander(), arguments, Now(now), cancellationToken),
             },
         ],
         Settings =
@@ -1175,6 +1201,133 @@ public static class ColonisationCapability
         + "visible only to the Commander who made it — no index outside the game holds one, so I cannot "
         + "check. These are systems worth opening in the System Colonisation Contact, which is the only "
         + "thing that knows.";
+
+    // ----------------------------------------------------------------- chain
+
+    private static async Task<ToolResult> PlanChainAsync(
+        IGalaxyService? galaxy,
+        CommanderGameState? state,
+        ToolArguments arguments,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        if (galaxy is null)
+        {
+            return ToolResult.Error("Galaxy search is not available, so I can't plan a chain of colonies.");
+        }
+
+        if (arguments.Text("to")?.Trim() is not { Length: > 0 } to)
+        {
+            return ToolResult.Error("I need the name of the system the chain has to reach.");
+        }
+
+        var from = arguments.Text("from")?.Trim() is { Length: > 0 } named ? named : null;
+        var own = state is null ? [] : OwnColony.Of(state.Colonisation, now);
+
+        try
+        {
+            var chain = await new ColonyChainPlanner(galaxy)
+                .PlanAsync(to, from, own, cancellationToken)
+                .ConfigureAwait(false);
+
+            return ToolResult.Ok(Describe(chain));
+        }
+        catch (GalaxyUnavailableException ex)
+        {
+            return ToolResult.Error(ex.Message);
+        }
+    }
+
+    private static string Describe(ColonyChain chain) => chain.Outcome switch
+    {
+        ColonyChainOutcome.Found => Found(chain),
+        ColonyChainOutcome.DestinationUnknown =>
+            $"The index has no system called {chain.Destination}, so I can't plan a chain to it.",
+        ColonyChainOutcome.DestinationPopulated => $"{chain.Destination} is populated, so it can't be claimed.",
+        ColonyChainOutcome.DestinationIsOwn =>
+            $"Your journal already has a claim or a finished port in {chain.Destination}, so there is nothing to claim.",
+        ColonyChainOutcome.DestinationTaken =>
+            $"Somebody has already begun building in {chain.Destination}, so it can't be claimed.",
+        ColonyChainOutcome.DestinationNeedsPermit =>
+            $"{chain.Destination} needs a permit, so I can't plan a chain to it.",
+        ColonyChainOutcome.StartUnknown =>
+            $"The index has no system called {chain.Start}, so I can't start a chain there.",
+        ColonyChainOutcome.StartCannotClaim =>
+            $"A chain can't start from {chain.Start}. It is not populated, and your journal has no finished port "
+            + "and no claim inside its deadlines there.",
+        ColonyChainOutcome.TooFar => TooFar(chain),
+        _ =>
+            $"I found no chain of claims to {chain.Destination}. I searched {Distance(chain.Reach)} either side of "
+            + $"the straight line to {chain.Start}, {Distance(chain.Distance ?? 0)} away, among systems the index knows."
+            + (chain.CutShort ? " " + StoppedAtTheLimit : string.Empty),
+    };
+
+    private static string TooFar(ColonyChain chain)
+    {
+        var limit = Distance(ColonyChainPlanner.MaxLength);
+
+        return (chain is { Start: { } start, Distance: { } distance }
+                ? $"{start} is {Distance(distance)} from {chain.Destination}"
+                : $"No populated system is within {limit} of {chain.Destination}")
+            + $", so a chain would take at least {chain.LeastClaims} claims. I plan chains of up to {limit}.";
+    }
+
+    private static string Found(ColonyChain chain)
+    {
+        var report = new StringBuilder();
+        var count = chain.Claims.Count;
+
+        report.AppendLine(
+            $"{count} claim{(count == 1 ? " reaches" : "s reach")} {chain.Destination} from {chain.Start}, "
+            + $"{Distance(chain.Distance ?? 0)} away in a straight line.");
+
+        report.AppendLine();
+        report.AppendLine(
+            $"Start at {chain.Start}."
+            + (chain.StartReady ? string.Empty : " You have claimed it, and its primary port has to be finished first.")
+            + (chain.StartNeedsPermit ? " It needs a permit." : string.Empty));
+
+        foreach (var (system, length) in chain.Claims)
+        {
+            report.AppendLine(
+                $"Claim {system.Name} — {length.ToString("0.00", CultureInfo.InvariantCulture)} ly, {Surveyed(system)}.");
+        }
+
+        report.AppendLine();
+
+        if (count > 1)
+        {
+            report.AppendLine("Each primary port has to be finished before the next claim.");
+        }
+
+        report.AppendLine(
+            $"This is the fewest claims I found within {Distance(chain.Reach)} of the straight line, among systems "
+            + "the index knows.");
+
+        if (chain.CutShort)
+        {
+            report.AppendLine(StoppedAtTheLimit);
+        }
+
+        report.AppendLine(
+            "The index lags, another Commander may already have claimed one of these, and I cannot see claims. "
+            + "Check each system at the System Colonisation Contact, and ask again if one is taken.");
+        report.Append(BuildSlots);
+
+        return report.ToString();
+    }
+
+    /// <summary>The index can list a system's planets and have no body count for it.</summary>
+    private static string Surveyed(ColonisationSystem system) => system switch
+    {
+        { KnownPlanets: 0 } => "nobody has surveyed it",
+        { BodyCount: 0, KnownPlanets: var planets } => $"{planets} known planet{(planets == 1 ? "" : "s")}",
+        { BodyCount: var count } => $"{count} bod{(count == 1 ? "y" : "ies")}",
+    };
+
+    private static readonly string StoppedAtTheLimit =
+        $"I stopped at {ColonyChainPlanner.MaxRequests} requests to the index with systems near the line still "
+        + "unread, so there may be a shorter chain.";
 
     private static string Distance(double lightYears) =>
         $"{lightYears.ToString("0.#", CultureInfo.InvariantCulture)} light years";

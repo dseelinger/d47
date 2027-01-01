@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: ask "plan a chain of colonies to Betelgeuse" and D47 works out the fewest claims that reach a system too far away to claim in one step. It names the system to start from, which can be one of your own colonies, then each system to claim in order with its distance and body count. No link is over 15 light years, and each primary port has to be finished before the next claim. It plans chains of up to 300 light years. D47 cannot see other Commanders' claims, so check each system at the System Colonisation Contact. This needs a language model.
+
 Fixed: ask who grades an on-foot modification, such as "who grades night vision", and D47 names every engineer who offers it. Before, for 18 modifications it named only the engineer in Colonia, and the MODULES AND GRADES filter on **Commander › Assets › Engineers** listed each of them twice.
 
 Added: ask "where can I sell this stolen cargo" and D47 names the nearest station with a black market and a pad your ship fits, with its distance and how old the report is. Fleet carriers and reports older than three days are left out. It also tells you that a listed black market may still refuse your cargo, and that stations run by criminal factions may buy stolen goods on the open market. "Set a course" then plots to it. No language model is needed.

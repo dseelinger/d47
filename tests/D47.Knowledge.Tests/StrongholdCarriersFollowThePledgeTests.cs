@@ -76,6 +76,9 @@ public class StrongholdCarriersFollowThePledgeTests
             ColonisationQuery query, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<ColonisationScan> ScanSphereAsync(SystemSphere sphere, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<IReadOnlyList<BodySummary>> SystemBodiesAsync(long systemAddress, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

@@ -839,6 +839,11 @@ internal static class SpanshResponse
         return new ColonisationSystem
         {
             Name = String(element, "name") ?? "an unnamed system",
+            SystemAddress = Integer(element, "id64"),
+            Position = Number(element, "x") is { } x && Number(element, "y") is { } y && Number(element, "z") is { } z
+                ? new StarPosition(x, y, z)
+                : null,
+            NeedsPermit = Boolean(element, "needs_permit"),
             Distance = Number(element, "distance"),
 
             // Absent means zero, and here that is the same reading rather than a convenient one: the index

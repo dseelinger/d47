@@ -602,6 +602,36 @@ internal static class SpanshRequest
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
+    /// <summary>One page of the systems in a sphere, nearest its centre first.</summary>
+    public static string Sphere(SystemSphere sphere)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+
+        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = false }))
+        {
+            writer.WriteStartObject();
+            writer.WriteStartObject("filters");
+            WriteDistance(writer, sphere.Radius);
+
+            if (sphere.PopulatedOnly)
+            {
+                // The service ignores a population filter in the min/max shape.
+                WriteComparison(writer, "population", 1, LargestPopulation);
+            }
+
+            writer.WriteEndObject();
+            WriteSort(writer, null);
+            writer.WriteNumber("size", SystemSphere.PageSize);
+            writer.WriteNumber("page", sphere.Page - 1);
+            WriteReference(writer, null, sphere.Centre);
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
+    private const double LargestPopulation = 100_000_000_000;
+
     /// <summary>The systems an Exploited, Fortified or Stronghold state covers within a distance, nearest first.</summary>
     public static string PowerplayNear(string referenceSystem, double lightYears)
     {

@@ -150,6 +150,7 @@ haul — and which nearby systems have the bodies your next colony wants.
 > "how far along is the construction"
 > "what am I carrying for the build"
 > "find me somewhere worth colonising"
+> "plan a chain of colonies to Betelgeuse"
 
 **Two halves, and they run on different things.** Tracking a build needs no key, no account and no
 network: it is subtraction over data Elite has already written to your disk. Finding somewhere to
@@ -283,6 +284,11 @@ Claiming a system at the colonisation contact starts three clocks, which d47 sta
 - **24 hours** from the claim to deploy the beacon.
 - **Four weeks** from the claim to finish the system's primary port.
 - A squadron, even of one, extends the exclusive claim window from **thirty minutes to a day**.
+
+**You can claim from a colony only once its primary port is finished.** In the journals,
+`Docked.StationServices` never lists `registeringcolonisation` at a colonisation ship or a construction
+site, and does at finished ports. A claim reaches at most 15 light years, system to system. So a chain of
+colonies is one claim at a time, each waiting on the port before it; `plan_colony_chain` plans one.
 
 ```csharp
 public static readonly TimeSpan BeaconWindow = TimeSpan.FromHours(24);
@@ -556,4 +562,53 @@ goes in the system map before claiming, because no index carries either.
 
 ```json
 {"type":"object","properties":{"body_type":{"type":"string","description":"A kind of planet the system must hold \u2014 for example \u0022Earth-like world\u0022 or \u0022Class I gas giant\u0022."},"landable":{"type":"integer","description":"At least this many bodies that can be landed on."},"limit":{"type":"integer","description":"How many to return, 1 to 5. Default 3."},"max_distance":{"type":"number","description":"How far to look, in light years. Defaults to 15, the furthest a claim reaches, and capped there."},"near":{"type":"string","description":"Search out from this system. Defaults to where the Commander is, which is where they would claim from."},"rings":{"type":"boolean","description":"Only systems with a ringed body in them."},"terraformable":{"type":"boolean","description":"Only systems with at least one terraforming candidate."}},"required":[],"additionalProperties":false}
+```
+
+#### `plan_colony_chain`
+
+A chain of claims to a system too far away to claim in one step: the system to start from, then each
+system to claim in order, with the link length and the body count, or that nobody has surveyed it.
+
+```text
+2 claims reach Target from Home, 28 light years away in a straight line.
+
+Start at Home.
+Claim Mine — 14.00 ly, 7 bodies.
+Claim Target — 14.00 ly, nobody has surveyed it.
+
+Each primary port has to be finished before the next claim.
+This is the fewest claims I found within 48 light years of the straight line, among systems the index knows.
+```
+
+**The link rule.** No link is over 15 light years. Each primary port has to be finished before you can
+claim from it, as [the colonisation deadlines](#the-colonisation-deadlines) says.
+
+**A start** is a populated system, or a system where your own journal has a finished port or a claim still
+inside its deadlines. Where the start is your claim and its port is not finished, the answer says to finish
+it first. With `from`, only that system is a start.
+
+**A link** is an unpopulated system that nobody has colonised or begun to colonise, and that needs no permit.
+
+Of the chains it finds, d47 takes the one with the fewest claims, then the fewest systems nobody has
+surveyed, then the highest total score. The score is the one `find_colonisation_candidates` uses, without
+its body search.
+
+The limits:
+
+- The start can be at most 300 light years from the destination. Past that, or where no populated system is
+  that close, the answer gives the least number of claims the distance allows.
+- d47 reads the systems in overlapping spheres along the straight line from the destination to the start you
+  named, or to the nearest populated system. It tries spheres of 20, then 40, then 60 light years in radius,
+  which cover 16, 32 and 48 light years either side of the line, and makes at most 30 requests along it.
+  Where many systems are on record it stops at a narrower width, and the answer says how far it searched. A
+  chain that goes further from the line is not found.
+- Only systems Spansh has on record can be links, and its record can be out of date.
+- No index outside the game holds a claim, so another Commander may already have claimed a link. Check each
+  system at the System Colonisation Contact, and ask again if one is taken.
+
+Every chain ends with the same reminder as `find_colonisation_candidates`: check the build slots and where
+the primary port goes in the system map before claiming.
+
+```json
+{"type":"object","properties":{"from":{"type":"string","description":"Start from this system, which has to be populated or the Commander\u0027s own colony. Leave out to start from whichever takes the fewest claims."},"to":{"type":"string","description":"The system the chain has to reach."}},"required":["to"],"additionalProperties":false}
 ```

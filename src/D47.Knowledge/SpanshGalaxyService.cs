@@ -344,6 +344,19 @@ public sealed class SpanshGalaxyService : IGalaxyService, IDisposable
         return SpanshResponse.ReadColonisation(document!);
     }
 
+    public async Task<ColonisationScan> ScanSphereAsync(SystemSphere sphere, CancellationToken cancellationToken)
+    {
+        using var content = new StringContent(SpanshRequest.Sphere(sphere), Encoding.UTF8, "application/json");
+        using var document = await SendAsync(
+            _logger,
+            token => _http.PostAsync("api/systems/search", content, token),
+            "the galaxy search",
+            cancellationToken,
+            budget: TimeSpan.FromSeconds(35)).ConfigureAwait(false);
+
+        return SpanshResponse.ReadColonisation(document!);
+    }
+
     public async Task<MissionStationScan> FindMissionStationsAsync(
         MissionStationQuery query,
         CancellationToken cancellationToken)

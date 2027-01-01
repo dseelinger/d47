@@ -220,6 +220,9 @@ public interface IGalaxyService
     /// </summary>
     Task<ColonisationScan> ScanForColonisationAsync(ColonisationQuery query, CancellationToken cancellationToken);
 
+    /// <summary>One page of the systems in a sphere; <see cref="ColonisationScan.Total"/> counts every page.</summary>
+    Task<ColonisationScan> ScanSphereAsync(SystemSphere sphere, CancellationToken cancellationToken);
+
     /// <summary>The reported biology in a system, by id64. Empty when the service does not know the system.</summary>
     Task<SystemBiology> SystemBiologyAsync(long systemAddress, CancellationToken cancellationToken);
 

@@ -1114,6 +1114,8 @@ public class TheGalaxyMapDrawsWhereTheCommanderHasBeenTests
 
         public override Task<ColonisationScan> ScanForColonisationAsync(ColonisationQuery query, CancellationToken cancellationToken) => Unexpected<ColonisationScan>();
 
+        public override Task<ColonisationScan> ScanSphereAsync(SystemSphere sphere, CancellationToken cancellationToken) => Unexpected<ColonisationScan>();
+
         public override Task<SystemBiology> SystemBiologyAsync(long systemAddress, CancellationToken cancellationToken) => Unexpected<SystemBiology>();
 
         public override Task<IReadOnlyList<BodySummary>> SystemBodiesAsync(long systemAddress, CancellationToken cancellationToken) => Unexpected<IReadOnlyList<BodySummary>>();

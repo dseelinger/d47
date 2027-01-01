@@ -127,6 +127,9 @@ public sealed class TraderTypeCorrection(IGalaxyService inner, Func<long, string
         ColonisationQuery query, CancellationToken cancellationToken) =>
         inner.ScanForColonisationAsync(query, cancellationToken);
 
+    public Task<ColonisationScan> ScanSphereAsync(SystemSphere sphere, CancellationToken cancellationToken) =>
+        inner.ScanSphereAsync(sphere, cancellationToken);
+
     public Task<IReadOnlyList<BodySummary>> SystemBodiesAsync(long systemAddress, CancellationToken cancellationToken) =>
         inner.SystemBodiesAsync(systemAddress, cancellationToken);
 

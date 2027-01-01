@@ -46,6 +46,9 @@ public class OtherPowersStrongholdCarriersAreLeftOutTests
             ColonisationQuery query, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<ColonisationScan> ScanSphereAsync(SystemSphere sphere, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<MissionStationScan> FindMissionStationsAsync(
             MissionStationQuery query, CancellationToken cancellationToken) =>
             throw new NotSupportedException();

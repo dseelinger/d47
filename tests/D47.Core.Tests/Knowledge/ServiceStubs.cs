@@ -22,6 +22,9 @@ public class StubGalaxyService : IGalaxyService
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
+    public virtual Task<ColonisationScan> ScanSphereAsync(SystemSphere sphere, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
     public virtual Task<SystemBiology> SystemBiologyAsync(long systemAddress, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 

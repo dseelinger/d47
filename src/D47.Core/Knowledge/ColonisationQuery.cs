@@ -1,9 +1,18 @@
+using D47.Core.Journal;
+
 namespace D47.Core.Knowledge;
 
 /// <summary>One system as the candidate scan can see it (Phase 18, "Find somewhere worth colonising").</summary>
 public sealed record ColonisationSystem
 {
     public required string Name { get; init; }
+
+    /// <summary>The system's id64, which the journal writes as <c>SystemAddress</c>.</summary>
+    public long? SystemAddress { get; init; }
+
+    public StarPosition? Position { get; init; }
+
+    public bool NeedsPermit { get; init; }
 
     /// <summary>Light years from the reference the scan measured out from.</summary>
     public double? Distance { get; init; }
@@ -52,6 +61,18 @@ public sealed record ColonisationScan(
     string? Reference,
     int Total,
     IReadOnlyList<ColonisationSystem> Systems);
+
+/// <summary>One page of the systems within a distance of a position, nearest first.</summary>
+public sealed record SystemSphere(StarPosition Centre, double Radius)
+{
+    /// <summary>The largest page the service returns. Asking for more returns 25, with no error.</summary>
+    public const int PageSize = 500;
+
+    /// <summary>Counted from 1.</summary>
+    public int Page { get; init; } = 1;
+
+    public bool PopulatedOnly { get; init; }
+}
 
 /// <summary>A validated search for somewhere to colonise.</summary>
 public sealed record ColonisationQuery

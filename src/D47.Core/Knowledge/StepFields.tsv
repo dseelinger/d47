@@ -1707,6 +1707,7 @@ ToolRun	Tool	string	pause_story	no
 ToolRun	Tool	string	pause_video	no
 ToolRun	Tool	string	place_headset_panel_here	no
 ToolRun	Tool	string	plan_colonisation	no
+ToolRun	Tool	string	plan_colony_chain	no
 ToolRun	Tool	string	plan_on_foot_build	no
 ToolRun	Tool	string	plan_ship_build	no
 ToolRun	Tool	string	play_story	no
