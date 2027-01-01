@@ -817,6 +817,22 @@ same run, even after it goes away and comes back. While any conflict exists, the
 the messages with a tile that opens the page, whether or not the line was said. Turn this one off with the Binding
 conflicts with Elite row.
 
+#### Lost controllers and bindings {#binding-loss}
+
+When Elite starts without a controller your bindings use, it loads your bindings without it or falls back to a default
+set. Rebinding then overwrites the bindings you still have. D47 says one of two lines.
+
+```text
+Elite could not find a controller your bindings use. Do not rebind: close Elite, connect it and start again.
+Elite has switched from your Custom bindings to a default set. Do not rebind. Your saved profiles are sim pit and travel.
+```
+
+The first is said once for each run of Elite, when the `BindingLoadingErrors.log` Elite wrote in that run lists a missing
+device. The second is said when Elite's active preset changes from one of yours to one that Elite ships while D47 is
+running. It names your [saved binding profiles](binding-profiles.md), and leaves that sentence out when you have none. A
+change between two of your own presets is not said, and neither is a profile you have D47 load. Turn this one off with
+the Lost controllers and bindings row.
+
 #### BGS callouts: the Liaison {#bgs-callouts}
 
 The campaign faction's Liaison, on comms, about the front you work: a briefing when you choose it, a request to fly

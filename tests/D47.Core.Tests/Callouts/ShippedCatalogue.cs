@@ -17,7 +17,9 @@ public static class ShippedCatalogue
 {
     public static (CalloutEngine Engine, SettingsService Settings) Build(
         Func<IReadOnlyList<D47.Core.Input.BindingConflict>?>? bindingConflicts = null,
-        GameStateStore? gameState = null)
+        GameStateStore? gameState = null,
+        Func<D47.Core.Input.MissingControllers?>? missingControllers = null,
+        Func<D47.Core.Input.PresetFallback?>? presetFallback = null)
     {
         var install = new MemoryInstall();
         var surface = TestSurface.For(install);
@@ -61,6 +63,8 @@ public static class ShippedCatalogue
                 MiningTargets = new MiningTargetStore(Path.Combine(data, "mining.json"), files, NullLogger<MiningTargetStore>.Instance),
                 StoryOpening = _ => false,
                 BindingConflicts = bindingConflicts ?? (() => null),
+                MissingControllers = missingControllers ?? (() => null),
+                PresetFallback = presetFallback ?? (() => null),
                 TraderType = _ => null,
             },
             new DateTimeOffset(3311, 1, 1, 12, 0, 0, TimeSpan.Zero));

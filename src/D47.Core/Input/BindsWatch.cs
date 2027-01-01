@@ -31,6 +31,14 @@ public sealed class BindsWatch
     /// <summary>The finished resolve, written by the dispatched work and taken by <see cref="Poll"/>.</summary>
     private Resolved? _resolved;
 
+    /// <summary>The last bindings whose file was found.</summary>
+    private EliteBinds _lastKnown;
+
+    /// <summary>The <see cref="ProfileLoads"/> count the adopted bindings include.</summary>
+    private int _loadsSeen;
+
+    private PresetFallback? _fallback;
+
     /// <summary>Resolves once, immediately, so the first caller sees the same thing it always did.</summary>
     public BindsWatch(IFileSystem fileSystem, string bindingsDirectory, IEnumerable<string> gameDirectories, ILogger logger)
     {
@@ -40,10 +48,23 @@ public sealed class BindsWatch
         _fileSystem = fileSystem;
         _current = BindsResolver.Resolve(_fileSystem, _bindingsDirectory, _gameDirectories, logger);
         _stamp = Stamp(_current);
+        _lastKnown = _current;
     }
 
     /// <summary>Runs a resolve off the calling thread; the tick polls and must not walk the game folders.</summary>
     public Action<Action> Dispatch { get; init; } = work => _ = Task.Run(work);
+
+    /// <summary>
+    /// A count that moves before and after d47 writes a profile's files, and so is odd during the write. A change made
+    /// then is not taken for Elite's.
+    /// </summary>
+    public Func<int> ProfileLoads { get; init; } = () => 0;
+
+    /// <summary>The saved profile names, read with the bindings off the tick.</summary>
+    public Func<IReadOnlyList<string>> SavedProfiles { get; init; } = () => [];
+
+    /// <summary>Elite's change from the Commander's preset to a shipped one while it is in effect, or null.</summary>
+    public PresetFallback? Fallback => Volatile.Read(ref _fallback);
 
     /// <summary>What is bound right now.</summary>
     public EliteBinds Current
@@ -66,12 +87,19 @@ public sealed class BindsWatch
     {
         if (!_resolving)
         {
+            // Read before the stamp, which then covers whatever these loads wrote.
+            var loads = ProfileLoads();
             var now = Stamp(_current);
 
             // An unreadable stamp says nothing about whether the files moved; the next poll looks again.
-            if (string.Equals(now, Unreadable, StringComparison.Ordinal)
-                || string.Equals(now, _stamp, StringComparison.Ordinal))
+            if (string.Equals(now, Unreadable, StringComparison.Ordinal))
             {
+                return false;
+            }
+
+            if (string.Equals(now, _stamp, StringComparison.Ordinal))
+            {
+                MarkSeen(loads);
                 return false;
             }
 
@@ -96,14 +124,17 @@ public sealed class BindsWatch
         {
             var binds = BindsResolver.Resolve(_fileSystem, _bindingsDirectory, _gameDirectories, _logger, out var unreadable);
 
+            var loads = ProfileLoads();
+            var profiles = PresetFallback.Named(SavedProfiles());
+
             // Taken from the file resolved, which a preset switch changes.
-            return new Resolved(binds, unreadable, startedAt, Stamp(binds));
+            return new Resolved(binds, unreadable, startedAt, Stamp(binds), loads, profiles);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "The bindings could not be resolved");
 
-            return new Resolved(EliteBinds.None, Unreadable: true, startedAt, startedAt);
+            return new Resolved(EliteBinds.None, Unreadable: true, startedAt, startedAt, Loads: 0, Profiles: []);
         }
     }
 
@@ -142,6 +173,7 @@ public sealed class BindsWatch
 
         _retries = 0;
         _stamp = resolved.Stamp;
+        FollowPreset(resolved);
 
         lock (_gate)
         {
@@ -156,6 +188,43 @@ public sealed class BindsWatch
             resolved.Binds.PresetName ?? "none");
 
         return true;
+    }
+
+    private static bool IsLoading(int loads) => loads % 2 != 0;
+
+    /// <summary>A load still being written is not seen until it has finished.</summary>
+    private void MarkSeen(int loads)
+    {
+        if (!IsLoading(loads))
+        {
+            _loadsSeen = loads;
+        }
+    }
+
+    private void FollowPreset(Resolved resolved)
+    {
+        var loadedByD47 = IsLoading(resolved.Loads) || resolved.Loads != _loadsSeen;
+        MarkSeen(resolved.Loads);
+
+        if (!resolved.Binds.IsKnown)
+        {
+            return;
+        }
+
+        if (!loadedByD47 && PresetFallback.IsFallback(_lastKnown, resolved.Binds, _bindingsDirectory))
+        {
+            var from = _lastKnown.PresetName ?? "own";
+
+            _logger.LogInformation("Elite changed from preset {From} to {To}, which it ships", from, resolved.Binds.PresetName);
+            Volatile.Write(ref _fallback, new PresetFallback(from, resolved.Profiles));
+        }
+        else if (loadedByD47 || PresetFallback.IsFallback(resolved.Binds, _lastKnown, _bindingsDirectory))
+        {
+            // D47 loaded a profile, or the Commander's own preset is active again.
+            Volatile.Write(ref _fallback, null);
+        }
+
+        _lastKnown = resolved.Binds;
     }
 
     /// <summary>What the watched files look like right now, as one comparable string.</summary>
@@ -207,5 +276,13 @@ public sealed class BindsWatch
 
     /// <param name="StartedAt">The stamp that prompted the re-read.</param>
     /// <param name="Stamp">The stamp taken just after it, of the file it landed on.</param>
-    private sealed record Resolved(EliteBinds Binds, bool Unreadable, string StartedAt, string Stamp);
+    /// <param name="Loads">The profile load count, read after the files and before the stamp.</param>
+    /// <param name="Profiles">The saved profiles the Commander named.</param>
+    private sealed record Resolved(
+        EliteBinds Binds,
+        bool Unreadable,
+        string StartedAt,
+        string Stamp,
+        int Loads,
+        IReadOnlyList<string> Profiles);
 }

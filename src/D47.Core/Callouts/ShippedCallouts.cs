@@ -90,6 +90,12 @@ public static class ShippedCallouts
         /// <summary>The certain conflicts between d47's bindings and Elite's, or null until both have been read.</summary>
         public Func<IReadOnlyList<D47.Core.Input.BindingConflict>?> BindingConflicts { get; init; } = () => null;
 
+        /// <summary>The controllers the running Elite could not find, or null.</summary>
+        public Func<D47.Core.Input.MissingControllers?> MissingControllers { get; init; } = () => null;
+
+        /// <summary>Elite's change from the Commander's preset to a shipped one while it is in effect, or null.</summary>
+        public Func<D47.Core.Input.PresetFallback?> PresetFallback { get; init; } = () => null;
+
         /// <summary>The kind of material trader at a MarketID, or null when it is not known.</summary>
         public required Func<long, string?> TraderType { get; init; }
     }
@@ -316,6 +322,12 @@ public static class ShippedCallouts
             .Add(new CampaignWarningCallout())
 
             .Add(new BindingConflictCallout(sources.BindingConflicts))
+
+            .Add(new BindingLossCallout(sources.MissingControllers, sources.PresetFallback)
+            {
+                LastSaidRun = () => sources.ViewState.Load().MissingControllerSaidFor,
+                RememberSaidRun = run => sources.ViewState.Save(sources.ViewState.Load() with { MissingControllerSaidFor = run }),
+            })
 
             .Add(new CampaignLiaisonCallout(sources.Fight) { TopicOn = topic => TopicOn(settings.Current.Callouts, topic) })
 
@@ -615,6 +627,7 @@ public static class ShippedCallouts
         engine.SetEnabled("bgs-tick", callouts.BgsTick, now);
         engine.SetEnabled("campaign-warnings", callouts.CampaignWarnings, now);
         engine.SetEnabled(BindingConflictCallout.CalloutId, callouts.BindingConflicts, now);
+        engine.SetEnabled(BindingLossCallout.CalloutId, callouts.BindingLoss, now);
         var anyTopic = callouts.BgsWars || callouts.BgsElections || callouts.BgsOther;
         engine.SetEnabled("campaign-liaison", anyTopic, now);
         engine.SetEnabled("campaign-arcs", anyTopic, now);

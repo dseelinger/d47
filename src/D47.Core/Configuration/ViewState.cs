@@ -65,6 +65,9 @@ public sealed record ViewState
     /// <summary>The BGS tick (ISO 8601, UTC) last said, or null.</summary>
     public string? BgsTickSaidFor { get; init; }
 
+    /// <summary>The start (ISO 8601, UTC) of the run of Elite the missing controller line was last said for, or null.</summary>
+    public string? MissingControllerSaidFor { get; init; }
+
     /// <summary>The start (<c>yyyy-MM-ddTHH</c>, UTC) of the carrier tick week its payroll line was last said in, or null.</summary>
     public string? CarrierPayrollSaidFor { get; init; }
 

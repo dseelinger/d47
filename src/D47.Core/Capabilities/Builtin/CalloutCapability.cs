@@ -93,6 +93,7 @@ public static class CalloutCapability
     public const string BgsTickKey = "callouts.bgsTick";
     public const string CampaignWarningsKey = "callouts.campaignWarnings";
     public const string BindingConflictsKey = "callouts.bindingConflicts";
+    public const string BindingLossKey = "callouts.bindingLoss";
     public const string BgsWarsKey = "callouts.bgsWars";
     public const string BgsElectionsKey = "callouts.bgsElections";
     public const string BgsOtherKey = "callouts.bgsOther";
@@ -1331,6 +1332,24 @@ public static class CalloutCapability
                 "binding conflicts",
                 s => s.Callouts.BindingConflicts,
                 (s, v) => s with { Callouts = s.Callouts with { BindingConflicts = v } }),
+
+            Toggle(
+                BindingLossKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Your core › Callouts, group Plans and reminders, and find Lost controllers and "
+                + "bindings (on by default). Unplug a controller Elite's bindings use and start Elite: D47 says "
+                + "that Elite could not find it and not to rebind, once. In Elite, change from a custom preset to a "
+                + "default one: D47 says Elite has switched to a default set and names your saved profiles. Say "
+                + "\"stop calling out lost controllers\": the row shows off and neither is said. Say \"start "
+                + "calling out lost controllers\" and the row shows on. The row is absent while Speak without "
+                + "being asked is off.",
+                "Lost controllers and bindings",
+                "When Elite cannot find a controller your bindings use, and when it changes from your own preset to "
+                + "a default one. It tells you not to rebind, which would overwrite your bindings.",
+                BindingLossCallout.CalloutId,
+                "lost controllers",
+                s => s.Callouts.BindingLoss,
+                (s, v) => s with { Callouts = s.Callouts with { BindingLoss = v } }),
 
             Toggle(
                 BgsWarsKey,

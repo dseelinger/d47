@@ -859,6 +859,8 @@ public sealed class AppHost : IDisposable
     /// <summary>The certain conflicts between d47's bindings and Elite's, or null until both have been read.</summary>
     public IReadOnlyList<BindingConflict>? BindingConflicts => _bindingConflicts?.Current;
 
+    private BindingErrorsWatch? _bindingErrors;
+
     /// <summary>The Commander's macros.</summary>
     public MacroStore Macros { get; private set; } = null!;
 
@@ -1922,6 +1924,8 @@ public sealed class AppHost : IDisposable
                 MiningTargets = miningTargets,
                 StoryOpening = commander => late.StoryOpening?.Invoke(commander) == true,
                 BindingConflicts = () => late.Host?.BindingConflicts,
+                MissingControllers = () => late.Host?._bindingErrors?.Current,
+                PresetFallback = () => late.Host?._binds.Fallback,
                 TraderType = id => traderSightings.TypeOf(id) ?? D47.Core.Knowledge.MaterialTraderTable.TypeOf(id),
             },
             DateTimeOffset.Now);
@@ -2441,6 +2445,13 @@ public sealed class AppHost : IDisposable
         // Nothing is pressed in a game running a Commander other than the one shown.
         var gameInput = new OffDutyGameInput(injector, gameState);
 
+        // Named copies of the bindings, copied only while Elite is closed.
+        var bindingProfiles = new BindingProfiles(
+            BindsResolver.DefaultBindingsDirectory(),
+            paths.BindingProfiles,
+            () => eliteWindow.IsRunning,
+            loggerFactory.CreateLogger<BindingProfiles>());
+
         // Read at startup and re-read when Elite rewrites it.
         var binds = StartupTimer.Time(
             "bindings",
@@ -2448,17 +2459,14 @@ public sealed class AppHost : IDisposable
                 files,
                 BindsResolver.DefaultBindingsDirectory(),
                 EliteInstallations(),
-                loggerFactory.CreateLogger<AppHost>()));
+                loggerFactory.CreateLogger<AppHost>())
+            {
+                ProfileLoads = () => bindingProfiles.Loads,
+                SavedProfiles = () => bindingProfiles.Names,
+            });
 
         late.Binds = () => binds.Current;
         late.Foreground = () => gameInput.IsGameForeground;
-
-        // Named copies of the bindings, copied only while Elite is closed.
-        var bindingProfiles = new BindingProfiles(
-            BindsResolver.DefaultBindingsDirectory(),
-            paths.BindingProfiles,
-            () => eliteWindow.IsRunning,
-            loggerFactory.CreateLogger<BindingProfiles>());
 
         // The Commander's own macros, beside the executable like everything else d47 writes.
         var macros = new MacroStore(foundations.Data("macros.json"), files, foundations.Log<MacroStore>());
@@ -4428,9 +4436,17 @@ public sealed class AppHost : IDisposable
             () => services.SampledControllers.IsSettled,
             services.SampledControllers.Poll);
 
+        host._bindingErrors = new BindingErrorsWatch(
+            foundations.Files,
+            BindsResolver.DefaultBindingsDirectory(),
+            () => services.EliteWindow.StartedAt,
+            foundations.LoggerFactory.CreateLogger<BindingErrorsWatch>());
+
         // Same shape, same reason: a file Elite owns, re-read only when it moves.
-        tick.Add("binds", _ =>
+        tick.Add("binds", context =>
         {
+            host._bindingErrors.Poll(context.Now);
+
             if (services.Binds.Poll())
             {
                 host.BindsChanged?.Invoke();

@@ -1,0 +1,26 @@
+namespace D47.Core.Input;
+
+/// <summary>Elite changed from a preset of the Commander's own to one it ships.</summary>
+/// <param name="From">The preset that was active before.</param>
+/// <param name="Profiles">The saved binding profiles at the time, without <see cref="BindingProfiles.BeforeLastLoad"/>.</param>
+public sealed record PresetFallback(string From, IReadOnlyList<string> Profiles)
+{
+    /// <summary>
+    /// Whether the active preset went from a file in <paramref name="bindingsDirectory"/> to a file outside it.
+    /// False when either set of bindings is unknown.
+    /// </summary>
+    public static bool IsFallback(EliteBinds before, EliteBinds after, string bindingsDirectory) =>
+        before.SourceFile is { } from
+        && after.SourceFile is { } to
+        && IsUnder(from, bindingsDirectory)
+        && !IsUnder(to, bindingsDirectory);
+
+    /// <summary>The profiles the Commander named.</summary>
+    public static IReadOnlyList<string> Named(IEnumerable<string> profiles) =>
+        [.. profiles.Where(name => !string.Equals(name, BindingProfiles.BeforeLastLoad, StringComparison.OrdinalIgnoreCase))];
+
+    private static bool IsUnder(string file, string directory) =>
+        file.StartsWith(
+            Path.TrimEndingDirectorySeparator(directory) + Path.DirectorySeparatorChar,
+            StringComparison.OrdinalIgnoreCase);
+}

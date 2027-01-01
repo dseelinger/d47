@@ -64,6 +64,31 @@ public sealed class EliteWindow(ILogger<EliteWindow> logger) : IEliteWindow
         }
     }
 
+    /// <summary>When the running Elite's process started, or null when it is not running or cannot be asked.</summary>
+    public DateTimeOffset? StartedAt
+    {
+        get
+        {
+            var id = ProcessId;
+
+            if (id == 0)
+            {
+                return null;
+            }
+
+            try
+            {
+                using var process = Process.GetProcessById((int)id);
+
+                return process.StartTime;
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                return null;
+            }
+        }
+    }
+
     /// <summary>Whether Elite has the foreground.</summary>
     public bool IsForeground
     {

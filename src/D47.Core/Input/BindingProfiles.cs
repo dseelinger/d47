@@ -22,6 +22,11 @@ public sealed partial class BindingProfiles(
     /// <summary>The profile a load saves the replaced set under.</summary>
     public const string BeforeLastLoad = "before last load";
 
+    private int _loads;
+
+    /// <summary>Moves before and after a load writes Elite's files, so it is odd during the write.</summary>
+    public int Loads => Volatile.Read(ref _loads);
+
     /// <summary>Raised after a save or a delete changes the list.</summary>
     public event Action? Changed;
 
@@ -153,21 +158,30 @@ public sealed partial class BindingProfiles(
 
             var kept = CurrentSet().Count > 0 && Save(BeforeLastLoad).Done;
 
-            Directory.CreateDirectory(bindingsDirectory);
+            Interlocked.Increment(ref _loads);
 
-            foreach (var (fileName, bytes) in files)
+            try
             {
-                File.WriteAllBytes(Path.Combine(bindingsDirectory, fileName), bytes);
-            }
+                Directory.CreateDirectory(bindingsDirectory);
 
-            // Removed after the profile is written: a start file the profile does not carry would outrank the
-            // profile's own when it has a higher version.
-            foreach (var start in Directory.EnumerateFiles(bindingsDirectory, "StartPreset*.start").ToArray())
-            {
-                if (!files.Any(file => string.Equals(file.Name, Path.GetFileName(start), StringComparison.OrdinalIgnoreCase)))
+                foreach (var (fileName, bytes) in files)
                 {
-                    File.Delete(start);
+                    File.WriteAllBytes(Path.Combine(bindingsDirectory, fileName), bytes);
                 }
+
+                // Removed after the profile is written: a start file the profile does not carry would outrank the
+                // profile's own when it has a higher version.
+                foreach (var start in Directory.EnumerateFiles(bindingsDirectory, "StartPreset*.start").ToArray())
+                {
+                    if (!files.Any(file => string.Equals(file.Name, Path.GetFileName(start), StringComparison.OrdinalIgnoreCase)))
+                    {
+                        File.Delete(start);
+                    }
+                }
+            }
+            finally
+            {
+                Interlocked.Increment(ref _loads);
             }
 
             logger.LogInformation("Loaded {Count} binding files from the profile {Name}", files.Length, found);

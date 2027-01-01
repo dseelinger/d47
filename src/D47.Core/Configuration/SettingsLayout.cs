@@ -257,6 +257,7 @@ public static class SettingsLayout
                                 E("callouts.bgsTick"),
                                 E("callouts.campaignWarnings"),
                                 E("callouts.bindingConflicts"),
+                                E("callouts.bindingLoss"),
                                 E("callouts.friendsOnline"),
                                 E("callouts.wing"),
                                 E("callouts.metBefore"),

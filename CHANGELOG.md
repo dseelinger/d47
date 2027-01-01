@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: D47 warns you when Elite loses a controller. If Elite starts and cannot find a controller your bindings use, D47 says so and tells you not to rebind, because rebinding overwrites the bindings you still have. It also warns you when Elite switches from your own bindings to a default set, and names your saved binding profiles. Turn both off with **Lost controllers and bindings** under **Settings › Your core › Callouts**, or say "stop calling out lost controllers".
+
 Changed: on **Media › Podcasts**, **Oldest first** and **Newest first** can always be pressed and sort the episode list, in the window and on the big panel. Each show keeps its own order, and a show you have not set is newest first. "Play another episode when one ends" is now **Autoplay**. Autoplay and **Next episode** play the next unfinished episode down the list as it is sorted, so on a show you have not set they now move to older episodes. Say "autoplay on", "autoplay off", "autoplay newest first" or "autoplay oldest first"; the "continuous play" phrases still work.
 
 Fixed: new story chapters no longer give you an objective that cannot be completed, such as receiving a Powerplay salary, which Elite no longer records. They also no longer ask you to discard materials, sell a ship on the rebuy screen, wait for a crew member's rank to rise, or create a new Commander. If a chapter you already have waits on one of these, use **Mark done** or **Change objective**.

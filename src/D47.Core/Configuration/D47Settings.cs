@@ -698,6 +698,9 @@ public sealed record CalloutSettings
     /// <summary>Elite binding one of d47's keys or buttons too, said at start and when another appears.</summary>
     public bool BindingConflicts { get; init; } = true;
 
+    /// <summary>Elite not finding a bound controller, or changing from the Commander's preset to a default one.</summary>
+    public bool BindingLoss { get; init; } = true;
+
     /// <summary>The Liaison's and the Nemesis's lines about a war or civil war.</summary>
     public bool BgsWars { get; init; } = true;
 
