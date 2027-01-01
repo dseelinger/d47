@@ -1153,7 +1153,7 @@ public static class ListeningCapability
         var actions = string.Join(", ", collisions.Select(binding => binding.Action).Distinct());
 
         return
-            $"Warning: {printed} is also bound in Elite ({binds.PresetName}) to {actions}. "
+            $"Warning: {printed} is also bound in Elite ({binds.PresetsInUse}) to {actions}. "
             + "One of the two will not work, and neither will say so — pick another key for one of them.";
     }
 
@@ -1186,13 +1186,13 @@ public static class ListeningCapability
 
         return sharing.Interfaces switch
         {
-            0 => $"Warning: {button.Describe()} may collide. Elite ({binds.PresetName}) binds a button of "
+            0 => $"Warning: {button.Describe()} may collide. Elite ({binds.PresetsInUse}) binds a button of "
                  + $"that number to {actions}, and I cannot tell whether that is the same controller. "
                  + "If the microphone will not open, this is the first thing to check.",
-            1 => $"Warning: Elite ({binds.PresetName}) also binds {button.Describe()} on that controller to "
+            1 => $"Warning: Elite ({binds.PresetsInUse}) also binds {button.Describe()} on that controller to "
                  + $"{actions}. One of the two will not work.",
             var interfaces => $"Warning: {button.Describe()} may collide. Windows shows that controller as "
-                              + $"{interfaces} devices, and Elite ({binds.PresetName}) binds a button of that "
+                              + $"{interfaces} devices, and Elite ({binds.PresetsInUse}) binds a button of that "
                               + $"number on one of them to {actions}. I cannot tell whether it is the device "
                               + "the button is on. If the microphone will not open, this is the first thing to check.",
         };

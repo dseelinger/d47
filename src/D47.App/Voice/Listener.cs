@@ -753,7 +753,7 @@ public sealed class Listener : IDisposable
                 "{Control} {Gesture} is also bound in Elite ({Preset}) to {Actions}; one of the two will not work",
                 conflict.Control,
                 conflict.Gesture,
-                binds.PresetName,
+                binds.PresetsInUse,
                 string.Join(", ", conflict.EliteActions));
         }
     }

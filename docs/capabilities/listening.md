@@ -807,9 +807,11 @@ into the ring buffer, 500 ms by default, so audio captured before the key was no
 part of the utterance. The edge is computed against the previous sample rather than trusting
 `GetAsyncKeyState`'s low bit, which is shared process-wide.
 
-**Binds resolution has three traps.** The active preset is named in `StartPreset.<major>.start`
+**Binds resolution has four traps.** The active presets are named in `StartPreset.<major>.start`
 and must not be assumed to be `Custom` — parsing `Custom.*.binds` on a machine running
-`KeyboardMouseOnly` reports the wrong keys. Shipped presets live in the
+`KeyboardMouseOnly` reports the wrong keys. The file has one line each for general, ship, SRV and
+on-foot controls, and the four can name different presets, so each action is read from the preset
+Elite uses for that kind of control. Shipped presets live in the
 game install directory rather than the user profile, so a Commander who never customised their
 controls has no file under `Options\Bindings\` at all. Version suffixes compare numerically per
 segment, so `4.10` sorts above `4.2`. Gestures are normalised before comparing, so `Ctrl+Alt+X`

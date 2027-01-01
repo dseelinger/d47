@@ -6,7 +6,7 @@ public enum ActionAvailability
     /// <summary>Bound to something d47 can press, and the current mode is one it works in.</summary>
     Offered,
 
-    /// <summary>d47 has not been able to read the Commander's bindings at all.</summary>
+    /// <summary>d47 has not been able to read the preset Elite uses for the action.</summary>
     BindsUnknown,
 
     /// <summary>The mode is wrong: the key exists and would do nothing right now.</summary>
@@ -49,10 +49,7 @@ public static class ActionReachability
     {
         if (!binds.IsKnown)
         {
-            return Deny(
-                action,
-                ActionAvailability.BindsUnknown,
-                "I cannot read your control bindings, so I do not know which keys you use.");
+            return DenyUnknown(action);
         }
 
         // Mode before bindings.
@@ -66,6 +63,11 @@ public static class ActionReachability
                 action,
                 ActionAvailability.WrongMode,
                 $"{Capitalise(action.Label)} does nothing while {where}.");
+        }
+
+        if (!binds.Covers(variant.EliteAction))
+        {
+            return DenyUnknown(action);
         }
 
         var slots = binds.For(variant.EliteAction);
@@ -106,6 +108,11 @@ public static class ActionReachability
         ControlContext context,
         IEnumerable<GameAction>? actions = null) =>
         [.. (actions ?? GameActions.All).Select(action => Resolve(action, binds, context))];
+
+    private static ActionReach DenyUnknown(GameAction action) => Deny(
+        action,
+        ActionAvailability.BindsUnknown,
+        "I cannot read your control bindings, so I do not know which keys you use.");
 
     private static ActionReach Deny(GameAction action, ActionAvailability availability, string reason) =>
         new() { Action = action, Availability = availability, Reason = reason };

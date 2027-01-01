@@ -692,11 +692,11 @@ public sealed class SetupWizard : ModalDialog
 
             stick.Children.Add(Warning(sharing.Interfaces switch
             {
-                0 => $"Elite ({binds.PresetName}) binds a button of that number to {actions}. "
+                0 => $"Elite ({binds.PresetsInUse}) binds a button of that number to {actions}. "
                      + "If it is the same controller, one of the two will not work.",
-                1 => $"Elite ({binds.PresetName}) also binds this button to {actions}. One of the two will not work.",
+                1 => $"Elite ({binds.PresetsInUse}) also binds this button to {actions}. One of the two will not work.",
                 var interfaces => $"Windows shows this controller as {interfaces} devices, and Elite "
-                                  + $"({binds.PresetName}) binds a button of that number on one of them to {actions}. "
+                                  + $"({binds.PresetsInUse}) binds a button of that number on one of them to {actions}. "
                                   + "If it is the device this button is on, one of the two will not work.",
             }));
         }
@@ -722,7 +722,7 @@ public sealed class SetupWizard : ModalDialog
         if (Choices.TalkKey is { Length: > 0 } gesture && binds.IsKnown && binds.Using(gesture) is { Count: > 0 } collisions)
         {
             keyboard.Children.Add(Warning(
-                $"Elite ({binds.PresetName}) also binds {Gestures.Describe(gesture)} to {Actions(collisions)}. "
+                $"Elite ({binds.PresetsInUse}) also binds {Gestures.Describe(gesture)} to {Actions(collisions)}. "
                 + "One of the two will not work."));
         }
 

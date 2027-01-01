@@ -133,7 +133,7 @@ public class EveryPresetLineIsWatchedForADefaultSetTests
     }
 
     [Fact]
-    public void EachPresetNameIsLookedUpOnceAndTheKeysComeFromTheGeneralOne()
+    public void EachPresetIsLookedUpAndParsedOnce()
     {
         var memory = new MemoryFileSystem();
         memory.WriteText(
@@ -145,13 +145,16 @@ public class EveryPresetLineIsWatchedForADefaultSetTests
         var resolved = BindsResolver.Resolve(files, Bindings, [Game], NullLogger.Instance);
 
         Assert.Equal([Custom.SourceFile, Shipped.SourceFile, Custom.SourceFile, Shipped.SourceFile], resolved.Presets.Select(preset => preset.SourceFile));
-        Assert.Equal("Key_Q", Assert.Single(resolved.Binds.Bindings).Key);
+        Assert.Equal(["Key_Q", "Key_Z"], resolved.Binds.Bindings.Select(binding => binding.Key));
         Assert.Equal(2, files.GameSearches);
+        Assert.Equal([Custom.SourceFile, Shipped.SourceFile], files.Opened.Where(path => path.EndsWith(".binds", StringComparison.Ordinal)));
     }
 
     private sealed class CountingFiles(MemoryFileSystem inner) : IFileSystem
     {
         public int GameSearches { get; private set; }
+
+        public List<string> Opened { get; } = [];
 
         public IReadOnlyList<string> Enumerate(string folder, string pattern, bool recursive = false)
         {
@@ -163,7 +166,12 @@ public class EveryPresetLineIsWatchedForADefaultSetTests
             return inner.Enumerate(folder, pattern, recursive);
         }
 
-        public Stream? OpenRead(string path) => inner.OpenRead(path);
+        public Stream? OpenRead(string path)
+        {
+            Opened.Add(path);
+
+            return inner.OpenRead(path);
+        }
 
         public FileState? Stat(string path) => throw new NotSupportedException();
 

@@ -52,15 +52,62 @@ public sealed record EliteBinds
 {
     public static readonly EliteBinds None = new();
 
-    /// <summary>The preset that was actually in use, per StartPreset.</summary>
+    /// <summary>The general preset, per StartPreset.</summary>
     public string? PresetName { get; init; }
 
-    /// <summary>The file parsed, for saying where an answer came from.</summary>
+    /// <summary>The general preset's file, for saying where an answer came from.</summary>
     public string? SourceFile { get; init; }
 
+    /// <summary>Each action's bindings, from the preset Elite uses for it.</summary>
     public IReadOnlyList<EliteBinding> Bindings { get; init; } = [];
 
+    /// <summary>The other presets <see cref="Bindings"/> were taken from.</summary>
+    public IReadOnlyList<string> OtherPresets { get; init; } = [];
+
+    /// <summary>The kinds of control whose preset's bindings were not found or not readable.</summary>
+    public IReadOnlyList<PresetLine> Unread { get; init; } = [];
+
     public bool IsKnown => SourceFile is not null;
+
+    /// <summary>Every preset the bindings were taken from, as a sentence names them: "Custom, Travel".</summary>
+    public string? PresetsInUse => PresetName is null ? null : string.Join(", ", [PresetName, .. OtherPresets]);
+
+    /// <summary>
+    /// Takes each action from the preset Elite uses for it, once per preset. Nothing is known when the general preset
+    /// is not.
+    /// </summary>
+    /// <param name="lines">The bindings of each <see cref="PresetLine"/>, in order.</param>
+    public static EliteBinds Combine(IReadOnlyList<EliteBinds> lines)
+    {
+        var general = lines[(int)PresetLine.General];
+
+        if (!general.IsKnown || lines.All(line => IsSamePreset(line, general)))
+        {
+            return general;
+        }
+
+        var presets = lines
+            .Where(line => line.IsKnown)
+            .DistinctBy(line => line.PresetName, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        return general with
+        {
+            Bindings = [.. presets.SelectMany(preset => preset.Bindings.Where(binding =>
+                PresetLines.Of(binding.Action).Any(line => IsSamePreset(lines[(int)line], preset))))],
+            OtherPresets = [.. presets.Skip(1).Select(preset => preset.PresetName).OfType<string>()],
+            Unread = [.. Enum.GetValues<PresetLine>().Where(line => !lines[(int)line].IsKnown)],
+        };
+    }
+
+    private static bool IsSamePreset(EliteBinds one, EliteBinds other) =>
+        one.IsKnown
+        && other.IsKnown
+        && string.Equals(one.PresetName, other.PresetName, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether a preset the action is taken from was read, so that no binding means it is unbound.</summary>
+    public bool Covers(string action) =>
+        IsKnown && (Unread.Count == 0 || PresetLines.Of(action).Any(line => !Unread.Contains(line)));
 
     /// <summary>Every slot bound to one Elite action, in file order.</summary>
     public IReadOnlyList<EliteBinding> For(string action) =>

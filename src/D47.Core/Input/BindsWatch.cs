@@ -22,6 +22,10 @@ public sealed class BindsWatch
     private const int RetryPolls = 30;
 
     private EliteBinds _current;
+
+    /// <summary>The presets whose files are watched. Touched only by <see cref="Poll"/>.</summary>
+    private IReadOnlyList<ActivePreset> _presets;
+
     private string _stamp;
     private int _retries;
 
@@ -47,7 +51,10 @@ public sealed class BindsWatch
         var active = BindsResolver.Resolve(_fileSystem, _bindingsDirectory, _gameDirectories, logger);
 
         _current = active.Binds;
-        _stamp = Stamp(_current);
+        _presets = active.Presets;
+
+        // An unreadable stamp matches no later one, so the first poll reads the files again.
+        _stamp = active.Unreadable ? Unreadable : Stamp(_presets);
         _fallback = new PresetFallbackTracker(_bindingsDirectory, active.Presets, logger);
     }
 
@@ -79,7 +86,7 @@ public sealed class BindsWatch
     }
 
     /// <summary>
-    /// Starts a re-read through <see cref="Dispatch"/> if either file moved, and adopts a finished one; true when
+    /// Starts a re-read through <see cref="Dispatch"/> if a watched file moved, and adopts a finished one; true when
     /// the bindings were replaced. One re-read runs at a time, and <see cref="Current"/> holds the previous bindings
     /// until a later poll adopts the new ones.
     /// </summary>
@@ -89,7 +96,7 @@ public sealed class BindsWatch
         {
             // Read before the stamp, which then covers whatever these loads wrote.
             var loads = ProfileLoads();
-            var now = Stamp(_current);
+            var now = Stamp(_presets);
 
             // An unreadable stamp says nothing about whether the files moved; the next poll looks again.
             if (string.Equals(now, Unreadable, StringComparison.Ordinal))
@@ -127,8 +134,8 @@ public sealed class BindsWatch
             var loads = ProfileLoads();
             var profiles = PresetFallback.Named(SavedProfiles());
 
-            // Taken from the file resolved, which a preset switch changes.
-            return new Resolved(active, startedAt, Stamp(active.Binds), loads, profiles);
+            // Taken from the files resolved, which a preset switch changes.
+            return new Resolved(active, startedAt, Stamp(active.Presets), loads, profiles);
         }
         catch (Exception ex)
         {
@@ -159,8 +166,17 @@ public sealed class BindsWatch
                 return false;
             }
 
-            // Out of attempts.
-            _stamp = resolved.StartedAt;
+            // Out of attempts until a file moves, the one that could not be read included.
+            if (resolved.Active.Presets.Count > 0)
+            {
+                _presets = resolved.Active.Presets;
+                _stamp = resolved.Stamp;
+            }
+            else
+            {
+                _stamp = resolved.StartedAt;
+            }
+
             _retries = 0;
 
             _logger.LogWarning(
@@ -174,6 +190,7 @@ public sealed class BindsWatch
 
         _retries = 0;
         _stamp = resolved.Stamp;
+        _presets = resolved.Active.Presets;
         FollowPreset(resolved);
 
         lock (_gate)
@@ -186,7 +203,7 @@ public sealed class BindsWatch
         _logger.LogInformation(
             "The bindings file changed; re-read {Count} bindings from preset {Preset}",
             resolved.Active.Binds.Bindings.Count,
-            resolved.Active.Binds.PresetName ?? "none");
+            resolved.Active.Binds.PresetsInUse ?? "none");
 
         return true;
     }
@@ -211,7 +228,7 @@ public sealed class BindsWatch
     }
 
     /// <summary>What the watched files look like right now, as one comparable string.</summary>
-    private string Stamp(EliteBinds binds)
+    private string Stamp(IReadOnlyList<ActivePreset> presets)
     {
         var parts = new List<string>();
 
@@ -233,10 +250,11 @@ public sealed class BindsWatch
                 parts.Add("no bindings folder");
             }
 
-            if (binds.SourceFile is { } source)
-            {
-                parts.Add(Of(source));
-            }
+            parts.AddRange(presets
+                .Select(preset => preset.SourceFile)
+                .OfType<string>()
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(Of));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -258,7 +276,7 @@ public sealed class BindsWatch
     }
 
     /// <param name="StartedAt">The stamp that prompted the re-read.</param>
-    /// <param name="Stamp">The stamp taken just after it, of the file it landed on.</param>
+    /// <param name="Stamp">The stamp taken just after it, of the files it landed on.</param>
     /// <param name="Loads">The profile load count, read after the files and before the stamp.</param>
     /// <param name="Profiles">The saved profiles the Commander named.</param>
     private sealed record Resolved(

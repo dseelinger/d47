@@ -100,6 +100,53 @@ public class ALockedBindsFileKeepsItsBindingsTests : IDisposable
         Assert.Equal("Key_Z", watch.Current.Bindings[0].Key);
     }
 
+    /// <summary>Each of the four lines names a preset of its own, and any of their files can be the locked one.</summary>
+    [Theory]
+    [InlineData("General")]
+    [InlineData("Ship")]
+    [InlineData("Buggy")]
+    [InlineData("Feet")]
+    public void OnePresetFileLockedKeepsTheBindingsOfAllFour(string locked)
+    {
+        Directory.CreateDirectory(Bindings);
+        File.WriteAllText(Path.Combine(Bindings, "StartPreset.4.start"), "General\nShip\nBuggy\nFeet\n");
+
+        foreach (var preset in (string[])["General", "Ship", "Buggy", "Feet"])
+        {
+            Write(preset, "Key_Q");
+        }
+
+        var watch = Watch();
+        var loaded = watch.Current;
+
+        Write(locked, "Key_Z");
+        File.SetLastWriteTimeUtc(FileOf(locked), DateTime.UtcNow.AddMinutes(1));
+
+        using (new FileStream(FileOf(locked), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            for (var poll = 0; poll < 40; poll++)
+            {
+                Assert.False(watch.Poll());
+            }
+
+            Assert.Same(loaded, watch.Current);
+        }
+
+        File.SetLastWriteTimeUtc(FileOf(locked), DateTime.UtcNow.AddMinutes(2));
+
+        Assert.True(watch.Poll());
+        Assert.NotEmpty(watch.Current.Using("Z"));
+
+        string FileOf(string preset) => Path.Combine(Bindings, preset + ".4.2.binds");
+
+        void Write(string preset, string key) => File.WriteAllText(
+            FileOf(preset),
+            "<Root>"
+            + string.Concat(((string[])["UI_Up", "LandingGearToggle", "HeadlightsBuggyButton", "HumanoidBattery"])
+                .Select(action => $"<{action}><Primary Device=\"Keyboard\" Key=\"{key}\" /></{action}>"))
+            + "</Root>");
+    }
+
     [Fact]
     public void ALockedFileIsNotReportedAsAMissingOne()
     {

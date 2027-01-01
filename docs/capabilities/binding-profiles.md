@@ -62,6 +62,10 @@ Custom
 Custom
 ```
 
+The four lines can name different presets. D47 reads each action from the preset for its kind of
+control: the landing gear from the ship preset, the SRV's lights from the SRV preset, the suit's
+flashlight from the on-foot preset.
+
 Elite reads these files when it starts and when Options, Controls is opened, and resets them when a
 device it expects is missing.
 A binding profile is a named copy of the set.

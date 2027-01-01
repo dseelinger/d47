@@ -9,9 +9,9 @@ namespace D47.Core.Input;
 public sealed record ActivePreset(string Name, string? SourceFile);
 
 /// <summary>What one look at Elite's bindings found.</summary>
-/// <param name="Binds">The bindings of the general preset.</param>
+/// <param name="Binds">Each action's bindings, from the preset Elite uses for it.</param>
 /// <param name="Presets">The general, ship, SRV and on-foot presets, or empty when Elite names none.</param>
-/// <param name="Unreadable">The files could not be read this time.</param>
+/// <param name="Unreadable">A file was there and could not be read this time.</param>
 public sealed record ResolvedBinds(EliteBinds Binds, IReadOnlyList<ActivePreset> Presets, bool Unreadable);
 
 /// <summary>Finding the bindings file the Commander is actually using.</summary>
@@ -30,8 +30,8 @@ public static partial class BindsResolver
             "Bindings");
 
     /// <summary>
-    /// Finds the preset on each <c>StartPreset</c> line and parses the bindings of the general one. Says whether the
-    /// answer is "nothing is bound" or "I could not look" (#24).
+    /// Finds the preset on each <c>StartPreset</c> line, parses each preset once and combines their bindings. Says
+    /// whether the answer is "nothing is bound" or "I could not look" (#24).
     /// </summary>
     /// <param name="bindingsDirectory">The user profile's Bindings folder.</param>
     /// <param name="gameDirectories">
@@ -85,13 +85,25 @@ public static partial class BindsResolver
             }
         }
 
-        var general = names[0];
-        var binds = files[general] is { } file ? EliteBinds.Parse(fileSystem, file, general, logger) : EliteBinds.None;
+        if (files.Count > 1)
+        {
+            logger.LogInformation(
+                "Elite's active presets differ: general {General}, ship {Ship}, SRV {Srv}, on foot {OnFoot}",
+                names[(int)PresetLine.General],
+                names[(int)PresetLine.Ship],
+                names[(int)PresetLine.Srv],
+                names[(int)PresetLine.OnFoot]);
+        }
 
-        // Null when the file was found and could not be parsed.
-        files[general] = binds.SourceFile;
+        var parsed = files.ToDictionary(
+            entry => entry.Key,
+            entry => entry.Value is { } file ? EliteBinds.Parse(fileSystem, file, entry.Key, logger) : EliteBinds.None,
+            StringComparer.OrdinalIgnoreCase);
 
-        return new ResolvedBinds(binds, [.. names.Select(name => new ActivePreset(name, files[name]))], Unreadable: false);
+        return new ResolvedBinds(
+            EliteBinds.Combine([.. names.Select(name => parsed[name])]),
+            [.. names.Select(name => new ActivePreset(name, files[name]))],
+            Unreadable: files.Any(entry => entry.Value is not null && !parsed[entry.Key].IsKnown));
     }
 
     /// <summary>
