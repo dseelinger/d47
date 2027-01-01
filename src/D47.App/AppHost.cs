@@ -2453,7 +2453,7 @@ public sealed class AppHost : IDisposable
         // Nothing is pressed in a game running a Commander other than the one shown.
         var gameInput = new OffDutyGameInput(injector, gameState);
 
-        // Named copies of the bindings, copied only while Elite is closed.
+        // Named copies of the bindings. Saving and loading work while Elite runs.
         var bindingProfiles = new BindingProfiles(
             BindsResolver.DefaultBindingsDirectory(),
             paths.BindingProfiles,

@@ -83,7 +83,8 @@ public static class BindingProfilesCapability
         Key = ListKey,
         Label = "Saved binding profiles",
         Help = "Named copies of Elite's bindings. Save and Load here, or say \"save these bindings as\" and a "
-               + "name, or \"load the\" name \"bindings\". Elite must be closed. "
+               + "name, or \"load the\" name \"bindings\". Elite reads a loaded profile when it "
+               + "next starts, or when you open Options, Controls and press Cancel. "
                + "D47 also copies the bindings by itself when they change, and keeps the last five copies.",
         Kind = SettingKind.Info,
         DocsAnchor = "saving-loading-and-deleting",

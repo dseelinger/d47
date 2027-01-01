@@ -36,6 +36,8 @@ Fixed: a checklist line that waits for you to reach a system, or dock in one, no
 
 Added: save, open and follow routes by voice. Say "save this trade route as tritium loop", "list my saved routes", "open the tritium loop route" or "follow the tritium loop route". Following a saved route starts it again from its first stop, in place of the plotted route of the same kind, so "plot next trade stop" works from it. The saved route itself does not change. If a trade or outfitting route was plotted more than a day ago, D47 says how long ago. Listing your saved routes needs no language model; the other three do.
 
+Fixed: the help on **Saved binding profiles** no longer says Elite must be closed. Saving and loading both work while Elite runs. The help now says that Elite reads a loaded profile when it next starts, or when you open Options, Controls and press Cancel.
+
 Fixed: ask who grades an on-foot modification, such as "who grades night vision", and D47 names every engineer who offers it. Before, for 18 modifications it named only the engineer in Colonia, and the MODULES AND GRADES filter on **Commander › Assets › Engineers** listed each of them twice.
 
 Added: ask "where can I sell this stolen cargo" and D47 names the nearest station with a black market and a pad your ship fits, with its distance and how old the report is. Fleet carriers and reports older than three days are left out. It also tells you that a listed black market may still refuse your cargo, and that stations run by criminal factions may buy stolen goods on the open market. "Set a course" then plots to it. No language model is needed.
