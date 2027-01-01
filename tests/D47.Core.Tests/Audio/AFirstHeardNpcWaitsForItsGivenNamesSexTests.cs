@@ -87,13 +87,15 @@ public class AFirstHeardNpcWaitsForItsGivenNamesSexTests
     public async Task TwoSendersWithOneGivenNameAskTheModelOnceBetweenThem()
     {
         var asked = new List<IReadOnlyList<string>>();
-        var rig = new Rig(Model(given => All(given, "male"), asked));
+        var release = new TaskCompletionSource();
+        var rig = new Rig(Model(given => All(given, "male"), asked, release.Task));
 
         var first = rig.Waits("Dan Roberts");
         var second = rig.Waits("Dan Okafor");
 
         Assert.NotNull(first);
         Assert.NotNull(second);
+        release.SetResult();
         await first;
         await second;
 
