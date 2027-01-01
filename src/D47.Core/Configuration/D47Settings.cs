@@ -767,7 +767,7 @@ public sealed record CalloutSettings
     /// <summary>Organic sampling progress on the surface (Phase 18).</summary>
     public bool Sampling { get; init; } = true;
 
-    /// <summary>Far enough from every specimen of an open set for the next sample (#581).</summary>
+    /// <summary>Far enough from every specimen of an open set for the next sample, and too close again (#581).</summary>
     public bool SamplingRange { get; init; } = true;
 
     /// <summary>A set of samples lost to a specimen of a different species (#581).</summary>

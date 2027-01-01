@@ -1301,8 +1301,22 @@ it, measured along the surface:
 Far enough for the next Stratum Paleas sample.
 ```
 
-Said once per specimen and armed again by the next one. It is silent while Elite reports no surface
-position, and for a set where any specimen was taken without one.
+If you then come back inside that distance of any specimen in the set:
+
+```text
+Too close again for Stratum Paleas.
+```
+
+Going out again says the first line again. After the first "Far enough", a crossing counts once you are
+20 metres past the distance: 20 metres inside it for "Too close again", 20 metres outside it for "Far
+enough" to be repeated. Each line is said at most once every 30 seconds for a set. The next specimen
+starts over, so "Too close again" is never said until you have been far enough from that one too. Two
+genera open at once are followed separately.
+
+In flight, in the ship or the Nomad, only the first "Far enough" after a specimen is said: passing over a
+specimen is not walking back to it. Anything else waits until you land, and is said then if it is still
+true. Both lines are silent while Elite reports no surface position, and for a set where any specimen was
+taken without one.
 
 #### Abandoned samples {#sampling-abandoned}
 

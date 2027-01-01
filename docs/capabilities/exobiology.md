@@ -268,7 +268,8 @@ lists. A genus with no value is answered without a distance.
 
 **It says when you are far enough, and when a set is lost.** With a colony distance and a surface
 position, Directive 47 keeps the position of every specimen in the set and, after each of the first two
-specimens, says once as you cross the distance from all of them, "Far enough for the next Stratum Paleas sample." Logging a different
+specimens, says as you cross the distance from all of them, "Far enough for the next Stratum Paleas sample." If you
+then come back inside it on the ground, it says "Too close again for Stratum Paleas." Logging a different
 species while a set holds one or two specimens loses that set, and it says so as the scan lands:
 "That abandoned your 2 Stratum Paleas samples." When you leave a body, or jump away from it, while a set
 taken there holds one or two specimens, it says "Leaving Smojue EB-O d6-37 AB 1 b with Stratum Paleas

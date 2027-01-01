@@ -698,13 +698,14 @@ public static class CalloutCapability
                 "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
                 + "open Settings › Your core › Exploring, group Exploration callouts, and find Far enough to "
                 + "sample (on by default). After taking a sample, walk away from every specimen of the set: D47 "
-                + "says when you are far enough to sample again, once per specimen. Say \"stop calling out far "
-                + "enough to sample\": the row shows off and that is no longer said. Say \"start calling out far "
+                + "says when you are far enough to sample again. Walk back towards one of them: D47 says you are "
+                + "too close again. Say \"stop calling out far "
+                + "enough to sample\": the row shows off and neither is said. Say \"start calling out far "
                 + "enough to sample\" and the row shows on. The row is absent while Speak without being asked is "
                 + "off.",
                 "Far enough to sample",
-                "Once per specimen, when you are the genus' sampling distance from every specimen of the set "
-                + "you are taking. Silent without a surface position.",
+                "When you are the genus' sampling distance from every specimen of the set you are taking, and "
+                + "when you come back inside it on foot or in an SRV. Silent without a surface position.",
                 "sampling-range",
                 "far enough to sample",
                 s => s.Callouts.SamplingRange,
