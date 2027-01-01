@@ -1193,6 +1193,31 @@ open, a full hold says nothing:
 Hold full. 108 tonnes refined this run.
 ```
 
+#### Stolen cargo {#stolen-cargo}
+
+When stolen cargo comes aboard your ship. Collector limpets pick up any cargo in reach, stolen or not,
+and Elite marks each pickup. The setting is "Stolen cargo", on by default, under **Settings › Your core ›
+In flight**:
+
+```text
+That gallite is stolen. A security scan with it aboard can mean a fine.
+The aluminium and cobalt you picked up are stolen. A security scan with them aboard can mean a fine.
+```
+
+The line comes ten seconds after the first stolen pickup, so that other stolen cargo picked up in that time
+joins it. At most three commodities are named, the rest as a count. Each commodity is said once, and not again
+until your hold has no stolen cargo.
+
+Nothing is said for:
+
+- a commodity that an active piracy, smuggling, heist or other illegal mission asks for;
+- cargo picked up in an SRV;
+- more of a stolen commodity that was already aboard when d47 started;
+- anything picked up while d47 is catching up on older journals.
+
+It does not cover cargo you own legally that a station prohibits. Say "stop calling out stolen cargo" to turn
+it off. Ask *"is any of my cargo stolen"* at any time to hear what is aboard.
+
 #### Unsold data at risk {#unsold-data-at-risk}
 
 When you go into danger carrying unsold exploration data worth five million credits or more

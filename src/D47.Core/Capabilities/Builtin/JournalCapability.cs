@@ -280,7 +280,8 @@ public static class JournalCapability
                     Exercise =
                         "Say \"what am I flying\". The reply names the ship and reports its hull, fuel, cargo and "
                         + "fitted modules. Say \"my jump range\" to hear the unladen jump range alone, or "
-                        + "\"how many limpets do I have\" to hear the limpets aboard alone.",
+                        + "\"how many limpets do I have\" to hear the limpets aboard alone. Say \"is any of my cargo "
+                        + "stolen\" to hear the stolen cargo aboard alone.",
                     AlwaysLoaded = true,
                     Description =
                         "Report a ship: type, name, hull health, jump range, fuel, cargo held and capacity, "
@@ -298,8 +299,16 @@ public static class JournalCapability
                             "limpets",
                             "Answer with the number of limpets aboard the ship being flown alone. Set it only "
                             + "when they asked about limpets and nothing else about the ship."),
+                        ToolParameter.Flag(
+                            "stolen",
+                            "Answer with the stolen cargo aboard the ship being flown alone. Set it only when "
+                            + "they asked whether any of their cargo is stolen."),
                     ],
-                    Commands = [.. Asking(Flying), .. Asking(JumpRange, WithJumpRange), .. Asking(Limpets, WithLimpets)],
+                    Commands =
+                    [
+                        .. Asking(Flying), .. Asking(JumpRange, WithJumpRange), .. Asking(Limpets, WithLimpets),
+                        .. Asking(StolenCargo, WithStolen),
+                    ],
                     Handler = (arguments, _) => Task.FromResult(DescribeShip(gameState, arguments)),
                 },
                 new ToolDefinition
@@ -911,6 +920,9 @@ public static class JournalCapability
     private static readonly IReadOnlyDictionary<string, string> WithLimpets =
         new Dictionary<string, string>(StringComparer.Ordinal) { ["limpets"] = "true" };
 
+    private static readonly IReadOnlyDictionary<string, string> WithStolen =
+        new Dictionary<string, string>(StringComparer.Ordinal) { ["stolen"] = "true" };
+
     private static readonly IReadOnlyDictionary<string, string> WithShips =
         new Dictionary<string, string>(StringComparer.Ordinal) { ["ships"] = "true" };
 
@@ -956,6 +968,13 @@ public static class JournalCapability
     private static readonly string[] Limpets =
     [
         "how many limpets do i have", "do i have any limpets", "how many limpets are aboard",
+    ];
+
+    private static readonly string[] StolenCargo =
+    [
+        "is any of my cargo stolen", "is my cargo stolen", "do i have any stolen cargo", "do i have stolen cargo",
+        "am i carrying stolen cargo", "am i carrying any stolen cargo", "what stolen cargo do i have",
+        "how much stolen cargo do i have",
     ];
 
     private static readonly string[] Held =
@@ -1239,9 +1258,13 @@ public static class JournalCapability
         var rangeOnly = arguments.TryGetBoolean("jump_range", out var wantsRange) && wantsRange;
         var limpetsOnly = arguments.TryGetBoolean("limpets", out var wantsLimpets) && wantsLimpets;
 
-        if (limpetsOnly && named is null)
+        var stolenOnly = arguments.TryGetBoolean("stolen", out var wantsStolen) && wantsStolen;
+
+        Func<CargoHold, string>? ofTheHold = limpetsOnly ? DescribeLimpets : stolenOnly ? DescribeStolen : null;
+
+        if (ofTheHold is not null && named is null)
         {
-            return ToolResult.Ok(DescribeLimpets(active.Hold));
+            return ToolResult.Ok(ofTheHold(active.Hold));
         }
 
         if (named is null)
@@ -1272,10 +1295,10 @@ public static class JournalCapability
 
         var isCurrent = active.Ship.IsKnown && active.Ship.ShipId == found.Loadout.ShipId;
 
-        if (limpetsOnly)
+        if (ofTheHold is not null)
         {
             return ToolResult.Ok(isCurrent
-                ? DescribeLimpets(active.Hold)
+                ? ofTheHold(active.Hold)
                 : $"I only know the hold of the ship you are flying, not {found.Loadout.Describe()}.");
         }
 
@@ -1290,6 +1313,36 @@ public static class JournalCapability
             : hold.Of(LimpetCallout.Limpet) is > 0 and var limpets
                 ? $"{LimpetCount(limpets)} aboard."
                 : "No limpets aboard.";
+
+    private const int MostStolenNamed = 3;
+
+    private static string DescribeStolen(CargoHold hold)
+    {
+        if (hold is not { IsKnown: true, IsShip: true })
+        {
+            return "I have not read your ship's hold, so I do not know whether any of your cargo is stolen.";
+        }
+
+        var stolen = hold.Stolen();
+
+        if (stolen.Count == 0)
+        {
+            return "None of your cargo is stolen.";
+        }
+
+        var parts = stolen
+            .Take(MostStolenNamed)
+            .Select(item => $"{MiningSummaryCallout.Tonnes(item.Tonnes)} of {StolenCargoCallout.Name(item.Symbol, item.DisplayName)}")
+            .ToList();
+
+        if (stolen.Count - MostStolenNamed is > 0 and var more)
+        {
+            parts.Add($"{MiningSummaryCallout.Tonnes(stolen.Skip(MostStolenNamed).Sum(item => item.Tonnes))} of "
+                + (more == 1 ? "1 other commodity" : $"{more} other commodities"));
+        }
+
+        return $"Stolen cargo aboard: {MissionTypes.JoinAnd(parts)}.";
+    }
 
     private static string LimpetCount(int count) => count == 1 ? "1 limpet" : $"{count} limpets";
 

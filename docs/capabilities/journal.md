@@ -707,10 +707,12 @@ entry on the surface decides.
 owns when named — from the loadout last seen for it, dated, rather than refusing (#108):
 
 ```json
-{"type":"object","properties":{"jump_range":{"type":"boolean","description":"Answer with the unladen jump range alone. Set it only when they asked for the jump range and nothing else about the ship."},"limpets":{"type":"boolean","description":"Answer with the number of limpets aboard the ship being flown alone. Set it only when they asked about limpets and nothing else about the ship."},"ship":{"type":"string","description":"Which ship, by name or hull. Omit for the one currently flown."}},"required":[],"additionalProperties":false}
+{"type":"object","properties":{"jump_range":{"type":"boolean","description":"Answer with the unladen jump range alone. Set it only when they asked for the jump range and nothing else about the ship."},"limpets":{"type":"boolean","description":"Answer with the number of limpets aboard the ship being flown alone. Set it only when they asked about limpets and nothing else about the ship."},"ship":{"type":"string","description":"Which ship, by name or hull. Omit for the one currently flown."},"stolen":{"type":"boolean","description":"Answer with the stolen cargo aboard the ship being flown alone. Set it only when they asked whether any of their cargo is stolen."}},"required":[],"additionalProperties":false}
 ```
 
 With `jump_range` set, `get_ship` answers with one line, `Unladen jump range is 52.31 ly.`, for the flown ship or the named one. "Jump range", "my jump range" and "what is my jump range" ask it directly. A remembered ship's line carries its as-of date, and a ship with no recorded jump range says it is not known yet.
+
+With `stolen` set, it answers `Stolen cargo aboard: 4 tonnes of computer components and 1 tonne of gold.` or `None of your cargo is stolen.` for the ship being flown, naming at most three commodities, most first. "Is any of my cargo stolen" and "do I have any stolen cargo" ask it directly. It says it does not know when the ship's hold has not been read, as when you are in the SRV.
 
 With `limpets` set, it answers `16 limpets aboard.` or `No limpets aboard.` for the ship being flown. "How many limpets do I have" and "do I have any limpets" ask it directly. It says so when the ship's hold has not been read, as when you are in the SRV, and it does not know the hold of a ship you are not flying. The full report names the limpets beside the cargo figure, as in `cargo 16/128 t including 16 limpets`.
 

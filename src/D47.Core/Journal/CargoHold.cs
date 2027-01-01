@@ -10,6 +10,9 @@ public sealed record CargoItem(string Symbol, int Count)
 {
     /// <summary>Elite's own spelling, where it wrote one.</summary>
     public string? DisplayName { get; init; }
+
+    /// <summary>How many of <see cref="Count"/> are stolen.</summary>
+    public int Stolen { get; init; }
 }
 
 /// <summary>What is in the hold right now (Phase 18, "Colonisation and construction tracking").</summary>
@@ -37,6 +40,18 @@ public sealed record CargoHold
         JournalJson.Symbol(symbol) is { } wanted
             ? Items.Where(item => item.Symbol == wanted).Sum(item => item.Count)
             : 0;
+
+    /// <summary>The stolen tonnes of each commodity with any, most first.</summary>
+    public IReadOnlyList<(string Symbol, string? DisplayName, int Tonnes)> Stolen() =>
+        [.. Items
+            .GroupBy(item => item.Symbol)
+            .Select(group => (
+                Symbol: group.Key,
+                DisplayName: group.Select(item => item.DisplayName).FirstOrDefault(name => name is not null),
+                Tonnes: group.Sum(item => item.Stolen)))
+            .Where(item => item.Tonnes > 0)
+            .OrderByDescending(item => item.Tonnes)
+            .ThenBy(item => item.Symbol, StringComparer.Ordinal)];
 }
 
 /// <summary>Pull-based reads of <c>Cargo.json</c>.</summary>
@@ -67,6 +82,7 @@ public sealed class CargoManifestReader(string directory, IFileSystem files, ILo
                 items.Add(new CargoItem(symbol, element.Int("Count") ?? 0)
                 {
                     DisplayName = element.String("Name_Localised"),
+                    Stolen = element.Int("Stolen") ?? 0,
                 });
             }
 

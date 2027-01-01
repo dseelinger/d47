@@ -283,6 +283,7 @@ public static class ShippedCallouts
             .Add(new MiningSummaryCallout())
             .Add(new OperationSummaryCallout())
             .Add(new HoldFullCallout())
+            .Add(new StolenCargoCallout())
             .Add(new RingHotspotsCallout { Target = () => sources.MiningTargets.For(gameState.Active?.Identity.FrontierId) })
             .Add(new ChecklistCallout(sources.Checklists))
             .Add(new D47.Core.Reminders.JournalReminderCallout(sources.JournalReminders) { Capacity = MaterialGrades.CapacityOf })
@@ -665,6 +666,7 @@ public static class ShippedCallouts
         engine.SetEnabled("ring-hotspots", callouts.RingHotspots, now);
         engine.SetEnabled("mining-summary", callouts.MiningSummary, now);
         engine.SetEnabled("hold-full", callouts.HoldFull, now);
+        engine.SetEnabled("stolen-cargo", callouts.StolenCargo, now);
         engine.SetEnabled("unsold-data-at-risk", callouts.UnsoldDataAtRisk, now);
         engine.SetEnabled("outstanding-crimes", callouts.OutstandingCrimes, now);
         engine.SetEnabled("crime-committed", callouts.CrimeCommitted, now);

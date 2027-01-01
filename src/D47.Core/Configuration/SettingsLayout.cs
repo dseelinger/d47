@@ -103,7 +103,7 @@ public static class SettingsLayout
     /// exploration and exobiology callout toggles (17 entries); <c>chatter</c> holds the scene chatter row
     /// beside NPC chatter as well as the seven messages rows, the accent and NPC humor rows, the carrier
     /// captain and the fighter pilot (19 entries, the chatter rows Advanced); <c>in-flight</c> holds the flight
-    /// callout toggles (15 entries, all Advanced); <c>headset</c> holds the overlay, captions and placement
+    /// callout toggles (19 entries, all Advanced); <c>headset</c> holds the overlay, captions and placement
     /// rows beside the OpenXR layer switch (15 entries, most Advanced).
     /// </summary>
     public static readonly IReadOnlyList<string> TotalLimitExceptions = ["sounds", "callouts", "exploring", "chatter", "in-flight", "headset"];
@@ -303,6 +303,7 @@ public static class SettingsLayout
                                 E("callouts.announcedAttack"),
                                 E("callouts.kills"),
                                 E("callouts.crimeCommitted"),
+                                E("callouts.stolenCargo"),
                                 E("callouts.targetBounty"),
                                 E("callouts.rivalTerritory"),
                                 E("callouts.powerplayMerits"),

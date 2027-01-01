@@ -43,6 +43,8 @@ public class CargoHoldTests
         Assert.Equal(200, hold.Of("aluminium"));
         Assert.Equal(100, hold.Of("computercomponents"));
         Assert.Equal(0, hold.Of("tritium"));
+        Assert.Equal(0, hold.Items.Single(item => item.Symbol == "aluminium").Stolen);
+        Assert.Equal(4, hold.Items.Single(item => item.Symbol == "computercomponents").Stolen);
     }
 
     /// <summary>The join.</summary>

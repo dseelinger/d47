@@ -44,6 +44,7 @@ public static class CalloutCapability
     public const string UnsoldDataAtRiskKey = "callouts.unsoldDataAtRisk";
     public const string OutstandingCrimesKey = "callouts.outstandingCrimes";
     public const string CrimeCommittedKey = "callouts.crimeCommitted";
+    public const string StolenCargoKey = "callouts.stolenCargo";
     public const string TargetBountyKey = "callouts.targetBounty";
 
     public const string SamplingKey = "callouts.sampling";
@@ -644,6 +645,23 @@ public static class CalloutCapability
                 "crimes",
                 s => s.Callouts.CrimeCommitted,
                 (s, v) => s with { Callouts = s.Callouts with { CrimeCommitted = v } }),
+
+            Toggle(
+                StolenCargoKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Your core › In flight, group Flight callouts, and find Stolen cargo (on by "
+                + "default). Scoop a stolen canister in your ship: about ten seconds later D47 names the cargo and "
+                + "warns that a security scan can mean a fine. More of the same cargo is not said again until the "
+                + "hold has no stolen cargo. Say \"stop calling out stolen cargo\": the row shows off and that is "
+                + "no longer said. Say \"start calling out stolen cargo\" and the row shows on. The row is absent "
+                + "while Speak without being asked is off.",
+                "Stolen cargo",
+                "When stolen cargo comes aboard your ship, once for each kind until the hold has none. Silent for "
+                + "cargo an illegal mission asks for.",
+                "stolen-cargo",
+                "stolen cargo",
+                s => s.Callouts.StolenCargo,
+                (s, v) => s with { Callouts = s.Callouts with { StolenCargo = v } }),
 
             Toggle(
                 TargetBountyKey,
