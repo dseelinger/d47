@@ -76,6 +76,10 @@ public sealed class UndiscoveredSystemsAreTheGapsInTheNumberingTests
     private static RecordedSystem In(Boxel box, int number, string sector = "Eol Prou", double distance = 10) =>
         new($"{sector} AA-A {box.Letter}{box.X}-{number}", box.Address(number), distance, BodyCount: 5);
 
+    /// <summary>A system with no body count, alone in its box and numbered 0, so the box has no gap.</summary>
+    private static RecordedSystem Uncounted(int box, double distance, string sector = "Eol Prou") =>
+        In(Near with { X = Near.X + box }, 0, sector, distance) with { BodyCount = null };
+
     private static string Name(Boxel box, int number) => In(box, number).Name;
 
     private async Task<UndiscoveredSystems> FindAsync(params long[] visited) =>
@@ -206,24 +210,57 @@ public sealed class UndiscoveredSystemsAreTheGapsInTheNumberingTests
     [Fact]
     public async Task WithNoGapTheNearestSystemsWithNoBodyCountAreNamed()
     {
-        static RecordedSystem Uncounted(string name, int id, double distance) => new(name, id, distance);
+        var visited = Uncounted(0, 1);
+        RecordedSystem[] expected = [Uncounted(4, 5), Uncounted(5, 6), Uncounted(6, 7)];
 
         _systems.Nearby.AddRange(
         [
-            Uncounted("Visited", 9, 1),
-            Uncounted("Settled", 17, 2) with { Population = 1000 },
-            Uncounted("Locked", 25, 3) with { NeedsPermit = true },
-            Uncounted("Counted", 33, 4) with { BodyCount = 1 },
-            Uncounted("First", 41, 5),
-            Uncounted("Second", 49, 6),
-            Uncounted("Third", 57, 7),
-            Uncounted("Fourth", 65, 8),
+            visited,
+            Uncounted(1, 2) with { Population = 1000 },
+            Uncounted(2, 3) with { NeedsPermit = true },
+            Uncounted(3, 4) with { BodyCount = 1 },
+            .. expected,
+            Uncounted(7, 8),
         ]);
 
-        var found = await FindAsync(9);
+        var found = await FindAsync(visited.SystemAddress);
 
         Assert.Empty(found.Gaps);
-        Assert.Equal(["First", "Second", "Third"], found.Uncounted.Select(system => system.Name));
+        Assert.Equal(expected, found.Uncounted);
+    }
+
+    [Theory]
+    [InlineData("Test")]
+    [InlineData("Barnard's Star")]
+    [InlineData("")]
+    [InlineData("Eol Prou AA-A b2500-7")]
+    [InlineData("Eol Prou AA-A c2500-0")]
+    public async Task ARecordWhoseNameIsNotTheOneItsAddressGivesIsNeverNamed(string name)
+    {
+        var matching = Uncounted(1, 5);
+        _systems.Nearby.AddRange([Uncounted(0, 1) with { Name = name }, matching]);
+
+        Assert.Equal([matching], (await FindAsync()).Uncounted);
+    }
+
+    [Fact]
+    public async Task WithOnlyRecordsWhoseNamesDoNotMatchNothingIsFound()
+    {
+        _systems.Nearby.Add(Uncounted(0, 1) with { Name = "Test" });
+
+        var result = await AskAsync(Here);
+
+        Assert.Equal("I looked for undiscovered systems and found nothing within 100 light years.", result.Content);
+        Assert.Null(_lastFound.System);
+    }
+
+    [Fact]
+    public async Task ASystemInANamedSectorIsNamedWhenItsNameMatches()
+    {
+        var system = Uncounted(0, 1, sector: "Col 285 Sector");
+        _systems.Nearby.Add(system);
+
+        Assert.Equal([system], (await FindAsync()).Uncounted);
     }
 
     [Theory]
@@ -273,16 +310,17 @@ public sealed class UndiscoveredSystemsAreTheGapsInTheNumberingTests
     [Fact]
     public async Task TheFallbackSaysNoBodyCountAndNotUndiscovered()
     {
-        _systems.Nearby.AddRange([new("Alpha", 9, 4.256), new("Beta", 17, 8)]);
+        var (first, second) = (Uncounted(0, 4.256), Uncounted(1, 8));
+        _systems.Nearby.AddRange([first, second]);
 
         var result = await AskAsync(Here);
 
         Assert.Equal(
             "I found no unvisited system missing from the record near you. 2 systems are on record with no body count: "
-            + "Alpha, 4.26 light years; Beta, 8.00 light years. Say \"set a course\" to plot to Alpha.",
+            + $"{first.Name}, 4.26 light years; {second.Name}, 8.00 light years. Say \"set a course\" to plot to {first.Name}.",
             result.Content);
         Assert.DoesNotContain("undiscovered", result.Content, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal("Alpha", _lastFound.System);
+        Assert.Equal(first.Name, _lastFound.System);
     }
 
     [Fact]

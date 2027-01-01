@@ -23,7 +23,7 @@ public sealed record UnrecordedSystem(string Name, long SystemAddress, double Wi
 
 /// <summary>What a search for undiscovered systems found.</summary>
 /// <param name="Gaps">Systems with no record, nearest box first.</param>
-/// <param name="Uncounted">Recorded systems with no body count, nearest first. Empty when there are gaps.</param>
+/// <param name="Uncounted">Recorded systems with no body count whose name matches their address, nearest first. Empty when there are gaps.</param>
 /// <param name="SearchedLightYears">How far the recorded systems reached, in whole light years.</param>
 public sealed record UndiscoveredSystems(
     IReadOnlyList<UnrecordedSystem> Gaps,
@@ -84,7 +84,7 @@ public static class UndiscoveredSearch
 
         var boxels = systems
             .GroupBy(system => Boxel.Of(system.SystemAddress))
-            .Where(group => group.Key.Letter is 'b' or 'c' or 'd' && NumbersAreReliable(group.Key, group))
+            .Where(group => group.Key.Letter is 'b' or 'c' or 'd' && NumbersAreReliable(group))
             .Select(group => new Candidate(
                 group.Key,
                 group.Max(system => Boxel.NumberOf(system.SystemAddress)),
@@ -108,18 +108,15 @@ public static class UndiscoveredSearch
     /// Whether every system in a boxel has the name its address gives, shares one sector and needs no permit.
     /// Sectors named "… Sector" surround hand-placed stars, which leave numbers unused.
     /// </summary>
-    private static bool NumbersAreReliable(Boxel boxel, IEnumerable<RecordedSystem> systems)
+    private static bool NumbersAreReliable(IEnumerable<RecordedSystem> systems)
     {
         string? shared = null;
 
         foreach (var system in systems)
         {
-            var name = SystemName.Read(system.Name);
-
             if (system.NeedsPermit
-                || name.Sector is not { } sector
-                || name.MassCode != boxel.Letter
-                || name.SystemNumber != Boxel.NumberOf(system.SystemAddress)
+                || !NameMatchesAddress(system)
+                || SystemName.Read(system.Name).Sector is not { } sector
                 || sector.EndsWith("Sector", StringComparison.OrdinalIgnoreCase)
                 || !sector.Equals(shared ??= sector, StringComparison.OrdinalIgnoreCase))
             {
@@ -128,6 +125,15 @@ public static class UndiscoveredSearch
         }
 
         return true;
+    }
+
+    /// <summary>Whether a system's name is a generated one with the mass code and number its address gives.</summary>
+    private static bool NameMatchesAddress(RecordedSystem system)
+    {
+        var name = SystemName.Read(system.Name);
+
+        return name.MassCode == Boxel.Of(system.SystemAddress).Letter
+            && name.SystemNumber == Boxel.NumberOf(system.SystemAddress);
     }
 
     private static List<UnrecordedSystem> Gaps(
@@ -147,7 +153,7 @@ public static class UndiscoveredSearch
 
             RecordedSystem[] known = [.. candidate.Known, .. byBoxel[candidate.Boxel]];
 
-            if (!NumbersAreReliable(candidate.Boxel, known))
+            if (!NumbersAreReliable(known))
             {
                 continue;
             }
@@ -173,7 +179,8 @@ public static class UndiscoveredSearch
     private static List<RecordedSystem> Uncounted(IReadOnlyList<RecordedSystem> systems, Func<long, bool> visited) =>
     [
         .. systems
-            .Where(system => system is { BodyCount: null, Population: 0, NeedsPermit: false, Distance: not null, Name.Length: > 0 })
+            .Where(system => system is { BodyCount: null, Population: 0, NeedsPermit: false, Distance: not null })
+            .Where(NameMatchesAddress)
             .OrderBy(system => system.Distance)
             .Where(system => !visited(system.SystemAddress))
             .Take(MostNamed),

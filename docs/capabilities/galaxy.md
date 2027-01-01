@@ -1040,7 +1040,9 @@ system per boxel. The position of a system with no record is not known, so its d
 Somebody who did not upload may still have been there, and the answer says so.
 
 With no such system, the answer names up to three of the nearest recorded systems that have no
-body count, are unpopulated, need no permit and are unvisited. It does not call those undiscovered.
+body count, are unpopulated, need no permit and are unvisited. Each one's name has to match its
+address, with the same mass code and number. That leaves out records that are not real systems, and
+hand-named stars. It does not call those undiscovered.
 With none of those either, it says how far it looked and that it found nothing, which is the usual
 answer within 500 light years of Sol. In crowded space the nearest 500 systems reach less than 100
 light years.
