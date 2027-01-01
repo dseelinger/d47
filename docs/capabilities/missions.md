@@ -173,6 +173,24 @@ purchases are named. If system positions cannot be looked up, the stops are list
 not offered when that stop is in the system you are in. Ask for the route again at any time to hear what remains, from
 where you are.
 
+The route is kept in `data\mission-route.json`, one for each Commander. Asking again replaces it with what remains. An
+answer that fails, is cancelled or has no stops leaves the kept route as it was. Work is marked done from the journal,
+and only for what you do after the route was worked out:
+
+- Cargo to buy is done when you have bought its tonnes, at any station. Buying more counts towards the next stop that
+  buys the same cargo.
+- Cargo to load is done when you have collected its tonnes from the mission depot.
+- A place to go is done when Elite gives the mission a new destination. A system to see is done then too, or when you
+  scan a tourist beacon in it. Arriving in the system is not enough.
+- A hand-in is done when you have delivered its tonnes, or when the mission is completed. Completing a mission finishes
+  all its work except cargo to buy.
+
+A stop is done when all its work is, and the next stop is the first one not done. You can do them in any order. A
+mission that fails or that you abandon is taken off the route, with any stop that has no work left. Cargo to buy for it
+stays until you ask again. D47 also records that your missions have changed: when that happens, when you accept
+another, when the list Elite writes at login does not match, and when Elite sends one to a station other than its
+hand-in stop.
+
 > "route my passenger missions"
 > "best route for my passenger missions"
 

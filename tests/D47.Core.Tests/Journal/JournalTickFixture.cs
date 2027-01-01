@@ -32,6 +32,7 @@ internal sealed class JournalTickFixture
 
         History = new HistoryBackfill { Directory = Root, FileSystem = Files, Loggers = loggers };
         Expeditions = new ExpeditionBook(Path.Combine(Data, "expeditions.json"), Files, NullLogger<ExpeditionBook>.Instance, () => GameState.Active?.Identity.FrontierId);
+        MissionRoutes = new MissionRouteBook(Path.Combine(Data, "mission-route.json"), Files, NullLogger<MissionRouteBook>.Instance, () => GameState.Active?.Identity.FrontierId);
         RegionFirsts = new RegionFirstBook(Path.Combine(Data, RegionFirstBook.FileName), Files, NullLogger.Instance, OffTick.Add);
 
         Tick = new JournalTick(new JournalTick.Sources
@@ -65,6 +66,7 @@ internal sealed class JournalTickFixture
             Mail = new MailLedger(Path.Combine(Data, MailLedger.FileName), Files, NullLogger.Instance),
             PlanBook = new RoutePlanBook(Path.Combine(Data, "route-plans.json"), Files, NullLogger<RoutePlanBook>.Instance),
             Expeditions = Expeditions,
+            MissionRoutes = MissionRoutes,
             Fight = new NearbyFight(),
             Scenes = new SceneTracker(),
             Callouts = Callouts,
@@ -87,6 +89,8 @@ internal sealed class JournalTickFixture
     public RegionFirstBook RegionFirsts { get; }
 
     public ExpeditionBook Expeditions { get; }
+
+    public MissionRouteBook MissionRoutes { get; }
 
     /// <summary>The work the region-first book handed off the tick, not yet run.</summary>
     public List<Action> OffTick { get; } = [];

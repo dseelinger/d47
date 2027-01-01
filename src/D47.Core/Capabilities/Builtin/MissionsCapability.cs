@@ -39,7 +39,8 @@ public static class MissionsCapability
         SettingsService? settings = null,
         IStarSystemService? starSystems = null,
         PassengerStopOffer? passengerStop = null,
-        MissionStopOffer? missionStop = null) => new()
+        MissionStopOffer? missionStop = null,
+        MissionRouteBook? missionRoutes = null) => new()
     {
         Id = Id,
         Group = "Ship",
@@ -120,7 +121,7 @@ public static class MissionsCapability
                         : arguments.TryGetBoolean("passenger_route", out var routing) && routing
                         ? ToolResult.Ok(await PassengerRouting.AnswerAsync(state(), Clock(now()), starSystems, passengerStop, cancellationToken).ConfigureAwait(false))
                         : arguments.TryGetBoolean("route", out var whole) && whole
-                        ? ToolResult.Ok(await MissionRouting.AnswerAsync(state(), Clock(now()), trade, starSystems, missionStop, cancellationToken).ConfigureAwait(false))
+                        ? ToolResult.Ok(await MissionRouting.AnswerAsync(state(), Clock(now()), trade, starSystems, missionStop, missionRoutes, cancellationToken).ConfigureAwait(false))
                         : ToolResult.Ok(Describe(
                             state(),
                             now(),

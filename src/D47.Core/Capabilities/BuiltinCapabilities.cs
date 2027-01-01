@@ -329,6 +329,9 @@ public static class BuiltinCapabilities
         Conversation.PassengerStopOffer? passengerStop = null,
         Conversation.MissionStopOffer? missionStop = null,
 
+        // Where the last optimum route for the missions is kept.
+        Knowledge.MissionRouteBook? missionRoutes = null,
+
         // Hands a Commander pick to the tick thread, which writes game state.
         Action<Journal.CommanderIdentity>? pickCommander = null,
 
@@ -616,7 +619,7 @@ public static class BuiltinCapabilities
             backfillGoals ?? (() => null),
             now ?? (() => DateTimeOffset.MinValue)),
 
-        MissionsCapability.Create(() => gameState.Active, now ?? (() => DateTimeOffset.MinValue), trade, settings, starSystems, passengerStop, missionStop),
+        MissionsCapability.Create(() => gameState.Active, now ?? (() => DateTimeOffset.MinValue), trade, settings, starSystems, passengerStop, missionStop, missionRoutes),
 
         PowerplayCapability.Create(
             () => gameState.Active,

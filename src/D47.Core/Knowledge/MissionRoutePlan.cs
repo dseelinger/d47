@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace D47.Core.Knowledge;
 
 /// <summary>What is done at a stop of a mission route.</summary>
@@ -37,12 +39,23 @@ public sealed record MissionWorkLine(MissionWork Kind, long? MissionId, string? 
 
     /// <summary>For a purchase, the price of a tonne.</summary>
     public int UnitPrice { get; init; }
+
+    /// <summary>The tonnes bought, loaded or handed in since the route was worked out.</summary>
+    public int DoneTonnes { get; init; }
+
+    /// <summary>Whether the work has been done since the route was worked out.</summary>
+    public bool Done { get; init; }
 }
 
 /// <summary>One stop in flying order.</summary>
 /// <param name="Station">The station or settlement, or null for the system itself.</param>
 /// <param name="Distance">Light years from the stop before, or null when unknown.</param>
-public sealed record MissionRouteStop(string System, string? Station, double? Distance, IReadOnlyList<MissionWorkLine> Work);
+public sealed record MissionRouteStop(string System, string? Station, double? Distance, IReadOnlyList<MissionWorkLine> Work)
+{
+    /// <summary>Whether all its work is done.</summary>
+    [JsonIgnore]
+    public bool IsDone => Work.All(line => line.Done);
+}
 
 /// <summary>Why a mission, or some of its cargo, is not on a route.</summary>
 public enum MissionGap

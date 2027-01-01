@@ -5,7 +5,9 @@ using D47.Core.Capabilities.Builtin;
 using D47.Core.Conversation;
 using D47.Core.Journal;
 using D47.Core.Knowledge;
+using D47.Core.Storage;
 using D47.Core.Tests.Knowledge;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace D47.Core.Tests.Journal;
@@ -51,11 +53,15 @@ public class EveryAcceptedMissionIsRoutedTogetherTests
     {
         public bool Fails { get; init; }
 
+        /// <summary>Run at each lookup, before it answers.</summary>
+        public Action? OnSearch { get; init; }
+
         public List<CommoditySearch> Searches { get; } = [];
 
         public override Task<CommodityAnswer> FindCommodityAsync(CommoditySearch search, CancellationToken cancellationToken)
         {
             Searches.Add(search);
+            OnSearch?.Invoke();
 
             return Fails
                 ? throw new GalaxyUnavailableException("No answer.")
@@ -118,10 +124,11 @@ public class EveryAcceptedMissionIsRoutedTogetherTests
         CommanderGameState? state,
         ITradePlanService? trade = null,
         bool systemsFail = false,
-        MissionStopOffer? offer = null)
+        MissionStopOffer? offer = null,
+        MissionRouteBook? routes = null)
     {
         var registry = CapabilityRegistry.Build(
-            [MissionsCapability.Create(() => state, () => Now, trade ?? new FakeTrade(), starSystems: new FakeSystems(systemsFail), missionStop: offer)]);
+            [MissionsCapability.Create(() => state, () => Now, trade ?? new FakeTrade(), starSystems: new FakeSystems(systemsFail), missionStop: offer, missionRoutes: routes)]);
 
         var result = await registry.InvokeAsync(
             MissionsCapability.Tool,
@@ -400,6 +407,82 @@ public class EveryAcceptedMissionIsRoutedTogetherTests
 
         Assert.Equal("There are no missions on your board.", await AskAsync(State(), offer: offer));
         Assert.Null(offer.System);
+    }
+
+    private static MissionRouteBook Routes() => new("mission-route.json", new MemoryFileSystem(), NullLogger<MissionRouteBook>.Instance, () => "F1");
+
+    [Fact]
+    public async Task TheRouteIsKeptForTheCommanderWithWhatItCouldNotAllowFor()
+    {
+        var routes = Routes();
+
+        await AskAsync(State(Courier(1, "Alpha"), Collect(2, "Tea", 10, "Beta")), new FakeTrade { Fails = true }, systemsFail: true, routes: routes);
+
+        var plan = routes.For("F1")!.Plan;
+        Assert.Equal((Now, "Home", false), (plan.WorkedOutAt, plan.From, plan.Measured));
+        Assert.Equal("Alpha", Assert.Single(plan.Stops).System);
+        Assert.Equal(MissionGap.MarketsUnavailable, Assert.Single(plan.LeftOut).Reason);
+        Assert.Equal(10, Assert.Single(plan.Short).Tonnes);
+    }
+
+    [Fact]
+    public async Task AskingAgainReplacesTheKeptRouteAndAnAnswerWithNoStopsDoesNot()
+    {
+        var routes = Routes();
+
+        await AskAsync(State(Courier(1, "Alpha")), routes: routes);
+        await AskAsync(State(Courier(2, "Beta")), routes: routes);
+        Assert.Equal("Beta", Assert.Single(routes.For()!.Plan.Stops).System);
+
+        var kept = routes.For();
+        await AskAsync(State(), routes: routes);
+        await AskAsync(State(Collect(3, "Tea", 10, "Gamma")), routes: routes);
+        Assert.Same(kept, routes.For());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnAnswerThatFailsOrIsCancelledLeavesTheKeptRouteAsItWas(bool cancelled)
+    {
+        var routes = Routes();
+        await AskAsync(State(Courier(1, "Alpha")), routes: routes);
+        var kept = routes.For();
+
+        using var turn = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var trade = new FakeTrade(new Shelf("Tea", "Trade Dock", "Beta", 10, 500))
+        {
+            OnSearch = () =>
+            {
+                if (!cancelled)
+                {
+                    throw new InvalidOperationException("No answer.");
+                }
+
+                turn.Cancel();
+            },
+        };
+
+        var failure = await Record.ExceptionAsync(() => MissionRouting.AnswerAsync(
+            State(Collect(2, "Tea", 10, "Gamma")), Now, trade, new FakeSystems(), null, routes, turn.Token));
+
+        Assert.Equal(cancelled, failure is OperationCanceledException);
+        Assert.NotNull(failure);
+        Assert.Same(kept, routes.For());
+    }
+
+    [Fact]
+    public async Task TheJournalTickMovesTheKeptRoute()
+    {
+        var fixture = new JournalTickFixture();
+        fixture.Write(Login, DockedAtHome);
+        fixture.Tick.Fold(fixture.Next());
+        await AskAsync(State(Courier(1, "Alpha")), routes: fixture.MissionRoutes);
+
+        fixture.Write("""{"timestamp":"2026-12-01T10:30:00Z","event":"MissionCompleted","Name":"Mission_Courier","MissionID":1}""");
+        fixture.Tick.Fold(fixture.Next());
+
+        Assert.True(Assert.Single(fixture.MissionRoutes.For()!.Plan.Stops).IsDone);
     }
 
     [Theory]

@@ -72,6 +72,8 @@ public sealed class JournalTick(JournalTick.Sources sources)
 
         public required ExpeditionBook Expeditions { get; init; }
 
+        public required MissionRouteBook MissionRoutes { get; init; }
+
         public required NearbyFight Fight { get; init; }
 
         public required SceneTracker Scenes { get; init; }
@@ -196,6 +198,7 @@ public sealed class JournalTick(JournalTick.Sources sources)
 
         // Before the callouts, replay included.
         sources.Expeditions.Apply(events, inGame);
+        sources.MissionRoutes.Apply(events, inGame);
 
         // Outside the callouts, so the fight is followed while they or chatter are switched off.
         foreach (var journalEvent in shown)

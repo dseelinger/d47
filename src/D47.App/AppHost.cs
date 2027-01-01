@@ -1661,6 +1661,11 @@ public sealed class AppHost : IDisposable
 
         expeditions.Load();
 
+        var missionRoutes = new D47.Core.Knowledge.MissionRouteBook(foundations.Data("mission-route.json"), files, foundations.Log<D47.Core.Knowledge.MissionRouteBook>(),
+            () => gameState.Active?.Identity.FrontierId);
+
+        missionRoutes.Load();
+
         // In memory rather than loaded, unlike the plan book above: a commodity price is the thing here that
         // ages fastest, so one restored from disk would look current because it was saved rather than because
         // it is true (Phase 49).
@@ -2039,6 +2044,7 @@ public sealed class AppHost : IDisposable
             PlanBook = planBook,
             SavedRoutes = savedRoutes,
             Expeditions = expeditions,
+            MissionRoutes = missionRoutes,
             Route = route,
             Sampling = sampling,
             Scenes = scenes,
@@ -2120,6 +2126,7 @@ public sealed class AppHost : IDisposable
             Mail = stores.Mail,
             PlanBook = stores.PlanBook,
             Expeditions = stores.Expeditions,
+            MissionRoutes = stores.MissionRoutes,
             Fight = stores.Fight,
             Scenes = stores.Scenes,
             Callouts = stores.Callouts,
@@ -3242,6 +3249,7 @@ public sealed class AppHost : IDisposable
                 neutronOffer: stores.NeutronOffer,
                 passengerStop: stores.PassengerStop,
                 missionStop: stores.MissionStop,
+                missionRoutes: stores.MissionRoutes,
                 bgsTick: () => late.Host?.BgsTick?.Last,
                 signalSightings: stores.SignalSightings,
                 ownScans: stores.OwnScans,
@@ -5164,6 +5172,8 @@ public sealed class AppHost : IDisposable
         public required D47.Core.Knowledge.SavedRouteBook SavedRoutes { get; init; }
 
         public required D47.Core.Knowledge.ExpeditionBook Expeditions { get; init; }
+
+        public required D47.Core.Knowledge.MissionRouteBook MissionRoutes { get; init; }
 
         public required NavRouteReader Route { get; init; }
 

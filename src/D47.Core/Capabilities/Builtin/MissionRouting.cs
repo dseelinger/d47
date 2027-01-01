@@ -10,6 +10,7 @@ namespace D47.Core.Capabilities.Builtin;
 /// <summary>The route for every accepted mission, in words.</summary>
 internal static class MissionRouting
 {
+    /// <summary>Works the route out, keeps it in <paramref name="routes"/> and describes it.</summary>
     /// <param name="now">The time, or null to ignore expiry.</param>
     public static async Task<string> AnswerAsync(
         CommanderGameState? state,
@@ -17,6 +18,7 @@ internal static class MissionRouting
         ITradePlanService? trade,
         IStarSystemService? systems,
         MissionStopOffer? offer,
+        MissionRouteBook? routes,
         CancellationToken cancellationToken)
     {
         offer?.Withdraw();
@@ -25,6 +27,9 @@ internal static class MissionRouting
         {
             return "There are no missions on your board.";
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        routes?.Record(plan, state!.Identity.FrontierId);
 
         var said = Describe(plan);
 
