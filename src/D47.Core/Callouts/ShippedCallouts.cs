@@ -216,6 +216,18 @@ public static class ShippedCallouts
             .Add(new FuelReachCallout(loggers.CreateLogger<FuelReachCallout>()))
             .Add(new RebuyCallout())
             .Add(new FighterBayCrewCallout(loggers.CreateLogger<FighterBayCrewCallout>()))
+            .Add(new PowerOverdrawCallout
+            {
+                SaidFor = ship => sources.ViewState.Load().PowerOverdrawSaid.GetValueOrDefault(ship),
+                RememberSaid = (ship, loadout) =>
+                {
+                    var view = sources.ViewState.Load();
+                    sources.ViewState.Save(view with
+                    {
+                        PowerOverdrawSaid = new Dictionary<string, string>(view.PowerOverdrawSaid) { [ship] = loadout },
+                    });
+                },
+            })
             .Add(new RouteCallout(loggers.CreateLogger<RouteCallout>()) { Offer = sources.NeutronOffer, PassengerStop = sources.PassengerStop })
             .Add(new CompanionStarCallout(loggers.CreateLogger<CompanionStarCallout>()))
             .Add(new LongJumpCallout())
@@ -640,6 +652,7 @@ public static class ShippedCallouts
         engine.SetEnabled("target-unconfirmed-bounty", callouts.TargetBounty, now);
         engine.SetEnabled("rebuy", callouts.Rebuy, now);
         engine.SetEnabled("fighter-crew", callouts.FighterCrew, now);
+        engine.SetEnabled(PowerOverdrawCallout.CalloutId, callouts.PowerOverdraw, now);
         engine.SetEnabled("rival-territory", callouts.RivalTerritory, now);
         engine.SetEnabled("community", callouts.Community, now);
         engine.SetEnabled("powerplay-merits", callouts.PowerplayMerits, now);

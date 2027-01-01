@@ -71,6 +71,9 @@ public sealed record ViewState
     /// <summary>The Commanders, by Frontier id, told that the Lynx Highliner has been free in Elite's store.</summary>
     public IReadOnlyList<string> LynxHighlinerTold { get; init; } = [];
 
+    /// <summary>The loadout the power overdraw line was last said for, keyed by Commander and ship.</summary>
+    public IReadOnlyDictionary<string, string> PowerOverdrawSaid { get; init; } = new Dictionary<string, string>();
+
     /// <summary>The start (<c>yyyy-MM-ddTHH</c>, UTC) of the carrier tick week its payroll line was last said in, or null.</summary>
     public string? CarrierPayrollSaidFor { get; init; }
 

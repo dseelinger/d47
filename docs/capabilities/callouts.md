@@ -442,6 +442,29 @@ sometimes keeps the pilot on duty when you come back and sometimes does not, and
 either way, so the line is a plain reminder. Nothing is said while a pilot is posted to this hull and
 you have not swapped away since.
 
+#### Power overdraw {#power-overdraw}
+
+When you board a ship, or change its loadout, and it draws more with the hardpoints out than its power
+plant makes, your core says by how much and which modules will shut down:
+
+```text
+With hardpoints out this ship draws 1.4 megawatts more than its plant makes. The shield generator will shut down.
+```
+
+At most three modules are named, the ones you need in a fight first, and the rest are a count. The
+figures come from Elite's journal and D47's module table. A module you have switched off is not counted.
+
+It is said once per ship and loadout. Boarding the same ship unchanged says nothing, and neither does
+starting D47 again. Nothing is said when:
+
+- your power priorities only shut down modules you do not need in a fight, such as the Fuel Scoop or the
+  cargo hatch;
+- a module's draw or its priority is not known;
+- you are crewing on another Commander's ship or riding in a taxi.
+
+To change which modules shut down first, open the power page for the ship. Switch the line off with the
+Power overdraw row (`Callouts.PowerOverdraw`), or say "stop calling out power overdraw".
+
 #### Landing pad {#docking}
 
 When docking is granted at a Coriolis, Orbis, Ocellus, Bernal or asteroid base, your core says where the pad

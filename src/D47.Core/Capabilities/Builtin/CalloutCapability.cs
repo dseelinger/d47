@@ -23,6 +23,7 @@ public static class CalloutCapability
     public const string ApproachHazardKey = "callouts.approachHazard";
     public const string RebuyKey = "callouts.rebuy";
     public const string FighterCrewKey = "callouts.fighterCrew";
+    public const string PowerOverdrawKey = "callouts.powerOverdraw";
     public const string RouteKey = "callouts.routeProgress";
     public const string LongJumpKey = "callouts.longJumpRemark";
     public const string ArrivalKey = "callouts.arrival";
@@ -368,6 +369,22 @@ public static class CalloutCapability
                 "fighter bay crew",
                 s => s.Callouts.FighterCrew,
                 (s, v) => s with { Callouts = s.Callouts with { FighterCrew = v } }),
+
+            Toggle(
+                PowerOverdrawKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Your core › In flight, group Flight callouts, and find Power overdraw (on by "
+                + "default). Board a ship that draws more than its power plant makes with the hardpoints out, with "
+                + "the shield generator in the lowest priority: D47 says so once. With the row off nothing is said. "
+                + "Say \"stop calling out power overdraw\": the row shows off and that is no longer said. Say "
+                + "\"start calling out power overdraw\" and the row shows on. The row is absent while Speak without "
+                + "being asked is off.",
+                "Power overdraw",
+                "Once per ship and loadout, when deploying hardpoints would shut down a module you need in a fight.",
+                PowerOverdrawCallout.CalloutId,
+                "power overdraw",
+                s => s.Callouts.PowerOverdraw,
+                (s, v) => s with { Callouts = s.Callouts with { PowerOverdraw = v } }),
 
             Toggle(
                 RouteKey,

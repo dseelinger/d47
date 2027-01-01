@@ -295,6 +295,7 @@ public static class SettingsLayout
                                 E("callouts.approachHazard"),
                                 E("callouts.rebuy"),
                                 E("callouts.fighterCrew"),
+                                E("callouts.powerOverdraw"),
                                 E("callouts.carrierFuel"),
                                 E("callouts.carrierUpkeep"),
                                 E("callouts.routeProgress"),

@@ -631,6 +631,9 @@ public sealed record CalloutSettings
     /// <summary>A reminder at a crew lounge when the ship's fighter bay has no pilot posted to it.</summary>
     public bool FighterCrew { get; init; } = true;
 
+    /// <summary>A warning when a module needed in a fight would shut down with the hardpoints out.</summary>
+    public bool PowerOverdraw { get; init; } = true;
+
     public bool Route { get; init; } = true;
 
     public bool LongJump { get; init; } = true;
