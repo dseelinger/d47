@@ -377,7 +377,7 @@ public static class CalloutCapability
                 + "progress\": the row shows off and that is no longer said. Say \"start calling out route "
                 + "progress\" and the row shows on. The row is absent while Speak without being asked is off.",
                 "Route progress",
-                "Jumps remaining, the next system, and neutron or white dwarf hazards ahead.",
+                "Jumps remaining, the next system, neutron or white dwarf hazards ahead, and a star to refuel from beside one.",
                 "route",
                 "route progress",
                 s => s.Callouts.Route,

@@ -85,7 +85,7 @@ public sealed record BodySummary
 
     /// <summary>A star whose spectral class has no digit: a record older than the subclass Elite writes for every star.</summary>
     public bool TypeUnconfirmed =>
-        Type == "Star" && !string.IsNullOrEmpty(SpectralClass) && !SpectralClass.Any(char.IsAsciiDigit);
+        Type == "Star" && StarClasses.LacksSubclass(SpectralClass);
 
     public double? SolarMasses { get; init; }
 

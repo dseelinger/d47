@@ -127,6 +127,7 @@ public sealed class EveryLateServiceReachesItsCalloutTests
         Assert.Same(wired.Services.Galaxy, wired.Shipped<MissionCallout>().Galaxy());
         Assert.Same(wired.Services.Galaxy, wired.Shipped<SurveyedBiologyCallout>().Galaxy());
         Assert.Same(wired.Services.Trade, wired.Shipped<TradingModeCallout>().Trade());
+        Assert.Same(wired.Services.StarSystems, wired.Shipped<CompanionStarCallout>().StarSystems);
     }
 
     [Fact]

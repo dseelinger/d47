@@ -215,6 +215,7 @@ public static class ShippedCallouts
             .Add(new RebuyCallout())
             .Add(new FighterBayCrewCallout(loggers.CreateLogger<FighterBayCrewCallout>()))
             .Add(new RouteCallout(loggers.CreateLogger<RouteCallout>()) { Offer = sources.NeutronOffer, PassengerStop = sources.PassengerStop })
+            .Add(new CompanionStarCallout(loggers.CreateLogger<CompanionStarCallout>()))
             .Add(new LongJumpCallout())
             .Add(new ArrivalCallout())
             .Add(new CriminalSystemCallout())
@@ -529,6 +530,10 @@ public static class ShippedCallouts
 
                 case PadTooSmallCallout pads:
                     pads.StarSystems = services.StarSystems;
+                    break;
+
+                case CompanionStarCallout companion:
+                    companion.StarSystems = services.StarSystems;
                     break;
 
                 case FuelReachCallout reach:

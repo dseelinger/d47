@@ -492,6 +492,9 @@ public sealed record BodyProfile
 
     /// <summary>Whether a fuel scoop works on this star; null for a planet or an unknown class.</summary>
     public bool? Scoopable => Type == "Star" ? StarClasses.IsScoopable(SpectralClass?.TrimEnd("0123456789".ToCharArray())) : null;
+
+    /// <summary>A star whose spectral class has no subclass, so its type may be wrong.</summary>
+    public bool TypeUnconfirmed => Type == "Star" && StarClasses.LacksSubclass(SpectralClass);
 }
 
 /// <summary>The centre two or more bodies orbit; it has no physical body.</summary>

@@ -519,6 +519,23 @@ loadout Directive 47 can see, and the one it remembers for the ship you are in a
 session's has not arrived — so only a ship it has never watched you fly leaves the clause as
 before.
 
+When you arrive at a neutron star or a white dwarf and the system has an ordinary star close by, your
+core says where to refuel ([#3087](https://github.com/dseelinger/d47/issues/3087)):
+
+```text
+You can refuel here: the B star is scoopable, 420 light seconds out.
+```
+
+It names the nearest scoopable star within 1,000 light seconds of where you arrive, once for each
+arrival. The stars come from the galaxy record, which is asked in the background, so the line follows
+the arrival by a moment and comes after any warning said as you arrive. Nothing is said when:
+
+- there is no such star, the system is not on record or the record cannot be read;
+- the record gives the star's class without its subclass, because the class may then be wrong;
+- your tank is at least 90 percent full;
+- your ship has no Fuel Scoop, or D47 has never seen its loadout;
+- you start another jump or leave before the answer arrives.
+
 #### Hyperspace tunnel delays {#long-jump}
 
 A little conversation during a longer-than-usual jump. It starts once you are actually in

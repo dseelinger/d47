@@ -113,6 +113,10 @@ public static class StarClasses
     public static string? FromSubtype(string? subtype) =>
         subtype is not null && BySubtype.TryGetValue(subtype.Trim(), out var code) ? code : null;
 
+    /// <summary>A spectral class with no digit: a record older than the subclass Elite writes for every star.</summary>
+    public static bool LacksSubclass(string? spectralClass) =>
+        !string.IsNullOrEmpty(spectralClass) && !spectralClass.Any(char.IsAsciiDigit);
+
     /// <summary>A neutron star.</summary>
     public static bool IsNeutron(string? starClass) =>
         string.Equals(starClass?.Trim(), "N", StringComparison.OrdinalIgnoreCase);
