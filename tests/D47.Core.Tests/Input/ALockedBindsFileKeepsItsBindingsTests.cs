@@ -109,11 +109,13 @@ public class ALockedBindsFileKeepsItsBindingsTests : IDisposable
 
         using (Lock())
         {
-            Assert.Null(BindsResolver.ActivePresetName(new DiskFileSystem(), Bindings, NullLogger.Instance, out var locked));
+            Assert.Empty(BindsResolver.ActivePresetNames(new DiskFileSystem(), Bindings, NullLogger.Instance, out var locked));
             Assert.True(locked, "a file something else has open is not a file that is absent");
         }
 
-        Assert.Equal("Custom", BindsResolver.ActivePresetName(new DiskFileSystem(), Bindings, NullLogger.Instance, out var free));
+        Assert.Equal(
+            ["Custom", "Custom", "Custom", "Custom"],
+            BindsResolver.ActivePresetNames(new DiskFileSystem(), Bindings, NullLogger.Instance, out var free));
         Assert.False(free);
     }
 

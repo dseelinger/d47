@@ -44,11 +44,13 @@ public sealed class ElitesSwitchToADefaultPresetIsNoticedTests : IDisposable
             "<Root><YawLeftButton><Primary Device=\"Keyboard\" Key=\"Key_Q\" /></YawLeftButton></Root>");
 
     /// <summary>What Elite writes when a preset becomes active, with a write time no earlier call used.</summary>
-    private void Activate(string preset)
+    private void Activate(string preset) => ActivateLines(preset, preset);
+
+    private void ActivateLines(params string[] lines)
     {
         var start = Path.Combine(Bindings, "StartPreset.4.start");
 
-        File.WriteAllText(start, $"{preset}\n{preset}\n");
+        File.WriteAllText(start, string.Join('\n', lines) + "\n");
         File.SetLastWriteTimeUtc(start, DateTime.UtcNow.AddMinutes(++_minutes));
     }
 
@@ -66,6 +68,16 @@ public sealed class ElitesSwitchToADefaultPresetIsNoticedTests : IDisposable
         Activate("Custom");
         Assert.True(_watch.Poll());
         Assert.Null(_watch.Fallback);
+    }
+
+    [Fact]
+    public void AChangeOnTheShipLineAloneIsNoticedAndTheKeysStayOnTheGeneralPreset()
+    {
+        ActivateLines("Custom", "KeyboardMouseOnly", "Custom", "Custom");
+        Assert.True(_watch.Poll());
+
+        Assert.Equal("Custom", _watch.Fallback?.From);
+        Assert.Equal("Custom", _watch.Current.PresetName);
     }
 
     [Fact]

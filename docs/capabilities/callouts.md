@@ -828,8 +828,8 @@ Elite has switched from your Custom bindings to a default set. Do not rebind. Yo
 ```
 
 The first is said once for each run of Elite, when the `BindingLoadingErrors.log` Elite wrote in that run lists a missing
-device. The second is said when Elite's active preset changes from one of yours to one that Elite ships while D47 is
-running. It names your [saved binding profiles](binding-profiles.md), and leaves that sentence out when you have none. A
+device. The second is said when any of Elite's general, ship, SRV or on-foot presets changes from one of yours to one
+that Elite ships while D47 is running. It names your [saved binding profiles](binding-profiles.md), and leaves that sentence out when you have none. A
 change between two of your own presets is not said, and neither is a profile you have D47 load. Turn this one off with
 the Lost controllers and bindings row.
 

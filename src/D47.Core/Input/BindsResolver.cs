@@ -4,9 +4,22 @@ using Microsoft.Extensions.Logging;
 
 namespace D47.Core.Input;
 
+/// <summary>The preset on one line of Elite's StartPreset file.</summary>
+/// <param name="SourceFile">Its bindings file, or null when that was not found.</param>
+public sealed record ActivePreset(string Name, string? SourceFile);
+
+/// <summary>What one look at Elite's bindings found.</summary>
+/// <param name="Binds">The bindings of the general preset.</param>
+/// <param name="Presets">The general, ship, SRV and on-foot presets, or empty when Elite names none.</param>
+/// <param name="Unreadable">The files could not be read this time.</param>
+public sealed record ResolvedBinds(EliteBinds Binds, IReadOnlyList<ActivePreset> Presets, bool Unreadable);
+
 /// <summary>Finding the bindings file the Commander is actually using.</summary>
 public static partial class BindsResolver
 {
+    /// <summary>General, ship, SRV and on foot.</summary>
+    private const int PresetLines = 4;
+
     /// <summary>Where custom presets are written.</summary>
     public static string DefaultBindingsDirectory() =>
         Path.Combine(
@@ -16,41 +29,27 @@ public static partial class BindsResolver
             "Options",
             "Bindings");
 
-    /// <summary>Resolves and parses the active bindings.</summary>
+    /// <summary>
+    /// Finds the preset on each <c>StartPreset</c> line and parses the bindings of the general one. Says whether the
+    /// answer is "nothing is bound" or "I could not look" (#24).
+    /// </summary>
     /// <param name="bindingsDirectory">The user profile's Bindings folder.</param>
     /// <param name="gameDirectories">
     /// Install locations to search for shipped presets.
     /// </param>
-    public static EliteBinds Resolve(
+    public static ResolvedBinds Resolve(
         IFileSystem fileSystem,
         string bindingsDirectory,
         IEnumerable<string> gameDirectories,
-        ILogger logger) =>
-        Resolve(fileSystem, bindingsDirectory, gameDirectories, logger, out _);
-
-    /// <summary>
-    /// As above, and says whether the answer is "nothing is bound" or "I could not look" — which used
-    /// to be the same answer and cost a Commander every key d47 can press for two hours and forty-one
-    /// minutes (#24).
-    /// </summary>
-    public static EliteBinds Resolve(
-        IFileSystem fileSystem,
-        string bindingsDirectory,
-        IEnumerable<string> gameDirectories,
-        ILogger logger,
-        out bool unreadable)
+        ILogger logger)
     {
-        unreadable = false;
+        var names = ActivePresetNames(fileSystem, bindingsDirectory, logger, out var locked);
 
-        var preset = ActivePresetName(fileSystem, bindingsDirectory, logger, out var locked);
-
-        if (preset is null)
+        if (names.Count == 0)
         {
             // Two different sentences, because they point at different fixes: "locked" is not "missing" (#24).
             if (locked)
             {
-                unreadable = true;
-
                 logger.LogWarning(
                     "The StartPreset file under {Directory} could not be read this time; "
                     + "D47 does not know which binds are active yet",
@@ -63,32 +62,45 @@ public static partial class BindsResolver
                     bindingsDirectory);
             }
 
-            return EliteBinds.None;
+            return new ResolvedBinds(EliteBinds.None, [], Unreadable: locked);
         }
 
         var searched = new List<string> { bindingsDirectory };
         searched.AddRange(gameDirectories);
 
-        if (HighestVersioned(fileSystem, searched, preset, logger) is not { } file)
-        {
-            // Named rather than shrugged at: knowing which preset is active and not finding its file is a
-            // different problem from not knowing the preset, and points at a different fix.
-            logger.LogInformation(
-                "Active preset is {Preset} but no matching .binds file was found in {Count} locations",
-                preset,
-                searched.Count);
+        var files = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 
-            return EliteBinds.None;
+        foreach (var name in names.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            files[name] = HighestVersioned(fileSystem, searched, name, logger);
+
+            if (files[name] is null)
+            {
+                // Named rather than shrugged at: knowing which preset is active and not finding its file is a
+                // different problem from not knowing the preset, and points at a different fix.
+                logger.LogInformation(
+                    "Active preset is {Preset} but no matching .binds file was found in {Count} locations",
+                    name,
+                    searched.Count);
+            }
         }
 
-        return EliteBinds.Parse(fileSystem, file, preset, logger);
+        var general = names[0];
+        var binds = files[general] is { } file ? EliteBinds.Parse(fileSystem, file, general, logger) : EliteBinds.None;
+
+        // Null when the file was found and could not be parsed.
+        files[general] = binds.SourceFile;
+
+        return new ResolvedBinds(binds, [.. names.Select(name => new ActivePreset(name, files[name]))], Unreadable: false);
     }
 
     /// <summary>
-    /// As above, and reports through <paramref name="locked"/> whether the null means there is no such
-    /// file or a file was there and something else had it open.
+    /// The presets for the general, ship, SRV and on-foot controls, in that order; a line that is missing or empty
+    /// takes the general one. Empty when there is no preset, and <paramref name="locked"/> then says whether a file was
+    /// there and something else had it open.
     /// </summary>
-    public static string? ActivePresetName(IFileSystem fileSystem, string bindingsDirectory, ILogger logger, out bool locked)
+    public static IReadOnlyList<string> ActivePresetNames(
+        IFileSystem fileSystem, string bindingsDirectory, ILogger logger, out bool locked)
     {
         locked = false;
 
@@ -112,14 +124,25 @@ public static partial class BindsResolver
 
                 using var reader = new StreamReader(stream);
 
-                while (reader.ReadLine() is { } line)
+                var names = new List<string>();
+
+                while (names.Count < PresetLines && reader.ReadLine() is { } line)
                 {
                     var name = line.Trim();
 
                     if (name.Length > 0)
                     {
-                        return name;
+                        names.Add(name);
                     }
+                    else if (names.Count > 0)
+                    {
+                        names.Add(names[0]);
+                    }
+                }
+
+                if (names.Count > 0)
+                {
+                    return [.. names, .. Enumerable.Repeat(names[0], PresetLines - names.Count)];
                 }
             }
             catch (IOException ex)
@@ -131,7 +154,7 @@ public static partial class BindsResolver
             }
         }
 
-        return null;
+        return [];
     }
 
     /// <summary>The highest-versioned <c>&lt;preset&gt;.*.binds</c> across every directory searched.</summary>

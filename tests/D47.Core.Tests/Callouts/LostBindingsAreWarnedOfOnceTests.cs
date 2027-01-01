@@ -22,8 +22,8 @@ public class LostBindingsAreWarnedOfOnceTests
     private static List<string> Said(BindingLossCallout callout, bool priming = false) =>
         [.. callout.Examine(Tick(priming)).Select(announcement => announcement.Text)];
 
-    private static EliteBinds Preset(string name, params string[] folders) =>
-        new() { PresetName = name, SourceFile = Path.Combine([.. folders, name + ".binds"]) };
+    private static ActivePreset Preset(string name, params string[] folders) =>
+        new(name, Path.Combine([.. folders, name + ".binds"]));
 
     [Fact]
     public void AMissingControllerIsSaidOnceForEachRunOfElite()
@@ -103,8 +103,8 @@ public class LostBindingsAreWarnedOfOnceTests
         Assert.False(PresetFallback.IsFallback(custom, other, Bindings));
         Assert.False(PresetFallback.IsFallback(shipped, custom, Bindings));
         Assert.False(PresetFallback.IsFallback(shipped, shipped, Bindings));
-        Assert.False(PresetFallback.IsFallback(EliteBinds.None, shipped, Bindings));
-        Assert.False(PresetFallback.IsFallback(custom, EliteBinds.None, Bindings));
+        Assert.False(PresetFallback.IsFallback(custom with { SourceFile = null }, shipped, Bindings));
+        Assert.False(PresetFallback.IsFallback(custom, shipped with { SourceFile = null }, Bindings));
     }
 
     [Fact]

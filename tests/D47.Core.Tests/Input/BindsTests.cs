@@ -38,7 +38,7 @@ public class BindsTests
     }
 
     private EliteBinds Resolve() =>
-        BindsResolver.Resolve(_files, Bindings, [Game], NullLogger.Instance);
+        BindsResolver.Resolve(_files, Bindings, [Game], NullLogger.Instance).Binds;
 
     // ---- Trap 1: the active preset is named, not assumed --------------------------------
 
