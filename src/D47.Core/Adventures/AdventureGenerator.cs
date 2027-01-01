@@ -54,7 +54,11 @@ public sealed record AdventureAsk(
     AdventureChapter? Failed = null,
     AdventureSetAside? SetAside = null,
     bool CrimeRefused = false,
-    ChapterPlan? Plan = null);
+    ChapterPlan? Plan = null)
+{
+    /// <summary>What d47 says of the activities the brief asked for that <see cref="Plan"/> leaves out because they need Odyssey; null for none.</summary>
+    public string? LeftOut { get; init; }
+}
 
 /// <summary>
 /// A chapter the Commander set aside, to be written again: the chapter, the titles of its objectives already done, the
@@ -307,6 +311,9 @@ public sealed record AdventureOutcome(Adventure? Draft, string? Reply, string? R
     /// <summary>The plan a failed planned chapter's words were written against, for the next draft to keep; null for any other write.</summary>
     public ChapterPlan? Plan { get; init; }
 
+    /// <summary>The <see cref="AdventureAsk.LeftOut"/> of <see cref="Plan"/>, for the next draft to keep.</summary>
+    public string? LeftOut { get; init; }
+
     /// <summary>What the next draft is told was wrong with this one; null when no answer came back to be wrong.</summary>
     public string? ForNextDraft => Unanswered ? null : Refusal;
 
@@ -477,7 +484,7 @@ public sealed partial class AdventureGenerator(
             // A throw counts as a failed draft, as it does for a chapter.
             try
             {
-                last = await GenerateAsync(ask with { LastDraftRefused = last?.ForNextDraft, Draft = draft, Plan = last?.Plan ?? ask.Plan }, now, cancellationToken).ConfigureAwait(false);
+                last = await GenerateAsync(ask with { LastDraftRefused = last?.ForNextDraft, Draft = draft, Plan = last?.Plan ?? ask.Plan, LeftOut = last?.LeftOut ?? ask.LeftOut }, now, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
@@ -1427,12 +1434,21 @@ public sealed partial class AdventureGenerator(
         if (read.Activity is { } id && drawable.FirstOrDefault(choice => choice.Id == id) is { } chosen)
         {
             var row = chosen.Row;
-            var fleet = DrawFleet.Of(state(), ask.ThisShipOnly);
-            var count = read.Count is > 0 and var said
-                ? said
-                : ChapterDraw.CountOf(row, fleet, ChapterDraw.Seed(rewrite.Chapter.Key, rewrite.From, rewrite.Step));
 
-            rewrite = rewrite with { Activity = new DrawnActivity(row.Kind, row.Family, count) { Organic = row.Organic, PlaceBefore = row.PlaceBefore, Ship = fleet.Maker(row).Named } };
+            if (!OdysseyNeeds.Allowed(state(), ask) && OdysseyNeeds.Is(row))
+            {
+                logger.LogInformation("Draft {Draft}, {Activity} needs Odyssey, which the game last ran without, so it is left out", ask.Draft, id);
+                rewrite = rewrite with { Reply = NeedsOdyssey([chosen.Phrase]) };
+            }
+            else
+            {
+                var fleet = DrawFleet.Of(state(), ask.ThisShipOnly);
+                var count = read.Count is > 0 and var said
+                    ? said
+                    : ChapterDraw.CountOf(row, fleet, ChapterDraw.Seed(rewrite.Chapter.Key, rewrite.From, rewrite.Step));
+
+                rewrite = rewrite with { Activity = new DrawnActivity(row.Kind, row.Family, count) { Organic = row.Organic, PlaceBefore = row.PlaceBefore, Ship = fleet.Maker(row).Named } };
+            }
         }
 
         var (system, standIn) = !heads ? (null, false) : read.Home ? (home ?? HomeLeg.TargetFrom(facts.Position), home is null) : (read.System, false);
@@ -1463,6 +1479,10 @@ public sealed partial class AdventureGenerator(
         logger.LogInformation("Draft {Draft}, the changed objective names {System}, which the galaxy search does not know", ask.Draft, system);
         return rewrite with { Unfound = system };
     }
+
+    /// <summary>What d47 says when the Commander asks for activities that need Odyssey and the game last ran without it.</summary>
+    private static string NeedsOdyssey(IReadOnlyList<string> activities) =>
+        $"Elite last ran without Odyssey, so I left out what needs it: {string.Join(", ", activities)}.";
 
     /// <summary>A drawable activity a changed objective may ask for, by the id the change step names it with.</summary>
     private sealed record DrawableChoice(string Id, DrawableActivity Row, string Phrase);

@@ -1068,7 +1068,7 @@ An activity is excluded unless the Commander and one ship they own pass its gate
 | `int_buggybay` | srv |
 | `int_passengercabin` or `int_mkii_passengercabin` | the Passengers families |
 | Cargo capacity above zero | sell, carriersell, salvage, Delivery, Collect, Mining, Smuggle, Piracy |
-| Odyssey | every OnFoot family, onfootbond, organic, and the Exobiology data sale |
+| Odyssey | every OnFoot family, onfootbond, organic, footfall, the Exobiology data sale, and, in an event step, the on-foot crimes (`onFoot_…`) |
 | Combat rank 3 and three engineered modules on one owned ship | bond, conflict, Massacre, Assassinate |
 | Mercenary rank 2 | the OnFoot combat families |
 | A station within reach | bounty, bond, conflict, sell, both data sales, rescue, every Mission family |
@@ -1150,6 +1150,10 @@ A short story is planned by the same planner and draw as a story chapter. The mo
   the opening, the hesitation and the closing as well.
 - **The ship.** A ship the brief names is boarded first, unless it is the ship you are in, **This ship only** is chosen,
   or you cannot afford it with the credit reserve a story chapter keeps. **This ship only** also limits the draw to the ship aboard.
+- **Without Odyssey.** When your last `LoadGame` says `"Odyssey":false`, the story leaves out everything in the Odyssey row of
+  the gate table, the on-foot crimes included, and no stop is a dock at an Odyssey settlement or a landing on a body with an
+  atmosphere. If you ask for one of those activities by name, D47 leaves it out and says so with the draft. Changing an
+  objective follows the same rule. Until a `LoadGame` is seen, D47 plans as if you have Odyssey.
 - **The place.** A system the brief names is the last objective, an arrival there however far it is.
 - **The words.** One model call writes the title, spine, opening, reply and each objective's title and lines and each step's reason,
   given your brief for its theme and mood. Its answer has no field for a place, a kind or a count. The code checks and

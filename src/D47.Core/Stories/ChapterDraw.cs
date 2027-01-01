@@ -240,7 +240,7 @@ public static class ChapterDraw
             }).ToList();
 
         if (!limitHolds && events is not null && random.NextDouble() < EventShare
-            && DrawEvent(events, tools ?? [], fleet, refused, recent, weights, [.. drawn.Take(Math.Min(drawn.Count, slots - 1))], random) is { } slot)
+            && DrawEvent(events, tools ?? [], fleet, odyssey, refused, recent, weights, [.. drawn.Take(Math.Min(drawn.Count, slots - 1))], random) is { } slot)
         {
             if (result.Count >= slots)
             {
@@ -267,6 +267,7 @@ public static class ChapterDraw
         StepEventCatalogue events,
         IReadOnlyList<DrawableTool> tools,
         DrawFleet fleet,
+        bool odyssey,
         IReadOnlyList<string>? refused,
         IReadOnlyList<string> recent,
         CareerWeights weights,
@@ -324,6 +325,11 @@ public static class ChapterDraw
             if (weights.Weight(Career.Crime) <= 0)
             {
                 options = [.. options.Where(value => !CrimeObjectives.Is(TriggerKind.Event, null, chosen.Row.Event, new EventFilter([new EventField(field, value)])))];
+            }
+
+            if (!odyssey)
+            {
+                options = [.. options.Where(value => !OdysseyNeeds.IsValue(chosen.Row.Event, field, value))];
             }
 
             if (options.Count > 0)

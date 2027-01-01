@@ -124,7 +124,8 @@ public sealed partial class AdventureGenerator
 
             if (story is null)
             {
-                planned = await ShortPlanAsync(ask, facts, now, notes, cancellationToken).ConfigureAwait(false);
+                (planned, var leftOut) = await ShortPlanAsync(ask, facts, now, notes, cancellationToken).ConfigureAwait(false);
+                ask = ask with { LeftOut = leftOut };
             }
             else
             {
@@ -372,12 +373,20 @@ public sealed partial class AdventureGenerator
             return Kept(Failed(read.Reply, string.Join(" ", problems), notes, started));
         }
 
-        return new AdventureOutcome(adventure, read.Reply, null, notes)
+        var reply = read.Reply;
+
+        if (ask.LeftOut is { } unmet)
+        {
+            notes.Add(unmet);
+            reply = string.IsNullOrWhiteSpace(reply) ? unmet : $"{unmet} {reply}";
+        }
+
+        return new AdventureOutcome(adventure, reply, null, notes)
         {
             Destination = story?.FinaleChapter == 1 ? plan.Destination : null,
         };
 
-        AdventureOutcome Kept(AdventureOutcome outcome) => outcome.Draft is null && outcome.Internal ? outcome with { Plan = plan } : outcome;
+        AdventureOutcome Kept(AdventureOutcome outcome) => outcome.Draft is null && outcome.Internal ? outcome with { Plan = plan, LeftOut = ask.LeftOut } : outcome;
 
         void Forget(IEnumerable<int> changed)
         {

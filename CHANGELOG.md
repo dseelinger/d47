@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: a short story written while you play without Odyssey no longer asks for anything that needs it, such as on-foot missions, organic samples, first footfalls, or landing on a planet with an atmosphere. If you ask for one of those by name, D47 leaves it out and tells you. Changing an objective of a short story follows the same rule.
+
 Added: stories can ask for 12 more species to sample, such as Bacterium Tela and Osseus Discus, and for blue-white and red supergiant stars to scan, the Rhino SRV, more goods to trade and more items to collect on foot.
 
 Fixed: a trade route limited to large pads no longer includes an outpost because you once docked there. Ask where to buy what your construction site needs in a ship that needs a large pad, and D47 now names only stations that have one. If it cannot find everything, it says that it only counted those stations.

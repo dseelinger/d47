@@ -30,23 +30,28 @@ public sealed partial class AdventureGenerator
     /// What the Commander's own words ask a short story for: the system to end in, the activities wanted, and the hull to board.
     /// <see cref="Changes"/> is set when the latest remark on a draft asks for a place, an activity or a ship, or to drop one;
     /// <see cref="LeaveOut"/> holds the <c>RefusedActivities</c> keys of the activities it asks to drop.
+    /// <see cref="LeftOut"/> is what d47 says of the activities asked for that need Odyssey; null for none.
     /// </summary>
     internal sealed record ShortWants(AdventureHeading? Heading, IReadOnlyList<DrawnActivity> Activities, string? Hull, bool Changes)
     {
         public static readonly ShortWants None = new(null, [], null, false);
 
         public IReadOnlyList<string> LeaveOut { get; init; } = [];
+
+        public string? LeftOut { get; init; }
     }
 
     /// <summary>A draft the Commander is discussing: the draft, the conversation so far, and the remark the words are written for.</summary>
     private sealed record ShortRevision(Adventure Draft, IReadOnlyList<AdventureRemark> Exchange, string Remark, bool Replanned);
 
-    /// <summary>The plan of a new short story: read from the brief, drawn and planned in code.</summary>
-    private async Task<ChapterPlanResult> ShortPlanAsync(AdventureAsk ask, Facts facts, DateTimeOffset now, List<string> notes, CancellationToken cancellationToken)
+    /// <summary>The plan of a new short story, read from the brief, drawn and planned in code, and what d47 says of the activities left out of it.</summary>
+    private async Task<(ChapterPlanResult Planned, string? LeftOut)> ShortPlanAsync(AdventureAsk ask, Facts facts, DateTimeOffset now, List<string> notes, CancellationToken cancellationToken)
     {
         var wants = await WantsAsync(ask, facts, revision: null, notes, cancellationToken).ConfigureAwait(false);
 
-        return await ShortPlanAsync(ask, facts, wants, ChapterDraw.Seed($"short|{ask.Brief?.Trim()}|{now.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture)}", 0), cancellationToken).ConfigureAwait(false);
+        var planned = await ShortPlanAsync(ask, facts, wants, ChapterDraw.Seed($"short|{ask.Brief?.Trim()}|{now.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture)}", 0), cancellationToken).ConfigureAwait(false);
+
+        return (planned, wants.LeftOut);
     }
 
     /// <summary>
@@ -87,7 +92,7 @@ public sealed partial class AdventureGenerator
                 weights,
                 game?.Ranks ?? RankState.Empty,
                 game?.Ship ?? ShipLoadout.Unknown,
-                odyssey: true,
+                odyssey: OdysseyNeeds.Allowed(game, ask),
                 recent,
                 ask.Barred,
                 comfort: false,
@@ -149,6 +154,8 @@ public sealed partial class AdventureGenerator
         }
 
         var activities = new List<DrawnActivity>();
+        var odyssey = OdysseyNeeds.Allowed(state(), ask);
+        var needOdyssey = new List<string>();
 
         var leaveOut = read.LeaveOut
             .Select(id => drawable.FirstOrDefault(choice => choice.Id == id))
@@ -166,6 +173,13 @@ public sealed partial class AdventureGenerator
             }
 
             var row = chosen.Row;
+
+            if (!odyssey && OdysseyNeeds.Is(row))
+            {
+                needOdyssey.Add(chosen.Phrase);
+                continue;
+            }
+
             var fleet = DrawFleet.Of(state(), ask.ThisShipOnly);
             var count = said is > 0 and var given ? given : ChapterDraw.CountOf(row, fleet, ChapterDraw.Seed($"brief|{ask.Brief}", activities.Count));
 
@@ -180,7 +194,11 @@ public sealed partial class AdventureGenerator
             ask.Draft, read.Home, read.System ?? "none", activities.Count == 0 ? "none" : string.Join(", ", read.Activities.Select(pair => pair.Id)), hull ?? "none", read.Changes,
             leaveOut.Count == 0 ? "none" : string.Join(", ", leaveOut));
 
-        var wants = new ShortWants(null, activities, hull, read.Changes) { LeaveOut = leaveOut };
+        var wants = new ShortWants(null, activities, hull, read.Changes)
+        {
+            LeaveOut = leaveOut,
+            LeftOut = needOdyssey.Count == 0 ? null : NeedsOdyssey([.. needOdyssey.Distinct(StringComparer.Ordinal)]),
+        };
 
         if (system is null || galaxy() is not { } search)
         {
@@ -364,6 +382,7 @@ public sealed partial class AdventureGenerator
             }
 
             (plan, revision) = (made, revision with { Replanned = true });
+            ask = ask with { LeftOut = wants.LeftOut };
             logger.LogInformation("Planned the revised short story again, {Count} objectives: {Plan}", plan.Objectives.Count, Describe(plan));
         }
         else
@@ -392,6 +411,11 @@ public sealed partial class AdventureGenerator
         text.AppendLine(string.IsNullOrWhiteSpace(ask.Brief)
             ? "The Commander gave no brief. Write what you, as yourself, would care to tell."
             : $"The Commander's brief, in their words, which sets the story's theme and mood: \"{ask.Brief.Trim()}\". Any place, activity or ship it names is already in the objectives.");
+
+        if (ask.LeftOut is { } leftOut)
+        {
+            text.AppendLine($"Except this, which d47 tells them itself: \"{leftOut}\" Do not write that the Commander does any of it.");
+        }
 
         if (ask.Chapter is { } chapter)
         {

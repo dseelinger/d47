@@ -1,5 +1,6 @@
 using D47.Core.Journal;
 using D47.Core.Knowledge;
+using D47.Core.Stories;
 
 namespace D47.Core.Adventures;
 
@@ -38,6 +39,9 @@ public sealed class AdventureResolver(IGalaxyService galaxy, SystemStandings? st
 
     /// <summary>A station whose docks are offline, which a dock beat may not name.</summary>
     public long? ClosedMarketId { get; init; }
+
+    /// <summary>Whether <see cref="OpenDockNearAsync"/> may give an Odyssey settlement.</summary>
+    public bool Odyssey { get; init; } = true;
 
     /// <summary>A system by name: its address and the service's spelling, or null if it is not one.</summary>
     public async Task<(long Address, string Name)?> SystemAsync(string name, CancellationToken cancellationToken)
@@ -136,8 +140,7 @@ public sealed class AdventureResolver(IGalaxyService galaxy, SystemStandings? st
             && (dock.MarketId is null ? string.Equals(station.Name, name, StringComparison.OrdinalIgnoreCase) : station.MarketId == dock.MarketId));
     }
 
-    private static bool IsSettlement(StationSummary station) =>
-        string.Equals(station.Type, "Settlement", StringComparison.OrdinalIgnoreCase);
+    private static bool IsSettlement(StationSummary station) => OdysseyNeeds.IsDock(station);
 
     /// <summary>Whether a dock beat may not name this station: a settlement in a system at war.</summary>
     public async Task<bool> ClosedByWarAsync(StationSummary station, CancellationToken cancellationToken) =>
@@ -303,6 +306,7 @@ public sealed class AdventureResolver(IGalaxyService galaxy, SystemStandings? st
                 if (station.IsFixed
                     && station.MarketId is { } market
                     && market != ClosedMarketId
+                    && (Odyssey || !IsSettlement(station))
                     && (needsPad is not { } pad || station.Admits(pad))
                     && !closed(station.SystemName, station.SystemAddress)
                     && !await ClosedByWarAsync(station, cancellationToken).ConfigureAwait(false))

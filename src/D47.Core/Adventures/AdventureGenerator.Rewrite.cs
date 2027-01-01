@@ -38,7 +38,7 @@ public sealed partial class AdventureGenerator
             && !CarrierStock.IsSource(dock)
             && galaxy() is { } search)
         {
-            var resolver = new AdventureResolver(search, facts.Standings) { ClosedMarketId = closed, Time = Time };
+            var resolver = new AdventureResolver(search, facts.Standings) { ClosedMarketId = closed, Odyssey = OdysseyNeeds.Allowed(state(), ask), Time = Time };
             var open = await resolver.OpenDockNearAsync(system, facts.RadiusLightYears, facts.NeedsPad(), (name, address) => Closed(name, address, facts), cancellationToken).ConfigureAwait(false);
 
             if (open is not null)
@@ -70,7 +70,7 @@ public sealed partial class AdventureGenerator
         ArgumentNullException.ThrowIfNull(ask);
         ArgumentNullException.ThrowIfNull(ask.Rewrite);
 
-        return ChapterPlacesAsync(ask, RewriteSlots(ask, ask.Rewrite.ClosedMarketId is null), cancellationToken);
+        return ChapterPlacesAsync(ask, RewriteSlots(state(), ask, ask.Rewrite.ClosedMarketId is null), cancellationToken);
     }
 
     /// <summary>
@@ -87,7 +87,7 @@ public sealed partial class AdventureGenerator
 
         return ChapterInputs.Of(state, ask, homeSystem) with
         {
-            Slots = RewriteSlots(ask, replacing),
+            Slots = RewriteSlots(state, ask, replacing),
             Goal = RewriteGoal(ask, replacing),
             Functions = [.. rewrite.Chapter.Beats.Skip(rewrite.From).Select(beat => beat.Function ?? ChapterFunctions.Complication)],
             Avoid = rewrite is { Remark: null, ClosedMarketId: null } ? [current.Steps[Math.Min(rewrite.Step, current.Steps.Count - 1)].Trigger] : [],
@@ -107,9 +107,9 @@ public sealed partial class AdventureGenerator
     /// <summary>
     /// The activities a rewrite's new objectives hold. A story chapter's come from the story, which the director drew. A short story's
     /// are the drawable activities of the objectives replaced, without the current one's when <paramref name="replacing"/>, and the
-    /// activity the Commander's words asked for first.
+    /// activity the Commander's words asked for first. One that needs Odyssey is left out of a short story where the game last ran without it.
     /// </summary>
-    private static IReadOnlyList<DrawnActivity> RewriteSlots(AdventureAsk ask, bool replacing)
+    private static IReadOnlyList<DrawnActivity> RewriteSlots(CommanderGameState? state, AdventureAsk ask, bool replacing)
     {
         var rewrite = ask.Rewrite!;
 
@@ -118,13 +118,14 @@ public sealed partial class AdventureGenerator
             return [.. rewrite.Activity is { } asked ? [asked] : Array.Empty<DrawnActivity>(), .. story.Slots ?? []];
         }
 
+        var odyssey = OdysseyNeeds.Allowed(state, ask);
         var held = rewrite.Chapter.Beats
             .Select((beat, index) => (beat, index))
             .Where(pair => pair.index > rewrite.From || (pair.index == rewrite.From && !replacing))
             .SelectMany(pair => pair.beat.Steps)
             .Select(step => step.Trigger)
             .Select(trigger => (Trigger: trigger, Row: ChapterActivities.Find(trigger.Kind, trigger.MissionFamily, trigger.Organic)))
-            .Where(pair => pair.Row is not null && !RefusedActivities.Refuses(ask.Barred, pair.Trigger.Kind, pair.Trigger.MissionFamily))
+            .Where(pair => pair.Row is not null && (odyssey || !OdysseyNeeds.Is(pair.Row)) && !RefusedActivities.Refuses(ask.Barred, pair.Trigger.Kind, pair.Trigger.MissionFamily))
             .Select(pair => new DrawnActivity(pair.Row!.Kind, pair.Row.Family, pair.Trigger.Count ?? pair.Row.Min) { Organic = pair.Trigger.Organic ?? pair.Row.Organic, PlaceBefore = pair.Row.PlaceBefore, Ship = pair.Trigger.Ship });
 
         return [.. rewrite.Activity is { } wanted ? [wanted] : Array.Empty<DrawnActivity>(), .. held];

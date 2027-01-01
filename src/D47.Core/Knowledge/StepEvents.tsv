@@ -9,19 +9,19 @@ journal	ApproachBody	yes			When written: when in Supercruise, and distance from 
 journal	ApproachSettlement	yes			When written: when approaching a planetary settlement
 journal	AsteroidCracked	yes	MiningKit	Mining	When written: when the player has broken up a ‘Motherlode’ asteroid for mining
 journal	Backpack	no			Lists the contents of the backpack, in a separate backpack.json file
-journal	BackpackChange	yes			This is written when there is any change to the contents of the suit backpack – note this can be written at the same time as other events like UseConsumable
-journal	BookDropship	yes			This event is logged when signing up to fight at a recruitment desk
-journal	BookTaxi	yes			This event is logged when booking a taxi transport
+journal	BackpackChange	yes	Odyssey		This is written when there is any change to the contents of the suit backpack – note this can be written at the same time as other events like UseConsumable
+journal	BookDropship	yes	Odyssey		This event is logged when signing up to fight at a recruitment desk
+journal	BookTaxi	yes	Odyssey		This event is logged when booking a taxi transport
 journal	Bounty	yes	Danger	Combat	When written: player is awarded a bounty for a kill
 journal	BuyAmmo	yes			When Written: when purchasing ammunition
 journal	BuyDrones	yes			When Written: when purchasing drones
 journal	BuyExplorationData	yes			When Written: when buying system data via the galaxy map
 journal	BuyMicroResources	yes	Odyssey		This event is logged when buying microresources
-journal	BuySuit	yes			This event is logged when buying a new suit
+journal	BuySuit	yes	Odyssey		This event is logged when buying a new suit
 journal	BuyTradeData	yes			When Written: when buying trade data in the galaxy map
-journal	BuyWeapon	yes			This event is logged when purchasing a new hand weapon
-journal	CancelDropship	yes			This event is logged if the player cancels their journey to a combat zone
-journal	CancelTaxi	yes			This event is logged if the player cancels a booked taxi trip
+journal	BuyWeapon	yes	Odyssey		This event is logged when purchasing a new hand weapon
+journal	CancelDropship	yes	Odyssey		This event is logged if the player cancels their journey to a combat zone
+journal	CancelTaxi	yes	Odyssey		This event is logged if the player cancels a booked taxi trip
 journal	CancelledSquadronApplication	no			
 journal	CapShipBond	yes		Combat	When written: The player has been rewarded for a capital ship combat
 journal	Cargo	no			When written: at startup, note this is now written slightly later in startup, after we have initialised missions, so we can detect if any cargo came from an abandoned delivery mission. The first Cargo event in the file will contain the full inventory, others just indicate a separate file has been written. The full data is now written to a separate file Cargo.json. A simple event (with no parameters) is written to the main journal file when the cargo file is updated.
@@ -64,7 +64,7 @@ journal	CommunityGoalJoin	yes			When Written: when signing up to a community goa
 journal	CommunityGoalReward	yes			When Written: when receiving a reward for a community goal
 journal	CompleteConstruction	yes			When written: upon completing a colonisation construction
 journal	Continued	yes			When written: if the journal file grows to 500k lines, we write this event, close the file, and start a new one. The new journalname will increase the partnumber, ex: {datetime}.02.log. The new journal will start with a Fileheader and continue.
-journal	CreateSuitLoadout	yes			This event is logged when the player creates a new suit loadout
+journal	CreateSuitLoadout	yes	Odyssey		This event is logged when the player creates a new suit loadout
 journal	CrewAssign	yes			When written: when changing the task assignment of a member of crew
 journal	CrewFire	yes			When written: when dismissing a member of crew
 journal	CrewHire	yes			When written: when engaging a new member of crew
@@ -76,8 +76,8 @@ journal	CrimeVictim	yes			When written: when another player commits a crime agai
 journal	DataScanned	yes			When written: when scanning some types of data links
 journal	DatalinkScan	yes			When written: when scanning a data link
 journal	DatalinkVoucher	yes			When written: when scanning a datalink generates a reward
-journal	DeleteSuitLoadout	yes			This event is logged when the player deletes a suit loadout
-journal	DeliverPowerMicroResources	yes			When Written: when delivering power micro-resources.
+journal	DeleteSuitLoadout	yes	Odyssey		This event is logged when the player deletes a suit loadout
+journal	DeliverPowerMicroResources	yes	Odyssey		When Written: when delivering power micro-resources.
 journal	Died	yes	Danger		When written: player was killed
 journal	DisbandedSquadron	no			
 journal	DiscoveryScan	yes			When written: when using the discovery scanner, and new body discoveries are displayed in the cockpit info window. Note you can get two or three of these in a row, where some bodies are discovered by the automatic passive scan, before the active scan is complete.
@@ -90,8 +90,8 @@ journal	DockingDenied	yes			When written: when the station denies a docking requ
 journal	DockingGranted	yes			When written: when a docking request is granted
 journal	DockingRequested	yes			When written: when the player requests docking at a station
 journal	DockingTimeout	yes			When written: when a docking request has timed out
-journal	DropItems	yes			When discarding on-foot items from the player's inventory
-journal	DropshipDeploy	yes			When exiting a shuttle dropship at a conflict zone
+journal	DropItems	yes	Odyssey		When discarding on-foot items from the player's inventory
+journal	DropshipDeploy	yes	Odyssey		When exiting a shuttle dropship at a conflict zone
 journal	EjectCargo	yes	Cargo		When cargo is ejected
 journal	Embark	yes	Odyssey		This event is logged when a player (on foot) gets into a ship or SRV
 journal	EndCrewSession	yes			When written: when the captain in multicrew disbands the crew
@@ -100,7 +100,7 @@ journal	EngineerCraft	yes			When Written: when requesting an engineer upgrade
 journal	EngineerLegacyConvert	yes			When written: when converting a pre-2.4 engineered module. This is generated when converting, or previewing a conversion of a legacy module to the new system.
 journal	EngineerProgress	yes			When Written: when a player increases their access to an engineer or at startup. At startup the Engineers array is written.
 journal	EscapeInterdiction	yes			When written: another ship tried to interdict the Commander, and the Commander escaped and stayed in supercruise
-journal	FCMaterials	yes			When trading with a Fleet Carrier Bartender for materials, a file is written with the pricelist to FCMaterials.json
+journal	FCMaterials	yes	Odyssey		When trading with a Fleet Carrier Bartender for materials, a file is written with the pricelist to FCMaterials.json
 journal	FSDJump	yes			When written: when jumping from one star system to another
 journal	FSDTarget	yes			When written: when selecting a star system to jump to. When following a multi-jump route, this will typically appear for the next star, during a jump, ie after StartJump but before the FSDJump
 journal	FSSAllBodiesFound	yes		Exploration	When written: after having identified all bodies in the system
@@ -137,8 +137,8 @@ journal	LeftSquadron	no
 journal	Liftoff	yes			When written: when taking off from planet surface
 journal	LoadGame	no			
 journal	Loadout	no			When written: at startup, when loading from main menu, or when switching ships, or after changing the ship in Outfitting, or when docking SRV back in mothership
-journal	LoadoutEquipModule	yes			This event is logged when a player adds a weapon to a suit loadout
-journal	LoadoutRemoveModule	yes			This event is logged when a player removes a weapon from a suit loadout
+journal	LoadoutEquipModule	yes	Odyssey		This event is logged when a player adds a weapon to a suit loadout
+journal	LoadoutRemoveModule	yes	Odyssey		This event is logged when a player removes a weapon from a suit loadout
 journal	Location	no			When written: at startup, or when being resurrected at a station
 journal	Market	no			When written: when accessing the commodity market in a station. A separate file Market.json is written to the same folder as the journal, containing full market price info.
 journal	MarketBuy	yes	Cargo	Trading	When Written: when purchasing goods in the market
@@ -200,15 +200,15 @@ journal	ReceiveText	yes			When written: when a text message is received from ano
 journal	RedeemVoucher	yes			When Written: when claiming payment for combat bounties and bonds
 journal	RefuelAll	yes			When Written: when refuelling (full tank)
 journal	RefuelPartial	yes			When Written: when refuelling (10%)
-journal	RenameSuitLoadout	yes			
+journal	RenameSuitLoadout	yes	Odyssey		
 journal	Repair	yes			When Written: when repairing the ship. When repairing on a FleetCarrier, you can get a list of the modules repaired
 journal	RepairAll	yes			When written: when repairing everything
 journal	RepairDrone	yes			When written: when the player's ship has been repaired by a repair drone. Each of the values indicate the amount of damage that has been repaired
 journal	Reputation	no			When written: at startup (after Rank and Progress). This gives the player's reputation (on a scale of -100..+100) with the superpowers
-journal	RequestPowerMicroResources	yes			When Written: when requesting power micro-resources.
+journal	RequestPowerMicroResources	yes	Odyssey		When Written: when requesting power micro-resources.
 journal	ReservoirReplenished	yes			When fuel is moved from one fuel tank to another
 journal	RestockVehicle	yes			When Written: when purchasing an SRV or Fighter
-journal	Resupply	yes			
+journal	Resupply	yes	Odyssey		
 journal	Resurrect	yes			When written: when the player restarts after death
 journal	SAAScanComplete	yes		Exploration	When written: after using the Surface Area Analysis Scanner
 journal	SAASignalsFound	yes			When written: when using Surface Area Analysis Scanner on a planet or rings
@@ -226,14 +226,14 @@ journal	SellExplorationData	yes		Exploration	When Written: when selling explorat
 journal	SellMicroResources	yes	Odyssey		This event is logged when a player sells Microresources for cash
 journal	SellOrganicData	yes	Odyssey	Exobiology	This event records that a player has sold organic data (see ScanOrganic)
 journal	SellShipOnRebuy	no			When written: When selling a stored ship to raise funds when on insurance/rebuy screen
-journal	SellSuit	yes			This event is logged when a player sells a flight suit
-journal	SellWeapon	yes			This event is logged when a player sells a hand weapon
+journal	SellSuit	yes	Odyssey		This event is logged when a player sells a flight suit
+journal	SellWeapon	yes	Odyssey		This event is logged when a player sells a hand weapon
 journal	SendText	yes			When written: when a text message is sent to another player
 journal	SetUserShipName	yes			When written: when assigning a name to the ship in Starport Services
 journal	SharedBookmarkToSquadron	no			
 journal	ShieldState	yes	Danger		When written: when shields are disabled in combat, or recharged
 journal	ShipLocker	no			Lists the contents of the ship locker, eg at startup. The full contents are written to a separate file, ShipLocker.json. The full list is also written into the journal at startup (if in a ship) and when boarding a ship. The shiplocker.json file is updated when the locker contents are changed.
-journal	ShipLockerMaterials	yes			Same as ShipLocker, but discontinued.
+journal	ShipLockerMaterials	yes	Odyssey		Same as ShipLocker, but discontinued.
 journal	ShipRedeemed	yes			When written: after a new ship has been redeemed
 journal	ShipTargeted	yes	Danger		When written: when the current player selects a new target
 journal	Shipyard	no			When written: when accessing shipyard in a station. The full price list is written to a separate file, in the same folder as the journal, Shipyard.json
@@ -260,18 +260,18 @@ journal	SuitLoadout	yes	Odyssey		This event is logged when starting on-foot or w
 journal	SupercruiseDestinationDrop	yes			When dropping out of supercruise at a targeted destination
 journal	SupercruiseEntry	yes			When written: entering supercruise from normal space
 journal	SupercruiseExit	yes			When written: leaving supercruise for normal space
-journal	SwitchSuitLoadout	yes			This event is logged when a player selects a different flight suit from the ship’s locker
+journal	SwitchSuitLoadout	yes	Odyssey		This event is logged when a player selects a different flight suit from the ship’s locker
 journal	Synthesis	yes			When written: when synthesis is used to repair or rearm
 journal	SystemsShutdown	yes			When written: when the player's ship systems shut down (eg in a Thargoid encounter)
 journal	TechnologyBroker	yes			When written: when using the Technology Broker to unlock new purchasable technology
 journal	Touchdown	yes			When written: landing on a planet surface
-journal	TradeMicroResources	yes			This event is logged when the player exchanges owned microresources to receive some other type of microresource
-journal	TransferMicroResources	yes			Written when transferring items between backpack and ship locker
+journal	TradeMicroResources	yes	Odyssey		This event is logged when the player exchanges owned microresources to receive some other type of microresource
+journal	TransferMicroResources	yes	Odyssey		Written when transferring items between backpack and ship locker
 journal	USSDrop	yes			When written: when dropping from Supercruise at a Unidentified Signal Source
 journal	UnderAttack	yes	Danger		When written: when under fire (same time as the Under Attack voice message)
 journal	Undocked	yes			When written: liftoff from a landing pad in a station, outpost or settlement
-journal	UpgradeSuit	yes			This event is logged when the player upgrades their flight suit
-journal	UpgradeWeapon	yes			
+journal	UpgradeSuit	yes	Odyssey		This event is logged when the player upgrades their flight suit
+journal	UpgradeWeapon	yes	Odyssey		
 journal	UseConsumable	yes	Odyssey		When using an item from the player’s inventory (backpack)
 journal	VehicleSwitch	yes			When written: when switching control between the main ship and a fighter
 journal	WingAdd	yes			When written: another player has joined the wing

@@ -99,6 +99,9 @@ public sealed record ChapterInputs
     /// <summary>The board into a ship the Commander's brief names, first in the plan; null for none.</summary>
     public AdventureTrigger? Board { get; init; }
 
+    /// <summary>Whether a stop may need Odyssey: a dock at an Odyssey settlement or a landing on a body with an atmosphere.</summary>
+    public bool Odyssey { get; init; } = true;
+
     /// <summary><see cref="ChapterTags"/> every place the chapter draws is limited to, where some candidate has them.</summary>
     public IReadOnlySet<string> Tags { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -142,6 +145,7 @@ public sealed record ChapterInputs
             Refused = story?.Refused ?? ask.Barred ?? [],
             Heading = ask.Rewrite?.Heading,
             ChapterSize = story?.ChapterSize,
+            Odyssey = OdysseyNeeds.Allowed(state, ask),
         };
     }
 

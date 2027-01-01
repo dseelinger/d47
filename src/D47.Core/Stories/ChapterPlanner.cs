@@ -840,7 +840,7 @@ public static class ChapterPlanner
         private IEnumerable<Stop> Docks() => places.Stations.Select(DockAt).OfType<Stop>();
 
         private Stop? DockAt(StationSummary station) =>
-            station is { Position: { } at, MarketId: not null, IsFixed: true }
+            station is { Position: { } at, MarketId: not null, IsFixed: true } && (inputs.Odyssey || !OdysseyNeeds.IsDock(station))
                 ? new Stop(
                     new AdventureTrigger
                     {
@@ -861,7 +861,7 @@ public static class ChapterPlanner
         private IEnumerable<Stop> Scans() => places.Bodies.Select(body => BodyStop(TriggerKind.Scan, body)).OfType<Stop>();
 
         private Stop? BodyStop(TriggerKind kind, BodySummary body) =>
-            body is { Position: { } at, BodyId: not null, SystemAddress: not null } && (kind == TriggerKind.Scan || body.IsLandable)
+            body is { Position: { } at, BodyId: not null, SystemAddress: not null } && (kind == TriggerKind.Scan || (body.IsLandable && (inputs.Odyssey || !OdysseyNeeds.IsLanding(body))))
                 ? new Stop(new AdventureTrigger { Kind = kind, SystemAddress = body.SystemAddress, BodyId = body.BodyId, System = body.SystemName, Body = body.Name }, at, TagsOf(body.SystemName))
                 : null;
 
@@ -889,7 +889,8 @@ public static class ChapterPlanner
                     stop.Position!.Value,
                     TagsOf(stop.System),
                     places.Stations.FirstOrDefault(listed => stop.MarketId is not null && listed.MarketId == stop.MarketId),
-                    Mission: true));
+                    Mission: true))
+                .Where(stop => inputs.Odyssey || stop.Station is null || !OdysseyNeeds.IsDock(stop.Station));
 
         private IReadOnlyList<string> TagsOf(string name) =>
             places.System(name) is { } found
