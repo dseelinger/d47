@@ -41,6 +41,7 @@ public static class AdventureWatch
             "CarrierLocation" => ObserveCarrier(seen, journalEvent.Raw),
             "Scan" => ObserveScan(seen, journalEvent.Raw),
             "CodexEntry" => ObserveCodex(seen, journalEvent),
+            "SAAScanComplete" => ObserveMap(seen, journalEvent),
             _ => new AdventureObservation(seen, [], false),
         };
     }
@@ -147,17 +148,34 @@ public static class AdventureWatch
         return new AdventureObservation(new Dictionary<string, string>(seen, StringComparer.Ordinal) { [key] = here }, [], false, known);
     }
 
-    /// <summary>A scan of a body no one has discovered is counted once per body; the body's class is its planet class, or "n" for a neutron star.</summary>
+    /// <summary>The system address and body id an event names, as one key, or null when it lacks either.</summary>
+    public static string? BodyKey(System.Text.Json.JsonElement raw) =>
+        raw.Long("SystemAddress") is { } address && raw.Int("BodyID") is { } body
+            ? $"{address.ToString(CultureInfo.InvariantCulture)}:{body.ToString(CultureInfo.InvariantCulture)}"
+            : null;
+
+    /// <summary>When the body with this <see cref="BodyKey"/> was last mapped, or null.</summary>
+    public static DateTimeOffset? MappedAt(IReadOnlyDictionary<string, string> seen, string body) =>
+        seen.TryGetValue($"mapped:{body}", out var at) && DateTimeOffset.TryParse(at, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var when) ? when : null;
+
+    /// <summary>A mapped body is remembered with the time it was mapped.</summary>
+    private static AdventureObservation ObserveMap(IReadOnlyDictionary<string, string> seen, JournalEvent journalEvent) =>
+        BodyKey(journalEvent.Raw) is { } body
+            ? new AdventureObservation(
+                new Dictionary<string, string>(seen, StringComparer.Ordinal) { [$"mapped:{body}"] = journalEvent.Timestamp.ToString("o", CultureInfo.InvariantCulture) }, [], false)
+            : new AdventureObservation(seen, [], false);
+
+    /// <summary>A scan of a body no one has discovered is counted once per body, and a navigation beacon's scan never; the body's class is its planet class, or "n" for a neutron star.</summary>
     private static AdventureObservation ObserveScan(IReadOnlyDictionary<string, string> seen, System.Text.Json.JsonElement raw)
     {
         if (!(raw.TryGetProperty("WasDiscovered", out var discovered) && discovered.ValueKind == System.Text.Json.JsonValueKind.False)
-            || raw.Long("SystemAddress") is not { } address
-            || raw.Int("BodyID") is not { } body)
+            || string.Equals(raw.String("ScanType"), "NavBeaconDetail", StringComparison.OrdinalIgnoreCase)
+            || BodyKey(raw) is not { } body)
         {
             return new AdventureObservation(seen, [], false);
         }
 
-        var key = $"discovered:{address.ToString(CultureInfo.InvariantCulture)}:{body.ToString(CultureInfo.InvariantCulture)}";
+        var key = $"discovered:{body}";
 
         if (seen.ContainsKey(key))
         {

@@ -93,7 +93,7 @@ public sealed class ChapterActivitiesAreDrawnFromAWeightedTableTests
     {
         foreach (var slots in Many(seed => Draw(seed, Ship(null))))
         {
-            Assert.DoesNotContain(slots, slot => slot.Kind is TriggerKind.Mine or TriggerKind.Map or TriggerKind.Sell or TriggerKind.Salvage or TriggerKind.Organic or TriggerKind.Srv);
+            Assert.DoesNotContain(slots, slot => slot.Kind is TriggerKind.Mine or TriggerKind.Map or TriggerKind.Signal or TriggerKind.Sell or TriggerKind.Salvage or TriggerKind.Organic or TriggerKind.Srv);
             Assert.DoesNotContain(slots, slot => slot.Family is { } family && (family.Contains("OnFoot", StringComparison.Ordinal) || family.Contains("Passenger", StringComparison.Ordinal) || family == "Mission_Sightseeing"));
             Assert.DoesNotContain(slots, slot => slot.Family is "Mission_Delivery" or "Mission_Collect" or "Mission_Mining" or "Mission_Smuggle" or "Mission_Piracy");
         }
@@ -107,6 +107,7 @@ public sealed class ChapterActivitiesAreDrawnFromAWeightedTableTests
 
         Assert.Contains(drawn, slot => slot.Kind == TriggerKind.Mine);
         Assert.Contains(drawn, slot => slot.Kind == TriggerKind.Map);
+        Assert.Contains(drawn, slot => slot.Kind == TriggerKind.Signal);
         Assert.Contains(drawn, slot => slot.Kind == TriggerKind.Srv);
         Assert.Contains(drawn, slot => slot.Kind == TriggerKind.Organic);
         Assert.Contains(drawn, slot => slot.Family == "Mission_PassengerVIP");

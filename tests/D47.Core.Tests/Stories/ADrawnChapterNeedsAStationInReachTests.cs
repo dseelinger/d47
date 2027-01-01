@@ -44,9 +44,10 @@ public sealed class ADrawnChapterNeedsAStationInReachTests
     }
 
     [Fact]
-    public void WithNoStationInReachTheUngatedRowsAreStillDrawn()
+    public void WithNoStationInReachTheRowsThatNeedNoStationAreStillDrawn()
     {
-        var kinds = Enumerable.Range(0, Seeds).SelectMany(seed => Draw((uint)seed, stationsInReach: false)).Select(slot => slot.Kind).ToHashSet();
+        var scanner = Ship with { Modules = [new ShipModule("Slot", "int_detailedsurfacescanner_tiny", true, 100, 1)] };
+        var kinds = Enumerable.Range(0, Seeds).SelectMany(seed => Draw((uint)seed, stationsInReach: false, ship: scanner)).Select(slot => slot.Kind).ToHashSet();
 
         Assert.Contains(TriggerKind.Organic, kinds);
         Assert.Contains(TriggerKind.Signal, kinds);
@@ -93,7 +94,7 @@ public sealed class ADrawnChapterNeedsAStationInReachTests
     public void AComfortChapterWithNeitherMineNorOrganicHasNoComfortSlot()
     {
         var statistics = Statistics("\"Combat\":{ \"Bounties_Claimed\":0 }");
-        var ungated = new[] { TriggerKind.Signal, TriggerKind.Codex, TriggerKind.NewCodexPicture, TriggerKind.CodexPicture, TriggerKind.Wreck, TriggerKind.Uss, TriggerKind.Salvage, TriggerKind.Boost, TriggerKind.Discover, TriggerKind.Organic };
+        var ungated = new[] { TriggerKind.Codex, TriggerKind.NewCodexPicture, TriggerKind.CodexPicture, TriggerKind.Wreck, TriggerKind.Uss, TriggerKind.Salvage, TriggerKind.Boost, TriggerKind.Discover, TriggerKind.Organic };
 
         foreach (var seed in Enumerable.Range(0, Seeds))
         {

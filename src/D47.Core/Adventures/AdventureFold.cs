@@ -52,6 +52,9 @@ public sealed record AdventureStanding
     /// <summary>The running total toward the current step when it is counted: events, or tons sold or refined.</summary>
     public int Counted { get; init; }
 
+    /// <summary>The bodies counted toward the current step when it is a <see cref="TriggerKind.Signal"/> one, by <see cref="AdventureWatch.BodyKey"/>.</summary>
+    public IReadOnlyList<string> Surveyed { get; init; } = [];
+
     /// <summary>How many of <see cref="Adventure.Events"/>, from the oldest, the fold has applied.</summary>
     public int EventsApplied { get; init; }
 
@@ -431,7 +434,12 @@ public static class AdventureFold
             TriggerKind.Signal =>
                 journalEvent.Kind is "SAASignalsFound"
                 && raw.Items("Signals").Any(signal => SameType(trigger.Filter, signal.String("Type")))
-                && AtBody(trigger, raw),
+                && AtBody(trigger, raw)
+                && standing is not null
+                && AdventureWatch.BodyKey(raw) is { } surveyed
+                && !standing.Surveyed.Contains(surveyed)
+                && AdventureWatch.MappedAt(standing.Seen, surveyed) is { } mapped
+                && mapped > StepAppeared(standing),
 
             TriggerKind.Wreck =>
                 journalEvent.Kind is "Touchdown"
@@ -797,7 +805,11 @@ public static class AdventureFold
 
             if (total < trigger.Count)
             {
-                return standing with { Counted = total };
+                return standing with
+                {
+                    Counted = total,
+                    Surveyed = trigger.Kind == TriggerKind.Signal && AdventureWatch.BodyKey(journalEvent.Raw) is { } surveyed ? [.. standing.Surveyed, surveyed] : standing.Surveyed,
+                };
             }
         }
 
@@ -843,6 +855,7 @@ public static class AdventureFold
             FiredBy = beat ? [.. standing.FiredBy, by] : standing.FiredBy,
             Reached = ending ?? standing.Reached,
             Counted = 0,
+            Surveyed = [],
         };
     }
 

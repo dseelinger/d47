@@ -31,7 +31,7 @@ public sealed class OnFootKillBondsAreSentToAFrontlineDeskTests
     public void TheDrawLeavesOutOnFootBondsWhenNoDeskIsInReach()
     {
         var ranks = new RankState { TakenAt = DateTimeOffset.UnixEpoch, Standings = [new RankStanding("Combat", 0), new RankStanding("Soldier", 0)] };
-        var ship = new ShipLoadout { Type = "cobramkiii", CargoCapacity = 64 };
+        var ship = new ShipLoadout { Type = "cobramkiii", CargoCapacity = 64, Modules = [new ShipModule("Slot", "int_detailedsurfacescanner_tiny", true, 100, 1)] };
 
         IReadOnlyList<DrawnActivity> Draw(uint seed, bool desk) =>
             ChapterDraw.Draw(CareerWeights.From(null, CareerStatistics.Empty), ranks, ship, odyssey: true, [], null, false, CareerStatistics.Empty, 0, seed, frontlineInReach: desk);

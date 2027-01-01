@@ -22,15 +22,22 @@ public sealed class ACountedObjectiveCanNameItsSystemTests
             }),
             AdventureFold.Apply);
 
-    private static JournalEvent Happening(TriggerKind kind, long address, DateTimeOffset at) => kind switch
+    private static JournalEvent[] Happening(TriggerKind kind, long address, DateTimeOffset at) => kind switch
     {
-        TriggerKind.Map =>
-            Event($$"""{ "timestamp":"{{Stamp(at)}}", "event":"SAAScanComplete", "BodyName":"A 1", "SystemAddress":{{address}}, "BodyID":4, "ProbesUsed":5, "EfficiencyTarget":6 }"""),
+        TriggerKind.Map => [Mapped(address, at)],
         TriggerKind.Signal =>
+        [
+            Mapped(address, at),
             Event($$"""{ "timestamp":"{{Stamp(at)}}", "event":"SAASignalsFound", "BodyName":"A 1", "SystemAddress":{{address}}, "BodyID":4, "Signals":[{"Type":"$SAA_SignalType_Biological;","Type_Localised":"Biological","Count":2}] }"""),
+        ],
         _ =>
+        [
             Event($$"""{ "timestamp":"{{Stamp(at)}}", "event":"ScanOrganic", "ScanType":"Analyse", "Genus":"$Codex_Ent_Aleoids_Genus_Name;", "Species":"$Codex_Ent_Aleoids_01_Name;", "SystemAddress":{{address}}, "Body":4 }"""),
+        ],
     };
+
+    private static JournalEvent Mapped(long address, DateTimeOffset at) =>
+        Event($$"""{ "timestamp":"{{Stamp(at)}}", "event":"SAAScanComplete", "BodyName":"A 1", "SystemAddress":{{address}}, "BodyID":4, "ProbesUsed":5, "EfficiencyTarget":6 }""");
 
     [Theory]
     [MemberData(nameof(Counted))]
@@ -38,7 +45,7 @@ public sealed class ACountedObjectiveCanNameItsSystemTests
     {
         var counted = new AdventureTrigger { Kind = kind, Count = 1, SystemAddress = Hollow, System = "Dyson's Hollow" };
 
-        var standing = Fold(counted, [Jump(Lantern, Accepted.AddMinutes(1)), Happening(kind, Hollow, Accepted.AddMinutes(2))]);
+        var standing = Fold(counted, [Jump(Lantern, Accepted.AddMinutes(1)), .. Happening(kind, Hollow, Accepted.AddMinutes(2))]);
 
         Assert.True(standing.IsDone);
     }
@@ -49,7 +56,7 @@ public sealed class ACountedObjectiveCanNameItsSystemTests
     {
         var counted = new AdventureTrigger { Kind = kind, Count = 1, SystemAddress = Hollow, System = "Dyson's Hollow" };
 
-        var standing = Fold(counted, [Jump(Lantern, Accepted.AddMinutes(1)), Happening(kind, Lantern, Accepted.AddMinutes(2))]);
+        var standing = Fold(counted, [Jump(Lantern, Accepted.AddMinutes(1)), .. Happening(kind, Lantern, Accepted.AddMinutes(2))]);
 
         Assert.False(standing.IsDone);
     }
@@ -60,7 +67,7 @@ public sealed class ACountedObjectiveCanNameItsSystemTests
     {
         var counted = new AdventureTrigger { Kind = kind, Count = 1 };
 
-        var standing = Fold(counted, [Jump(Lantern, Accepted.AddMinutes(1)), Happening(kind, Hollow, Accepted.AddMinutes(2))]);
+        var standing = Fold(counted, [Jump(Lantern, Accepted.AddMinutes(1)), .. Happening(kind, Hollow, Accepted.AddMinutes(2))]);
 
         Assert.True(standing.IsDone);
     }

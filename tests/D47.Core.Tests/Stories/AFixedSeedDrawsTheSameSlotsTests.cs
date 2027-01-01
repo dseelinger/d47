@@ -49,7 +49,7 @@ public sealed class AFixedSeedDrawsTheSameSlotsTests
         Assert.Equal(
             [
                 "Mission|Mission_Smuggle|3||True|||",
-                "Discover||3||False|||",
+                "Footfall||1||False|||",
                 "Event||2||False|Docked|StationType=Orbis|",
             ],
             Draw(53));

@@ -631,6 +631,7 @@ public sealed class AdventureBook(AdventureStore store, ILogger<AdventureBook> l
                 {
                     Adventure = rewritten,
                     Counted = 0,
+                    Surveyed = [],
                     Chosen = before.Chosen.Where(pair => pair.Key < from).ToDictionary(pair => pair.Key, pair => pair.Value),
                 };
 

@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: a story objective to survey bodies with signals now counts a body only when you map it while the objective is current, and counts each body once. Before, logging in or returning to a system you had already mapped could complete it. An objective to scan undiscovered bodies no longer counts the scans a navigation beacon gives you. New chapters ask you to survey signals only when your ship has a Detailed Surface Scanner.
+
 Added: when you board a ship or change its loadout, D47 warns you if deploying your hardpoints would shut down a module you need in a fight, such as "With hardpoints out this ship draws 1.4 megawatts more than its plant makes. The shield generator will shut down." It is said once per ship and loadout, and says nothing when your power priorities only shut down modules like the Fuel Scoop. Turn it off with **Power overdraw** under **Settings › Your core › In flight**, or say "stop calling out power overdraw".
 
 Fixed: ask "where do I source my missions" and D47 counts only the cargo you still have to deliver. Before, cargo you had already handed in was counted again. In a ship that needs a large pad, it now names only stations that have one.

@@ -56,6 +56,15 @@ public class ADiscoverObjectiveCountsEachNewBodyOnceTests
         Assert.True(Fold(null, 2, auto, Earthlike, Earthlike.Replace("\"BodyID\":4", "\"BodyID\":5", StringComparison.Ordinal)).IsDone);
     }
 
+    [Fact]
+    public void ANavigationBeaconsScansCountForNothing()
+    {
+        var beacon = Earthlike.Replace("Detailed", "NavBeaconDetail", StringComparison.Ordinal);
+
+        Assert.Equal(0, Fold(null, 2, beacon, beacon.Replace("\"BodyID\":4", "\"BodyID\":5", StringComparison.Ordinal)).Counted);
+        Assert.True(Fold(null, 1, beacon, Earthlike).IsDone);
+    }
+
     [Theory]
     [InlineData("Gas giant with water based life", 0)]
     [InlineData("N", 0)]

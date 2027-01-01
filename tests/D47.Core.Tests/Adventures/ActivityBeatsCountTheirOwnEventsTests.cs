@@ -16,8 +16,10 @@ public class ActivityBeatsCountTheirOwnEventsTests
     private static string Analyse(string scanType) =>
         $$"""{ "timestamp":"@", "event":"ScanOrganic", "ScanType":"{{scanType}}", "Genus":"$Codex_Ent_Aleoids_Genus_Name;" }""";
 
+    private const string Mapped = """{ "timestamp":"@", "event":"SAAScanComplete", "SystemAddress":1, "BodyID":4, "ProbesUsed":5, "EfficiencyTarget":6 }""";
+
     private static string Signals(params string[] types) =>
-        $$"""{ "timestamp":"@", "event":"SAASignalsFound", "Signals":[{{string.Join(",", types.Select(type => $$"""{ "Type":"{{type}}", "Count":1 }"""))}}] }""";
+        $$"""{ "timestamp":"@", "event":"SAASignalsFound", "SystemAddress":1, "BodyID":4, "Signals":[{{string.Join(",", types.Select(type => $$"""{ "Type":"{{type}}", "Count":1 }"""))}}] }""";
 
     private static string Touchdown(string destination) =>
         $$"""{ "timestamp":"@", "event":"Touchdown", "NearestDestination":"{{destination}}" }""";
@@ -45,16 +47,16 @@ public class ActivityBeatsCountTheirOwnEventsTests
     {
         var trigger = Of(TriggerKind.Signal, 1, "Thargoid");
 
-        Assert.Equal(1, Fold(trigger, Signals("$SAA_SignalType_Human;", "$SAA_SignalType_Geological;")).Current);
-        Assert.Equal(2, Fold(trigger, Signals("$SAA_SignalType_Human;", "$SAA_SignalType_Thargoid;")).Current);
+        Assert.Equal(1, Fold(trigger, Mapped, Signals("$SAA_SignalType_Human;", "$SAA_SignalType_Geological;")).Current);
+        Assert.Equal(2, Fold(trigger, Mapped, Signals("$SAA_SignalType_Human;", "$SAA_SignalType_Thargoid;")).Current);
     }
 
     [Fact]
     public void ARingHotspotSignalIsMatchedWithoutRegardToCase()
     {
-        Assert.Equal(2, Fold(Of(TriggerKind.Signal, 1, "Platinum"), Signals("Platinum")).Current);
-        Assert.Equal(2, Fold(Of(TriggerKind.Signal, 1, "tritium"), Signals("Tritium")).Current);
-        Assert.Equal(1, Fold(Of(TriggerKind.Signal, 1, "Platinum"), Signals("Tritium")).Current);
+        Assert.Equal(2, Fold(Of(TriggerKind.Signal, 1, "Platinum"), Mapped, Signals("Platinum")).Current);
+        Assert.Equal(2, Fold(Of(TriggerKind.Signal, 1, "tritium"), Mapped, Signals("Tritium")).Current);
+        Assert.Equal(1, Fold(Of(TriggerKind.Signal, 1, "Platinum"), Mapped, Signals("Tritium")).Current);
     }
 
     [Fact]
