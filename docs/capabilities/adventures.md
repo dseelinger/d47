@@ -364,8 +364,9 @@ the headset. The mini panel has no strip.
 
 An underlined objective has a description. Press it, on the strip, on the Stories tab or on the story's page, and a popup
 says how to complete it; Close returns you to where you were. Pressing the system's name still opens that system, and the
-glyph still copies it. Missions, rescue items, space kill bonds and the steps that stock a fleet carrier have a
-description. Any other objective, and a campaign action, is plain text.
+glyph still copies it. Every objective has a description except arriving somewhere, docking, a story choice, the steps of
+one named mission and a journal event step, which are plain text, as a campaign action is. A docking that stocks your fleet
+carrier does have one.
 
 ### Stopping, and starting again
 
@@ -1395,7 +1396,7 @@ Mark the objective the Commander's story is waiting on as done, as if the journa
 ### How to complete the objective
 
 Say "how do I do this objective", "how do I complete this objective" or "explain this objective", and d47 says the
-description the popup shows, with no language model needed. For an objective with no description, such as bounties, it says
+description the popup shows, with no language model needed. For an objective with no description, such as docking, it says
 the objective and its progress, then "I have no steps written for that one." It takes the same objective as "mark this
 objective done", and refuses when no story is under way, when your story is paused, and when more than one short story is
 under way. The model is refused this tool.

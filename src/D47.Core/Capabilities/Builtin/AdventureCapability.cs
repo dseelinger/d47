@@ -589,7 +589,7 @@ public static class AdventureCapability
                     Exercise =
                         "With a story waiting on an objective such as collect missions, say \"how do I do this "
                         + "objective\". The reply says how to complete it, with no language model needed. For an "
-                        + "objective with no description, such as bounties, the reply is the objective, its "
+                        + "objective with no description, such as docking at a station, the reply is the objective, its "
                         + "progress and \"I have no steps written for that one.\" With no story under way it is "
                         + "refused with \"No story is under way.\" The model cannot do this: it is refused if it "
                         + "asks.",

@@ -18,6 +18,9 @@ public sealed class TheCommanderCanAskHowToDoTheObjectiveTests
 
     private static readonly AdventureTrigger Bounties = new() { Kind = TriggerKind.Bounty, Count = 5 };
 
+    private static readonly AdventureTrigger Resist =
+        new() { Kind = TriggerKind.Event, Event = "Interdiction", Task = "resist an interdiction", Count = 2 };
+
     private static Adventure ShortStory(string key, string name, AdventureTrigger trigger) =>
         LanternRoute() with { Key = key, Name = name, StoryId = null, Beats = [Beat("The Work", null, trigger, "Done.")] };
 
@@ -66,12 +69,24 @@ public sealed class TheCommanderCanAskHowToDoTheObjectiveTests
     public void AnObjectiveWithNoDescriptionSaysItsProgressAndThatThereAreNoSteps()
     {
         using var fixtures = StoryFixtures.ScriptedWith();
+        Start(fixtures, "the-work", "The Work", Resist);
+
+        Assert.Null(ObjectiveHowTo.For(Resist));
+        Assert.Equal(
+            ($"Next: {Resist.Describe()}. {Resist.Progress(0)}. I have no steps written for that one.", (string?)null),
+            fixtures.Director.ObjectiveSteps("F1"));
+    }
+
+    [Fact]
+    public void AnObjectiveWhoseHandOffHasNoDescriptionStillSaysIt()
+    {
+        using var fixtures = StoryFixtures.ScriptedWith();
         Start(fixtures, "the-work", "The Work", Bounties);
 
-        Assert.Null(ObjectiveHowTo.For(Bounties));
-        Assert.Equal(
-            ($"Next: {Bounties.Describe()}. {Bounties.Progress(0)}. I have no steps written for that one.", (string?)null),
-            fixtures.Director.ObjectiveSteps("F1"));
+        var how = ObjectiveHowTo.For(Bounties)!;
+
+        Assert.DoesNotContain(how, Bounties.HandOff(), StringComparison.Ordinal);
+        Assert.Equal((how, (string?)null), fixtures.Director.ObjectiveSteps("F1"));
     }
 
     [Fact]

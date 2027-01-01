@@ -658,17 +658,16 @@ public sealed record AdventureTrigger
     public string HandOff() => WithShip(Kind switch
     {
         TriggerKind.Scan =>
-            $"Next: {Describe()} — the ship's own scanner from supercruise does it, or a close pass; no surface scanner is needed, and simply going there counts if you have scanned it before.",
+            $"Next: {Describe()} — the {ScanWays}",
         TriggerKind.Beacon =>
-            $"Next: collect the Ancient Key at the Guardian beacon in {System ?? BeaconName(SystemAddress) ?? Address(SystemAddress)}. Charge its three pylons with laser or railgun fire, all within a few minutes, then data-link scan the core it opens. It releases the key; collecting it completes the objective, and it needs a cargo scoop or collector limpet and 1 t of free cargo.{EasierWith()}",
+            $"Next: collect the Ancient Key at the Guardian beacon in {System ?? BeaconName(SystemAddress) ?? Address(SystemAddress)}. {BeaconWork()}",
         TriggerKind.Site when Filter == TouristSite => $"Next: {Describe()} with the ship's data-link scanner.",
         TriggerKind.Reach when Carrier == true =>
-            $"Next: fit a laser or railgun to the ship you take to the beacon in {System?.Trim() ?? "the Guardian beacon's system"}. Its pylons are charged by weapon fire before it can be scanned.",
+            $"Next: fit a laser or railgun to the ship you take to the beacon in {System?.Trim() ?? "the Guardian beacon's system"}. {PylonsNeedFire}",
         TriggerKind.Reach =>
             $"Next: {Describe()}: "
             + (Unarmed is null ? "a fuel scoop." : "a fuel scoop and a laser or railgun.")
-            + (Unarmed == true ? string.Empty : " Arriving there in any ship also counts.")
-            + EasierWith(),
+            + ArrivingOrEasier(),
         _ => WithHowTo(IsCounted
             ? $"Next: {Describe()}, counted from now. {Progress(0)}."
             : $"Next: {Describe()}."),
@@ -696,7 +695,7 @@ public sealed record AdventureTrigger
     /// <summary>Where a space kill bond is earned.</summary>
     public const string BondWhere = "Kill bonds are earned in a conflict zone, in a system at war or in civil war.";
 
-    private string WithHowTo(string next) => ObjectiveHowTo.For(this) is { } how ? $"{next} {how}" : next;
+    private string WithHowTo(string next) => ObjectiveHowTo.InHandOff(this) is { } how ? $"{next} {how}" : next;
 
     /// <summary>What counts as a rescue item and where it is found and handed in; the filter's item alone when it has one.</summary>
     public string RescueHowTo()
@@ -718,6 +717,21 @@ public sealed record AdventureTrigger
 
         return $"{what} scooped at signal sources — {sources} — and handed to the Search and Rescue contact at a station, outposts included.";
     }
+
+    /// <summary>What completes a <see cref="TriggerKind.Scan"/>, after the word "the".</summary>
+    internal const string ScanWays =
+        "ship's own scanner from supercruise does it, or a close pass; no surface scanner is needed, and simply going there counts if you have scanned it before.";
+
+    /// <summary>Why the ship taken to a beacon needs a weapon.</summary>
+    internal const string PylonsNeedFire = "Its pylons are charged by weapon fire before it can be scanned.";
+
+    /// <summary>What is done at the beacon of a <see cref="TriggerKind.Beacon"/>.</summary>
+    internal string BeaconWork() =>
+        $"Charge its three pylons with laser or railgun fire, all within a few minutes, then data-link scan the core it opens. It releases the key; collecting it completes the objective, and it needs a cargo scoop or collector limpet and 1 t of free cargo.{EasierWith()}";
+
+    /// <summary>For <see cref="TriggerKind.Reach"/>: whether arriving meets it and the jump range that helps, each sentence after a space.</summary>
+    internal string ArrivingOrEasier() =>
+        (Unarmed == true ? string.Empty : " Arriving there in any ship also counts.") + EasierWith();
 
     private string EasierWith() => JumpRange is > 0
         ? $" It is easier with a jump range of {JumpRange.GetValueOrDefault().ToString("0.0", CultureInfo.InvariantCulture)} light years or more."
@@ -810,10 +824,14 @@ public sealed record AdventureTrigger
     private string SuitMods(bool one) =>
         (string.IsNullOrWhiteSpace(Filter) ? string.Empty : Plain(Filter) + " ") + (one ? "suit mod" : "suit mods");
 
+    /// <summary>Whether a <see cref="TriggerKind.Wreck"/> waits for a crashed Thargoid ship.</summary>
+    internal bool IsThargoidWreck =>
+        string.IsNullOrWhiteSpace(Filter) || string.Equals(Filter.Trim(), "Unknown", StringComparison.OrdinalIgnoreCase);
+
     private string Wrecks(bool one) =>
-        string.IsNullOrWhiteSpace(Filter) || string.Equals(Filter.Trim(), "Unknown", StringComparison.OrdinalIgnoreCase)
+        IsThargoidWreck
             ? one ? "crashed Thargoid ship" : "crashed Thargoid ships"
-            : $"{Filter.Trim()} {(one ? "wreck" : "wrecks")}";
+            : $"{Filter?.Trim()} {(one ? "wreck" : "wrecks")}";
 
     private string Cargo(bool one) =>
         (string.IsNullOrWhiteSpace(Filter) ? string.Empty : Plain(Filter) + " ") + (one ? "cargo canister" : "cargo canisters");

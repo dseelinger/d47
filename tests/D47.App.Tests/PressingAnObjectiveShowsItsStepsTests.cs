@@ -25,6 +25,9 @@ public sealed class PressingAnObjectiveShowsItsStepsTests
 
     private static readonly AdventureTrigger Bounties = new() { Kind = TriggerKind.Bounty, Count = 5 };
 
+    private static readonly AdventureTrigger Resist =
+        new() { Kind = TriggerKind.Event, Event = "Interdiction", Task = "resist an interdiction", Count = 5 };
+
     /// <summary>The first step of a stock objective, which names a system.</summary>
     private static readonly AdventureTrigger Buy =
         CarrierStock.Steps(CarrierStock.Goods.First(good => good.Rare is not null), 12, null)[0];
@@ -96,15 +99,28 @@ public sealed class PressingAnObjectiveShowsItsStepsTests
     }
 
     [AvaloniaFact]
-    public void AnObjectiveWithNoDescriptionStaysText()
+    public void ABountyObjectiveOpensIt()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);
 
         var surface = Open(TriggerKind.Bounty, trigger: Bounties);
 
+        OpensAndCloses(surface.Panel, Assert.Single(Links(surface.Panel, strip: true)), Bounties);
+        OpensAndCloses(surface.Panel, Assert.Single(Links(surface.Panel, strip: false)), Bounties);
+
+        surface.Window.Close();
+    }
+
+    [AvaloniaFact]
+    public void AnObjectiveWithNoDescriptionStaysText()
+    {
+        using var look = AppLook.Put(ThemeCatalog.Elite, null);
+
+        var surface = Open(TriggerKind.Event, trigger: Resist);
+
         Assert.Empty(Links(surface.Panel, strip: true));
         Assert.Empty(Links(surface.Panel, strip: false));
-        Assert.NotNull(Starting(surface.Panel, "Bounties: 0 of 5"));
+        Assert.NotNull(Starting(surface.Panel, "Resist an interdiction: 0 of 5"));
 
         ReadChapter(surface);
 
