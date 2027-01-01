@@ -34,7 +34,7 @@ nav_order: 206
  <rect x="20" y="30" width="840" height="100" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
  <text x="440" y="70" text-anchor="middle" font-size="16" fill="var(--text)">The route only knows biology that somebody has already surveyed and reported.</text>
  <text x="440" y="100" text-anchor="middle" font-size="15" fill="var(--text-muted)">The first-footfall bonus goes to whoever landed first, so it is not on offer here.</text>
- <text x="440" y="172" text-anchor="middle" font-size="16" fill="var(--text)">For undiscovered biology, read a system name instead.</text>
+ <text x="440" y="172" text-anchor="middle" font-size="16" fill="var(--text)">For undiscovered systems, say “find an undiscovered system”.</text>
 </svg>
 </section>
 <section>
@@ -102,7 +102,8 @@ the galaxy map.
 
 The route is built from biology somebody has already surveyed and reported. The first-footfall
 bonus is paid only where nobody has landed, so it is never part of these figures. For undiscovered
-systems, [read a system name](capabilities/system-names.html) instead.
+systems, say "find an undiscovered system" instead: see
+[Galaxy search](capabilities/galaxy.html#find_undiscovered_system).
 
 The tool schema is on [Exobiology](capabilities/exobiology.html), and the next-stop command on
 [Route planning](capabilities/routes.html).

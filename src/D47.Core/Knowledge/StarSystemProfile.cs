@@ -55,6 +55,20 @@ public interface IStarSystemService
     /// </summary>
     Task<IReadOnlyList<PowerSystem>> RivalSystemsNearAsync(string power, string system, double lightYears, DateTimeOffset since, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PowerSystem>>([]);
+
+    /// <summary>
+    /// The systems on record within a distance of a position, nearest first, at most
+    /// <see cref="UndiscoveredSearch.MostPerRequest"/>.
+    /// </summary>
+    Task<RecordedNeighbourhood> RecordedNearAsync(StarPosition position, double lightYears, CancellationToken cancellationToken) =>
+        Task.FromResult(new RecordedNeighbourhood([], Complete: true));
+
+    /// <summary>
+    /// Which of these system addresses are on record. Takes at most <see cref="UndiscoveredSearch.MostPerRequest"/>
+    /// and asks about them in one request.
+    /// </summary>
+    Task<IReadOnlyList<RecordedSystem>> RecordedAmongAsync(IReadOnlyCollection<long> systemAddresses, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<RecordedSystem>>([]);
 }
 
 /// <summary>A system whose name matched what was typed.</summary>

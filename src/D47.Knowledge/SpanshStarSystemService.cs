@@ -351,6 +351,64 @@ public sealed class SpanshStarSystemService : IStarSystemService, IDisposable
         return [.. found.Where(rival => !string.Equals(rival.ControllingPower, power, StringComparison.OrdinalIgnoreCase))];
     }
 
+    public async Task<RecordedNeighbourhood> RecordedNearAsync(
+        StarPosition position,
+        double lightYears,
+        CancellationToken cancellationToken)
+    {
+        var (systems, total) = await RecordedSystemsAsync(
+            SpanshRequest.SystemsNear(position, lightYears, UndiscoveredSearch.MostPerRequest),
+            cancellationToken).ConfigureAwait(false);
+
+        return new RecordedNeighbourhood(
+            systems,
+            Complete: total is { } count ? count <= systems.Count : systems.Count < UndiscoveredSearch.MostPerRequest);
+    }
+
+    public async Task<IReadOnlyList<RecordedSystem>> RecordedAmongAsync(
+        IReadOnlyCollection<long> systemAddresses,
+        CancellationToken cancellationToken) =>
+        (await RecordedSystemsAsync(SpanshRequest.SystemsByAddress(systemAddresses), cancellationToken)
+            .ConfigureAwait(false)).Systems;
+
+    /// <summary>Keeps every row with an address, named or not: a dropped row would read as a system with no record.</summary>
+    private async Task<(IReadOnlyList<RecordedSystem> Systems, int? Total)> RecordedSystemsAsync(
+        string body,
+        CancellationToken cancellationToken)
+    {
+        using var content = new StringContent(body, Encoding.UTF8, "application/json");
+
+        using var document = await SpanshGalaxyService.SendAsync(
+            _logger,
+            token => _http.PostAsync("api/systems/search", content, token),
+            "the galaxy search",
+            cancellationToken,
+            budget: DumpBudget).ConfigureAwait(false);
+
+        var root = document!.RootElement;
+        var systems = new List<RecordedSystem>();
+
+        foreach (var result in root.Items("results"))
+        {
+            if (result.Long("id64") is not { } address)
+            {
+                continue;
+            }
+
+            var name = result.String("name") ?? string.Empty;
+
+            systems.Add(new RecordedSystem(
+                name,
+                address,
+                result.Double("distance"),
+                result.Int("body_count"),
+                result.Long("population") ?? 0,
+                result.Bool("needs_permit") || PermitSystemTable.Locked(name)));
+        }
+
+        return (systems, root.Int("count"));
+    }
+
     private async Task<IReadOnlyList<PowerSystem>> PowerSystemsAsync(string body, CancellationToken cancellationToken)
     {
         using var content = new StringContent(body, Encoding.UTF8, "application/json");

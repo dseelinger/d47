@@ -139,6 +139,10 @@ public sealed partial class NoTextNamesAThirdPartyServiceGateTests
                 case MethodDeclarationSyntax { Identifier.Text: "StockLeftOutSaid" } when relative == "D47.Core/Capabilities/Builtin/GalaxyCapability.cs":
                     return true;
 
+                // The answer that a system has no record names the service that has none (#3091).
+                case MethodDeclarationSyntax { Identifier.Text: "DescribeUndiscovered" } when relative == "D47.Core/Capabilities/Builtin/GalaxyCapability.cs":
+                    return true;
+
                 case MethodDeclarationSyntax { Identifier.Text: "LeftOutSaid" } when relative == "D47.Core/Knowledge/OutfittingStockCheck.cs":
                     return true;
 

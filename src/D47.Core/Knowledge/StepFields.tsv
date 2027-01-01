@@ -1611,6 +1611,7 @@ ToolRun	Tool	string	find_phrase	no
 ToolRun	Tool	string	find_podcasts	no
 ToolRun	Tool	string	find_rare_run	no
 ToolRun	Tool	string	find_signal	no
+ToolRun	Tool	string	find_undiscovered_system	no
 ToolRun	Tool	string	focus_the_game	no
 ToolRun	Tool	string	forget_learned_phrase	no
 ToolRun	Tool	string	forget_memory	no

@@ -73,6 +73,11 @@ public sealed partial record SystemName(string Value)
     /// <summary>Which system within the boxel.</summary>
     public int? SystemNumber { get; private init; }
 
+    /// <summary>The name of the system with this number in the same boxel; the name itself where it is not procedural.</summary>
+    public string Renumbered(int number) => IsProcedural
+        ? Value.TrimEnd([.. "0123456789"]) + number.ToString(CultureInfo.InvariantCulture)
+        : Value;
+
     /// <summary>The side of this system's boxel, in light years.</summary>
     public int? BoxLightYears { get; private init; }
 

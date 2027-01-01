@@ -542,6 +542,23 @@ public static class GalaxyCapability
             },
             new ToolDefinition
             {
+                Name = FindUndiscoveredTool,
+                Exercise =
+                    "Outside the bubble, say \"find an undiscovered system near here\". The reply names up to three "
+                    + "systems with no record, each with the distance it is within, and says they are "
+                    + "probably undiscovered. Say \"set a course\" and the galaxy map plots to the first.",
+                Description =
+                    "Up to three systems near the Commander that are probably undiscovered: numbers missing from the "
+                    + "system names on the galaxy record. Where there is none, the nearest recorded systems with no "
+                    + "body count, which somebody has already reported. Tell the Commander what the claim rests on.",
+                Parameters = [],
+                Commands = [.. FindUndiscoveredPhrases.Select(phrase => new ToolCommandPhrase(phrase))],
+                Handler = (_, cancellationToken) =>
+                    FindUndiscoveredAsync(
+                        systems, currentPosition, currentAddress, Visits(visits, gameState), lastFound, cancellationToken),
+            },
+            new ToolDefinition
+            {
                 Name = "find_nearest_station",
                 Exercise =
                     "Ask D47 where to buy a Frame Shift Drive. The reply names the nearest station selling "
@@ -1840,6 +1857,83 @@ public static class GalaxyCapability
                 + "That is not proof the Commander has never been there."),
             _ => ToolResult.Error("I can't read Elite's list of visited systems for this Commander on this PC."),
         };
+    }
+
+    public const string FindUndiscoveredTool = "find_undiscovered_system";
+
+    private static readonly string[] FindUndiscoveredPhrases =
+    [
+        "find an undiscovered system", "find an undiscovered system near here", "find me an undiscovered system",
+    ];
+
+    private static async Task<ToolResult> FindUndiscoveredAsync(
+        IStarSystemService? systems,
+        Func<Journal.StarPosition?>? currentPosition,
+        Func<long?>? currentAddress,
+        Func<long, Journal.VisitLookup> visits,
+        Conversation.LastFoundSystem? lastFound,
+        CancellationToken cancellationToken)
+    {
+        if (systems is null)
+        {
+            return ToolResult.Error(Unavailable);
+        }
+
+        if (currentPosition?.Invoke() is not { } here)
+        {
+            return ToolResult.Error(
+                "I don't know where the Commander is right now, so I can't look for systems nearby.");
+        }
+
+        var current = currentAddress?.Invoke();
+
+        try
+        {
+            var found = await UndiscoveredSearch.FindAsync(
+                systems,
+                here,
+                address => address == current || visits(address).State == Journal.VisitState.Visited,
+                cancellationToken).ConfigureAwait(false);
+
+            lastFound?.Remember(found.Gaps.FirstOrDefault()?.Name ?? found.Uncounted.FirstOrDefault()?.Name);
+
+            return ToolResult.Ok(DescribeUndiscovered(found));
+        }
+        catch (GalaxyUnavailableException ex)
+        {
+            return ToolResult.Error(ex.Message);
+        }
+    }
+
+    internal static string DescribeUndiscovered(UndiscoveredSystems found)
+    {
+        if (found.Gaps.Count > 0)
+        {
+            var named = found.Gaps.Select(gap =>
+                $"{gap.Name}, within {Math.Ceiling(gap.WithinLightYears).ToString("N0", CultureInfo.InvariantCulture)} light years");
+
+            return (found.Gaps.Count == 1
+                       ? "One system near you has no record on Spansh, so it is probably undiscovered: "
+                       : $"{found.Gaps.Count} systems near you have no record on Spansh, so they are probably undiscovered: ")
+                   + $"{string.Join("; ", named)}. Somebody who did not upload may have been there. {OfferCourse(found.Gaps[0].Name)}";
+        }
+
+        if (found.Uncounted.Count > 0)
+        {
+            var named = found.Uncounted.Select(system =>
+                $"{system.Name}, {system.Distance?.ToString("N2", CultureInfo.InvariantCulture)} light years");
+
+            return "I found no unvisited system missing from the record near you. "
+                   + (found.Uncounted.Count == 1
+                       ? "One system is on record with no body count: "
+                       : $"{found.Uncounted.Count} systems are on record with no body count: ")
+                   + $"{string.Join("; ", named)}. {OfferCourse(found.Uncounted[0].Name)}";
+        }
+
+        return $"I looked for undiscovered systems and found nothing within {found.SearchedLightYears} light years.";
+
+        static string OfferCourse(string system) =>
+            $"Say \"{CommunityGoalCourse.SetCourse}\" to plot to {system}.";
     }
 
     /// <summary>"3 times, last on 2 October 2026." — the tail of both visit answers.</summary>

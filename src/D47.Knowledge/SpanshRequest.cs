@@ -581,6 +581,27 @@ internal static class SpanshRequest
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
+    /// <summary>The systems within a distance of a position, nearest first.</summary>
+    public static string SystemsNear(StarPosition position, double lightYears, int size)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+
+        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = false }))
+        {
+            writer.WriteStartObject();
+            writer.WriteStartObject("filters");
+            WriteDistance(writer, lightYears);
+            writer.WriteEndObject();
+            WriteSort(writer, null);
+            writer.WriteNumber("size", size);
+            writer.WriteNumber("page", 0);
+            WriteReference(writer, null, position);
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
     /// <summary>The systems an Exploited, Fortified or Stronghold state covers within a distance, nearest first.</summary>
     public static string PowerplayNear(string referenceSystem, double lightYears)
     {

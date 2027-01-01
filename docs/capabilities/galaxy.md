@@ -1000,6 +1000,51 @@ With no `system`, or the name of the system the Commander is in, it checks that 
 Spansh. Any other name has to be turned into a system address by Spansh, so without it d47 says it can
 only check the system the Commander is in.
 
+#### `find_undiscovered_system`
+
+Name up to three systems near the Commander that are probably undiscovered. It takes no parameters.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
+```
+
+Saying "find an undiscovered system", "find an undiscovered system near here" or "find me an
+undiscovered system" is answered without a language model. "Set a course" then plots to the first
+system named.
+
+Spansh lists only systems somebody has reported, so d47 works out the missing ones from their
+numbers. A system's address holds the box of space it is in, called a boxel, and its number in that
+box, which is the last number in its name. Numbers run from 0, so one that is missing below the
+highest on record is probably a real system nobody has uploaded.
+
+```csharp
+public static Boxel Of(long systemAddress)
+```
+
+d47 asks Spansh for the 500 recorded systems nearest the Commander, within 100 light years, then asks
+once more about every number below the highest in the nearest boxels, up to 500 numbers. What the
+second answer leaves out has no record. These boxels are left out:
+
+- mass codes other than b, c and d
+- any holding a system with a name of its own, a system that needs a permit, or two sector names
+- any whose sector name ends in "Sector", because hand-placed stars leave numbers unused there
+
+Systems the Commander has visited are left out, as is the one they are in. The answer names one
+system per boxel. The position of a system with no record is not known, so its distance is given as
+"within" the distance to the farthest corner of its boxel:
+
+```csharp
+"One system near you has no record on Spansh, so it is probably undiscovered: "
+```
+
+Somebody who did not upload may still have been there, and the answer says so.
+
+With no such system, the answer names up to three of the nearest recorded systems that have no
+body count, are unpopulated, need no permit and are unvisited. It does not call those undiscovered.
+With none of those either, it says how far it looked and that it found nothing, which is the usual
+answer within 500 light years of Sol. In crowded space the nearest 500 systems reach less than 100
+light years.
+
 #### `get_bgs_tick`
 
 When the last BGS tick was. It reads the time held from the tick detector and fetches nothing.

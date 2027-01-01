@@ -208,7 +208,7 @@ public static class ExobiologyCapability
                     "Plot a circuit through systems with known, already-surveyed biology, with the "
                     + "species on each body and what each is worth. The route avoids Thargoid systems. "
                     + "Everything on it has been visited by somebody, so none of it can be a first footfall — for undiscovered systems, "
-                    + "read a system name instead.",
+                    + "use find_undiscovered_system instead.",
                 Parameters =
                 [
                     ToolParameter.Text("from", "System to start from. Leave out to start where the Commander is."),

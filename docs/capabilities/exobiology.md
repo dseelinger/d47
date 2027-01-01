@@ -128,7 +128,7 @@ nav_order: 118
  <text x="660" y="134" text-anchor="middle" font-size="15" fill="var(--text-muted)">nobody has been</text>
  <text x="440" y="196" text-anchor="middle" font-size="17" font-weight="700" fill="var(--accent)">So every plot says so in its own last line.</text>
 </svg>
-<p class="body">A route holds only systems someone has already surveyed, so the plan says so: “Every stop has already been surveyed by somebody, so none of it is a first footfall.” For undiscovered systems, read a system name instead, which needs no network.</p>
+<p class="body">A route holds only systems someone has already surveyed, so the plan says so: “Every stop has already been surveyed by somebody, so none of it is a first footfall.” For undiscovered systems, say “find an undiscovered system” instead.</p>
 </section>
 </div></div>
 </details>
@@ -333,8 +333,9 @@ visited and uploaded; the 5× first-footfall bonus only happens where nobody has
 cannot both be satisfied, so every plot says so in its own last line rather than leaving you to work
 it out somewhere expensive.
 
-If undiscovered systems are what you are after, [read a system name](system-names.md) instead — that
-works with no network at all, which is the point of it.
+If undiscovered systems are what you are after, say "find an undiscovered system" instead:
+[`find_undiscovered_system`](galaxy.md#find_undiscovered_system) names systems near you that nobody has
+put on record.
 
 A plotted route is kept as the last exobiology plan, the way a Road to Riches loop is. The
 **Exobiology** card on the Astrometrics tab's Plan page plots one and shows it again with **Show most

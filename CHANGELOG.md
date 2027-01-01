@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: say "find an undiscovered system" and D47 names up to three systems near you that nobody has reported to Spansh, each with the distance it is within. It works them out from the numbers missing from the names of the systems around you, so they are probably undiscovered, but somebody who did not upload may have been there. Where there are none, it names the nearest systems on record with no body count instead. "Set a course" then plots to the first. Close to Sol the usual answer is that it found nothing. No language model is needed.
+
 Added: D47 warns you when Elite loses a controller. If Elite starts and cannot find a controller your bindings use, D47 says so and tells you not to rebind, because rebinding overwrites the bindings you still have. It also warns you when Elite switches from your own bindings to a default set, and names your saved binding profiles. Turn both off with **Lost controllers and bindings** under **Settings › Your core › Callouts**, or say "stop calling out lost controllers".
 
 Changed: on **Media › Podcasts**, **Oldest first** and **Newest first** can always be pressed and sort the episode list, in the window and on the big panel. Each show keeps its own order, and a show you have not set is newest first. "Play another episode when one ends" is now **Autoplay**. Autoplay and **Next episode** play the next unfinished episode down the list as it is sorted, so on a show you have not set they now move to older episodes. Say "autoplay on", "autoplay off", "autoplay newest first" or "autoplay oldest first"; the "continuous play" phrases still work.
