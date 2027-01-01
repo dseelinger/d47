@@ -223,8 +223,10 @@ An unlock line brings its cost lines: proposing it also proposes a `have` line f
 line for each commodity the broker asks for, and you accept or decline them together. A cost line already on the
 list is not added again.
 
-Names are compared without case, spaces or punctuation, and only an exact match counts; the system of a
-`primaryPort` line is compared with its spaces and punctuation. The line
+Station and goods names are compared without case, spaces or punctuation, and only an exact match counts.
+System names, on every line that names one, must have the same words and numbers in the same order: case,
+apostrophes, extra spaces, and whether a space or a hyphen separates two words make no difference, so
+"ab c d1 23" is AB-C d1-23, and AB-C d12-3 is another system. The line
 says what it is waiting for — *Ticks when you buy 5 Hydrogen Fuel at Jameson Memorial · 2 of 5 so
 far*. A watch never unticks a line. Unticking one by hand starts the count again from that moment.
 An event written while D47 was closed and before the newest journal file began is never seen; the

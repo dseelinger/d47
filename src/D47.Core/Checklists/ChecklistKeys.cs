@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 
 namespace D47.Core.Checklists;
 
@@ -107,4 +108,37 @@ public static class ChecklistKeys
         string.IsNullOrWhiteSpace(text)
             ? string.Empty
             : new string([.. text.ToLowerInvariant().Where(char.IsLetterOrDigit)]);
+
+    /// <summary>
+    /// A system name as lower-case words with one space between them: "AB-C d1-23" is "ab c d1 23". Apostrophes
+    /// are dropped, a plus sign is a word of its own because "BD+02 305" is not "BD-02 305", and anything else
+    /// that is not a letter or digit separates words.
+    /// </summary>
+    public static string SystemName(string? name)
+    {
+        var words = new StringBuilder();
+
+        foreach (var character in (name ?? string.Empty).ToLowerInvariant())
+        {
+            if (char.IsLetterOrDigit(character))
+            {
+                words.Append(character);
+            }
+            else if (character == '+')
+            {
+                words.Append(" + ");
+            }
+            else if (character is not ('\'' or '\u2018' or '\u2019'))
+            {
+                words.Append(' ');
+            }
+        }
+
+        return string.Join(' ', words.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    /// <summary>Whether two names are the same system, compared after <see cref="SystemName"/>. A blank name matches nothing.</summary>
+    public static bool SameSystem(string? one, string? other) =>
+        SystemName(one) is { Length: > 0 } name
+        && string.Equals(name, SystemName(other), StringComparison.Ordinal);
 }

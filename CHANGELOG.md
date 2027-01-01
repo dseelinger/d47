@@ -30,6 +30,8 @@ Added: ask for a colony chain on your checklist, such as "plan a chain of coloni
 
 Added: D47 warns you when stolen cargo comes aboard your ship, such as "That gallite is stolen. A security scan with it aboard can mean a fine." Each kind of cargo is said once until your hold has no stolen cargo, and cargo that an illegal mission asks for is not mentioned. Ask "is any of my cargo stolen" to hear what is aboard, with no language model needed. Turn the warning off with **Stolen cargo** under **Settings › Your core › In flight**, or say "stop calling out stolen cargo".
 
+Fixed: a checklist line that waits for you to reach a system, or dock in one, no longer ticks in another system whose name has the same letters and digits, such as AB-C d12-3 for AB-C d1-23. A name without its hyphens, such as "ab c d1 23", still matches. Station and goods names are compared as before.
+
 Added: save, open and follow routes by voice. Say "save this trade route as tritium loop", "list my saved routes", "open the tritium loop route" or "follow the tritium loop route". Following a saved route starts it again from its first stop, in place of the plotted route of the same kind, so "plot next trade stop" works from it. The saved route itself does not change. If a trade or outfitting route was plotted more than a day ago, D47 says how long ago. Listing your saved routes needs no language model; the other three do.
 
 Fixed: ask who grades an on-foot modification, such as "who grades night vision", and D47 names every engineer who offers it. Before, for 18 modifications it named only the engineer in Colonia, and the MODULES AND GRADES filter on **Commander › Assets › Engineers** listed each of them twice.

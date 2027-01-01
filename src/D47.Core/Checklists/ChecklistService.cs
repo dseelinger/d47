@@ -2000,12 +2000,12 @@ public sealed class ChecklistService(
 
         var open = Document.Items
             .Where(item => item is { State: ChecklistState.Open, Watch.Kind: ChecklistWatchKind.PrimaryPort })
-            .Select(item => item.Watch!.Subject)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .Select(item => ChecklistKeys.SystemName(item.Watch!.Subject))
+            .ToHashSet(StringComparer.Ordinal);
 
         var wanted = claims
             .Select((system, index) => (System: system, From: index == 0 ? start : claims[index - 1]))
-            .Where(claim => !open.Contains(claim.System))
+            .Where(claim => !open.Contains(ChecklistKeys.SystemName(claim.System)))
             .ToList();
 
         if (wanted.Count == 0)

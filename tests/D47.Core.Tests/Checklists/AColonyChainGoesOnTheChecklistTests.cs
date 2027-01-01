@@ -97,6 +97,18 @@ public class AColonyChainGoesOnTheChecklistTests
     }
 
     [Fact]
+    public void APortTicksALineThatSpellsItsSystemWithSpaces()
+    {
+        var (game, checklists) = Started();
+        Accept(checklists, "Home", "col 285 sector ab c d1 23");
+
+        Apply(game, checklists, Arrive("Col 285 Sector AB-C d1-23"));
+        Apply(game, checklists, Depot(complete: true));
+
+        Assert.Equal(ChecklistState.Done, Assert.Single(checklists.Document.Items).State);
+    }
+
+    [Fact]
     public void APortFinishedWhileD47WasClosedTicksFromHistoryAfterASaveAndALoad()
     {
         var (_, before) = Started();

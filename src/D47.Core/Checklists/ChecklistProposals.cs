@@ -230,9 +230,14 @@ public sealed class ChecklistProposalStore(string path, IFileSystem files, ILogg
         one is null || other is null
             ? one is null && other is null
             : one.Kind == other.Kind
-              && string.Equals(ChecklistKeys.Compact(one.Subject), ChecklistKeys.Compact(other.Subject), StringComparison.Ordinal)
-              && string.Equals(ChecklistKeys.Compact(one.Place), ChecklistKeys.Compact(other.Place), StringComparison.Ordinal)
+              && SameName(one.Subject, other.Subject, system: one.Kind is ChecklistWatchKind.Arrive or ChecklistWatchKind.PrimaryPort)
+              && SameName(one.Place, other.Place, system: one.Kind == ChecklistWatchKind.Dock)
               && one.Quantity == other.Quantity;
+
+    private static bool SameName(string? one, string? other, bool system) =>
+        system
+            ? string.Equals(ChecklistKeys.SystemName(one), ChecklistKeys.SystemName(other), StringComparison.Ordinal)
+            : string.Equals(ChecklistKeys.Compact(one), ChecklistKeys.Compact(other), StringComparison.Ordinal);
 
     private static int Next(IEnumerable<ChecklistProposal> pending)
     {

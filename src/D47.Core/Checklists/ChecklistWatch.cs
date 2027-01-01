@@ -33,7 +33,10 @@ public enum ChecklistWatchKind
 }
 
 /// <summary>One journal condition on an authored line; the line ticks when it is met.</summary>
-/// <param name="Subject">The station, system or commodity, compared after <see cref="ChecklistKeys.Compact"/>.</param>
+/// <param name="Subject">
+/// The station, system or commodity. A system is compared with <see cref="ChecklistKeys.SameSystem"/>, the others
+/// after <see cref="ChecklistKeys.Compact"/>.
+/// </param>
 public sealed record ChecklistWatch(ChecklistWatchKind Kind, string Subject)
 {
     /// <summary>The system for <see cref="ChecklistWatchKind.Dock"/>, the station for a buy or a sale.</summary>
@@ -189,15 +192,15 @@ public static class ChecklistWatching
 
     /// <summary>
     /// A tick for a <see cref="ChecklistWatchKind.PrimaryPort"/> watch whose system has a finished construction
-    /// site, or null. Nothing else can be built in a system before its primary port. The system is compared with
-    /// its punctuation, because "AB-C d1-23" and "AB-C d12-3" are different systems.
+    /// site, or null. Nothing else can be built in a system before its primary port.
     /// </summary>
     public static ChecklistWatchOutcome? PortFinished(ChecklistWatch watch, ColonisationSites sites)
     {
         ArgumentNullException.ThrowIfNull(watch);
         ArgumentNullException.ThrowIfNull(sites);
 
-        return watch.Kind == ChecklistWatchKind.PrimaryPort && sites.InSystem(watch.Subject).Any(site => site.Complete)
+        return watch.Kind == ChecklistWatchKind.PrimaryPort
+               && sites.All.Any(site => site.Complete && ChecklistKeys.SameSystem(site.StarSystem, watch.Subject))
             ? new ChecklistWatchOutcome(watch, true, PortIsFinished(watch))
             : null;
     }
@@ -215,12 +218,12 @@ public static class ChecklistWatching
             case (ChecklistWatchKind.Dock, "Docked"):
                 return (Same(journalEvent.String("StationName"), watch.Subject)
                         || Same(journalEvent.Named("StationName"), watch.Subject))
-                       && (watch.Place is null || Same(journalEvent.String("StarSystem"), watch.Place))
+                       && (watch.Place is null || ChecklistKeys.SameSystem(journalEvent.String("StarSystem"), watch.Place))
                     ? 1
                     : null;
 
             case (ChecklistWatchKind.Arrive, "FSDJump" or "CarrierJump"):
-                return Same(journalEvent.String("StarSystem"), watch.Subject) ? 1 : null;
+                return ChecklistKeys.SameSystem(journalEvent.String("StarSystem"), watch.Subject) ? 1 : null;
 
             case (ChecklistWatchKind.Buy, "MarketBuy") or (ChecklistWatchKind.Sell, "MarketSell"):
                 return (Same(journalEvent.String("Type"), watch.Subject)
