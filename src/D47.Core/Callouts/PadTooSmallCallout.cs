@@ -177,7 +177,8 @@ public sealed class PadTooSmallCallout(ILogger<PadTooSmallCallout> logger) : ICa
     private static string? ShipKey(CommanderGameState? state) =>
         state is { Ship: { IsKnown: true } ship } ? ship.ShipId?.ToString() ?? ship.Type : null;
 
-    private static PadSize? NeededPad(string? type) =>
+    /// <summary>The smallest pad the hull fits, or null where its size is not known.</summary>
+    internal static PadSize? NeededPad(string? type) =>
         Enum.TryParse<PadSize>(EliteSpecifications.Ship(type)?.Pad, ignoreCase: true, out var size) ? size : null;
 
     private async Task LookUpAddress(IStarSystemService service, string name)

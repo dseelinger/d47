@@ -343,11 +343,20 @@ nowhere to refuel inside it:
 
 ```text
 Fuel warning. At 2.1 tonnes a jump there is fuel for 4 jumps, and the route has 9 jumps left.
-Replot through a station to refuel.
+Refuel at Ray Gateway in Diaguandji, 3 jumps ahead.
 ```
 
-That is the wording for a ship with no Fuel Scoop: nothing in it is about stars. With a scoop
-fitted, the nearest scoopable star on the route counts as a refuel, and the warning says how far
+That is the wording for a ship with no Fuel Scoop: nothing in it is about stars. The station is in the
+furthest system on the route that leaves you a jump in reserve. It sells fuel and has a pad your ship
+fits, and it is never a fleet carrier. When the only such station is as far as the fuel goes, the line
+ends "with no fuel to spare". When there is none, the line is:
+
+```text
+Fuel warning. At 2.1 tonnes a jump there is fuel for 4 jumps, and the route has 9 jumps left.
+No station ahead on the route within reach is known to refuel. Replot through a station to refuel.
+```
+
+With a scoop fitted, the nearest scoopable star on the route counts as a refuel, and the warning says how far
 away it is:
 
 ```text
@@ -357,9 +366,9 @@ the route is 3 jumps away. Refuel or replot.
 
 It is said once per route, and again when the fuel covers only one more jump or none. A new route
 or a different ship is checked afresh. It needs one jump in the ship you are flying to know what a
-jump costs, and says nothing before then. Stations along the route
-are not looked up, so for a ship with no scoop it tells you the fuel will not finish the route, not
-where to stop.
+jump costs, and says nothing before then. For a ship with no scoop, the stations in the systems your
+fuel reaches are looked up on Spansh. If a lookup fails or takes more than four seconds, the line says
+only "Replot through a station to refuel".
 
 **Whether the next star strands you.** With a scoop fitted, an unscoopable next star is mentioned,
 and it becomes urgent when the jump beyond it is further than your range:
@@ -373,7 +382,7 @@ That is not about fuel at all: your tank can be full when it becomes true.
 
 Every number in these came from your own game: the route and star classes from the route file,
 your jump range from your ship's loadout, your fuel from the status file, and how much you burn
-per jump averaged from the jumps you have made this session. Nothing is looked up anywhere.
+per jump averaged from the jumps you have made this session. Only the station to refuel at is looked up.
 
 **Fly without a Fuel Scoop and the star lines are not said.** Each one is about scooping, and if
 you cannot scoop at all then every star on the route is one you cannot scoop. The tank warnings

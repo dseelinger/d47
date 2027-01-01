@@ -208,6 +208,9 @@ public sealed record RouteHop(string StarSystem, string? StarClass)
     /// <summary>Galactic coordinates, from the route file.</summary>
     public (double X, double Y, double Z)? Position { get; init; }
 
+    /// <summary>The system's id64, from the route file.</summary>
+    public long? SystemAddress { get; init; }
+
     public bool? Scoopable => StarClasses.IsScoopable(StarClass);
 
     public bool Hazardous => StarClasses.IsHazardous(StarClass);
@@ -379,6 +382,7 @@ public sealed class NavRouteReader(string directory, IFileSystem files, ILogger 
                     hops.Add(new RouteHop(system, element.String("StarClass"))
                     {
                         Position = StarPosition.Read(element) is { } star ? (star.X, star.Y, star.Z) : null,
+                        SystemAddress = element.Long("SystemAddress"),
                     });
                 }
             }

@@ -531,6 +531,10 @@ public static class ShippedCallouts
                     pads.StarSystems = services.StarSystems;
                     break;
 
+                case FuelReachCallout reach:
+                    reach.StarSystems = services.StarSystems;
+                    break;
+
                 case EarlierFindsCallout earlier:
                     earlier.Community = services.CommunityBiology;
                     earlier.Store = services.EarlierFinds;

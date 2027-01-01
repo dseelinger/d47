@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: in a ship with no Fuel Scoop, the warning that your fuel will not finish the route now names where to refuel, such as "Refuel at Ray Gateway in Diaguandji, 3 jumps ahead." D47 picks the furthest system on the route that leaves a jump in reserve and has a station that refuels and fits your ship. Fleet carriers are never named. If no station within reach is known to refuel, it says so.
+
 Added: ask "plan a chain of colonies to Betelgeuse" and D47 works out the fewest claims that reach a system too far away to claim in one step. It names the system to start from, which can be one of your own colonies, then each system to claim in order with its distance and body count. No link is over 15 light years, and each primary port has to be finished before the next claim. It plans chains of up to 300 light years. D47 cannot see other Commanders' claims, so check each system at the System Colonisation Contact. This needs a language model.
 
 Added: after "Far enough for the next Stratum Paleas sample", D47 says "Too close again for Stratum Paleas." if you walk or drive back inside the distance, and "Far enough" again when you go back out. Flying over a sample says nothing. Turn both off with **Far enough to sample** under **Settings › Your core › Exploring**, or say "stop calling out far enough to sample".
