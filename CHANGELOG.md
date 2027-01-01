@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: a trade route limited to large pads no longer includes an outpost because you once docked there. Ask where to buy what your construction site needs in a ship that needs a large pad, and D47 now names only stations that have one. If it cannot find everything, it says that it only counted those stations.
+
 Added: the optimum route for your missions has a page. Press **Optimum route** on **Commander › Missions**, or say "optimum route for missions", and the page opens in the window and on the VR big panel. It lists the stops in flying order with what to buy, load, do and hand in at each, the tonnes, prices, light years and time left, and names the missions it expects to be late or leaves out. Press **Plot next stop**, or **Plot** on any stop, to set it in the galaxy map. Stops are marked done from your journal as you fly them. The route is kept when you close D47, one for each Commander. Press **Work it out again** for a route through what remains.
 
 Added: say "optimum route for missions" and D47 gives you one flying order for every mission you have accepted: where to buy the cargo for collect missions, where to load deliveries, where to go and where to hand in. It has as few late missions as possible, then the fewest jumps and landings. When your hold is too small for all the cargo, it splits the buying and handing in across trips. It names any mission it expects to be late and any cargo it cannot find for sale. Say "plot the first mission stop" to set the first stop in the galaxy map, and ask again at any time for what remains. No language model is needed.

@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Text;
+using D47.Core.Callouts;
 using D47.Core.Checklists;
 using D47.Core.Journal;
 using D47.Core.Knowledge;
@@ -656,13 +657,16 @@ public static class ColonisationCapability
             return "Your hold and carrier cover everything outstanding, so there is nothing to buy.";
         }
 
+        var largePadOnly = PadTooSmallCallout.NeededPad(state.FlownShip.Type) == PadSize.Large;
+
         SourcingAnswer answer;
 
         try
         {
             answer = await trade
                 .SourceConstructionAsync(
-                    new SourcingSearch(near, state.Location.StationName, toSource), cancellationToken)
+                    new SourcingSearch(near, state.Location.StationName, toSource, LargePadOnly: largePadOnly),
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (GalaxyUnavailableException error)
@@ -681,11 +685,11 @@ public static class ColonisationCapability
             board.Announce();
         }
 
-        return Describe(answer, near).TrimEnd();
+        return Describe(answer, near, largePadOnly).TrimEnd();
     }
 
     /// <summary>The shopping list in words.</summary>
-    private static string Describe(SourcingAnswer answer, string near)
+    private static string Describe(SourcingAnswer answer, string near, bool largePadOnly)
     {
         var said = new StringBuilder();
 
@@ -724,6 +728,12 @@ public static class ColonisationCapability
                 .Select(pair => $"{pair.Key} by {Tonnes(pair.Value)}");
 
             said.AppendLine($"Stocked but not enough: {string.Join(", ", short_)}.");
+        }
+
+        if (largePadOnly
+            && (answer.Plan.Stops.Count == 0 || answer.Plan.Unpriced.Count > 0 || answer.Plan.Shortfalls.Count > 0))
+        {
+            said.AppendLine("I only counted stations with a large pad, which your ship needs.");
         }
 
         if (answer.DroppedAsStale > 0)

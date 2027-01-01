@@ -61,16 +61,27 @@ public class WhereToBuyTheWholeBuildTests
               "RequiredAmount":300, "ProvidedAmount":0, "Payment":5000 } ] }
         """;
 
-    private static GameStateStore Store()
+    private static GameStateStore Store(string? hull = null)
     {
         var gameState = new GameStateStore();
 
-        foreach (var line in new[]
-                 {
-                     """{"timestamp":"2026-08-25T09:00:00Z","event":"Commander","FID":"F1","Name":"Fixture"}""",
-                     Docked.ReplaceLineEndings(" "),
-                     Depot.ReplaceLineEndings(" "),
-                 })
+        string[] lines =
+        [
+            """{"timestamp":"2026-08-25T09:00:00Z","event":"Commander","FID":"F1","Name":"Fixture"}""",
+            Docked.ReplaceLineEndings(" "),
+            Depot.ReplaceLineEndings(" "),
+        ];
+
+        if (hull is not null)
+        {
+            lines =
+            [
+                .. lines,
+                $$"""{"timestamp":"2026-08-25T10:01:00Z","event":"Loadout","Ship":"{{hull}}","ShipID":1,"CargoCapacity":400,"Modules":[]}""",
+            ];
+        }
+
+        foreach (var line in lines)
         {
             Assert.True(JournalEvent.TryParse(line, NullLogger.Instance, out var parsed));
             gameState.Apply(parsed!);
@@ -105,9 +116,10 @@ public class WhereToBuyTheWholeBuildTests
 
     private static async Task<(string Said, FakeTrade Trade, SourcingBoard Board)> AskAsync(
         MemoryInstall install,
-        SourcingAnswer? answer = null)
+        SourcingAnswer? answer = null,
+        string? hull = null)
     {
-        var gameState = Store();
+        var gameState = Store(hull);
         var trade = new FakeTrade { Answer = answer ?? SourcingAnswer.Empty };
         var board = new SourcingBoard();
 
@@ -190,6 +202,47 @@ public class WhereToBuyTheWholeBuildTests
 
         // And markets left out for age are counted rather than swallowed.
         Assert.Contains("3 markets were left out", said, StringComparison.Ordinal);
+    }
+
+    private const string LargePadNote = "I only counted stations with a large pad, which your ship needs.";
+
+    [Theory]
+    [InlineData("anaconda", true)]
+    [InlineData("python", false)]
+    [InlineData("cobramkiii", false)]
+    [InlineData("not_a_known_hull", false)]
+    [InlineData(null, false)]
+    public async Task OnlyAShipThatNeedsALargePadIsKeptToStationsWithOne(string? hull, bool largePadOnly)
+    {
+        var unpriced = new SourcingAnswer(
+            new SourcingPlan([], ["Aluminium"], new Dictionary<string, int>(StringComparer.Ordinal)), 12, 0, true);
+
+        var (said, trade, _) = await AskAsync(new MemoryInstall(), unpriced, hull);
+
+        Assert.Equal(largePadOnly, trade.Last!.LargePadOnly);
+        Assert.Equal(largePadOnly, said.Contains(LargePadNote, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ThePadLimitIsNotMentionedWhenEverythingWasFound()
+    {
+        var covered = new SourcingAnswer(
+            new SourcingPlan(
+                [
+                    new SourcingStop(
+                        Market("Hutton Orbital", ("Aluminium", 300, 1000)),
+                        [new SourcingLot("Aluminium", "aluminium", 400, 300)],
+                        14.5),
+                ],
+                [],
+                new Dictionary<string, int>(StringComparer.Ordinal)),
+            12,
+            0,
+            true);
+
+        var (said, _, _) = await AskAsync(new MemoryInstall(), covered, "anaconda");
+
+        Assert.DoesNotContain(LargePadNote, said, StringComparison.Ordinal);
     }
 
     /// <summary>

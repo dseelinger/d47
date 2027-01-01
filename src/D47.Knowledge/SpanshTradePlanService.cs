@@ -468,13 +468,12 @@ public sealed class SpanshTradePlanService : ITradePlanService, IDisposable
             var seen = _book.Markets.FirstOrDefault(local => local.IsSamePlaceAs(market.Station, market.System));
 
             merged.Add(seen is not null && seen.UpdatedAt > market.UpdatedAt
-                ? seen with
+                ? WithPads(seen, market) with
                 {
                     X = market.X,
                     Y = market.Y,
                     Z = market.Z,
                     DistanceToArrival = market.DistanceToArrival,
-                    HasLargePad = market.HasLargePad,
                 }
                 : market);
         }
@@ -490,12 +489,19 @@ public sealed class SpanshTradePlanService : ITradePlanService, IDisposable
         {
             if (!merged.Any(market => market.IsSamePlaceAs(seen.Station, seen.System)))
             {
-                merged.Add(seen with { HasLargePad = seen.HasLargePad && !MayLackLargePad(seen.Type) });
+                merged.Add(WithPads(seen, fetched: null));
             }
         }
 
         return merged;
     }
+
+    /// <summary>
+    /// A remembered market with the pad value of the search's own row for that station, or, where the search
+    /// returned none, without a large pad for the types <see cref="MayLackLargePad"/> lists.
+    /// </summary>
+    private static MarketSnapshot WithPads(MarketSnapshot seen, MarketSnapshot? fetched) =>
+        seen with { HasLargePad = fetched?.HasLargePad ?? (seen.HasLargePad && !MayLackLargePad(seen.Type)) };
 
     /// <summary>
     /// Whether stations of this <c>Market.json</c> type can be without a large pad. The book marks every
@@ -587,7 +593,8 @@ public sealed class SpanshTradePlanService : ITradePlanService, IDisposable
                     continue;
                 }
 
-                mine.Add(seen);
+                mine.Add(WithPads(
+                    seen, fetched.FirstOrDefault(market => market.IsSamePlaceAs(seen.Station, seen.System))));
             }
         }
 

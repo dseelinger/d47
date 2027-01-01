@@ -177,6 +177,111 @@ public class SpanshTradePlanServiceTests
         Assert.Single(any.Plan.Stops);
     }
 
+    /// <summary>A book holding one market five light years from Sol, marked as the reader marks it: with a large pad.</summary>
+    private static MarketBook BookWith(string station, string system, string type, MarketQuote quote, DateTimeOffset at)
+    {
+        var book = new MarketBook(Path.Combine("book", "markets.json"), new MemoryFileSystem(), NullLogger.Instance);
+
+        book.Remember(new MarketSnapshot
+        {
+            Station = station,
+            System = system,
+            X = 5,
+            Type = type,
+            HasLargePad = true,
+            UpdatedAt = at,
+            Source = PriceSource.Seen,
+            Quotes = new Dictionary<string, MarketQuote>(StringComparer.OrdinalIgnoreCase) { [quote.Commodity] = quote },
+        });
+
+        return book;
+    }
+
+    private static readonly DateTimeOffset AnHourAgo = new(2026, 8, 19, 11, 0, 0, TimeSpan.Zero);
+
+    private static readonly MarketQuote BestBuyer = new("Gold") { SellPrice = 90_000, Demand = 5_000 };
+
+    [Theory]
+    [InlineData("Outpost", true, "Diaz Chemical Holdings")]
+    [InlineData("OnFootSettlement", true, "Diaz Chemical Holdings")]
+    [InlineData("SurfaceStation", true, "Diaz Chemical Holdings")]
+    [InlineData("Outpost", false, "Remembered Dock")]
+    [InlineData("Coriolis", true, "Remembered Dock")]
+    public async Task ARouteForALargePadLeavesOutARememberedOutpostTheSearchMissed(
+        string type, bool largePadOnly, string destination)
+    {
+        var book = BookWith("Remembered Dock", "Nearby", type, BestBuyer, AnHourAgo);
+        using var service = Service(new Recorder((HttpStatusCode.OK, TwoMarkets)), book);
+
+        var route = await service.PlanAsync(
+            Query(planetary: true) with { LargePadOnly = largePadOnly }, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(route);
+        Assert.Equal(destination, route.Stops[^1].Station);
+    }
+
+    [Theory]
+    [InlineData("2026-08-19T09:00:00Z")]
+    [InlineData("2019-01-01T00:00:00Z")]
+    public async Task ARouteTakesTheIndexsWordOnARememberedStationsPads(string reported)
+    {
+        var markets = TwoMarkets
+            .Replace(
+                "\"distance_to_arrival\":120,\"has_large_pad\":true",
+                "\"distance_to_arrival\":120,\"has_large_pad\":false",
+                StringComparison.Ordinal)
+            .Replace("2026-08-19T09:00:00Z", reported, StringComparison.Ordinal);
+
+        var book = BookWith("Diaz Chemical Holdings", "RR Caeli", "Coriolis", BestBuyer, AnHourAgo);
+        using var service = Service(new Recorder((HttpStatusCode.OK, markets)), book);
+
+        var large = await service.PlanAsync(
+            Query() with { LargePadOnly = true }, TestContext.Current.CancellationToken);
+        var any = await service.PlanAsync(
+            Query() with { LargePadOnly = false }, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(large);
+        Assert.Empty(large.Stops);
+        Assert.NotNull(any);
+        Assert.Equal("Diaz Chemical Holdings", any.Stops[^1].Station);
+    }
+
+    [Fact]
+    public async Task ARememberedMarketTooOldToUseStillTakesTheIndexsWordOnItsPads()
+    {
+        var markets = TwoMarkets
+            .Replace("\"has_large_pad\":true", "\"has_large_pad\":false", StringComparison.Ordinal)
+            .Replace("2026-08-19T09:00:00Z", "2019-01-02T00:00:00Z", StringComparison.Ordinal);
+
+        var book = BookWith(
+            "Diaz Chemical Holdings", "RR Caeli", "Coriolis", BestBuyer, new DateTimeOffset(2019, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        using var service = Service(new Recorder((HttpStatusCode.OK, markets)), book);
+
+        var route = await service.PlanAsync(
+            Query() with { LargePadOnly = true }, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(route);
+        Assert.Empty(route.Stops);
+    }
+
+    [Theory]
+    [InlineData("Outpost", true, 0)]
+    [InlineData("Outpost", false, 1)]
+    [InlineData("Coriolis", true, 1)]
+    public async Task SourcingForALargePadLeavesOutARememberedOutpostTheSearchMissed(
+        string type, bool largePadOnly, int stops)
+    {
+        var book = BookWith(
+            "Remembered Dock", "Nearby", type, new MarketQuote("Silver") { BuyPrice = 5_000, Supply = 1_000 }, AnHourAgo);
+        using var service = Service(new Recorder((HttpStatusCode.OK, TwoMarkets)), book);
+
+        var answer = await service.SourceConstructionAsync(
+            new SourcingSearch("Sol", null, [new SourcingNeed("Silver", null, 20)], LargePadOnly: largePadOnly),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(stops, answer.Plan.Stops.Count);
+    }
+
     [Fact]
     public async Task APriceOlderThanTheCommanderAskedForIsNotPlannedWith()
     {
