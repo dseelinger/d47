@@ -247,7 +247,7 @@ public partial class MainWindow : Window
                 RevealSetting,
                 () => new PhrasesPage(
                     host.Capabilities, host.Wording.Phrases, () => host.GameState.Active, () => host.Router.Book,
-                    ((IPanelTabHost)Panel).ColumnWidths, ((IPanelTabHost)Panel).ColumnArrangements));
+                    ((IPanelTabHost)Panel).ColumnWidths, ((IPanelTabHost)Panel).ColumnArrangements, Panel.Prompts));
 
             // Every system name the panel draws goes through this one seam (#157).
             if (host.Clipboard is { } clipboard)

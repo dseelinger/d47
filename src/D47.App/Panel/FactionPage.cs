@@ -369,6 +369,9 @@ public sealed class FactionPage : UserControl, IPageSummary, IPageSection
     /// <summary>Which columns the tables show; the headset's memory when the page is drawn there.</summary>
     public ColumnArrangementMemory? ColumnArrangements { get; init; }
 
+    /// <summary>Opens the page of a filtered column with many values; null lists them in the bar.</summary>
+    public PanelPrompts? Prompts { get; init; }
+
     public Func<string, Task<bool>>? Copy { get; init; }
 
     /// <summary>The clock the page reads; a test sets it.</summary>
@@ -959,13 +962,13 @@ public sealed class FactionPage : UserControl, IPageSummary, IPageSection
     /// The FILTER and COLUMNS bars, ready for the table's header to follow; with <paramref name="line"/>, the tiles on a line of
     /// their own above them, otherwise the filter's head line. <paramref name="rows"/> are every row the table has.
     /// </summary>
-    private static StackPanel ArrangerAbove<T>(ArrangedTable<T> columns, IReadOnlyList<T> rows, bool line = false)
+    private StackPanel ArrangerAbove<T>(ArrangedTable<T> columns, IReadOnlyList<T> rows, bool line = false)
     {
         var top = new StackPanel();
 
         if (line)
         {
-            top.Children.Add(LedgerTables.Arranger(columns, rows));
+            top.Children.Add(LedgerTables.Arranger(columns, rows, Prompts));
 
             return top;
         }
@@ -978,7 +981,7 @@ public sealed class FactionPage : UserControl, IPageSummary, IPageSection
             top.Children.Add(words);
         }
 
-        if (ColumnFilter.Bar(columns, rows) is { } filter)
+        if (ColumnFilter.Bar(columns, rows, Prompts) is { } filter)
         {
             top.Children.Add(filter);
         }

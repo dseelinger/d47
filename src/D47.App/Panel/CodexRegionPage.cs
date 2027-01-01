@@ -39,6 +39,7 @@ public sealed class CodexRegionPage : UserControl, IPageSummary, IFilterablePage
     private readonly CodexCatalogueChoice? _catalogue;
     private long _seenFirsts;
     private readonly CodexThumbnails? _thumbs;
+    private readonly PanelPrompts? _prompts;
 
     public CodexRegionPage(
         Func<CommanderGameState?> state,
@@ -54,8 +55,10 @@ public sealed class CodexRegionPage : UserControl, IPageSummary, IFilterablePage
         ColumnArrangementMemory? columnArrangements = null,
         RegionFirstBook? regionFirsts = null,
         CodexCatalogueChoice? catalogue = null,
-        CodexPictureSet? pictures = null)
+        CodexPictureSet? pictures = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _catalogue = catalogue;
         _thumbs = pictures is null ? null : new CodexThumbnails(pictures);
         _thumbs?.Refresh();
@@ -223,7 +226,7 @@ public sealed class CodexRegionPage : UserControl, IPageSummary, IFilterablePage
         }
 
         IReadOnlyList<CodexEntryRow> every = [.. view.Groups.SelectMany(group => group.Rows)];
-        _list.Top.Children.Add(LedgerTables.Arranger(_columns, every));
+        _list.Top.Children.Add(LedgerTables.Arranger(_columns, every, _prompts));
 
         if (ColumnFilter.Empty(_columns, every) is { } hidden)
         {

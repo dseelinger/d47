@@ -127,7 +127,7 @@ public sealed record MiniPanelServices
         if (SettingsPage is not null)
         {
             Func<PhrasesPage>? phrases = Capabilities is not null && LearnedPhrases is not null
-                ? () => new PhrasesPage(Capabilities, LearnedPhrases, gameState ?? (() => null))
+                ? () => new PhrasesPage(Capabilities, LearnedPhrases, gameState ?? (() => null), prompts: view.Prompts)
                 : null;
 
             view.EnableSettings(SettingsPage, phrases: phrases);

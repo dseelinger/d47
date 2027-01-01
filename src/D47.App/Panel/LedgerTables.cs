@@ -36,11 +36,11 @@ internal static class LedgerTables
     }
 
     /// <summary>
-    /// The COLUMNS tile on a line of its own, then its bar when open. Given the table's <paramref name="rows"/>, before
-    /// the filter, the line also carries the filter's head line and FILTER, and the filter bar shows when open.
+    /// The filter's head line, FILTER and COLUMNS on a line of their own, then the bar that is open. <paramref name="rows"/>
+    /// are the table's before the filter; <paramref name="prompts"/> opens the page of a filtered column with many values.
     /// </summary>
     public static StackPanel Arranger<TRow>(
-        ArrangedTable<TRow> columns, IReadOnlyList<TRow>? rows = null, string? sortedBy = null, PanelPrompts? prompts = null)
+        ArrangedTable<TRow> columns, IReadOnlyList<TRow> rows, PanelPrompts? prompts, string? sortedBy = null)
     {
         var top = new StackPanel { Spacing = Gaps.Tile };
 
@@ -49,7 +49,7 @@ internal static class LedgerTables
             top.Children.Add(tile);
         }
 
-        if (rows is not null && ColumnFilter.Bar(columns, rows, prompts: prompts) is { } filter)
+        if (ColumnFilter.Bar(columns, rows, prompts) is { } filter)
         {
             top.Children.Add(filter);
         }

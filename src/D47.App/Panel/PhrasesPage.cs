@@ -84,6 +84,7 @@ public sealed class PhrasesPage : UserControl, IFilterablePage
     private readonly InlinePicker _picker = new() { ListMaxHeight = 280, Label = PickPlaceholder };
     private readonly Notice _notice = new() { IsVisible = false, Margin = new Thickness(0, 2, 0, 0) };
     private readonly StackPanel _lists = new();
+    private readonly PanelPrompts? _prompts;
 
     private string? _picked;
     private string _query = string.Empty;
@@ -94,8 +95,10 @@ public sealed class PhrasesPage : UserControl, IFilterablePage
         Func<CommanderGameState?> commander,
         Func<PhraseBook>? book = null,
         ColumnWidthMemory? columnWidths = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _own = new ArrangedTable<LearnedPhrase>(OwnTable, OwnFields(), columnArrangements, columnWidths, columnArrangements?.Headset == true ? 12 : 16, headName: "OwnPhrasesHead");
         _builtIn = new ArrangedTable<BuiltIn>(BuiltInTable, BuiltInFields(), columnArrangements, columnWidths, 12, headName: "BuiltInPhrasesHead");
         _own.Changed += Build;
@@ -465,7 +468,7 @@ public sealed class PhrasesPage : UserControl, IFilterablePage
 
             if (own.Count > 0)
             {
-                section.Children.Insert(1, LedgerTables.Arranger(_own, own));
+                section.Children.Insert(1, LedgerTables.Arranger(_own, own, _prompts));
             }
 
             _lists.Children.Add(section);
@@ -474,7 +477,7 @@ public sealed class PhrasesPage : UserControl, IFilterablePage
         if (groups.Count > 0)
         {
             IReadOnlyList<BuiltIn> every = [.. groups.SelectMany(group => group.Phrases)];
-            var arranger = LedgerTables.Arranger(_builtIn, every);
+            var arranger = LedgerTables.Arranger(_builtIn, every, _prompts);
             arranger.Margin = new Thickness(0, 28, 0, 0);
             _lists.Children.Add(arranger);
 

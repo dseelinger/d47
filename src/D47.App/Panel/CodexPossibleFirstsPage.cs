@@ -40,6 +40,7 @@ public sealed class CodexPossibleFirstsPage : UserControl, IPageSummary, IFilter
     private string _query = string.Empty;
     private int _page;
     private readonly CodexThumbnails? _thumbs;
+    private readonly PanelPrompts? _prompts;
 
     public CodexPossibleFirstsPage(
         Func<CommanderGameState?> state,
@@ -50,8 +51,10 @@ public sealed class CodexPossibleFirstsPage : UserControl, IPageSummary, IFilter
         ColumnArrangementMemory? columnArrangements = null,
         Func<string, Task<bool>>? copy = null,
         RegionFirstPress? press = null,
-        CodexPictureSet? pictures = null)
+        CodexPictureSet? pictures = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _press = press;
         _thumbs = pictures is null ? null : new CodexThumbnails(pictures);
         _thumbs?.Refresh();
@@ -147,7 +150,7 @@ public sealed class CodexPossibleFirstsPage : UserControl, IPageSummary, IFilter
 
         if (ColumnFilter.Empty(_columns, shown) is { } hidden)
         {
-            _body.Children.Add(LedgerTables.Arranger(_columns, shown));
+            _body.Children.Add(LedgerTables.Arranger(_columns, shown, _prompts));
             _body.Children.Add(hidden);
             return;
         }
@@ -172,7 +175,7 @@ public sealed class CodexPossibleFirstsPage : UserControl, IPageSummary, IFilter
             list.Children.Add(view);
         }
 
-        _body.Children.Add(LedgerTables.Arranger(_columns, shown));
+        _body.Children.Add(LedgerTables.Arranger(_columns, shown, _prompts));
         _body.Children.Add(LedgerTables.Sideways(_columns, list));
 
         if (_headset && sorted.Count > FactionModel.PageSize)

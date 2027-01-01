@@ -35,6 +35,7 @@ public sealed class CreditsPage : UserControl, IPageSummary, IFilterablePage
     private readonly WrapPanel _controls = new() { ItemSpacing = 16, LineSpacing = Gaps.Tile, Margin = new Thickness(0, 0, 0, 8) };
     private readonly StackPanel _notice = new();
     private readonly StackPanel _body = new();
+    private readonly PanelPrompts? _prompts;
 
     private CreditLedger? _seenLedger;
     private HistoryState _seenHistory;
@@ -49,8 +50,10 @@ public sealed class CreditsPage : UserControl, IPageSummary, IFilterablePage
         PanelNavigator nav,
         bool headset = false,
         ColumnWidthMemory? columnWidths = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _state = state;
         _history = history;
         _now = now;
@@ -276,7 +279,7 @@ public sealed class CreditsPage : UserControl, IPageSummary, IFilterablePage
 
         if (kinds.Count > 0)
         {
-            table.Children.Add(LedgerTables.Arranger(columns, kinds));
+            table.Children.Add(LedgerTables.Arranger(columns, kinds, _prompts));
             rows.Children.Add(LedgerTables.Head(columns, new Thickness(LedgerTables.RowInset, 0)));
 
             if (ColumnFilter.Empty(columns, kinds) is { } empty)

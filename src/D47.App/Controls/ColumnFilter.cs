@@ -99,7 +99,7 @@ public static class ColumnFilter
     /// <paramref name="rows"/> are every row the table has, before the filter. With <paramref name="prompts"/>, a field
     /// with more than 20 values in a block opens them on a page of their own; without, they are listed in the bar.
     /// </summary>
-    public static Control? Bar<TRow>(ArrangedTable<TRow> table, IReadOnlyList<TRow> rows, bool search = false, PanelPrompts? prompts = null)
+    public static Control? Bar<TRow>(ArrangedTable<TRow> table, IReadOnlyList<TRow> rows, PanelPrompts? prompts, bool search = false)
     {
         if (!table.Filtering)
         {
@@ -378,7 +378,7 @@ public static class ColumnFilter
             new PickerRequest
             {
                 Prompt = crumb,
-                Help = PickHelp,
+                Help = blocks.Any(block => block.Several) ? ListCount : PickHelp,
                 Choices = [.. entries.Select(entry => entry.Id)],
                 Describe = id => byId[id].Value.Value,
                 Several = true,

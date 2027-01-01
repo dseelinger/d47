@@ -26,6 +26,7 @@ public sealed class CreditTransactionsPage : UserControl, IPageSummary, IFiltera
     private readonly ArrangedList _table;
     private readonly Segment _period = CreditsKit.PeriodSegment();
     private readonly WrapPanel _controls = new() { ItemSpacing = 16, LineSpacing = Gaps.Tile, Margin = new Thickness(0, 0, 0, 8) };
+    private readonly PanelPrompts? _prompts;
     private CreditLedger? _seenLedger;
     private HistoryState _seenHistory;
     private long _seenMinute;
@@ -39,8 +40,10 @@ public sealed class CreditTransactionsPage : UserControl, IPageSummary, IFiltera
         CreditKind? kind,
         bool headset = false,
         ColumnWidthMemory? columnWidths = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _state = state;
         _history = history;
         _now = now;
@@ -175,7 +178,7 @@ public sealed class CreditTransactionsPage : UserControl, IPageSummary, IFiltera
             _table.Top.Children.Add(CreditsKit.Note(CreditsModel.NoBalanceLine, 6));
         }
 
-        _table.Top.Children.Add(LedgerTables.Arranger(_columns, view.Rows));
+        _table.Top.Children.Add(LedgerTables.Arranger(_columns, view.Rows, _prompts));
 
         if (ColumnFilter.Empty(_columns, view.Rows) is { } hidden)
         {

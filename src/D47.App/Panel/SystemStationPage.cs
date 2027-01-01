@@ -74,6 +74,9 @@ public sealed class SystemStationPage : UserControl, IPageSummary, IPageSection
     /// <summary>Which columns the market table shows; the headset's memory when the page is drawn there.</summary>
     public ColumnArrangementMemory? ColumnArrangements { get; init; }
 
+    /// <summary>Opens the page of a filtered column with many values; null lists them in the bar.</summary>
+    public PanelPrompts? Prompts { get; init; }
+
     /// <param name="profile">The system's record when the page it was pressed on had read it; null fetches it.</param>
     /// <param name="back">Goes back to the crumb above.</param>
     public SystemStationPage(
@@ -545,7 +548,7 @@ public sealed class SystemStationPage : UserControl, IPageSummary, IPageSection
         var columns = MarketColumns;
         columns.Refresh();
 
-        column.Children.Add(LedgerTables.Arranger(columns, market.Commodities));
+        column.Children.Add(LedgerTables.Arranger(columns, market.Commodities, Prompts));
 
         var header = columns.Header();
         header.MinHeight = TypeScale.MinimumTarget;

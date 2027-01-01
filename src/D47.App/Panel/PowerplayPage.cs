@@ -62,6 +62,7 @@ public sealed class PowerplayPage : UserControl, IPageSummary, IPageSection, IFi
     private readonly Segment _segment;
     private readonly Border _sectionSlot = new();
     private readonly PageSectionWord _sectionWord = new();
+    private readonly PanelPrompts? _prompts;
 
     private ArrangedTable<PowerplayOrderRow>? _orderColumns;
     private ArrangedTable<PowerplayAssignment>? _assignmentColumns;
@@ -87,8 +88,10 @@ public sealed class PowerplayPage : UserControl, IPageSummary, IPageSection, IFi
         ColumnWidthMemory? columnWidths = null,
         Func<string, Task<bool>>? copy = null,
         CampaignNote? note = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _sources = sources;
         _note = note ?? new CampaignNote();
         _headset = headset;
@@ -655,7 +658,7 @@ public sealed class PowerplayPage : UserControl, IPageSummary, IPageSection, IFi
             Spacing = 20,
             Children =
             {
-                LedgerTables.Arranger(columns, all),
+                LedgerTables.Arranger(columns, all, _prompts),
                 _headset ? table : new TableScroll(columns.Layout, table),
             },
         };

@@ -148,6 +148,7 @@ public sealed class StoredModulesPage : UserControl, IFilterablePage
     private readonly StackPanel _body = new();
     private readonly ArrangedTable<Held> _table;
     private readonly Func<string, Task<bool>>? _copy;
+    private readonly PanelPrompts? _prompts;
     private object? _seen;
     private string _query = string.Empty;
 
@@ -155,8 +156,10 @@ public sealed class StoredModulesPage : UserControl, IFilterablePage
         Func<CommanderGameState?> state,
         ColumnWidthMemory? columnWidths = null,
         Func<string, Task<bool>>? copy = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _state = state;
         _copy = copy;
         _table = new ArrangedTable<Held>(TableId, Fields(copy), columnArrangements, columnWidths, columnArrangements?.Headset == true ? 12 : 16, sortedByDefault: "Module", headName: "StoredHead");
@@ -339,7 +342,7 @@ public sealed class StoredModulesPage : UserControl, IFilterablePage
 
         IReadOnlyList<Held> held = [.. groups.SelectMany(group => group.Modules.Select(module => new Held(module, group.Here)))];
 
-        var arranger = LedgerTables.Arranger(_table, held);
+        var arranger = LedgerTables.Arranger(_table, held, _prompts);
         arranger.Margin = new Thickness(0, 18, 0, 0);
         _body.Children.Add(arranger);
 

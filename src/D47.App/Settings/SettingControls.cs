@@ -1026,7 +1026,8 @@ internal sealed partial class SettingControls(SettingRowHost host, SettingServic
             editing.Destinations(),
             editing.Settings,
             ((Panel.IPanelTabHost)panel).ColumnWidths,
-            ((Panel.IPanelTabHost)panel).ColumnArrangements));
+            ((Panel.IPanelTabHost)panel).ColumnArrangements,
+            panel.Prompts));
 
         return true;
     }

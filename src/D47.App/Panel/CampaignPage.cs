@@ -164,7 +164,7 @@ public sealed class CampaignPage : UserControl, IPageSummary, IPageSection, IFil
         _columnWidths = columnWidths;
         _copy = headset ? null : copy;
         _arrangements = columnArrangements;
-        _work = new BgsWorkSection(headset, columnWidths, _copy, columnArrangements);
+        _work = new BgsWorkSection(headset, columnWidths, _copy, columnArrangements, prompts);
         _work.Changed += FillSection;
         _work.FilterChanged += () => _page = 0;
 
@@ -1025,7 +1025,7 @@ public sealed class CampaignPage : UserControl, IPageSummary, IPageSection, IFil
             panel.Children.Add(Typeset.Prose(CampaignModel.WorkUnderNames(_faction!, _sources.Tick()), TypeScale.Description, ThemeManager.GreyKey, wrap: true));
         }
 
-        panel.Children.Add(LedgerTables.Arranger(columns, _rows));
+        panel.Children.Add(LedgerTables.Arranger(columns, _rows, _prompts));
         panel.Children.Add(Table(columns.Filter(sorted), columns, _rows));
 
         if (!_headset)
@@ -1319,7 +1319,7 @@ public sealed class CampaignPage : UserControl, IPageSummary, IPageSection, IFil
             }
         }
 
-        panel.Children.Add(LedgerTables.Arranger(columns, rows));
+        panel.Children.Add(LedgerTables.Arranger(columns, rows, _prompts));
         panel.Children.Add(Sideways(columns, table));
 
         if (!_headset)
@@ -1481,7 +1481,7 @@ public sealed class CampaignPage : UserControl, IPageSummary, IPageSection, IFil
             }
         }
 
-        panel.Children.Add(LedgerTables.Arranger(columns, rows));
+        panel.Children.Add(LedgerTables.Arranger(columns, rows, _prompts));
         panel.Children.Add(Sideways(columns, table));
 
         if (!_headset)

@@ -47,6 +47,7 @@ public sealed class CrewPage : UserControl
     private readonly JournalClock _clock;
     private readonly StackPanel _body = new();
     private readonly SpeakerPictures? _pictures;
+    private readonly PanelPrompts? _prompts;
     private object? _seen;
 
     /// <summary>Each hired pilot's row carries a picture chooser when <paramref name="pictures"/> is given.</summary>
@@ -54,8 +55,10 @@ public sealed class CrewPage : UserControl
         Func<CommanderGameState?> state,
         SpeakerPictures? pictures = null,
         ColumnWidthMemory? columnWidths = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _state = state;
         _pictures = pictures;
         _table = new ArrangedTable<CrewMember>(TableId, Fields(), columnArrangements, columnWidths, columnArrangements?.Headset == true ? 12 : 16, headName: "CrewHead");
@@ -119,7 +122,7 @@ public sealed class CrewPage : UserControl
         }
 
         _table.Refresh();
-        _body.Children.Add(new StackPanel { Margin = new Thickness(0, 28, 0, 0), Children = { LedgerTables.Arranger(_table, crew.Members) } });
+        _body.Children.Add(new StackPanel { Margin = new Thickness(0, 28, 0, 0), Children = { LedgerTables.Arranger(_table, crew.Members, _prompts) } });
 
         var rows = new StackPanel { Spacing = 2, Margin = new Thickness(0, 2, 0, 0), IsVisible = !ColumnFilter.HidesRows(_table) };
 

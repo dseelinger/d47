@@ -46,6 +46,7 @@ public sealed class ActivitiesPage : UserControl
     private readonly ArrangedTable<ActivityRow> _wide;
 
     private readonly ArrangedTable<ActivityRow> _narrowTable;
+    private readonly PanelPrompts? _prompts;
 
     private DateTimeOffset? _corpus;
 
@@ -59,8 +60,10 @@ public sealed class ActivitiesPage : UserControl
         Func<DateTimeOffset>? now = null,
         ColumnWidthMemory? columnWidths = null,
         bool embedded = false,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         var widths = columnArrangements?.Headset == true ? null : columnWidths;
 
         _ledger = ledger;
@@ -154,7 +157,7 @@ public sealed class ActivitiesPage : UserControl
             .OrderBy(row => row.SortKey)
             .ToList();
 
-        if (LedgerTables.Arranger(columns, rows) is { Children.Count: > 0 } arranger)
+        if (LedgerTables.Arranger(columns, rows, _prompts) is { Children.Count: > 0 } arranger)
         {
             _page.Children.Add(arranger);
         }

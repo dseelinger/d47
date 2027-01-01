@@ -46,7 +46,8 @@ public sealed class StatisticsPage : UserControl, IFilterablePage
         ColumnWidthMemory? columnWidths = null,
         string? opening = null,
         Func<string, bool>? navigate = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
         _state = state;
         _clearSearch = clearSearch;
@@ -55,7 +56,7 @@ public sealed class StatisticsPage : UserControl, IFilterablePage
 
         if (activities is not null)
         {
-            _activities = new ActivitiesPage(activities, () => state()?.Identity.FrontierId, columnWidths: columnWidths, embedded: true, columnArrangements: columnArrangements);
+            _activities = new ActivitiesPage(activities, () => state()?.Identity.FrontierId, columnWidths: columnWidths, embedded: true, columnArrangements: columnArrangements, prompts: prompts);
         }
 
         Content = PageFooter.Shell(_sidebar, _body, Phrase, clock);

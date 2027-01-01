@@ -98,6 +98,7 @@ public sealed partial class MaterialsPage : UserControl
     private readonly Avalonia.Controls.Panel _detailLayer = new() { IsVisible = false };
     private readonly StackPanel _sites = new() { Spacing = 2, Margin = new Thickness(0, 18, 0, 0) };
     private readonly ContentControl _farmingTop = new();
+    private readonly PanelPrompts? _prompts;
     private int _farmingFilter;
     private Segment? _filter;
 
@@ -110,8 +111,10 @@ public sealed partial class MaterialsPage : UserControl
         ColumnWidthMemory? columnWidths = null,
         ColumnArrangementMemory? columnArrangements = null,
         Func<SystemSearchLink?>? systemSearch = null,
-        Action<GalaxyMapStar>? showOnMap = null)
+        Action<GalaxyMapStar>? showOnMap = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _showOnMap = showOnMap;
         _systemSearch = systemSearch;
         _needed = new ArrangedTable<GapBuildLine>(NeededTable, Fields(), columnArrangements, columnWidths, columnArrangements?.Headset == true ? 12 : 16, headName: "MaterialsHead");
@@ -190,7 +193,7 @@ public sealed partial class MaterialsPage : UserControl
         }
 
         IReadOnlyList<GapBuildLine> lines = [.. report.Builds.SelectMany(build => build.Lines)];
-        _body.Children.Add(LedgerTables.Arranger(_needed, lines));
+        _body.Children.Add(LedgerTables.Arranger(_needed, lines, _prompts));
 
         if (ColumnFilter.Empty(_needed, lines) is { } hidden)
         {

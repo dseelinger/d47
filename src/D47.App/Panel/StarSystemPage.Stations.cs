@@ -547,7 +547,7 @@ public sealed partial class StarSystemPage
 
         table.Children.Add(line);
 
-        if (ColumnFilter.Bar(columns, listed) is { } filterBar)
+        if (ColumnFilter.Bar(columns, listed, Prompts) is { } filterBar)
         {
             table.Children.Add(filterBar);
         }

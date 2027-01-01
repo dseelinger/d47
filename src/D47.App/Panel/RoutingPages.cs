@@ -237,7 +237,7 @@ public static class RoutingPages
         {
             PlanRoot => Plan(surface, nav, waitSound),
             SavedRoutesKey => surface.SavedRoutes is { } book
-                ? new SavedRoutesPage(book, nav, headset, columnWidths, columnArrangements)
+                ? new SavedRoutesPage(book, nav, headset, columnWidths, columnArrangements, prompts)
                 : Missing("Saved routes are not available on this surface."),
             ProgressKey => new RouteProgressPage(
                 surface.Route,
@@ -245,8 +245,8 @@ public static class RoutingPages
                 Copy(surface),
                 surface.OffDuty,
                 () => surface.Commander?.Invoke()?.Location.StarPos),
-            MarketRoot => Market(surface, columnWidths, columnArrangements, waitSound),
-            BestCargoRoot => BestCargo(surface, nav, columnWidths, columnArrangements, waitSound),
+            MarketRoot => Market(surface, columnWidths, columnArrangements, waitSound, prompts),
+            BestCargoRoot => BestCargo(surface, nav, columnWidths, columnArrangements, waitSound, prompts),
             TradeRoot => Trade(surface, nav, waitSound),
             BookmarksRoot => Bookmarks(surface, nav),
             BookmarksPage.AddKey => BookmarkForm(surface, nav, null),
@@ -271,7 +271,7 @@ public static class RoutingPages
                 surface.SavedRoutes)
             : Missing("Plotting is not available on this surface.");
 
-    private static Control Market(RoutingSurface surface, ColumnWidthMemory? columnWidths, ColumnArrangementMemory? columnArrangements, D47.App.Voice.WaitSound? waitSound) =>
+    private static Control Market(RoutingSurface surface, ColumnWidthMemory? columnWidths, ColumnArrangementMemory? columnArrangements, D47.App.Voice.WaitSound? waitSound, PanelPrompts prompts) =>
         surface is { Registry: { } registry, Commodities: { } board }
             ? new RouteMarketPage(
                 registry,
@@ -282,10 +282,11 @@ public static class RoutingPages
                 surface.SuggestionPause,
                 surface.BodySearch,
                 waitSound,
-                columnArrangements)
+                columnArrangements,
+                prompts)
             : Missing("Market lookups are not available on this surface.");
 
-    private static Control BestCargo(RoutingSurface surface, PanelNavigator nav, ColumnWidthMemory? columnWidths, ColumnArrangementMemory? columnArrangements, D47.App.Voice.WaitSound? waitSound) =>
+    private static Control BestCargo(RoutingSurface surface, PanelNavigator nav, ColumnWidthMemory? columnWidths, ColumnArrangementMemory? columnArrangements, D47.App.Voice.WaitSound? waitSound, PanelPrompts prompts) =>
         surface is { Registry: { } registry, Cargo: { } board }
             ? new RouteBestCargoPage(
                 registry,
@@ -302,7 +303,8 @@ public static class RoutingPages
                 columnWidths,
                 Copy(surface),
                 waitSound,
-                columnArrangements)
+                columnArrangements,
+                prompts)
             : Missing("Best cargo is not available on this surface.");
 
     private static Control Trade(RoutingSurface surface, PanelNavigator nav, D47.App.Voice.WaitSound? waitSound) =>

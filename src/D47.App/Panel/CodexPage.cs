@@ -48,6 +48,7 @@ public sealed class CodexPage : UserControl, IPageSummary, IFilterablePage
     private readonly Segment _period = CodexKit.PeriodSegment();
     private readonly Grid _row;
     private readonly StackPanel _body = new();
+    private readonly PanelPrompts? _prompts;
 
     private CodexLedger? _seenLedger;
     private HistoryState _seenHistory;
@@ -62,8 +63,10 @@ public sealed class CodexPage : UserControl, IPageSummary, IFilterablePage
         PanelNavigator nav,
         bool headset = false,
         ColumnWidthMemory? columnWidths = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _state = state;
         _history = history;
         _now = now;
@@ -320,7 +323,7 @@ public sealed class CodexPage : UserControl, IPageSummary, IFilterablePage
 
         if (header)
         {
-            table.Children.Add(LedgerTables.Arranger(columns, rows));
+            table.Children.Add(LedgerTables.Arranger(columns, rows, _prompts));
             list.Children.Add(LedgerTables.Head(columns, new Thickness(LedgerTables.RowInset, 0)));
         }
 

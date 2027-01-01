@@ -76,14 +76,17 @@ public sealed class ComparePage : UserControl
     private readonly ArrangedTable<Ship> _head;
     private readonly Stepper _minimum;
     private readonly Func<string, Task<bool>>? _copy;
+    private readonly PanelPrompts? _prompts;
     private object? _seen;
 
     public ComparePage(
         Func<CommanderGameState?> state,
         ColumnWidthMemory? columnWidths = null,
         Func<string, Task<bool>>? copy = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _copy = copy;
         _head = new ArrangedTable<Ship>(TableId, Fields(), columnArrangements, columnWidths, 14, "Jump");
         _state = state;
@@ -251,7 +254,7 @@ public sealed class ComparePage : UserControl
             return;
         }
 
-        _table.Children.Add(LedgerTables.Arranger(_head, rows));
+        _table.Children.Add(LedgerTables.Arranger(_head, rows, _prompts));
 
         if (rows.Count == 0)
         {

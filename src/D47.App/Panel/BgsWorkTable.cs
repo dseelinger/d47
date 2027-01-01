@@ -228,12 +228,14 @@ public sealed class BgsWorkSection
     private readonly ColumnWidthMemory? _columnWidths;
     private readonly Func<string, Task<bool>>? _copy;
     private readonly ColumnArrangementMemory? _arrangements;
+    private readonly PanelPrompts? _prompts;
     private ArrangedTable<BgsWorkRow>? _columns;
     private bool _withInfluence;
     private string? _current;
 
-    public BgsWorkSection(bool headset, ColumnWidthMemory? columnWidths, Func<string, Task<bool>>? copy, ColumnArrangementMemory? arrangements = null)
+    public BgsWorkSection(bool headset, ColumnWidthMemory? columnWidths, Func<string, Task<bool>>? copy, ColumnArrangementMemory? arrangements = null, PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _headset = headset;
         _columnWidths = columnWidths;
         _copy = copy;
@@ -354,7 +356,7 @@ public sealed class BgsWorkSection
             return body;
         }
 
-        body.Children.Add(LedgerTables.Arranger(columns, input.Rows));
+        body.Children.Add(LedgerTables.Arranger(columns, input.Rows, _prompts));
 
         if (ColumnFilter.Empty(columns, input.Rows) is { } hidden)
         {

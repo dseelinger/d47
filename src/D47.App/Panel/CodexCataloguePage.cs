@@ -497,7 +497,7 @@ public sealed class CodexCataloguePage : UserControl, IPageSummary, IFilterableP
         }
 
         var table = new StackPanel { Spacing = Gaps.Tile, Margin = new Thickness(0, 0, 0, 14) };
-        table.Children.Add(LedgerTables.Arranger(columns, rows));
+        table.Children.Add(LedgerTables.Arranger(columns, rows, _prompts));
         table.Children.Add(LedgerTables.Sideways(columns, list));
 
         if (_headset && sorted.Count > FactionModel.PageSize)
@@ -529,7 +529,7 @@ public sealed class CodexCataloguePage : UserControl, IPageSummary, IFilterableP
         }
 
         var table = new StackPanel { Spacing = Gaps.Tile };
-        table.Children.Add(LedgerTables.Arranger(columns, rows));
+        table.Children.Add(LedgerTables.Arranger(columns, rows, _prompts));
         table.Children.Add(LedgerTables.Sideways(columns, list));
 
         if (_headset && sorted.Count > FactionModel.PageSize)

@@ -141,6 +141,7 @@ public sealed class SwitchPage : DialogPage
     private readonly LostDeviceFinder _finder = new();
     private readonly SettingsService? _settings;
     private readonly ArrangedTable<PositionRow> _positions;
+    private readonly Panel.PanelPrompts? _prompts;
 
     public SwitchPage(
         SwitchStore store,
@@ -151,8 +152,10 @@ public sealed class SwitchPage : DialogPage
         IReadOnlyList<PanelDestination> destinations,
         SettingsService? settings = null,
         Panel.ColumnWidthMemory? columnWidths = null,
-        Panel.ColumnArrangementMemory? columnArrangements = null)
+        Panel.ColumnArrangementMemory? columnArrangements = null,
+        Panel.PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _positions = new ArrangedTable<PositionRow>(PositionsTable, PositionFields(), columnArrangements, columnWidths, ColumnGap, headName: "SwitchHead");
         _positions.Changed += Rebuild;
         _settings = settings;
@@ -499,7 +502,7 @@ public sealed class SwitchPage : DialogPage
         var built = _switches.ToDictionary(mapping => mapping, mapping => mapping.Positions.Select(position => BuildPosition(mapping, position)).ToList());
         IReadOnlyList<PositionRow> every = [.. built.Values.SelectMany(rows => rows)];
 
-        _list.Children.Add(Panel.LedgerTables.Arranger(_positions, every));
+        _list.Children.Add(Panel.LedgerTables.Arranger(_positions, every, _prompts));
 
         if (ColumnFilter.Empty(_positions, every) is { } hidden)
         {

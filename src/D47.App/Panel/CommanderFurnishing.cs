@@ -193,7 +193,7 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
             _statisticsOpening = null;
 
             _statistics = new StatisticsPage(
-                state, clock, () => host.ClearSearch(), activities, host.ColumnWidths, opening, activities is null ? null : NavigateStatistics, host.ColumnArrangements);
+                state, clock, () => host.ClearSearch(), activities, host.ColumnWidths, opening, activities is null ? null : NavigateStatistics, host.ColumnArrangements, host.Prompts);
 
             if (crumb.Key == StatisticsPage.RootKey)
             {
@@ -267,7 +267,7 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
         var headset = host.Headset;
         var note = new CampaignNote();
 
-        _powerplayBuild = _ => _powerplay = new PowerplayPage(sources, headset, host.ColumnWidths, host.Copy, note, host.ColumnArrangements);
+        _powerplayBuild = _ => _powerplay = new PowerplayPage(sources, headset, host.ColumnWidths, host.Copy, note, host.ColumnArrangements, host.Prompts);
 
         host.Furnish(
             PanelTab.Commander,
@@ -296,7 +296,7 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
     {
         var headset = host.Headset;
 
-        _combatStatsBuild = _ => _combatStats = new CombatStatsPage(state, history, now, headset, host.ColumnWidths, host.Copy, host.ColumnArrangements);
+        _combatStatsBuild = _ => _combatStats = new CombatStatsPage(state, history, now, headset, host.ColumnWidths, host.Copy, host.ColumnArrangements, host.Prompts);
 
         DeclareLedger(CombatStatsPage.PageKey, "Combat stats");
     }
@@ -313,10 +313,10 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
         {
             if (!CreditsPage.IsTransactions(crumb.Key))
             {
-                return _credits = new CreditsPage(state, history, now, choice, host.Nav, headset, host.ColumnWidths, host.ColumnArrangements);
+                return _credits = new CreditsPage(state, history, now, choice, host.Nav, headset, host.ColumnWidths, host.ColumnArrangements, host.Prompts);
             }
 
-            return _creditTransactions = new CreditTransactionsPage(state, history, now, choice, CreditsPage.KindOf(crumb.Key), headset, host.ColumnWidths, host.ColumnArrangements);
+            return _creditTransactions = new CreditTransactionsPage(state, history, now, choice, CreditsPage.KindOf(crumb.Key), headset, host.ColumnWidths, host.ColumnArrangements, host.Prompts);
         };
 
         DeclareLedger(CreditsPage.PageKey, "Credits");
@@ -354,10 +354,10 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
             : CodexPage.CatalogueNodeOf(crumb.Key) is { } node
             ? _codexCatalogue = new CodexCataloguePage(state, history, catalogue, D47.Core.Knowledge.CodexCatalogue.Tree.Node(node) ?? D47.Core.Knowledge.CodexCatalogue.Tree.Root, headset, host.Nav, pictures, host.ColumnWidths, host.ColumnArrangements, () => host.BodySearch, host.Copy, period: choice, now: now, regionFirsts: regionFirsts, prompts: host.Prompts)
             : CodexPage.IsPossibleFirsts(crumb.Key)
-            ? _codexPossibleFirsts = new CodexPossibleFirstsPage(state, regionFirsts, host.Nav, headset, host.ColumnWidths, host.ColumnArrangements, host.Copy, press, pictures)
+            ? _codexPossibleFirsts = new CodexPossibleFirstsPage(state, regionFirsts, host.Nav, headset, host.ColumnWidths, host.ColumnArrangements, host.Copy, press, pictures, host.Prompts)
             : CodexPage.IsRegion(crumb.Key)
-            ? _codexRegion = new CodexRegionPage(state, history, now, choice, CodexPage.RegionOf(crumb.Key), headset, host.Nav, columnWidths: host.ColumnWidths, copy: host.Copy, columnArrangements: host.ColumnArrangements, regionFirsts: regionFirsts, catalogue: catalogue, pictures: pictures)
-            : _codex = new CodexPage(state, history, now, choice, host.Nav, headset, host.ColumnWidths, host.ColumnArrangements);
+            ? _codexRegion = new CodexRegionPage(state, history, now, choice, CodexPage.RegionOf(crumb.Key), headset, host.Nav, columnWidths: host.ColumnWidths, copy: host.Copy, columnArrangements: host.ColumnArrangements, regionFirsts: regionFirsts, catalogue: catalogue, pictures: pictures, prompts: host.Prompts)
+            : _codex = new CodexPage(state, history, now, choice, host.Nav, headset, host.ColumnWidths, host.ColumnArrangements, host.Prompts);
 
         DeclareLedger(CodexPage.PageKey, "Codex");
     }
@@ -366,7 +366,7 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
     {
         var headset = host.Headset;
 
-        _guardianLogsBuild = _ => _guardianLogs = new GuardianLogsPage(state, store, headset, host.ColumnWidths, host.Copy, host.ColumnArrangements);
+        _guardianLogsBuild = _ => _guardianLogs = new GuardianLogsPage(state, store, headset, host.ColumnWidths, host.Copy, host.ColumnArrangements, host.Prompts);
 
         DeclareLedger(GuardianLogsPage.PageKey, "Guardian logs");
     }
@@ -398,7 +398,7 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
 
     public void EnableCommanders(CommanderRoster roster)
     {
-        _commandersBuild = _ => _commanders = new CommandersPage(roster, host.ColumnWidths, host.Copy, host.ColumnArrangements);
+        _commandersBuild = _ => _commanders = new CommandersPage(roster, host.ColumnWidths, host.Copy, host.ColumnArrangements, host.Prompts);
 
         host.Furnish(
             PanelTab.Commander,

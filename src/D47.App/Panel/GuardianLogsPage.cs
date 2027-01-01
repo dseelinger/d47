@@ -64,6 +64,7 @@ public sealed class GuardianLogsPage : UserControl, IPageChrome
     private readonly CheckBox _onlyRemaining = LabeledCheckBox.Caps(OnlyRemainingLabel);
     private readonly ArrangedTable<GuardianLogsFound> _nearest;
     private readonly StackPanel _body = new() { Spacing = BlockGap };
+    private readonly PanelPrompts? _prompts;
 
     private Seen? _seen;
     private long? _here;
@@ -86,8 +87,10 @@ public sealed class GuardianLogsPage : UserControl, IPageChrome
         bool headset = false,
         ColumnWidthMemory? columnWidths = null,
         Func<string, Task<bool>>? copy = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _state = state;
         _store = store;
         _headset = headset;
@@ -371,7 +374,7 @@ public sealed class GuardianLogsPage : UserControl, IPageChrome
             rows.Children.Add(row);
         }
 
-        var section = Section(head, LedgerTables.Arranger(_nearest, found), LedgerTables.Sideways(_nearest, rows));
+        var section = Section(head, LedgerTables.Arranger(_nearest, found, _prompts), LedgerTables.Sideways(_nearest, rows));
         section.Spacing = 6;
 
         return section;

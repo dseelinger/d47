@@ -262,6 +262,7 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
                 PaneWidths = host.PaneWidths,
                 ColumnWidths = host.ColumnWidths,
                 ColumnArrangements = host.ColumnArrangements,
+                Prompts = host.Prompts,
             };
             ApplyPending();
 
@@ -273,7 +274,7 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
             var open = _pendingFactionPage;
             _pendingFactionPage = null;
 
-            return _faction = new FactionPage(factionSearches, host.Headset, open) { ColumnWidths = host.ColumnWidths, ColumnArrangements = host.ColumnArrangements, Copy = host.Copy };
+            return _faction = new FactionPage(factionSearches, host.Headset, open) { ColumnWidths = host.ColumnWidths, ColumnArrangements = host.ColumnArrangements, Prompts = host.Prompts, Copy = host.Copy };
         }
 
         if (crumb.Key == StationSearchPage.RootKey && surface.Searches is { } stationSearches)
@@ -290,6 +291,7 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
                 PaneWidths = host.PaneWidths,
                 ColumnWidths = host.ColumnWidths,
                 ColumnArrangements = host.ColumnArrangements,
+                Prompts = host.Prompts,
             };
             ApplyPending();
 
@@ -308,6 +310,7 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
                 PaneWidths = host.PaneWidths,
                 ColumnWidths = host.ColumnWidths,
                 ColumnArrangements = host.ColumnArrangements,
+                Prompts = host.Prompts,
             };
             ApplyPending();
 
@@ -326,6 +329,7 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
                 PaneWidths = host.PaneWidths,
                 ColumnWidths = host.ColumnWidths,
                 ColumnArrangements = host.ColumnArrangements,
+                Prompts = host.Prompts,
             };
             ApplyPending();
 
@@ -344,6 +348,7 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
                 PaneWidths = host.PaneWidths,
                 ColumnWidths = host.ColumnWidths,
                 ColumnArrangements = host.ColumnArrangements,
+                Prompts = host.Prompts,
             };
             ApplyPending();
 
@@ -379,6 +384,7 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
             {
                 ColumnWidths = host.ColumnWidths,
                 ColumnArrangements = host.ColumnArrangements,
+                Prompts = host.Prompts,
             };
 
             return _rares;
@@ -402,13 +408,13 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
         {
             var profile = _drawn?.SystemAddress == stationAddress ? _drawn : null;
 
-            return _station = new SystemStationPage(surface, stationAddress, marketId, crumb.Word, profile, () => host.Nav.Back()) { ColumnArrangements = host.ColumnArrangements };
+            return _station = new SystemStationPage(surface, stationAddress, marketId, crumb.Word, profile, () => host.Nav.Back()) { ColumnArrangements = host.ColumnArrangements, Prompts = host.Prompts };
         }
 
         if (crumb.Key.StartsWith(FoundKeyPrefix, StringComparison.Ordinal)
             && FoundTarget(crumb.Key) is var (address, suffix))
         {
-            var found = _found = new StarSystemPage(surface, host.Copy) { OpenBody = OpenBody, OpenStation = OpenStation, Codex = Codex, ColumnArrangements = host.ColumnArrangements, ShowOnMap = host.ShowOnGalaxyMap };
+            var found = _found = new StarSystemPage(surface, host.Copy) { OpenBody = OpenBody, OpenStation = OpenStation, Codex = Codex, ColumnArrangements = host.ColumnArrangements, Prompts = host.Prompts, ShowOnMap = host.ShowOnGalaxyMap };
             found.FiltersChanged += (_, _) =>
             {
                 host.ShowSearch();
@@ -436,7 +442,7 @@ internal sealed class SearchFurnishing(IPanelTabHost host)
             return found;
         }
 
-        _starSystem = new StarSystemPage(surface, host.Copy) { OpenBody = OpenBody, OpenStation = OpenStation, Codex = Codex, ColumnArrangements = host.ColumnArrangements, ShowOnMap = host.ShowOnGalaxyMap };
+        _starSystem = new StarSystemPage(surface, host.Copy) { OpenBody = OpenBody, OpenStation = OpenStation, Codex = Codex, ColumnArrangements = host.ColumnArrangements, Prompts = host.Prompts, ShowOnMap = host.ShowOnGalaxyMap };
         _starSystem.FiltersChanged += (_, _) =>
         {
             host.ShowSearch();

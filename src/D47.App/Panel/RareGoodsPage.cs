@@ -113,6 +113,9 @@ public sealed class RareGoodsPage : UserControl, IPageSummary
     /// <summary>Where the columns the table shows are remembered; null keeps the table's own.</summary>
     public ColumnArrangementMemory? ColumnArrangements { get; init; }
 
+    /// <summary>Opens the page of a filtered column with many values; null lists them in the bar.</summary>
+    public PanelPrompts? Prompts { get; init; }
+
     /// <summary>What is drawn where the rares go.</summary>
     public GalaxySearchView View { get; private set; }
 
@@ -424,7 +427,7 @@ public sealed class RareGoodsPage : UserControl, IPageSummary
             top.Children.Add(line);
         }
 
-        if (ColumnFilter.Bar(table, rows) is { } filter)
+        if (ColumnFilter.Bar(table, rows, Prompts) is { } filter)
         {
             top.Children.Add(filter);
         }

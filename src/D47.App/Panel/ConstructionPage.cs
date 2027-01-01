@@ -108,6 +108,7 @@ public sealed class ConstructionPage : UserControl, IPageSummary
     private readonly Button _search = new() { Content = SearchLabel };
     private readonly Button _cancel = new() { Content = "Cancel", IsVisible = false };
     private readonly StatusLine _status = RoutingKit.Status();
+    private readonly PanelPrompts? _prompts;
 
     private CancellationTokenSource? _inFlight;
     private long? _selected;
@@ -115,8 +116,9 @@ public sealed class ConstructionPage : UserControl, IPageSummary
     private object? _seen;
     private string? _plannedKey;
 
-    public ConstructionPage(ConstructionSurface surface, Func<string, Task<bool>>? copy = null, bool headset = false, Action<string>? browse = null, ColumnWidthMemory? columnWidths = null, D47.App.Voice.WaitSound? waitSound = null, ColumnArrangementMemory? columnArrangements = null)
+    public ConstructionPage(ConstructionSurface surface, Func<string, Task<bool>>? copy = null, bool headset = false, Action<string>? browse = null, ColumnWidthMemory? columnWidths = null, D47.App.Voice.WaitSound? waitSound = null, ColumnArrangementMemory? columnArrangements = null, PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _waitSound = waitSound;
         _surface = surface;
         _browse = browse;
@@ -888,7 +890,7 @@ public sealed class ConstructionPage : UserControl, IPageSummary
         _carrierOwned = carrier.Owned;
         _needs.Refresh();
 
-        var arranger = LedgerTables.Arranger(_needs, needs);
+        var arranger = LedgerTables.Arranger(_needs, needs, _prompts);
         arranger.Margin = new Thickness(0, 0, 0, 8);
         section.Children.Add(arranger);
 

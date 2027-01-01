@@ -124,6 +124,7 @@ public sealed class RouteMarketPage : UserControl
     private readonly ColumnWidthMemory? _columnWidths;
     private readonly ColumnArrangementMemory? _arrangements;
     private readonly D47.App.Voice.WaitSound? _waitSound;
+    private readonly PanelPrompts? _prompts;
 
     private ArrangedTable<CommodityOffer>? _table;
     private string? _shape;
@@ -140,8 +141,10 @@ public sealed class RouteMarketPage : UserControl
         TimeSpan? suggestionPause = null,
         Func<BodySearchLink?>? bodySearch = null,
         D47.App.Voice.WaitSound? waitSound = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _columnWidths = columnWidths;
         _arrangements = columnArrangements;
         _waitSound = waitSound;
@@ -491,7 +494,7 @@ public sealed class RouteMarketPage : UserControl
                 rows.Children.Add(row);
             }
 
-            stack.Children.Add(LedgerTables.Arranger(table, posting.Answer.Offers, LocalSort(table)));
+            stack.Children.Add(LedgerTables.Arranger(table, posting.Answer.Offers, _prompts, LocalSort(table)));
             stack.Children.Add(LedgerTables.Sideways(table, rows));
         }
 

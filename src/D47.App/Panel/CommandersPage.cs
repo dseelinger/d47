@@ -38,14 +38,17 @@ public sealed class CommandersPage : UserControl
     private readonly CommanderRoster _roster;
     private readonly Func<string, Task<bool>>? _copy;
     private readonly StackPanel _body = new();
+    private readonly PanelPrompts? _prompts;
     private (object? Sightings, string? Shown, int Files, bool OffDuty) _seen;
 
     public CommandersPage(
         CommanderRoster roster,
         ColumnWidthMemory? columnWidths = null,
         Func<string, Task<bool>>? copy = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _roster = roster;
         _copy = copy;
         _table = new ArrangedTable<CommanderSighting>(TableId, Fields(), columnArrangements, columnWidths, 16, "LastDetected", "CommandersHead");
@@ -107,7 +110,7 @@ public sealed class CommandersPage : UserControl
         }
 
         _table.Refresh();
-        _body.Children.Add(LedgerTables.Arranger(_table, commanders));
+        _body.Children.Add(LedgerTables.Arranger(_table, commanders, _prompts));
 
         var rows = new StackPanel { Spacing = 2, IsVisible = !ColumnFilter.HidesRows(_table) };
         rows.Children.Add(Header());

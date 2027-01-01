@@ -131,6 +131,7 @@ public sealed class CombatStatsPage : UserControl, IPageSummary, IFilterablePage
     private readonly WrapPanel _controls = new() { ItemSpacing = 16, LineSpacing = Gaps.Tile, Margin = new Thickness(0, 0, 0, 8) };
     private readonly StackPanel _notice = new();
     private readonly StackPanel _body = new();
+    private readonly PanelPrompts? _prompts;
 
     private CombatRecord? _seenRecord;
     private HistoryState _seenHistory;
@@ -146,8 +147,10 @@ public sealed class CombatStatsPage : UserControl, IPageSummary, IFilterablePage
         bool headset = false,
         ColumnWidthMemory? columnWidths = null,
         Func<string, Task<bool>>? copy = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _copy = copy;
         _state = state;
         _history = history;
@@ -562,7 +565,7 @@ public sealed class CombatStatsPage : UserControl, IPageSummary, IFilterablePage
         var table = new StackPanel { Spacing = Gaps.Tile, Margin = new Thickness(0, 10, 0, 0) };
         var list = new StackPanel { Spacing = Gaps.Tile };
 
-        table.Children.Add(LedgerTables.Arranger(columns, rows));
+        table.Children.Add(LedgerTables.Arranger(columns, rows, _prompts));
         list.Children.Add(LedgerTables.Head(columns, new Thickness(LedgerTables.RowInset, 0)));
 
         if (ColumnFilter.Empty(columns, rows) is { } empty)

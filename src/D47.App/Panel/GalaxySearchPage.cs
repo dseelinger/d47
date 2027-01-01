@@ -390,6 +390,9 @@ public abstract class GalaxySearchPage : UserControl, IPageSummary, IPageChrome
     /// <summary>Where the columns each table shows are remembered; null keeps the table's own.</summary>
     public ColumnArrangementMemory? ColumnArrangements { get; init; }
 
+    /// <summary>Opens the page of a filtered column with many values; null lists them in the bar.</summary>
+    public PanelPrompts? Prompts { get; init; }
+
     private SearchTableFields? _sortFields;
     private ArrangedTable<object>? _arranged;
     private string? _arrangedShape;
@@ -1610,7 +1613,7 @@ public abstract class GalaxySearchPage : UserControl, IPageSummary, IPageChrome
                     block.Children.Add(bar);
                 }
 
-                if (arranged is not null && ColumnFilter.Bar(arranged, Rows(last), search: true) is { } filterBar)
+                if (arranged is not null && ColumnFilter.Bar(arranged, Rows(last), Prompts, search: true) is { } filterBar)
                 {
                     block.Children.Add(filterBar);
                 }

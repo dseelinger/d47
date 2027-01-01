@@ -87,6 +87,7 @@ public sealed class RouteBestCargoPage : UserControl
 
     private readonly Func<string, Task<bool>>? _copy;
     private readonly D47.App.Voice.WaitSound? _waitSound;
+    private readonly PanelPrompts? _prompts;
 
     private CancellationTokenSource? _inFlight;
     private object? _seen;
@@ -104,8 +105,10 @@ public sealed class RouteBestCargoPage : UserControl
         ColumnWidthMemory? columnWidths = null,
         Func<string, Task<bool>>? copy = null,
         D47.App.Voice.WaitSound? waitSound = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _waitSound = waitSound;
         _copy = copy;
         _offDuty = offDuty;
@@ -601,7 +604,7 @@ public sealed class RouteBestCargoPage : UserControl
             rows.Children.Add(Row(pick));
         }
 
-        var arranger = LedgerTables.Arranger(_table, all);
+        var arranger = LedgerTables.Arranger(_table, all, _prompts);
         arranger.Margin = new Thickness(0, 0, 0, 8);
 
         return new StackPanel { Children = { arranger, LedgerTables.Sideways(_table, new StackPanel { Children = { rule, rows } }) } };

@@ -158,6 +158,9 @@ public sealed partial class StarSystemPage : UserControl, IPageSummary, IPageSec
     /// <summary>Which columns each table shows; the headset's memory when the page is drawn there.</summary>
     public ColumnArrangementMemory? ColumnArrangements { get; init; }
 
+    /// <summary>Opens the page of a filtered column with many values; null lists them in the bar.</summary>
+    public PanelPrompts? Prompts { get; init; }
+
     /// <summary>Opens the Galaxy map on a system; null draws no map glyph.</summary>
     public Action<GalaxyMapStar>? ShowOnMap { get; init; }
 
@@ -1217,7 +1220,7 @@ public sealed partial class StarSystemPage : UserControl, IPageSummary, IPageSec
             body.Children.Add(row);
         }
 
-        rows.Children.Add(LedgerTables.Arranger(columns, profile.Factions));
+        rows.Children.Add(LedgerTables.Arranger(columns, profile.Factions, Prompts));
 
         rows.Children.Add(columns.Headset ? body : new TableScroll(columns.Layout, body));
 

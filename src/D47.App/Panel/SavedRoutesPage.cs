@@ -41,6 +41,7 @@ public sealed class SavedRoutesPage : UserControl, IPageSummary
     private readonly bool _headset;
     private readonly ArrangedTable<SavedRoute> _columns;
     private readonly StackPanel _body = new() { Spacing = 8 };
+    private readonly PanelPrompts? _prompts;
     private string? _asking;
     private int _page;
 
@@ -49,8 +50,10 @@ public sealed class SavedRoutesPage : UserControl, IPageSummary
         PanelNavigator nav,
         bool headset = false,
         ColumnWidthMemory? columnWidths = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
+        _prompts = prompts;
         _book = book;
         _nav = nav;
         _headset = headset;
@@ -253,7 +256,7 @@ public sealed class SavedRoutesPage : UserControl, IPageSummary
             list.Children.Add(view);
         }
 
-        _body.Children.Add(LedgerTables.Arranger(_columns, routes));
+        _body.Children.Add(LedgerTables.Arranger(_columns, routes, _prompts));
         _body.Children.Add(LedgerTables.Sideways(_columns, list));
 
         if (_headset && sorted.Count > FactionModel.PageSize)

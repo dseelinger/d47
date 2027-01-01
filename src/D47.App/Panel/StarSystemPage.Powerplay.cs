@@ -321,7 +321,7 @@ public sealed partial class StarSystemPage
         var shown = columns.Shown(listed);
         var table = new StackPanel { Spacing = Gaps.Tile };
 
-        table.Children.Add(LedgerTables.Arranger(columns, listed));
+        table.Children.Add(LedgerTables.Arranger(columns, listed, Prompts));
 
         var header = columns.Header();
         header.MinHeight = TypeScale.MinimumTarget;

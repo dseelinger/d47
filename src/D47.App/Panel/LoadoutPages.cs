@@ -155,7 +155,7 @@ public static class LoadoutPages
 
         if (crumb.Key == GapRoot && gap is not null)
         {
-            return new MaterialsPage(gap, materialsClock ?? new JournalClock(() => null), engineers, nav, copy, columnWidths, columnArrangements, systemSearch, showOnMap);
+            return new MaterialsPage(gap, materialsClock ?? new JournalClock(() => null), engineers, nav, copy, columnWidths, columnArrangements, systemSearch, showOnMap, prompts);
         }
 
         if (crumb.Key.StartsWith(MaterialsPage.DetailPrefix, StringComparison.Ordinal)
@@ -2462,7 +2462,7 @@ public sealed class ItemPage : LoadoutPage
 
         if (lines.Count > 0)
         {
-            _below.Children.Add(LedgerTables.Arranger(_slots, lines));
+            _below.Children.Add(LedgerTables.Arranger(_slots, lines, _prompts));
             table.Children.Add(LoadoutPages.SlotHeader(_slots));
             hidden.UnionWith(lines.Except(_slots.Filter(lines)).Select(line => line.Row));
 

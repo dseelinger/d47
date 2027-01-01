@@ -49,7 +49,8 @@ public static class EngineersPages
         Func<string, Task<bool>>? copy = null,
         bool headset = false,
         ColumnWidthMemory? columnWidths = null,
-        ColumnArrangementMemory? columnArrangements = null)
+        ColumnArrangementMemory? columnArrangements = null,
+        PanelPrompts? prompts = null)
     {
         if (crumb.Key.StartsWith(WhoPrefix, StringComparison.Ordinal))
         {
@@ -58,7 +59,7 @@ public static class EngineersPages
 
         return crumb.Key == RouteKey
             ? new EngineerRoutePage(source, nav, memory)
-            : new EngineerDirectoryPage(source, nav, memory, headset, columnWidths, columnArrangements, copy);
+            : new EngineerDirectoryPage(source, nav, memory, headset, columnWidths, columnArrangements, copy, prompts);
     }
 
     /// <summary>Whether the two checkbox filters leave this engineer on the list (#132).</summary>
@@ -340,6 +341,7 @@ public sealed class EngineerDirectoryPage : EngineerPageBase, IFilterablePage, I
     private readonly CheckBox _onFoot;
 
     private readonly ArrangedTable<EngineerEntry> _table;
+    private readonly PanelPrompts? _prompts;
 
     private string? _query;
     private int _page;
@@ -351,9 +353,11 @@ public sealed class EngineerDirectoryPage : EngineerPageBase, IFilterablePage, I
         bool headset = false,
         ColumnWidthMemory? columnWidths = null,
         ColumnArrangementMemory? columnArrangements = null,
-        Func<string, Task<bool>>? copy = null)
+        Func<string, Task<bool>>? copy = null,
+        PanelPrompts? prompts = null)
         : base(source)
     {
+        _prompts = prompts;
         _copy = copy;
         _nav = nav;
         _memory = memory;
@@ -483,7 +487,7 @@ public sealed class EngineerDirectoryPage : EngineerPageBase, IFilterablePage, I
         _table.Refresh();
 
         IReadOnlyList<EngineerEntry> matching = [.. report.Directory.Where(Matches).Where(NotHidden)];
-        _list.Children.Add(LedgerTables.Arranger(_table, matching));
+        _list.Children.Add(LedgerTables.Arranger(_table, matching, _prompts));
 
         var table = new StackPanel { Spacing = Gaps.Tile };
         table.Children.Add(LedgerTables.Head(_table, new Thickness(14, 0)));
