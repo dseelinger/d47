@@ -80,22 +80,14 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
+import elite_dangerous_core
+
 FDEV_IDS = "https://raw.githubusercontent.com/EDCD/FDevIDs/master/engineers.csv"
 
 BLUEPRINTS = ("https://raw.githubusercontent.com/msarilar/EDEngineer/master/"
               "EDEngineer/Resources/Data/blueprints.json")
 
 SPANSH_SYSTEM = "https://spansh.co.uk/api/system/{id64}"
-
-# Pinned, because this one is C# source rather than a data file with a schema: the referral
-# graph is parsed out of `new EngineeringInfo(...)` initialisers, and a restructure upstream
-# would change what the regex means rather than break it. Bump deliberately.
-EDDISCOVERY_COMMIT = "459d01dc2bccf688019c2f8e45c3909277a4e316"
-
-EDDISCOVERY = (
-    f"https://raw.githubusercontent.com/EDDiscovery/EliteDangerousCore/{EDDISCOVERY_COMMIT}"
-    "/EliteDangerous/FrontierData/Items/Engineers.cs"
-)
 
 # Every engineer in the game. A hard assertion rather than a sanity check: this is a regex over
 # somebody's source code, and the failure mode without it is a table that half-populates and
@@ -665,7 +657,7 @@ def chain() -> dict[str, dict]:
 
     Keyed by the relaxed name so it joins the id list, which spells one engineer with a nickname.
     """
-    text = fetch(EDDISCOVERY).decode("utf-8-sig")
+    text = elite_dangerous_core.read("Engineers.cs")
     found = ENGINEERING_INFO.findall(text)
 
     if len(found) != EXPECTED_ENGINEERS:
@@ -929,7 +921,7 @@ def main() -> None:
         "# Identity from EDCD/FDevIDs engineers.csv; system and base names resolved from those",
         "# ids through spansh.co.uk at generation time; specialities from msarilar/EDEngineer",
         "# blueprints.json (MIT). The referral chain, body and unlock prose come",
-        f"# from EDDiscovery/EliteDangerousCore Engineers.cs at {EDDISCOVERY_COMMIT[:12]} — C# source, not",
+        f"# from EDDiscovery/EliteDangerousCore Engineers.cs at {elite_dangerous_core.COMMIT[:12]} — C# source, not",
         "# data, so the run asserts all 38 rows parse rather than half-populating the table. Bill",
         "# Turner's referrer is an explicit override; see the script. An Unlock row is filed under",
         "# the engineer it NAMES, not the ones in its Engineers array — those are the referrer on",

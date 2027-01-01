@@ -1,3 +1,7 @@
 *.sh text eol=lf
 
 src/D47.Stt/vendor/crispasr/** -text
+
+# Copied unchanged from EDDiscovery/EliteDangerousCore; the blob hashes must match that commit.
+tools/sources/EliteDangerousCore/*.cs -text
+tools/sources/EliteDangerousCore/LICENSE -text

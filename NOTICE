@@ -70,6 +70,14 @@ which remains Frontier's in every case.
 
     msarilar/EDEngineer    MIT.
 
+    EDDiscovery/           Apache-2.0, at commit 459d01dc2bccf688019c2f8e45c3909277a4e316.
+    EliteDangerousCore     Four of its source files are kept unchanged in
+                           tools/sources/EliteDangerousCore/, with its LICENSE: Engineers.cs,
+                           MCMRType.cs, Suits.cs and HandItems.cs. They are not compiled or
+                           shipped. tools/gen-engineers.py, tools/gen-materials.py and
+                           tools/gen-onfoot.py read them to generate Engineers.tsv, Materials.tsv
+                           and OnFoot.tsv in src/D47.Core/Knowledge/.
+
     jixxed/ed-odyssey-     MIT. src/D47.Core/Knowledge/OnFoot.tsv takes one English sentence
     materials-helper       per on-foot modification, saying what it does, from its
                            description.csv; tools/gen-onfoot.py writes it into the detail

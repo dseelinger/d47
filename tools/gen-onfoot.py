@@ -67,18 +67,10 @@ import re
 import urllib.request
 from pathlib import Path
 
-# Pinned, because these are C# source rather than data files with a schema: the tables are
-# parsed out of dictionary initialisers, and a restructure upstream would change what the
-# regexes mean rather than break them. Bump deliberately.
-EDDISCOVERY_COMMIT = "459d01dc2bccf688019c2f8e45c3909277a4e316"
-
-EDDISCOVERY = (
-    f"https://raw.githubusercontent.com/EDDiscovery/EliteDangerousCore/{EDDISCOVERY_COMMIT}"
-    "/EliteDangerous/FrontierData/Items/{file}"
-)
+import elite_dangerous_core
 
 # Odyssey Materials Helper (MIT): one English sentence per modification, column `en`, keyed
-# `blueprint.description.<key>`. Pinned for the same reason as above.
+# `blueprint.description.<key>`. Pinned to a commit.
 OMH_COMMIT = "804571b4a914960b8ac76323328af3151e01412e"
 
 OMH_DESCRIPTIONS = (
@@ -213,13 +205,6 @@ TOOL = re.compile(
 )
 
 
-def fetch(file: str) -> str:
-    request = urllib.request.Request(
-        EDDISCOVERY.format(file=file), headers={"User-Agent": "d47-gen-onfoot"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read().decode("utf-8-sig")
-
-
 def descriptions() -> dict[str, str]:
     """Each modification's sentence, keyed on its journal symbol. Stops if any is missing."""
     request = urllib.request.Request(OMH_DESCRIPTIONS, headers={"User-Agent": "d47-gen-onfoot"})
@@ -279,8 +264,8 @@ def price_of(symbol: str, grade: str) -> str:
 
 
 def main() -> None:
-    suits_source = fetch("Suits.cs")
-    hand_source = fetch("HandItems.cs")
+    suits_source = elite_dangerous_core.read("Suits.cs")
+    hand_source = elite_dangerous_core.read("HandItems.cs")
     described = descriptions()
 
     built: list[list[str]] = []
