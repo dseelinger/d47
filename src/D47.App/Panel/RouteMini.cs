@@ -20,7 +20,7 @@ public sealed class RouteMini : UserControl
     private readonly ScrollViewer _scroll;
 
     /// <summary>The plan and stop the list was last scrolled to; null while no plan is drawn.</summary>
-    private (RoutePlanKind Kind, DateTimeOffset PlottedAt, int Stop)? _anchored;
+    private (RoutePlanKind Kind, DateTimeOffset LiveSince, int Stop)? _anchored;
 
     /// <summary>The row to bring to the top once it has been laid out; null when the list is where it belongs.</summary>
     private Control? _anchorRow;
@@ -106,11 +106,11 @@ public sealed class RouteMini : UserControl
 
         var here = _here();
         var anchor = Anchor(stops, plan.Reached, here);
-        var moved = _anchored != (plan.Kind, plan.PlottedAt, anchor);
+        var moved = _anchored != (plan.Kind, plan.LiveSince, anchor);
 
         if (moved)
         {
-            _anchored = (plan.Kind, plan.PlottedAt, anchor);
+            _anchored = (plan.Kind, plan.LiveSince, anchor);
         }
 
         if (moved || _anchorRow is not null)

@@ -271,9 +271,9 @@ public sealed class RoutePlanResultPage : UserControl, IPageSummary
         }
         else if (_saved is not null)
         {
-            if (_saveStatusFor != plan.PlottedAt)
+            if (_saveStatusFor != plan.LiveSince)
             {
-                _saveStatusFor = plan.PlottedAt;
+                _saveStatusFor = plan.LiveSince;
                 CloseNameForm();
                 _saveStatus.IsVisible = false;
             }
@@ -288,10 +288,10 @@ public sealed class RoutePlanResultPage : UserControl, IPageSummary
 
         if (plan.Outfitting is { } searched && _plotter is not null)
         {
-            if (_ageShownFor != plan.PlottedAt)
+            if (_ageShownFor != plan.LiveSince)
             {
                 _age.Value = searched.MaxReportAgeHours ?? MaxReportAge.Any;
-                _ageShownFor = plan.PlottedAt;
+                _ageShownFor = plan.LiveSince;
                 _searchStatus.Clear();
             }
 

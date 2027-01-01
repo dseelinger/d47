@@ -254,6 +254,59 @@ Asking for a kind with nothing stored says so rather than plotting anything, and
 past the last stop. Only an arrival moves the reached stop forward — asking for the next one
 again before then plots the same system again.
 
+#### `save_route`
+
+"Save this trade route as tritium loop" keeps a copy of the plotted route under that name, as **Save
+this route** on its page does. With no kind named it is the route plotted most recently. The copy has
+no stop reached and nothing bought. With nothing plotted, d47 says so and saves nothing.
+
+```json
+{"type":"object","properties":{"kind":{"type":"string","description":"Which plotted route to save.","enum":["neutron","riches","trade","exobiology","carrier","outfitting"]},"name":{"type":"string","description":"What to call it, in the Commander\u0027s words. Defaults to the route\u0027s own headline."}},"required":[],"additionalProperties":false}
+```
+
+#### `list_saved_routes`
+
+"List my saved routes" gives each saved route's name and kind, the newest plotted first. The spoken
+answer names three at most and counts the rest. It reaches this with no model involved. Only the
+routes of the Commander who is flying are listed, opened or followed.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
+```
+
+#### `open_saved_route`
+
+"Open the tritium loop route" shows it on the panel, view only. It is the same page as pressing **Open**
+in the Saved routes list on **Astrometrics › Plan**. The route being followed does not change.
+
+```json
+{"type":"object","properties":{"kind":{"type":"string","description":"The route\u0027s kind, when two share the name.","enum":["neutron","riches","trade","exobiology","carrier","outfitting"]},"name":{"type":"string","description":"The saved route\u0027s name, as listed."},"plotted":{"type":"string","description":"When it was plotted, as listed, when two share the name and kind: yyyy-MM-dd HH:mm."}},"required":["name"],"additionalProperties":false}
+```
+
+A name is matched ignoring case. When several saved routes have the name, d47 asks which one, by kind
+and then by plot date. When none has it, d47 lists what is saved and opens nothing.
+
+#### `follow_saved_route`
+
+"Follow the tritium loop route" copies the saved route over the plotted route of the same kind, with
+no stop reached and nothing bought. From then on it is that kind's plotted route: `plot_next_stop`
+plots from it, arrivals move it on, and the panel marks its next stop. The saved route does not
+change, so it can be followed again.
+
+```json
+{"type":"object","properties":{"kind":{"type":"string","description":"The route\u0027s kind, when two share the name.","enum":["neutron","riches","trade","exobiology","carrier","outfitting"]},"name":{"type":"string","description":"The saved route\u0027s name, as listed."},"plotted":{"type":"string","description":"When it was plotted, as listed, when two share the name and kind: yyyy-MM-dd HH:mm."}},"required":["name"],"additionalProperties":false}
+```
+
+The name is matched as for `open_saved_route`. The reply names the route and its first stop:
+
+```text
+Following the saved trade route "Tritium loop". The first stop is Sol, Abraham Lincoln. It was plotted 12 days ago, so what the stations buy and sell may have changed. Say 'plot next trade stop' to plot the next stop.
+```
+
+The plot's age is given for a trade or outfitting route plotted more than a day ago. A carrier route
+can be followed too, but `plot_next_stop` does not plot a carrier's jumps, so the reply does not offer
+it.
+
 ### The Galaxy map page
 
 The **Astrometrics** tab's **Galaxy map** is d47's own drawing, not Elite's galaxy map. It draws the

@@ -345,7 +345,7 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
 
     private StoredRoutePlan? InPlay() => _inPlay is { } kind ? _book?.Last(kind) : null;
 
-    /// <summary>Takes the newest Plan-page plan plotted since this run began, when it is newer than the one in play.</summary>
+    /// <summary>Takes the newest Plan-page plan plotted or followed since this run began, when it is newer than the one in play.</summary>
     private void Replotted()
     {
         if (_book is not { } book)
@@ -358,9 +358,9 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
         foreach (var kind in PlanPageKinds)
         {
             if (book.Last(kind) is { } plan
-                && plan.PlottedAt >= _runStart
-                && plan.PlottedAt > _inPlaySince
-                && (newest is null || plan.PlottedAt > newest.PlottedAt))
+                && plan.LiveSince >= _runStart
+                && plan.LiveSince > _inPlaySince
+                && (newest is null || plan.LiveSince > newest.LiveSince))
             {
                 newest = plan;
             }
@@ -369,7 +369,7 @@ internal sealed class NavigationFurnishing(IPanelTabHost host, CarrierRouteReque
         if (newest is not null)
         {
             _inPlay = newest.Kind;
-            _inPlaySince = newest.PlottedAt;
+            _inPlaySince = newest.LiveSince;
             Mini?.Refresh();
             PlanRootMiniChanged?.Invoke();
         }

@@ -46,7 +46,8 @@ public static class RouteCapability
         IGalaxyService? galaxy = null,
         Conversation.NeutronOffer? neutronOffer = null,
         Func<GameStatus>? status = null,
-        VisitedStarsBook? visitedStars = null) => new()
+        VisitedStarsBook? visitedStars = null,
+        SavedRouteBook? savedRoutes = null) => new()
     {
         Id = Id,
         Group = "Knowledge",
@@ -287,6 +288,7 @@ public static class RouteCapability
                 Handler = (arguments, cancellationToken) =>
                     PlotNextStopAsync(plans, navigation, commander, arguments, cancellationToken),
             },
+            .. SavedRouteTools.All(savedRoutes, plans, now),
         ],
         Display = new CapabilityDisplay { PanelTitle = "Route planning", Order = 48 },
     };
@@ -1266,7 +1268,7 @@ public static class RouteCapability
         return ToolResult.Relay($"{plotted.Content} Stop {next + 1} of {stops.Count}{station}.");
     }
 
-    private static bool TryParseKind(string value, out RoutePlanKind kind)
+    internal static bool TryParseKind(string value, out RoutePlanKind kind)
     {
         // Case-insensitively, matching the registry's own check of AllowedValues before the handler runs.
         switch (value.ToLowerInvariant())
@@ -1283,6 +1285,9 @@ public static class RouteCapability
             case "exobiology":
                 kind = RoutePlanKind.Exobiology;
                 return true;
+            case "carrier":
+                kind = RoutePlanKind.Carrier;
+                return true;
             case "outfitting":
                 kind = RoutePlanKind.Outfitting;
                 return true;
@@ -1292,26 +1297,28 @@ public static class RouteCapability
         }
     }
 
-    private static string Noun(RoutePlanKind kind) => kind switch
+    internal static string Noun(RoutePlanKind kind) => kind switch
     {
         RoutePlanKind.Jump => "neutron",
         RoutePlanKind.Riches => "Road to Riches",
         RoutePlanKind.Trade => "trade",
         RoutePlanKind.Exobiology => "exobiology",
+        RoutePlanKind.Carrier => "carrier",
         RoutePlanKind.Outfitting => "outfitting",
         _ => "route",
     };
 
     /// <summary>One stop on a stored plan, whatever kind produced it.</summary>
-    private sealed record PlanStop(string System, string? Station);
+    internal sealed record PlanStop(string System, string? Station);
 
     /// <summary>A stored plan's stops in order, or null for a kind with nothing recorded.</summary>
-    private static IReadOnlyList<PlanStop>? Stops(StoredRoutePlan plan) => plan.Kind switch
+    internal static IReadOnlyList<PlanStop>? Stops(StoredRoutePlan plan) => plan.Kind switch
     {
         RoutePlanKind.Jump => plan.Jump?.Waypoints.Select(w => new PlanStop(w.System, null)).ToArray(),
         RoutePlanKind.Riches => plan.Riches?.Stops.Select(s => new PlanStop(s.System, null)).ToArray(),
         RoutePlanKind.Trade => plan.Trade?.Stops.Select(s => new PlanStop(s.System, s.Station)).ToArray(),
         RoutePlanKind.Exobiology => plan.Exobiology?.Stops.Select(s => new PlanStop(s.System, null)).ToArray(),
+        RoutePlanKind.Carrier => plan.Carrier?.Waypoints.Select(w => new PlanStop(w.Name, null)).ToArray(),
         RoutePlanKind.Outfitting => plan.Outfitting?.Stops.Select(s => new PlanStop(s.System, s.Station)).ToArray(),
         _ => null,
     };

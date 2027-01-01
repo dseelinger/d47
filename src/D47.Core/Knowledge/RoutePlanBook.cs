@@ -39,6 +39,13 @@ public sealed record StoredRoutePlan
     /// <summary>When it was worked out.</summary>
     public DateTimeOffset PlottedAt { get; init; }
 
+    /// <summary>When the plan was copied from a saved route to be followed; null on any other plan.</summary>
+    public DateTimeOffset? FollowedAt { get; init; }
+
+    /// <summary>When this became the live plan of its kind; journal events before it do not move the plan.</summary>
+    [JsonIgnore]
+    public DateTimeOffset LiveSince => FollowedAt ?? PlottedAt;
+
     /// <summary>
     /// What the Commander asked for, in their terms — "Sol to Colonia", "50,000,000 credits over 5
     /// hops".
@@ -291,6 +298,10 @@ public sealed class RoutePlanBook(
                 : null,
         });
 
+    /// <summary>Makes a copy of a saved route's plan the live plan of its kind, with no stop reached and nothing bought.</summary>
+    public void Follow(StoredRoutePlan plan, DateTimeOffset at) =>
+        Keep(plan with { Reached = null, Bought = [], FollowedAt = at });
+
     /// <summary>
     /// Moves a stored plan's reached stop forward on arrival, one plan and one kind at a time (#199), and marks outfitting items bought on a purchase.
     /// Only the plans of <paramref name="frontierId"/>, the Commander who wrote the events, move.
@@ -312,7 +323,7 @@ public sealed class RoutePlanBook(
                 if (journalEvent.Kind is "ModuleBuy" or "ModuleBuyAndStore" or "ShipyardBuy")
                 {
                     if (_plans.TryGetValue((frontierId, RoutePlanKind.Outfitting), out var outfitting)
-                        && journalEvent.Timestamp >= outfitting.PlottedAt
+                        && journalEvent.Timestamp >= outfitting.LiveSince
                         && outfitting.Outfitting is { } route
                         && OutfittingBought.Ticked(route, outfitting.Bought, journalEvent) is { } text)
                     {
@@ -337,7 +348,7 @@ public sealed class RoutePlanBook(
                 {
                     var plan = _plans[key];
 
-                    if (journalEvent.Timestamp < plan.PlottedAt)
+                    if (journalEvent.Timestamp < plan.LiveSince)
                     {
                         continue;
                     }

@@ -11,6 +11,7 @@ public enum PageKind
     CodexEntry,
     Plan,
     StarChart,
+    SavedRoute,
 }
 
 /// <summary>What a tool's answer is about, for the panel to open; the App decides how it is drawn.</summary>
@@ -33,6 +34,9 @@ public sealed record PageRef(PageKind Kind, long Id, int? Region = null, string?
 
     /// <summary>The stored plan of one kind; <paramref name="headline"/> words its crumb.</summary>
     public static PageRef Plan(RoutePlanKind kind, string headline) => new(PageKind.Plan, (long)kind, null, headline);
+
+    /// <summary>One saved route, by its id; <paramref name="name"/> words its crumb.</summary>
+    public static PageRef SavedRoute(string id, string name) => new(PageKind.SavedRoute, 0, null, name, id);
 
     /// <summary>The Galaxy map with one chart's layer added.</summary>
     public static PageRef StarChart(StarChartKind kind) => new(PageKind.StarChart, (long)kind);

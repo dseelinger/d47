@@ -18,6 +18,10 @@ public static class PageTrail
                     CodexPage.RegionsCrumb(),
                     CodexPage.RegionCrumb(page.Region),
                     CodexPage.EntryCrumb(page.Region, page.Key ?? string.Empty, page.Name ?? "Entry")])
+            : page.Kind == PageKind.SavedRoute
+                ? (RoutingPages.PlanRoot, [
+                    RoutingPages.SavedRoutesCrumb,
+                    RoutingPages.SavedRouteCrumb(page.Key ?? string.Empty, page.Name ?? "Saved route")])
                 : null;
 
     private static (string Root, NavCrumb Crumb)? Single(PageRef page, Func<IReadOnlyList<FleetEntry>> fleet) =>

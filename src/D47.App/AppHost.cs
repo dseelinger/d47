@@ -3203,6 +3203,7 @@ public sealed class AppHost : IDisposable
                 powerplayAssignments: stores.PowerplayAssignments,
                 powerplayOrders: () => late.Host?.PowerplayOrders?.Snapshot,
                 powerplayOrderStore: stores.PowerplayOrderStore,
+                savedRoutes: stores.SavedRoutes,
                 crimes: stores.Crimes,
                 liveStatus: () => status.Current,
                 activities: stores.Activities,

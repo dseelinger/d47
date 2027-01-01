@@ -424,7 +424,10 @@ public static class BuiltinCapabilities
         Func<Powerplay.PowerplayOrdersSnapshot?>? powerplayOrders = null,
 
         // The order each Commander has taken.
-        Powerplay.PowerplayOrderStore? powerplayOrderStore = null) =>
+        Powerplay.PowerplayOrderStore? powerplayOrderStore = null,
+
+        // The routes each Commander saved under a name.
+        Knowledge.SavedRouteBook? savedRoutes = null) =>
     [
         HelpCapability.Create(
             registry,
@@ -498,7 +501,8 @@ public static class BuiltinCapabilities
             galaxy,
             neutronOffer,
             gameStatus,
-            visitedStars),
+            visitedStars,
+            savedRoutes),
         SpecificationCapability.Create(() => gameState.Active),
         EngineerCapability.Create(() => gameState.Active, unlocks),
         EngineeringCapability.Create(() => gameState.Active, galaxy, clipboard),

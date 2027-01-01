@@ -189,6 +189,20 @@ public class TheMiniPanelPlanRootShowsThisRunsPlanTests
     }
 
     [AvaloniaFact]
+    public void FollowingARouteSavedBeforeThisRunPutsItOnTheCard()
+    {
+        var game = new Game();
+        var panel = Panel(game);
+
+        game.Plans.Follow(
+            new StoredRoutePlan { Kind = RoutePlanKind.Jump, PlottedAt = Earlier, Headline = "Sol to Colonia", Jump = Neutron() },
+            Later);
+        Settle();
+
+        Assert.Contains("Neutron Alpha", Texts(Card(panel)!));
+    }
+
+    [AvaloniaFact]
     public void AMoveAlongAPlanDoesNotBringAnOlderPlanBack()
     {
         var game = new Game();

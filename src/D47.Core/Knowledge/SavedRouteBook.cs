@@ -96,7 +96,7 @@ public sealed class SavedRouteBook(
             FrontierId = owner,
             Name = string.IsNullOrWhiteSpace(name) ? plan.Headline : name.Trim(),
             SavedAt = at,
-            Plan = plan with { FrontierId = owner, Reached = null, Bought = [] },
+            Plan = plan with { FrontierId = owner, Reached = null, Bought = [], FollowedAt = null },
         };
 
         SavedRoute[] snapshot;

@@ -94,6 +94,21 @@ public class AQuestionOpensThePageItIsAboutTests
     }
 
     [Fact]
+    public void ASavedRouteOpensBelowTheSavedRoutesList()
+    {
+        var nav = Surface();
+        nav.Register(PanelTab.Astrometrics, new NavCrumb(RoutingPages.PlanRoot, "Plan"));
+        nav.Declare(RoutingPages.PlanRoot, RoutingPages.SavedRoutesCrumb);
+
+        Open(PageRef.SavedRoute("abc", "Tritium loop"), nav);
+
+        Assert.Equal(PanelTab.Astrometrics, nav.Tab);
+        Assert.Equal(
+            [RoutingPages.PlanRoot, RoutingPages.SavedRoutesKey, RoutingPages.SavedPrefix + "abc"],
+            nav.Trail.Select(crumb => crumb.Key));
+    }
+
+    [Fact]
     public void AShipNotInTheFleetMovesNothing()
     {
         var nav = Surface();
