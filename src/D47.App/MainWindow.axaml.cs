@@ -277,7 +277,8 @@ public partial class MainWindow : Window
                 () => host.GameState.Active,
                 () => DateTimeOffset.Now,
                 host.Capabilities,
-                host.Clipboard is { } missionClipboard ? text => missionClipboard.SetTextAsync(text) : null);
+                host.Clipboard is { } missionClipboard ? text => missionClipboard.SetTextAsync(text) : null,
+                host.MissionRoutes);
             Panel.EnableStanding(() => host.GameState.Active, host.Goals?.Book, host.Goals?.Backfill);
             Panel.EnableStatistics(() => host.GameState.Active, host.Activities);
 

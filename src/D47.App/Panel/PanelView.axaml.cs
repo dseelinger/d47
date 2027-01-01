@@ -766,7 +766,8 @@ public partial class PanelView : UserControl, IPanelTabHost, IFullScreenHost
         Func<D47.Core.Journal.CommanderGameState?> state,
         Func<DateTimeOffset> now,
         D47.Core.Capabilities.CapabilityRegistry? registry = null,
-        Func<string, Task<bool>>? copy = null) => _commander.EnableMissions(state, now, registry, copy);
+        Func<string, Task<bool>>? copy = null,
+        D47.Core.Knowledge.MissionRouteBook? routes = null) => _commander.EnableMissions(state, now, registry, copy, routes);
 
     /// <summary>Gives this surface Commander › Progress, after the checklist.</summary>
     public void EnableStanding(

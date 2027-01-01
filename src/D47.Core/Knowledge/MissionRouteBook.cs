@@ -43,10 +43,7 @@ public sealed class MissionRouteBook(
     /// <summary>The newest version on disk, under <see cref="_writeGate"/>.</summary>
     private long _written;
 
-    /// <summary>Raised when a route changes, on the caller's thread; for a journal event that is the tick thread.</summary>
-    public event Action? Changed;
-
-    /// <summary>The last route of a Commander (the shown one by default), or null when there is none.</summary>
+    /// <summary>The last route of a Commander (the shown one by default), or null when there is none. A change replaces the record.</summary>
     public MissionRoute? For(string? frontierId = null)
     {
         var owner = frontierId ?? shown?.Invoke();
@@ -220,17 +217,8 @@ public sealed class MissionRouteBook(
     /// <summary>Call under <see cref="_gate"/>, after a change.</summary>
     private (IReadOnlyList<MissionRoute> Snapshot, long Version) Snapshot() => ([.. _routes.Values], ++_version);
 
-    /// <summary>
-    /// Writes <paramref name="snapshot"/> unless a newer version is already on disk, then raises
-    /// <see cref="Changed"/>. Called outside <see cref="_gate"/>.
-    /// </summary>
+    /// <summary>Writes <paramref name="snapshot"/> unless a newer version is already on disk. Called outside <see cref="_gate"/>.</summary>
     private void Save(IReadOnlyList<MissionRoute> snapshot, long version)
-    {
-        Write(snapshot, version);
-        Changed?.Invoke();
-    }
-
-    private void Write(IReadOnlyList<MissionRoute> snapshot, long version)
     {
         lock (_writeGate)
         {

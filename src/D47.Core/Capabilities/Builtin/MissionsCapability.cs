@@ -121,7 +121,7 @@ public static class MissionsCapability
                         : arguments.TryGetBoolean("passenger_route", out var routing) && routing
                         ? ToolResult.Ok(await PassengerRouting.AnswerAsync(state(), Clock(now()), starSystems, passengerStop, cancellationToken).ConfigureAwait(false))
                         : arguments.TryGetBoolean("route", out var whole) && whole
-                        ? ToolResult.Ok(await MissionRouting.AnswerAsync(state(), Clock(now()), trade, starSystems, missionStop, missionRoutes, cancellationToken).ConfigureAwait(false))
+                        ? await MissionRouting.AnswerAsync(state(), Clock(now()), trade, starSystems, missionStop, missionRoutes, cancellationToken).ConfigureAwait(false)
                         : ToolResult.Ok(Describe(
                             state(),
                             now(),

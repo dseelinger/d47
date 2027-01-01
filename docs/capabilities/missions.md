@@ -20,7 +20,7 @@ nav_order: 148
 <details class="d47-band" open>
 <summary>How to use it</summary>
 <div class="d47-howto"><div class="d47-frame">
-<p class="intro">One question, answered from the missions you have accepted. The same board, in the same order, is drawn under Commander › Missions.</p>
+<p class="intro">One question, answered from the missions you have accepted. The same board, in the same order, is drawn under Commander › Missions. The Optimum route button there opens one flying order for all your missions.</p>
 <section>
 <h2><span class="num">1</span> Ask for the mission board.</h2>
 <p class="say">Say "what missions do I have" or "what am I hauling".</p>
@@ -172,6 +172,14 @@ purchases are named. If system positions cannot be looked up, the stops are list
 "Plot the first mission stop" plots the first stop after an answer, until you plot or clear a route in the game; it is
 not offered when that stop is in the system you are in. Ask for the route again at any time to hear what remains, from
 where you are.
+
+The same route can be opened from **Commander › Missions**, in the window and on the VR big panel. Press **Optimum
+route** there, or ask by voice, and the page **Optimum route** opens below Missions. It shows the stops done, the
+distance left and the next stop, then each stop with what to do there and, under them, the missions that are not on the
+route and why. **Plot next stop** and the **Plot** button on each stop do what "plot a course" does; the stop in the
+system you are in says "You are here" in place of its buttons. **Work it out again** replaces the route with what
+remains, and **Cancel** stops the lookup and keeps the route you have. While a route has stops left, the button on
+Missions reads **Open the route**.
 
 The route is kept in `data\mission-route.json`, one for each Commander. Asking again replaces it with what remains. An
 answer that fails, is cancelled or has no stops leaves the kept route as it was. Work is marked done from the journal,

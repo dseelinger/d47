@@ -132,8 +132,6 @@ D47.Core.Knowledge.IStarSystemService.AcquiredNearAsync(string, string, double, 
 D47.Core.Knowledge.IStarSystemService.ControlledSystemsAsync(string, System.DateTimeOffset, System.Threading.CancellationToken)
 D47.Core.Knowledge.IStarSystemService.RivalSystemsNearAsync(string, string, double, System.DateTimeOffset, System.Threading.CancellationToken)
 D47.Core.Knowledge.MaterialTraderTable.All
-D47.Core.Knowledge.MissionRouteBook.Changed
-D47.Core.Knowledge.MissionRouteBook.For(string)
 D47.Core.Knowledge.OrbitNode.AxialTilt
 D47.Core.Knowledge.Orrery.Place(D47.Core.Knowledge.OrbitNode, System.DateTimeOffset, int)
 D47.Core.Knowledge.Orrery.Position(D47.Core.Knowledge.OrbitNode, System.DateTimeOffset)

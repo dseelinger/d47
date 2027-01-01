@@ -10,9 +10,9 @@ namespace D47.Core.Capabilities.Builtin;
 /// <summary>The route for every accepted mission, in words.</summary>
 internal static class MissionRouting
 {
-    /// <summary>Works the route out, keeps it in <paramref name="routes"/> and describes it.</summary>
+    /// <summary>Works the route out, keeps it in <paramref name="routes"/> and describes it. The result names the route's page when one was kept.</summary>
     /// <param name="now">The time, or null to ignore expiry.</param>
-    public static async Task<string> AnswerAsync(
+    public static async Task<ToolResult> AnswerAsync(
         CommanderGameState? state,
         DateTimeOffset? now,
         ITradePlanService? trade,
@@ -25,7 +25,7 @@ internal static class MissionRouting
 
         if (await MissionRoutePlanner.PlanAsync(state, now, trade, systems, cancellationToken).ConfigureAwait(false) is not { } plan)
         {
-            return "There are no missions on your board.";
+            return ToolResult.Ok("There are no missions on your board.");
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -42,7 +42,9 @@ internal static class MissionRouting
             said += $"\nSay '{MissionStopOffer.FirstPhrase}' to set it in the galaxy map.";
         }
 
-        return said;
+        var kept = routes is not null && plan.Stops.Count > 0 && plan.WorkedOutAt is not null;
+
+        return ToolResult.Ok(said) with { Page = kept ? PageRef.MissionRoute : null };
     }
 
     public static string Describe(MissionRoutePlan plan)

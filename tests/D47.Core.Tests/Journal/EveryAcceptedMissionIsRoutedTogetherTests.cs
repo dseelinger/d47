@@ -420,6 +420,7 @@ public class EveryAcceptedMissionIsRoutedTogetherTests
 
         var plan = routes.For("F1")!.Plan;
         Assert.Equal((Now, "Home", false), (plan.WorkedOutAt, plan.From, plan.Measured));
+        Assert.Equal(64, plan.FreeHold);
         Assert.Equal("Alpha", Assert.Single(plan.Stops).System);
         Assert.Equal(MissionGap.MarketsUnavailable, Assert.Single(plan.LeftOut).Reason);
         Assert.Equal(10, Assert.Single(plan.Short).Tonnes);
@@ -438,6 +439,17 @@ public class EveryAcceptedMissionIsRoutedTogetherTests
         await AskAsync(State(), routes: routes);
         await AskAsync(State(Collect(3, "Tea", 10, "Gamma")), routes: routes);
         Assert.Same(kept, routes.For());
+    }
+
+    [Fact]
+    public async Task AKeptRouteNamesItsPageAndAnAnswerWithNoStopsDoesNot()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var routed = await MissionRouting.AnswerAsync(State(Courier(1, "Alpha")), Now, null, new FakeSystems(), null, Routes(), token);
+        var unrouted = await MissionRouting.AnswerAsync(State(Collect(2, "Tea", 10, "Gamma")), Now, new FakeTrade(), new FakeSystems(), null, Routes(), token);
+
+        Assert.Equal(PageRef.MissionRoute, routed.Page);
+        Assert.Null(unrouted.Page);
     }
 
     [Theory]

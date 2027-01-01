@@ -97,6 +97,8 @@ public sealed record MiniPanelServices
 
     public D47.Core.Knowledge.GuardianLogStore? GuardianLogs { get; init; }
 
+    public D47.Core.Knowledge.MissionRouteBook? MissionRoutes { get; init; }
+
     public ScreenshotSet? Screenshots { get; init; }
 
     /// <summary>Enables every page the services allow, in the order the headset lists them.</summary>
@@ -149,7 +151,8 @@ public sealed record MiniPanelServices
                 gameState,
                 () => DateTimeOffset.Now,
                 Capabilities,
-                Clipboard is null ? null : text => Clipboard.SetTextAsync(text));
+                Clipboard is null ? null : text => Clipboard.SetTextAsync(text),
+                MissionRoutes);
             view.EnableStanding(gameState, Goals, BackfillGoals);
             view.EnableStatistics(gameState, Activities);
 

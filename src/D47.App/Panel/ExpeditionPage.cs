@@ -482,41 +482,14 @@ public sealed class ExpeditionPage : UserControl, IPageSummary
 
         if (_headset && expedition.Stops.Count > PageSize)
         {
-            rows.Children.Add(Pager(expedition.Stops.Count));
+            rows.Children.Add(ExpeditionPages.Pager(_page, expedition.Stops.Count, PageReadoutName, turned =>
+            {
+                _page = turned;
+                Draw();
+            }));
         }
 
         return rows;
-    }
-
-    private Control Pager(int total)
-    {
-        var readout = ExpeditionPages.Mono(FactionModel.PageReadout(_page, total), ThemeManager.GreyKey);
-        readout.Name = PageReadoutName;
-        readout.VerticalAlignment = VerticalAlignment.Center;
-
-        var previous = ExpeditionPages.Tile("◄ PREVIOUS", "Previous stops");
-        previous.IsEnabled = _page > 0;
-        previous.Click += (_, _) =>
-        {
-            _page--;
-            Draw();
-        };
-
-        var next = ExpeditionPages.Tile("NEXT ►", "Next stops");
-        next.IsEnabled = FactionModel.ClampPage(_page + 1, total) > _page;
-        next.Click += (_, _) =>
-        {
-            _page++;
-            Draw();
-        };
-
-        var tiles = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Tile, Children = { previous, next } };
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), MinHeight = TypeScale.MinimumTarget, Margin = new Thickness(14, 0, 0, 0) };
-        Grid.SetColumn(tiles, 1);
-        grid.Children.Add(readout);
-        grid.Children.Add(tiles);
-
-        return grid;
     }
 
     private static bool IsHere(ExpeditionStop stop, D47.Core.Journal.JournalLocation? here) =>

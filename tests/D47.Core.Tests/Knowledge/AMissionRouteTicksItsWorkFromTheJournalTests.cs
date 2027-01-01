@@ -477,16 +477,17 @@ public class AMissionRouteTicksItsWorkFromTheJournalTests
     }
 
     [Fact]
-    public void AChangeIsRaisedOnceForEachRead()
+    public void OnlyAReadThatChangesTheRouteReplacesTheRecord()
     {
         var book = BookWith(Stop("Alpha", Buy("tea", 10)));
-        var raised = 0;
-        book.Changed += () => raised++;
+        var before = book.For();
 
         book.Apply([Bought(1, "tea", 4), Bought(2, "tea", 4)], Fid);
-        book.Apply([Bought(3, "fish", 4), Jump(4, "Beta")], Fid);
+        var after = book.For();
+        Assert.NotSame(before, after);
 
-        Assert.Equal(1, raised);
+        book.Apply([Bought(3, "fish", 4), Jump(4, "Beta")], Fid);
+        Assert.Same(after, book.For());
     }
 
     private sealed class Warnings : ILogger<MissionRouteBook>

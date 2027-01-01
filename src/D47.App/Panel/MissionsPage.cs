@@ -9,6 +9,7 @@ using D47.App.Controls;
 using D47.App.Theming;
 using D47.Core.Capabilities;
 using D47.Core.Journal;
+using D47.Core.Knowledge;
 
 namespace D47.App.Panel;
 
@@ -38,10 +39,14 @@ public sealed class MissionsPage : UserControl, IPageSummary, IFilterablePage
     private readonly Func<string, Task<bool>>? _copy;
     private readonly bool _headset;
     private readonly double _gap;
+    private readonly MissionRouteRun? _run;
+    private readonly Action? _openRoute;
 
     private MissionBoard? _seenBoard;
     private JournalLocation? _seenLocation;
     private CargoHold? _seenHold;
+    private MissionRoute? _seenRoute;
+    private long _seenRun;
     private long _seenMinute;
     private long? _selected;
     private string _query = string.Empty;
@@ -51,18 +56,24 @@ public sealed class MissionsPage : UserControl, IPageSummary, IFilterablePage
 
     private readonly Segment _sort = SortBar.Choice("MissionSort", [.. Sorts]);
 
-    public MissionsPage(
+    /// <param name="run">Works the optimum route out; null leaves its button off the page.</param>
+    /// <param name="openRoute">Opens the route's page.</param>
+    internal MissionsPage(
         Func<CommanderGameState?> state,
         Func<DateTimeOffset> now,
         CapabilityRegistry? registry = null,
         Func<string, Task<bool>>? copy = null,
-        bool headset = false)
+        bool headset = false,
+        MissionRouteRun? run = null,
+        Action? openRoute = null)
     {
         _state = state;
         _now = now;
         _registry = registry;
         _copy = copy;
         _headset = headset;
+        _run = run;
+        _openRoute = openRoute;
         _gap = headset ? 20 : 24;
 
         Margin = new Thickness(14);
@@ -78,6 +89,11 @@ public sealed class MissionsPage : UserControl, IPageSummary, IFilterablePage
         if (_sort.SelectedIndex != 0)
         {
             _sort.SelectedIndex = 0;
+            Draw();
+        }
+        else if (_run is not null && (_run.IsRunning || _run.Version != _seenRun || !ReferenceEquals(_run.Route, _seenRoute)))
+        {
+            // The route page may have taken the wait mark both pages draw.
             Draw();
         }
     }
@@ -113,7 +129,7 @@ public sealed class MissionsPage : UserControl, IPageSummary, IFilterablePage
         }
     }
 
-    /// <summary>Redraws when the board or the location has changed, or the clock has passed a minute boundary.</summary>
+    /// <summary>Redraws when the board, the location or the route has changed, or the clock has passed a minute boundary.</summary>
     public bool Tick()
     {
         var state = _state();
@@ -121,6 +137,8 @@ public sealed class MissionsPage : UserControl, IPageSummary, IFilterablePage
         if (ReferenceEquals(state?.Missions, _seenBoard)
             && ReferenceEquals(state?.Location, _seenLocation)
             && ReferenceEquals(state?.Hold, _seenHold)
+            && ReferenceEquals(_run?.Route, _seenRoute)
+            && (_run?.Version ?? 0) == _seenRun
             && PageKit.Minute(_now()) == _seenMinute)
         {
             return false;
@@ -192,6 +210,8 @@ public sealed class MissionsPage : UserControl, IPageSummary, IFilterablePage
         _seenBoard = state?.Missions;
         _seenLocation = state?.Location;
         _seenHold = state?.Hold;
+        _seenRoute = _run?.Route;
+        _seenRun = _run?.Version ?? 0;
         _seenMinute = PageKit.Minute(now);
 
         var summary = Summarise(board, location, state?.Hold ?? CargoHold.Empty);
@@ -254,14 +274,38 @@ public sealed class MissionsPage : UserControl, IPageSummary, IFilterablePage
             Children = { left, rule },
         };
 
+        Control body = panes;
+
+        if (_run is not null)
+        {
+            var route = _run.Row(board, location.StarSystem, WorkOutRoute, () => _openRoute?.Invoke());
+            route.Margin = new Thickness(0, 0, 0, 18);
+            DockPanel.SetDock(route, Dock.Top);
+            body = new DockPanel { Children = { route, panes } };
+        }
+
         Content = _headset
-            ? panes
+            ? body
             : new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                Content = panes,
+                Content = body,
             };
+    }
+
+    private void WorkOutRoute()
+    {
+        _ = WorkOutRouteAsync();
+        Draw();
+    }
+
+    private async Task WorkOutRouteAsync()
+    {
+        if (await _run!.WorkOutAsync())
+        {
+            _openRoute?.Invoke();
+        }
     }
 
     private Control Empty()
@@ -524,7 +568,7 @@ public sealed class MissionsPage : UserControl, IPageSummary, IFilterablePage
         return actions.Children.Count == 0 ? null : actions;
     }
 
-    private static Task<ToolResult> Plot(CapabilityRegistry registry, string system) =>
+    internal static Task<ToolResult> Plot(CapabilityRegistry registry, string system) =>
         registry.InvokeAsync(
             PlotTool,
             new ToolArguments(new Dictionary<string, string>(StringComparer.Ordinal) { ["system"] = system }),

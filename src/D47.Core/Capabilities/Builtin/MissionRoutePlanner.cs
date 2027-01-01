@@ -529,6 +529,7 @@ internal static class MissionRoutePlanner
                 Exact = order.Exact,
                 AllowsForExpiry = !expires || (_measured && _now is not null && problem.JumpRange is not null),
                 CapacityKnown = Cargoes.Count == 0 || _state.Ship.CargoCapacity is not null,
+                FreeHold = FreeHold,
                 HoldRead = Cargoes.Count == 0 || _holdRead,
                 LargePadOnly = largePadOnly,
             };

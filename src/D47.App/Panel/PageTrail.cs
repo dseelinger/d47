@@ -33,6 +33,7 @@ public static class PageTrail
                     entry.IsOwned && (entry.Stored?.ShipId == page.Id || entry.Build?.ShipId == page.Id)) is { } ship
                 => (LoadoutPages.FleetRoot, LoadoutPages.Ship(ship)),
             PageKind.System => (StarSystemPage.RootKey, new NavCrumb(StarSystemPage.RootKey, "System")),
+            PageKind.MissionRoute => (MissionsPage.RootKey, MissionRoutePage.Crumb),
             PageKind.StarChart => (RoutingPages.GalaxyMapRoot, new NavCrumb(RoutingPages.GalaxyMapRoot, "Galaxy map")),
             PageKind.Plan => (RoutingPages.PlanRoot, RoutingPages.ResultCrumb((RoutePlanKind)page.Id, page.Name ?? "Plan")),
             PageKind.Search => SearchRoot((GalaxySearchKind)page.Id) is { } root ? (root, new NavCrumb(root, "Search")) : null,

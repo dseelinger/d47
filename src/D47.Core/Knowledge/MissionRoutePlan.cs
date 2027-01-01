@@ -133,6 +133,9 @@ public sealed record MissionRoutePlan
     /// <summary>Whether the ship's cargo capacity was known, or no mission needed it.</summary>
     public bool CapacityKnown { get; init; } = true;
 
+    /// <summary>The tonnes free in the hold when it was worked out, or null when the capacity or the hold was not known.</summary>
+    public int? FreeHold { get; init; }
+
     /// <summary>Whether the hold had been read, or no mission needed it.</summary>
     public bool HoldRead { get; init; } = true;
 

@@ -53,6 +53,7 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
     private string? _statisticsOpening;
     private StatisticsPage? _statisticsRoot;
     private MissionsPage? _missions;
+    private MissionRoutePage? _missionRoute;
     private StandingPage? _standing;
     private StatisticsPage? _statistics;
     private SessionPage? _session;
@@ -147,11 +148,17 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
         Func<D47.Core.Journal.CommanderGameState?> state,
         Func<DateTimeOffset> now,
         D47.Core.Capabilities.CapabilityRegistry? registry = null,
-        Func<string, Task<bool>>? copy = null)
+        Func<string, Task<bool>>? copy = null,
+        D47.Core.Knowledge.MissionRouteBook? routes = null)
     {
         var headset = host.Headset;
+        var run = registry is not null && routes is not null
+            ? new MissionRouteRun(registry, routes, state, () => host.Model?.WaitSound)
+            : null;
 
-        _missionsBuild = _ => _missions = new MissionsPage(state, now, registry, copy, headset);
+        _missionsBuild = crumb => crumb.Key == MissionRoutePage.PageKey
+            ? _missionRoute = new MissionRoutePage(state, now, run, registry, copy, headset)
+            : _missions = new MissionsPage(state, now, registry, copy, headset, run, OpenMissionRoute);
 
         host.Furnish(
             PanelTab.Commander,
@@ -160,6 +167,15 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
             {
                 Help = D47.Core.Capabilities.Builtin.MissionsCapability.Id,
             });
+    }
+
+    /// <summary>Opens the optimum route, unless the Commander has left the Missions page.</summary>
+    private void OpenMissionRoute()
+    {
+        if (host.Nav.Tab == PanelTab.Commander && host.Nav.TrailOf(PanelTab.Commander) is [.., { Key: MissionsPage.RootKey }])
+        {
+            host.Nav.Drill(MissionRoutePage.Crumb);
+        }
     }
 
     public void EnableStanding(
@@ -427,9 +443,14 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
             changed |= watches.Tick();
         }
 
-        if (_missions is { } missions && root == MissionsPage.RootKey)
+        if (_missions is { } missions && leaf == MissionsPage.RootKey)
         {
             changed |= missions.Tick();
+        }
+
+        if (_missionRoute is { } missionRoute && leaf == MissionRoutePage.PageKey)
+        {
+            changed |= missionRoute.Tick();
         }
 
         if (_standing is { } standing && root == StandingPage.RootKey)
@@ -504,7 +525,7 @@ internal sealed class CommanderFurnishing(IPanelTabHost host)
 
     private Control Page(NavCrumb crumb) =>
         IsWatches(crumb.Key) && _watchesBuild is { } watches ? watches(crumb)
-        : crumb.Key == MissionsPage.RootKey && _missionsBuild is { } missions ? missions(crumb)
+        : crumb.Key is (MissionsPage.RootKey or MissionRoutePage.PageKey) && _missionsBuild is { } missions ? missions(crumb)
         : crumb.Key == StandingPage.RootKey && _standingBuild is { } standing ? standing(crumb)
         : (crumb.Key == StatisticsPage.RootKey || crumb.Key == StatisticsPage.ActivitiesKey) && _statisticsBuild is { } statistics ? statistics(crumb)
         : crumb.Key == CampaignPage.RootKey && _campaignBuild is { } campaign ? campaign(crumb)

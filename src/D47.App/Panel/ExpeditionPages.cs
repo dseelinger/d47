@@ -229,6 +229,34 @@ public static class ExpeditionPages
 
     internal static TextBlock Line(string text, double size, string key) => Typeset.Prose(text, size, key, wrap: true);
 
+    /// <summary>The row under a page of stops: which are shown, and the tiles that turn to the pages either side.</summary>
+    /// <param name="turn">Given the page to show.</param>
+    internal static Grid Pager(int page, int total, string readoutName, Action<int> turn)
+    {
+        var readout = Mono(FactionModel.PageReadout(page, total), ThemeManager.GreyKey);
+        readout.Name = readoutName;
+        readout.VerticalAlignment = VerticalAlignment.Center;
+
+        var previous = Tile("◄ PREVIOUS", "Previous stops");
+        previous.IsEnabled = page > 0;
+        previous.Click += (_, _) => turn(page - 1);
+
+        var next = Tile("NEXT ►", "Next stops");
+        next.IsEnabled = FactionModel.ClampPage(page + 1, total) > page;
+        next.Click += (_, _) => turn(page + 1);
+
+        var tiles = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Tile, Children = { previous, next } };
+        Grid.SetColumn(tiles, 1);
+
+        return new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+            MinHeight = TypeScale.MinimumTarget,
+            Margin = new Thickness(14, 0, 0, 0),
+            Children = { readout, tiles },
+        };
+    }
+
     /// <summary>A row of tiles <see cref="Gaps.Tile"/> apart that wraps as a row of tiles does.</summary>
     internal static WrapPanel Tiles(params Control[] tiles)
     {
