@@ -45,6 +45,8 @@ public static class ShippedCallouts
 
         public required CommanderLog CommanderLog { get; init; }
 
+        public required HullHistory Hulls { get; init; }
+
         public required ExobiologyLedger Exobiology { get; init; }
 
         public required CartographyLedger Cartography { get; init; }
@@ -361,6 +363,16 @@ public static class ShippedCallouts
             // Getting into a game and leaving one (change-requests.md 29), which is a different event from
             // the line above: that one greets when d47 starts, and this one when the game does.
             .Add(new SessionCallout())
+
+            .Add(new LynxHighlinerCallout(sources.Hulls)
+            {
+                Told = fid => sources.ViewState.Load().LynxHighlinerTold.Contains(fid),
+                RememberTold = fid =>
+                {
+                    var view = sources.ViewState.Load();
+                    sources.ViewState.Save(view with { LynxHighlinerTold = [.. view.LynxHighlinerTold, fid] });
+                },
+            })
 
             // Where a sale of the Community Goal commodity leaves the session, net of cost (#296).
             .Add(new CommunityGoalSaleCallout(sources.Ledger, sources.CommunityGoal))
@@ -697,6 +709,7 @@ public static class ShippedCallouts
         engine.SetEnabled("notable-ships", callouts.NotableShips, now);
         engine.SetEnabled("carrier-fuel", callouts.CarrierFuel, now);
         engine.SetEnabled("ship-transfer", callouts.ShipTransfers, now);
+        engine.SetEnabled("lynx-highliner", callouts.LynxHighliner, now);
         engine.SetEnabled("carrier-upkeep", callouts.CarrierUpkeep, now);
         engine.SetEnabled("carrier-payroll", callouts.CarrierPayroll, now);
         engine.SetEnabled("missions", callouts.Missions, now);

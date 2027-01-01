@@ -1997,6 +1997,24 @@ the journal is dropped without a line, and a transfer time of zero says nothing.
 the Ship transfers row (`Callouts.ShipTransfers`), under Plans and reminders, or say "stop calling out
 ship transfers".
 
+#### Free Lynx Highliner {#lynx-highliner}
+
+Frontier put the Lynx Highliner in Elite's store for 0 ARX, and nothing in the game points to it. When
+your journals show you have never had one, D47 says so at the start of a session.
+
+```text
+The Lynx Highliner has been free in Elite's store, and I don't see one in your fleet. If it is still offered, you can claim it there.
+```
+
+D47 cannot see the store, so it does not say the offer is still open. If you have claimed the ship there
+and not yet taken delivery at a shipyard, your journal does not show it and you can still hear the line.
+
+It is said once for each Commander, ever. It is not said when you fly or store a Lynx Highliner, or when
+any of your journals shows one redeemed, bought or sold. It waits until D47 has read your older journals,
+and for a later session when no journal lists your stored ships yet. Elite writes that list when you
+open a shipyard. Switch it off with the Free Lynx Highliner row (`Callouts.LynxHighliner`), under Plans
+and reminders, or say "stop calling out the Lynx Highliner".
+
 #### Carrier upkeep {#carrier-upkeep}
 
 When your own carrier's balance covers less than four weeks of upkeep, the carrier captain says so,

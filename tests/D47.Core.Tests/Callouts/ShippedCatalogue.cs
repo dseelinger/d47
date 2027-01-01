@@ -19,7 +19,8 @@ public static class ShippedCatalogue
         Func<IReadOnlyList<D47.Core.Input.BindingConflict>?>? bindingConflicts = null,
         GameStateStore? gameState = null,
         Func<D47.Core.Input.MissingControllers?>? missingControllers = null,
-        Func<D47.Core.Input.PresetFallback?>? presetFallback = null)
+        Func<D47.Core.Input.PresetFallback?>? presetFallback = null,
+        HullHistory? hulls = null)
     {
         var install = new MemoryInstall();
         var surface = TestSurface.For(install);
@@ -43,6 +44,7 @@ public static class ShippedCatalogue
                 CommunityGoal = new CommunityGoalSearch(),
                 GameState = gameState ?? surface.GameState,
                 CommanderLog = new CommanderLog(files, NullLogger.Instance),
+                Hulls = hulls ?? new HullHistory(files, NullLogger.Instance),
                 Friends = new FriendRoster(),
                 Exobiology = new ExobiologyLedger(Path.Combine(data, "unsold-data.json"), files, NullLogger<ExobiologyLedger>.Instance),
                 Cartography = new CartographyLedger(Path.Combine(data, "unsold-data.json"), files, NullLogger<CartographyLedger>.Instance),

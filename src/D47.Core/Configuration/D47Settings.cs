@@ -943,6 +943,9 @@ public sealed record CalloutSettings
     /// <summary>A line when a transferred ship arrives at the station it was sent to (#2031).</summary>
     public bool ShipTransfers { get; init; } = true;
 
+    /// <summary>A line, once per Commander, that the Lynx Highliner has been free in Elite's store.</summary>
+    public bool LynxHighliner { get; init; } = true;
+
     /// <summary>A warning when the own carrier's balance covers under four weeks of upkeep (#835).</summary>
     public bool CarrierUpkeep { get; init; } = true;
 

@@ -109,6 +109,7 @@ public static class CalloutCapability
 
     public const string CarrierFuelKey = "callouts.carrierFuel";
     public const string ShipTransfersKey = "callouts.shipTransfers";
+    public const string LynxHighlinerKey = "callouts.lynxHighliner";
     public const string CommunityGoalExpiryKey = "callouts.communityGoalExpiry";
 
     public const string ColonisationKey = "callouts.colonisation";
@@ -1745,6 +1746,23 @@ public static class CalloutCapability
                 "ship transfers",
                 s => s.Callouts.ShipTransfers,
                 (s, v) => s with { Callouts = s.Callouts with { ShipTransfers = v } }),
+
+            Toggle(
+                LynxHighlinerKey,
+                "With Show every setting on (at the top of the Settings page, or say \"show me every setting\"), "
+                + "open Settings › Your core › Callouts, group Plans and reminders, and find Free Lynx Highliner "
+                + "(on by default). Start a session with a Commander who has never had a Lynx Highliner and whose "
+                + "stored ships D47 has read: D47 says the ship has been free in Elite's store, once ever for that "
+                + "Commander. Say \"stop calling out the Lynx Highliner\": the row shows off and that is not said. "
+                + "Say \"start calling out the Lynx Highliner\" and the row shows on. The row is absent while "
+                + "Speak without being asked is off.",
+                "Free Lynx Highliner",
+                "Says that the Lynx Highliner has been free in Elite's store, when your journals show you have "
+                + "never had one. Said once for each Commander.",
+                "lynx-highliner",
+                "the Lynx Highliner",
+                s => s.Callouts.LynxHighliner,
+                (s, v) => s with { Callouts = s.Callouts with { LynxHighliner = v } }),
 
             Toggle(
                 CarrierUpkeepKey,

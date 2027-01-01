@@ -89,6 +89,9 @@ public sealed class HistoryBackfill
     /// <summary>The systems each Commander has found whole, folded the same way.</summary>
     public FullyFoundSystems? FullyFound { get; init; }
 
+    /// <summary>The hulls each Commander has had, folded the same way.</summary>
+    public HullHistory? Hulls { get; init; }
+
     /// <summary>Which journals hold each Commander's scans of each system, folded the same way.</summary>
     public OwnScanIndex? OwnScans { get; init; }
 
@@ -502,6 +505,15 @@ public sealed class HistoryBackfill
                 Timed("fully found systems backfill", () =>
                 {
                     fullyFound.FoldHistory(Files(), cancellation);
+                    return true;
+                });
+            }
+
+            if (Hulls is { } hulls)
+            {
+                Timed("hull history backfill", () =>
+                {
+                    hulls.FoldHistory(Files(), cancellation);
                     return true;
                 });
             }

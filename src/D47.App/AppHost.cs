@@ -1515,6 +1515,10 @@ public sealed class AppHost : IDisposable
             files,
             loggerFactory.CreateLogger<D47.Core.Journal.FullyFoundSystems>());
 
+        var hulls = new D47.Core.Journal.HullHistory(
+            files,
+            loggerFactory.CreateLogger<D47.Core.Journal.HullHistory>());
+
         var ownScans = new D47.Core.Journal.OwnScanIndex(
             files,
             loggerFactory.CreateLogger<D47.Core.Journal.OwnScanIndex>());
@@ -1544,6 +1548,7 @@ public sealed class AppHost : IDisposable
             Erases = commanderErases,
             Travel = travelLog,
             FullyFound = fullyFound,
+            Hulls = hulls,
             OwnScans = ownScans,
             Step = StartupTimer.Step,
         };
@@ -1896,6 +1901,7 @@ public sealed class AppHost : IDisposable
                 Loggers = loggerFactory,
                 Checklists = checklists,
                 CommanderLog = commanderLog,
+                Hulls = hulls,
                 Friends = friends,
                 Lore = lore,
                 LoreVisits = loreVisits,
@@ -2017,6 +2023,7 @@ public sealed class AppHost : IDisposable
             CommsChannels = commsChannels,
             TravelLog = travelLog,
             FullyFound = fullyFound,
+            Hulls = hulls,
             GuardianLogs = guardianLogs,
             PowerplayAssignments = powerplayAssignments,
             PowerplayOrderStore = powerplayOrderStore,
@@ -2105,6 +2112,7 @@ public sealed class AppHost : IDisposable
             CommanderLog = stores.CommanderLog,
             TravelLog = stores.TravelLog,
             FullyFound = stores.FullyFound,
+            Hulls = stores.Hulls,
             OwnScans = stores.OwnScans,
             Mail = stores.Mail,
             PlanBook = stores.PlanBook,
@@ -5113,6 +5121,8 @@ public sealed class AppHost : IDisposable
         public required D47.Core.Journal.TravelLog TravelLog { get; init; }
 
         public required D47.Core.Journal.FullyFoundSystems FullyFound { get; init; }
+
+        public required D47.Core.Journal.HullHistory Hulls { get; init; }
 
         public required D47.Core.Knowledge.GuardianLogStore GuardianLogs { get; init; }
 

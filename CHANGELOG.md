@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: if your journals show you have never had a Lynx Highliner, D47 tells you once that the ship has been free in Elite's store, and that you can claim it there if it is still offered. It is said at the start of a session, once for each Commander. Turn it off with **Free Lynx Highliner** under **Settings › Your core › Callouts**, or say "stop calling out the Lynx Highliner". Where D47 lists journal events, "Redeemed a ship" now names the ship, such as "Redeemed a Lynx Highliner".
+
 Added: search GalNet by date. Ask "what was on galnet in March 3310", "search galnet for Thargoid between 3308 and 3309" or "galnet from last week". In-game years and real years both work. With dates alone, D47 names up to ten articles, newest first, and says how many there are when there are more. When it has no articles from those dates, it gives the dates of the oldest and newest ones it keeps. This needs a language model.
 
 Added: inside a station's no-fire zone, the first "hardpoints out" is not pressed. D47 says "We are in the no-fire zone. Say it again and I'll deploy them.", and presses the key if you repeat it within 15 seconds. "Hardpoints in" always works, and macros, HOTAS switches and your own key are never stopped.

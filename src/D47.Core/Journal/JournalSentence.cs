@@ -466,7 +466,7 @@ public static class JournalSentence
             "CarrierTradeOrder" => "Carrier trade order",
             "CarrierModulePack" => "Carrier module pack",
             "CarrierDockingPermission" => "Carrier docking permission changed",
-            "ShipRedeemed" or "ShipyardRedeem" => "Redeemed a ship",
+            "ShipRedeemed" or "ShipyardRedeem" => $"Redeemed {WithArticle(Hull(raw, "ShipType"))}",
             "ShipyardBankDeposit" => "Deposited into the shipyard account",
             "PowerplayCollect" => "Collected Power cargo",
             "PowerplayDeliver" => "Delivered Power cargo",
@@ -536,6 +536,9 @@ public static class JournalSentence
         Named(raw, property) is { } localised
             ? Knowledge.EliteSpecifications.HullSaid(localised)
             : "ship";
+
+    private static string WithArticle(string name) =>
+        name.Length > 0 && "aeiouAEIOU".Contains(name[0], StringComparison.Ordinal) ? $"an {name}" : $"a {name}";
 
     /// <summary>Everything before the first underscore.</summary>
     private static string Untailed(string value) =>
