@@ -29,13 +29,17 @@ public static class MissionsCapability
     private static readonly IReadOnlyDictionary<string, string> PassengerRoute =
         new Dictionary<string, string>(StringComparer.Ordinal) { ["passenger_route"] = "true" };
 
+    private static readonly IReadOnlyDictionary<string, string> WholeRoute =
+        new Dictionary<string, string>(StringComparer.Ordinal) { ["route"] = "true" };
+
     public static CapabilityDescriptor Create(
         Func<CommanderGameState?> state,
         Func<DateTimeOffset> now,
         ITradePlanService? trade = null,
         SettingsService? settings = null,
         IStarSystemService? starSystems = null,
-        PassengerStopOffer? passengerStop = null) => new()
+        PassengerStopOffer? passengerStop = null,
+        MissionStopOffer? missionStop = null) => new()
     {
         Id = Id,
         Group = "Ship",
@@ -61,6 +65,8 @@ public static class MissionsCapability
                 Exercise =
                     "Say \"read the mission board\". The reply gives up to three accepted missions by urgency "
                     + "with destination and time left, then a count of the rest and the total reward. "
+                    + "Say \"optimum route for missions\" to hear one flying order for every mission, with where to buy "
+                    + "the cargo of the collect missions. "
                     + "Say \"route my passenger missions\" to hear the stops of the passenger missions in flying order.",
                 Description =
                     "Read the Commander's accepted missions: up to three, ranked by what can be acted on "
@@ -68,7 +74,9 @@ public static class MissionsCapability
                     + "each with its destination and time left, then a count of the rest and the total reward. "
                     + "Set all to list every mission with its faction, cargo, destination, progress, time left and reward. "
                     + "Set where_to_buy to say where to buy the cargo of the collect missions, in flying order, ending at the hand-in stations. "
-                    + "Set passenger_route to put the stops of the passenger missions in the shortest flying order that hands each in before it expires.",
+                    + "Set passenger_route to put the stops of the passenger missions in the shortest flying order that hands each in before it expires. "
+                    + "Set route to put every accepted mission in one flying order: where to buy or load cargo, where to go and "
+                    + "where to hand in, split into trips that fit the hold, with as few missions late as possible.",
                 Parameters =
                 [
                     ToolParameter.Flag(
@@ -87,6 +95,10 @@ public static class MissionsCapability
                         "passenger_route",
                         "Set when the Commander asks what order to fly their passenger or sightseeing missions in; "
                             + "the answer is the stops in flying order with the light years to each."),
+                    ToolParameter.Flag(
+                        "route",
+                        "Set when the Commander asks for the best or optimum route for all their missions, or what order to do "
+                            + "them in; the answer is every stop in flying order with what to buy, load, do and hand in there."),
                 ],
                 Commands =
                 [
@@ -95,6 +107,10 @@ public static class MissionsCapability
                     new ToolCommandPhrase("what missions are on offer", Offered),
                     new ToolCommandPhrase("read the mission board"),
                     new ToolCommandPhrase("where do i source my missions", Sourcing),
+                    new ToolCommandPhrase("optimum route for missions", WholeRoute),
+                    new ToolCommandPhrase("optimum route for my missions", WholeRoute),
+                    new ToolCommandPhrase("best route for my missions", WholeRoute),
+                    new ToolCommandPhrase("route my missions", WholeRoute),
                     new ToolCommandPhrase("route my passenger missions", PassengerRoute),
                     new ToolCommandPhrase("best route for my passenger missions", PassengerRoute),
                 ],
@@ -103,6 +119,8 @@ public static class MissionsCapability
                         ? ToolResult.Ok(await MissionSourcing.AnswerAsync(state(), trade, settings, cancellationToken).ConfigureAwait(false))
                         : arguments.TryGetBoolean("passenger_route", out var routing) && routing
                         ? ToolResult.Ok(await PassengerRouting.AnswerAsync(state(), Clock(now()), starSystems, passengerStop, cancellationToken).ConfigureAwait(false))
+                        : arguments.TryGetBoolean("route", out var whole) && whole
+                        ? ToolResult.Ok(await MissionRouting.AnswerAsync(state(), Clock(now()), trade, starSystems, missionStop, cancellationToken).ConfigureAwait(false))
                         : ToolResult.Ok(Describe(
                             state(),
                             now(),

@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: say "optimum route for missions" and D47 gives you one flying order for every mission you have accepted: where to buy the cargo for collect missions, where to load deliveries, where to go and where to hand in. It has as few late missions as possible, then the fewest jumps and landings. When your hold is too small for all the cargo, it splits the buying and handing in across trips. It names any mission it expects to be late and any cargo it cannot find for sale. Say "plot the first mission stop" to set the first stop in the galaxy map, and ask again at any time for what remains. No language model is needed.
+
 Added: press a story objective, such as "Collect missions: 0 of 4", and a popup says how to complete it. It works in the NEXT strip, on the Stories tab and on the story's page, in the window and on the VR big panel. Or say "how do I do this objective", with no language model needed. Objectives with a description are underlined. All have one except arriving somewhere, docking, a story choice, the steps of one named mission and a journal event step.
 
 Fixed: a story objective to survey bodies with signals now counts a body only when you map it while the objective is current, and counts each body once. Before, logging in or returning to a system you had already mapped could complete it. An objective to scan undiscovered bodies no longer counts the scans a navigation beacon gives you. New chapters ask you to survey signals only when your ship has a Detailed Surface Scanner.

@@ -1890,6 +1890,7 @@ public sealed class AppHost : IDisposable
         var handInOffer = new D47.Core.Conversation.HandInOffer();
         var neutronOffer = new D47.Core.Conversation.NeutronOffer();
         var passengerStop = new D47.Core.Conversation.PassengerStopOffer();
+        var missionStop = new D47.Core.Conversation.MissionStopOffer();
         var storyClue = new D47.Core.Stories.StoryClueCallout(fight);
         var storyReaction = new D47.Core.Stories.StoryReactionCallout(fight);
 
@@ -1919,6 +1920,7 @@ public sealed class AppHost : IDisposable
                 HandInOffer = handInOffer,
                 NeutronOffer = neutronOffer,
                 PassengerStop = passengerStop,
+                MissionStop = missionStop,
                 MarketBook = marketBook,
                 PlanBook = planBook,
                 Expeditions = expeditions,
@@ -1998,6 +2000,7 @@ public sealed class AppHost : IDisposable
             HandInOffer = handInOffer,
             NeutronOffer = neutronOffer,
             PassengerStop = passengerStop,
+            MissionStop = missionStop,
             HeardNames = heardNames,
             History = history,
             Journal = journal,
@@ -3238,6 +3241,7 @@ public sealed class AppHost : IDisposable
                 regionFirstReport: services.RegionFirstReport,
                 neutronOffer: stores.NeutronOffer,
                 passengerStop: stores.PassengerStop,
+                missionStop: stores.MissionStop,
                 bgsTick: () => late.Host?.BgsTick?.Last,
                 signalSightings: stores.SignalSightings,
                 ownScans: stores.OwnScans,
@@ -3318,6 +3322,7 @@ public sealed class AppHost : IDisposable
                 .Concat(stores.HandInOffer.Phrases())
                 .Concat(stores.NeutronOffer.Phrases())
                 .Concat(stores.PassengerStop.Phrases())
+                .Concat(stores.MissionStop.Phrases())
 
                 // And "set course for my carrier", which is an instruction rather than a topic and has to
                 // out-match the "my carrier" keyword that was answering it with a position report
@@ -5081,6 +5086,8 @@ public sealed class AppHost : IDisposable
         public required NeutronOffer NeutronOffer { get; init; }
 
         public required PassengerStopOffer PassengerStop { get; init; }
+
+        public required MissionStopOffer MissionStop { get; init; }
 
         public required HeardNamesStore HeardNames { get; init; }
 

@@ -119,6 +119,60 @@ faction, cargo, destination, progress, time left and reward. "Where do I source 
 order with what to buy at each, then the hand-in stations, the total light years, what could not be
 found, and how many full loads it is.
 
+> "optimum route for missions"
+> "optimum route for my missions"
+> "best route for my missions"
+> "route my missions"
+
+```text
+You have four missions, 7 stops, 92.0 ly. In flying order:
+  1. Hand in at Example Port (Alpha), 12.1 ly: Courier Job Available.
+  2. Buy at Trade Dock (Beta), 8.4 ly: 48 tonnes Tea at 1,500 cr, 16 tonnes Fish at 450 cr.
+  3. Hand in at Sample Terminal (Gamma), 14.0 ly: 48 tonnes Tea, 16 of 40 tonnes Fish.
+  4. Buy at Trade Dock (Beta), 14.0 ly: 24 tonnes Fish at 450 cr.
+  5. Hand in at Sample Terminal (Gamma), 14.0 ly: 24 tonnes Fish.
+  6. Go to Delta, 9.5 ly: Massacre Delta Pirates.
+  7. Hand in at Example Port (Alpha), 20.0 ly: Massacre Delta Pirates.
+The time I allow is 5 minutes a jump, and leaves out the work itself for: Massacre Delta Pirates.
+Say 'plot the first mission stop' to set it in the galaxy map.
+```
+
+This is one flying order for every mission you have accepted that has a place to go. Missions with the same stop
+share it.
+
+- A courier or passenger mission has its hand-in station. A sightseeing mission has its systems, then its hand-in.
+- A collect mission has a place to buy the cargo, then its hand-in. Cargo already aboard is used first, and cargo
+  already delivered is not counted.
+- A delivery has the station that issued it, to load the cargo, until all of it is loaded, then its hand-in.
+- A mining, piracy, smuggling or goods donation mission has its hand-in only.
+- Any other mission, such as a massacre, assassination, salvage or scan, has its destination, then the station that
+  issued it.
+- Once Elite gives a mission a new destination, that is its only stop.
+
+The order has as few late missions as possible, then the fewest jumps and landings added together, then the fewest
+light years, then the lowest price for the cargo. So a dearer station that saves a landing is chosen over a cheaper one
+that adds one. Without a known jump range, each leg counts as one jump and the order does not allow for expiry; the
+answer says so. Time is estimated at five minutes a jump and leaves out the work itself, such as the fighting in a
+massacre mission. A mission expected late is still on the route, and is named.
+
+What you buy and load never takes more than the free space in your hold, which is its capacity less everything in it
+now, limpets included. When the cargo does not fit, buying and handing in are split across trips. When your ship's
+capacity is not known or the hold has not been read, the answer says it has not allowed for it. With no free space, it
+leaves out the cargo you still have to buy or load and says so.
+
+Sellers are looked up on Ardent, around the hand-in systems and the system you are in, with prices at most 72 hours
+old. Fleet carriers and stations on a planet's surface are left out, and so are stations without a large pad when your
+ship needs one. Cargo that no market in range sells, or not enough of, is named with the tonnes that are short.
+
+With up to 8 stops D47 compares every order. With more it does not, and the answer says that a shorter order may exist;
+expiry still counts. A mission is named as left out when the journal has not shown you accepting it, when it has no
+destination, and when it has expired. If the market lookup fails, the other missions are still routed and the missing
+purchases are named. If system positions cannot be looked up, the stops are listed by expiry without distances.
+
+"Plot the first mission stop" plots the first stop after an answer, until you plot or clear a route in the game; it is
+not offered when that stop is in the system you are in. Ask for the route again at any time to hear what remains, from
+where you are.
+
 > "route my passenger missions"
 > "best route for my passenger missions"
 
@@ -180,10 +234,12 @@ Reads the Commander's accepted missions: up to three, ranked by what can be acte
 destination and time left, then a count of the rest and the total reward. With `all` set it lists every
 mission, one line each, with its faction, cargo, destination, progress, time left and reward. With
 `where_to_buy` set it says where to buy the cargo of the collect missions: the buy stops in flying order with what to buy at each, then the hand-in stations, the total light years, what could not be found, and how many full loads it is. With `passenger_route` set it gives the stops of the passenger missions in
-flying order, with the light years to each, and names any mission it expects to be late.
+flying order, with the light years to each, and names any mission it expects to be late. With `route` set it gives one
+flying order for every accepted mission: what to buy, load, do and hand in at each stop, split into trips that fit the
+free hold, then any mission it expects to be late, what it left out and what it could not allow for.
 
 ```json
-{"type":"object","properties":{"all":{"type":"boolean","description":"Set when the Commander asks about a particular mission, or about more than the three most urgent; lists every mission, one line each, in the same order."},"offered":{"type":"boolean","description":"Set when the Commander asks which missions to take; the answer then says that missions on offer at a station are not in the journal."},"passenger_route":{"type":"boolean","description":"Set when the Commander asks what order to fly their passenger or sightseeing missions in; the answer is the stops in flying order with the light years to each."},"where_to_buy":{"type":"boolean","description":"Set when the Commander asks where to source the cargo for their collect missions; the answer is the buy stops in order, then the hand-in stations."}},"required":[],"additionalProperties":false}
+{"type":"object","properties":{"all":{"type":"boolean","description":"Set when the Commander asks about a particular mission, or about more than the three most urgent; lists every mission, one line each, in the same order."},"offered":{"type":"boolean","description":"Set when the Commander asks which missions to take; the answer then says that missions on offer at a station are not in the journal."},"passenger_route":{"type":"boolean","description":"Set when the Commander asks what order to fly their passenger or sightseeing missions in; the answer is the stops in flying order with the light years to each."},"route":{"type":"boolean","description":"Set when the Commander asks for the best or optimum route for all their missions, or what order to do them in; the answer is every stop in flying order with what to buy, load, do and hand in there."},"where_to_buy":{"type":"boolean","description":"Set when the Commander asks where to source the cargo for their collect missions; the answer is the buy stops in order, then the hand-in stations."}},"required":[],"additionalProperties":false}
 ```
 
 #### `get_mission_types`

@@ -16,6 +16,13 @@ public static class MissionReadiness
         "Mission_DS_PassengerBulk", "Mission_LongDistanceExpedition",
     };
 
+    /// <summary>Whether missions of the family end at their destination with cargo handed in.</summary>
+    internal static bool IsCargoFamily(string? family) => family is not null && CargoFamilies.Contains(family);
+
+    /// <summary>Whether missions of the family end at their destination, with no return to the station that issued them.</summary>
+    internal static bool IsHandedInAtDestination(string? family) =>
+        IsCargoFamily(family) || (family is not null && ArrivalFamilies.Contains(family));
+
     /// <summary>The tonnes of its commodity a mission still owes: <c>Count</c> less what was delivered; 0 where unknown.</summary>
     public static int Owed(Mission mission) =>
         mission is { Commodity: { Length: > 0 }, Count: > 0 and var count }

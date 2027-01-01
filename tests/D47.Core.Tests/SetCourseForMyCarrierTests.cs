@@ -148,7 +148,10 @@ public class SetCourseForMyCarrierTests
         var passengers = new PassengerStopOffer();
         passengers.Open("Sol");
 
-        return [.. Commands(Parked), .. CommunityGoalCourse.Phrases(lastFound), .. handIn.Phrases(), .. neutron.Phrases(), .. passengers.Phrases(), .. HomeCourse.Phrases(() => "Kestrel Reach")];
+        var missions = new MissionStopOffer();
+        missions.Open("Sol");
+
+        return [.. Commands(Parked), .. CommunityGoalCourse.Phrases(lastFound), .. handIn.Phrases(), .. neutron.Phrases(), .. passengers.Phrases(), .. missions.Phrases(), .. HomeCourse.Phrases(() => "Kestrel Reach")];
     }
 
     /// <summary>

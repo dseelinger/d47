@@ -32,7 +32,7 @@ internal static class PassengerRouting
         var plan = Plan(state!.Missions, missions);
         var here = state.Location.StarSystem;
         var start = state.Location.StarPos is { } at ? (at.X, at.Y, at.Z) : ((double X, double Y, double Z)?)null;
-        var positions = await PositionsAsync(plan.Places, here, start, systems, cancellationToken).ConfigureAwait(false);
+        var positions = await PositionsAsync(plan.Places.Select(place => place.System), here, start, systems, cancellationToken).ConfigureAwait(false);
 
         var range = state.Ship.MaxJumpRange is > 0 and var known ? known : (double?)null;
 
@@ -121,15 +121,15 @@ internal static class PassengerRouting
     }
 
     /// <summary>Each system's position by name, without those the service has no exact match for; null when it cannot answer.</summary>
-    private static async Task<Dictionary<string, (double X, double Y, double Z)>?> PositionsAsync(
-        IReadOnlyList<Place> places,
+    internal static async Task<Dictionary<string, (double X, double Y, double Z)>?> PositionsAsync(
+        IEnumerable<string> systemNames,
         string? here,
         (double X, double Y, double Z)? start,
         IStarSystemService? systems,
         CancellationToken cancellationToken)
     {
         var positions = new Dictionary<string, (double X, double Y, double Z)>(StringComparer.OrdinalIgnoreCase);
-        var names = places.Select(place => place.System).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var names = systemNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         if (names.Count == 0)
         {

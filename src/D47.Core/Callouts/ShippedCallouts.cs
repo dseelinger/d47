@@ -66,6 +66,8 @@ public static class ShippedCallouts
 
         public PassengerStopOffer? PassengerStop { get; init; }
 
+        public MissionStopOffer? MissionStop { get; init; }
+
         public required MarketBook MarketBook { get; init; }
 
         public required RoutePlanBook PlanBook { get; init; }
@@ -228,7 +230,7 @@ public static class ShippedCallouts
                     });
                 },
             })
-            .Add(new RouteCallout(loggers.CreateLogger<RouteCallout>()) { Offer = sources.NeutronOffer, PassengerStop = sources.PassengerStop })
+            .Add(new RouteCallout(loggers.CreateLogger<RouteCallout>()) { Offer = sources.NeutronOffer, PassengerStop = sources.PassengerStop, MissionStop = sources.MissionStop })
             .Add(new CompanionStarCallout(loggers.CreateLogger<CompanionStarCallout>()))
             .Add(new LongJumpCallout())
             .Add(new ArrivalCallout())

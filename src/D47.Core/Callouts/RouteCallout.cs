@@ -20,6 +20,9 @@ public sealed class RouteCallout(ILogger? logger = null) : ICallout
     /// <summary>Withdrawn with <see cref="Offer"/>.</summary>
     public Conversation.PassengerStopOffer? PassengerStop { get; init; }
 
+    /// <summary>Withdrawn with <see cref="Offer"/>.</summary>
+    public Conversation.MissionStopOffer? MissionStop { get; init; }
+
     /// <summary>How often to say how far there is left to go, in jumps.</summary>
     public int EveryNJumps { get; set; } = 5;
 
@@ -34,6 +37,7 @@ public sealed class RouteCallout(ILogger? logger = null) : ICallout
         {
             Offer?.Withdraw();
             PassengerStop?.Withdraw();
+            MissionStop?.Withdraw();
         }
 
         if (context.State is not { } state)

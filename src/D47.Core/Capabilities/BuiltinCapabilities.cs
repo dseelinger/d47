@@ -327,6 +327,7 @@ public static class BuiltinCapabilities
 
         // The standing offer to plot a passenger route's first stop.
         Conversation.PassengerStopOffer? passengerStop = null,
+        Conversation.MissionStopOffer? missionStop = null,
 
         // Hands a Commander pick to the tick thread, which writes game state.
         Action<Journal.CommanderIdentity>? pickCommander = null,
@@ -615,7 +616,7 @@ public static class BuiltinCapabilities
             backfillGoals ?? (() => null),
             now ?? (() => DateTimeOffset.MinValue)),
 
-        MissionsCapability.Create(() => gameState.Active, now ?? (() => DateTimeOffset.MinValue), trade, settings, starSystems, passengerStop),
+        MissionsCapability.Create(() => gameState.Active, now ?? (() => DateTimeOffset.MinValue), trade, settings, starSystems, passengerStop, missionStop),
 
         PowerplayCapability.Create(
             () => gameState.Active,
