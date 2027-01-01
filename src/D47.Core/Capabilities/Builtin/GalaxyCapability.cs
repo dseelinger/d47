@@ -559,6 +559,23 @@ public static class GalaxyCapability
             },
             new ToolDefinition
             {
+                Name = FindStolenCargoBuyerTool,
+                Exercise =
+                    "Say \"where can I sell this stolen cargo\". The reply names one station with a black market and a "
+                    + "pad your ship fits, its distance and how old the report is, and says the station may still refuse "
+                    + "the cargo.",
+                Description =
+                    "The nearest station with a black market whose pads admit the Commander's ship, for selling stolen "
+                    + "cargo. Leaves out fleet carriers and reports older than three days. Keep the caveats in the "
+                    + "answer: a listed black market does not prove the station takes the cargo.",
+                Parameters = [NearParameter],
+                Commands = [.. FindStolenCargoBuyerPhrases.Select(phrase => new ToolCommandPhrase(phrase))],
+                Handler = (arguments, cancellationToken) =>
+                    FindStolenCargoBuyerAsync(
+                        galaxy, currentSystem, currentPosition, now, gameState, lastFound, arguments, cancellationToken),
+            },
+            new ToolDefinition
+            {
                 Name = "find_nearest_station",
                 Exercise =
                     "Ask D47 where to buy a Frame Shift Drive. The reply names the nearest station selling "
@@ -1934,6 +1951,120 @@ public static class GalaxyCapability
 
         static string OfferCourse(string system) =>
             $"Say \"{CommunityGoalCourse.SetCourse}\" to plot to {system}.";
+    }
+
+    public const string FindStolenCargoBuyerTool = "find_stolen_cargo_buyer";
+
+    private static readonly string[] FindStolenCargoBuyerPhrases =
+    [
+        "where can i sell this stolen cargo", "where can i sell stolen cargo", "where can i sell stolen goods",
+        "where do i sell stolen cargo",
+    ];
+
+    private static async Task<ToolResult> FindStolenCargoBuyerAsync(
+        IGalaxyService? galaxy,
+        Func<string?> currentSystem,
+        Func<Journal.StarPosition?>? currentPosition,
+        Func<DateTimeOffset>? now,
+        Func<Journal.CommanderGameState?>? gameState,
+        Conversation.LastFoundSystem? lastFound,
+        ToolArguments arguments,
+        CancellationToken cancellationToken)
+    {
+        if (galaxy is null)
+        {
+            return ToolResult.Error(Unavailable);
+        }
+
+        var near = arguments.Text("near") ?? currentSystem();
+
+        if (string.IsNullOrWhiteSpace(near))
+        {
+            return ToolResult.Error(
+                "I don't know where the Commander is right now, so I need a system to search out from.");
+        }
+
+        PadSize? needed =
+            gameState?.Invoke()?.Ship.Type is { } ship
+            && Enum.TryParse<PadSize>(EliteSpecifications.Ship(ship)?.Pad, ignoreCase: true, out var size)
+                ? size
+                : null;
+
+        // MinPad Medium leaves out stations with only large pads, so only Large is sent.
+        var search = new StationSearch
+        {
+            ReferenceSystem = near,
+            Size = DefaultLimit,
+            Services = "Black Market",
+            MinPad = needed is PadSize.Large ? nameof(PadSize.Large) : null,
+        };
+
+        if (!StationQuery.TryParse(search, out var query, out var failure))
+        {
+            return ToolResult.Error(failure);
+        }
+
+        query = query with { MaxReportAgeHours = DefaultPriceAgeHours };
+
+        if (OwnPosition(arguments, currentSystem, currentPosition) is { } point)
+        {
+            query = query with { ReferenceSystem = null, ReferencePosition = point };
+        }
+
+        try
+        {
+            var result = await galaxy.FindStationsAsync(query, cancellationToken).ConfigureAwait(false);
+            var buyer = result.Stations.FirstOrDefault(station => needed is not { } pad || station.Admits(pad));
+
+            lastFound?.Remember(buyer?.SystemName, buyer?.Name);
+
+            if (buyer is not null)
+            {
+                return ToolResult.Ok(
+                    DescribeStolenCargoBuyer(buyer, needed is not null, now?.Invoke() ?? DateTimeOffset.UtcNow));
+            }
+
+            var none = result.Stations.Count > 0
+                ? "None of the black markets I found has a pad your ship fits."
+                : $"I found no black market {(needed is PadSize.Large ? "with a large pad " : string.Empty)}"
+                  + $"within {query.MaxDistance.ToString("N0", CultureInfo.InvariantCulture)} light years.";
+
+            return ToolResult.Ok(none + ReportAgeSaid(DefaultPriceAgeHours));
+        }
+        catch (GalaxyUnavailableException ex)
+        {
+            return ToolResult.Error(ex.Message);
+        }
+    }
+
+    private static string DescribeStolenCargoBuyer(StationSummary station, bool padChecked, DateTimeOffset now)
+    {
+        var said = new StringBuilder($"The nearest black market is {station.Name} in {station.SystemName}");
+
+        if (station.Distance is { } distance)
+        {
+            said.Append($", {distance.ToString("N1", CultureInfo.InvariantCulture)} light years away");
+        }
+
+        said.Append(
+            station.KnownPads.Count > 0
+                ? $", with a {station.KnownPads[^1].ToString().ToLowerInvariant()} pad."
+                : ". Its landing pads are not known.");
+
+        if (!padChecked)
+        {
+            said.Append(" I don't know what pad your ship needs, so I did not check that it fits.");
+        }
+
+        said.Append(
+            station.UpdatedAt is { } updated
+                ? $" Reported {Journal.EventReadings.Age(updated, now)}."
+                : " The report's age is not known.");
+
+        return said
+            .Append(" A listed black market does not prove the station takes your cargo.")
+            .Append(" Stations run by criminal factions may also buy stolen goods on the open market.")
+            .ToString();
     }
 
     /// <summary>"3 times, last on 2 October 2026." — the tail of both visit answers.</summary>

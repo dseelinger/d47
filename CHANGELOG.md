@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: ask "where can I sell this stolen cargo" and D47 names the nearest station with a black market and a pad your ship fits, with its distance and how old the report is. Fleet carriers and reports older than three days are left out. It also tells you that a listed black market may still refuse your cargo, and that stations run by criminal factions may buy stolen goods on the open market. "Set a course" then plots to it. No language model is needed.
+
 Fixed: pressing **FILTER** and then the header of a column with more than 20 values opens the values on a page of their own, with a box to type in, in the window and in the headset. Before, they were all listed above the table. On **Commander › Assets › Engineers**, press FILTER, then MODULES AND GRADES, then UNTICK ALL, and tick a module to see only the engineers who modify it.
 
 Added: say "find an undiscovered system" and D47 names up to three systems near you that nobody has reported to Spansh, each with the distance it is within. It works them out from the numbers missing from the names of the systems around you, so they are probably undiscovered, but somebody who did not upload may have been there. Where there are none, it names the nearest systems on record with no body count instead. "Set a course" then plots to the first. Close to Sol the usual answer is that it found nothing. No language model is needed.

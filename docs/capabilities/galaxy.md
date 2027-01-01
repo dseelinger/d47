@@ -1136,6 +1136,33 @@ the Thinking cue and the thinking bed play, as on every turn.
 "D47 doesn't know your squadron's faction yet. Name one, or say 'my squadron's faction is' and its name."
 ```
 
+#### `find_stolen_cargo_buyer`
+
+Name the nearest station with a black market that the Commander's ship can land at, for selling stolen
+cargo.
+
+```json
+{"type":"object","properties":{"near":{"type":"string","description":"Search out from this system. Defaults to theirs."}},"required":[],"additionalProperties":false}
+```
+
+Saying "where can I sell this stolen cargo", "where can I sell stolen cargo", "where can I sell stolen
+goods" or "where do I sell stolen cargo" is answered without a language model:
+
+> The nearest black market is Example Port in Example System, 12.4 light years away, with a large pad.
+> Reported 5 hours ago. A listed black market does not prove the station takes your cargo. Stations run
+> by criminal factions may also buy stolen goods on the open market.
+
+"Set a course" then plots to that system. Fleet carriers are left out, as are reports older than 72 hours.
+
+The pad named is the station's largest. A ship that needs a large pad is searched for with `min_pad`
+Large. For any other ship, d47 takes the first of the 25 nearest stations that has a pad it fits, because
+`min_pad` Medium leaves out stations with only large pads. With the ship unknown, the answer names the
+nearest station and says the pad was not checked. Where the station's pad counts are not on record, it
+says the landing pads are not known. When no station is found, or none of those found has a pad the ship
+fits, it says so and names none.
+
+The sentence about criminal factions comes from Frontier's release notes, and no journal has confirmed it.
+
 #### `find_nearest_station`
 
 Where to buy a named module or ship, nearest first. The Nomad, Rhino, Scarab and Scorpion can be
