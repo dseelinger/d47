@@ -2,7 +2,7 @@ namespace D47.Core.Input;
 
 /// <summary>Elite changed from a preset of the Commander's own to one it ships.</summary>
 /// <param name="From">The preset that was active before.</param>
-/// <param name="Profiles">The saved binding profiles at the time, without <see cref="BindingProfiles.BeforeLastLoad"/>.</param>
+/// <param name="Profiles">The saved binding profiles at the time that the Commander named.</param>
 public sealed record PresetFallback(string From, IReadOnlyList<string> Profiles)
 {
     /// <summary>
@@ -15,9 +15,10 @@ public sealed record PresetFallback(string From, IReadOnlyList<string> Profiles)
         && IsUnder(from, bindingsDirectory)
         && !IsUnder(to, bindingsDirectory);
 
-    /// <summary>The profiles the Commander named.</summary>
+    /// <summary>The profiles the Commander named: not <see cref="BindingProfiles.BeforeLastLoad"/> or an automatic copy.</summary>
     public static IReadOnlyList<string> Named(IEnumerable<string> profiles) =>
-        [.. profiles.Where(name => !string.Equals(name, BindingProfiles.BeforeLastLoad, StringComparison.OrdinalIgnoreCase))];
+        [.. profiles.Where(name => !string.Equals(name, BindingProfiles.BeforeLastLoad, StringComparison.OrdinalIgnoreCase)
+            && !BindingProfiles.IsAutomatic(name))];
 
     private static bool IsUnder(string file, string directory) =>
         file.StartsWith(

@@ -4442,6 +4442,11 @@ public sealed class AppHost : IDisposable
             () => services.EliteWindow.StartedAt,
             foundations.LoggerFactory.CreateLogger<BindingErrorsWatch>());
 
+        // Reads and writes files, so never on the tick.
+        void KeepBindingsCopy() => _ = Task.Run(() => services.BindingProfiles.KeepAutomaticCopy(DateTimeOffset.Now));
+
+        KeepBindingsCopy();
+
         // Same shape, same reason: a file Elite owns, re-read only when it moves.
         tick.Add("binds", context =>
         {
@@ -4449,6 +4454,7 @@ public sealed class AppHost : IDisposable
 
             if (services.Binds.Poll())
             {
+                KeepBindingsCopy();
                 host.BindsChanged?.Invoke();
             }
 

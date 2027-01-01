@@ -110,12 +110,24 @@ has a **Load** button and a **Delete** button. **Save** and **Load** show the re
 Deleting removes the copy under `data\`; Elite's own
 files are not touched. There is no voice command for deleting.
 
+D47 also copies the bindings by itself, when it starts and each time Elite changes them, and says
+nothing when it does. It keeps the last five different copies. When the bindings match a copy it
+already has, no new copy is made and that copy counts as the newest; otherwise a sixth copy removes
+the oldest. Profiles you saved and **before last load** are never counted or removed.
+
+Each copy is named by date and time, such as `automatic 2026-12-04 1830`. A second copy in the same
+minute ends in ` 2`. A profile cannot be saved under a name of that form. The copies are listed after
+your own profiles, newest first, on the row and in the answer to "list my binding profiles", and load
+the same way:
+
+> "load the automatic 2026-12-04 1830 bindings"
+
 <details markdown="1">
 <summary>The tool surface, for contributors</summary>
 
 #### `list_binding_profiles`
 
-Report the names of the Commander's saved binding profiles.
+Report the names of the Commander's saved binding profiles and the automatic copies.
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}

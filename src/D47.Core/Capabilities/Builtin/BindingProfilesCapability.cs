@@ -32,8 +32,8 @@ public static class BindingProfilesCapability
                 Name = "list_binding_profiles",
                 Exercise =
                     "Say \"list my binding profiles\". The reply names each saved profile, or says there are "
-                    + "none.",
-                Description = "Report the names of the Commander's saved binding profiles.",
+                    + "none, then the automatic copies.",
+                Description = "Report the names of the Commander's saved binding profiles and the automatic copies.",
                 Handler = (_, _) => Task.FromResult(ToolResult.Ok(Summarise(profiles))),
             },
 
@@ -83,7 +83,8 @@ public static class BindingProfilesCapability
         Key = ListKey,
         Label = "Saved binding profiles",
         Help = "Named copies of Elite's bindings. Save and Load here, or say \"save these bindings as\" and a "
-               + "name, or \"load the\" name \"bindings\". Elite must be closed.",
+               + "name, or \"load the\" name \"bindings\". Elite must be closed. "
+               + "D47 also copies the bindings by itself when they change, and keeps the last five copies.",
         Kind = SettingKind.Info,
         DocsAnchor = "saving-loading-and-deleting",
         Binding = new SettingBinding { Read = _ => Summarise(profiles) },
@@ -109,8 +110,21 @@ public static class BindingProfilesCapability
         return outcome.Done ? ToolResult.Ok(outcome.Reply) : ToolResult.Error(outcome.Reply);
     }
 
-    private static string Summarise(BindingProfiles? profiles) =>
-        profiles?.Names is { Count: > 0 } names
-            ? $"{names.Count} saved: {string.Join(", ", names)}."
+    private static string Summarise(BindingProfiles? profiles)
+    {
+        var names = (profiles?.Names ?? []).ToLookup(BindingProfiles.IsAutomatic);
+        var own = names[false].ToArray();
+        var automatic = names[true].ToArray();
+
+        var saved = own.Length > 0
+            ? $"{own.Length} saved: {string.Join(", ", own)}."
             : "No binding profiles saved yet.";
+
+        return automatic.Length switch
+        {
+            0 => saved,
+            1 => $"{saved} 1 automatic copy: {automatic[0]}.",
+            _ => $"{saved} {automatic.Length} automatic copies: {string.Join(", ", automatic)}.",
+        };
+    }
 }
