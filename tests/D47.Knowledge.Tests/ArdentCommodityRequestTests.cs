@@ -809,6 +809,35 @@ public class ArdentCommodityRequestTests
         Assert.Equal(0, answer.DroppedAsStale);
     }
 
+    [Theory]
+    [InlineData("Outpost", false)]
+    [InlineData("OnFootSettlement", false)]
+    [InlineData("SurfaceStation", false)]
+    [InlineData("Coriolis", true)]
+    public async Task ALargeShipIsNotSentToARememberedStationThatMayLackALargePad(string type, bool named)
+    {
+        var book = new MarketBook(Path.Combine(@"C:\d47-test", "markets.json"), new MemoryFileSystem(), NullLogger.Instance);
+
+        book.Remember(Remembered(
+            "Fisher Terminal",
+            "Ega",
+            Recorded.AddHours(-1),
+            buyPrice: 1_200,
+            supply: 8_000,
+            commodity: "Steel") with { Type = type });
+
+        using var commodities = Commodities(new Index());
+        using var service = Book(commodities, book);
+
+        var search = new SourcingSearch("Ega", null, [new D47.Core.Knowledge.SourcingNeed("Steel", null, 200)]);
+        var large = await service.SourceConstructionAsync(
+            search with { LargePadOnly = true }, TestContext.Current.CancellationToken);
+        var any = await service.SourceConstructionAsync(search, TestContext.Current.CancellationToken);
+
+        Assert.Equal(named, large.Plan.Stops.Count == 1);
+        Assert.Single(any.Plan.Stops);
+    }
+
     private static SpanshTradePlanService Book(ArdentCommodityService commodities, MarketBook book) =>
         new(
             NullLogger<SpanshTradePlanService>.Instance,

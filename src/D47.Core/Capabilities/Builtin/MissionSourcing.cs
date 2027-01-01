@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using D47.Core.Callouts;
 using D47.Core.Configuration;
 using D47.Core.Journal;
 using D47.Core.Knowledge;
@@ -29,6 +30,13 @@ internal static class MissionSourcing
             return "You have no collect missions on your board, so there is nothing to source.";
         }
 
+        collect = [.. collect.Where(mission => MissionReadiness.Owed(mission) > 0)];
+
+        if (collect.Count == 0)
+        {
+            return "You have already delivered everything your collect missions ask for, so there is nothing to buy.";
+        }
+
         if (trade is null || settings is null)
         {
             return "Looking markets up is not available, so I cannot say where to buy any of it.";
@@ -53,6 +61,8 @@ internal static class MissionSourcing
             return $"Your hold already covers all of it: {Tonnes(aboard)} aboard.";
         }
 
+        var largePadOnly = PadTooSmallCallout.NeededPad(state!.FlownShip.Type) == PadSize.Large;
+
         SourcingAnswer answer;
 
         try
@@ -63,6 +73,7 @@ internal static class MissionSourcing
                         handIns[0].System,
                         handIns[0].Station,
                         needs,
+                        LargePadOnly: largePadOnly,
                         Rank: SourcingRank.Nearest,
                         AlsoAround: [.. handIns.Skip(1).Select(handIn => handIn.System).Distinct(StringComparer.OrdinalIgnoreCase)]),
                     cancellationToken)
@@ -83,7 +94,7 @@ internal static class MissionSourcing
                 handIn.System,
                 positions is not null && positions.TryGetValue(handIn.System, out var at) ? at : null))]);
 
-        return Describe(state, answer, legs, aboard, toBuy);
+        return Describe(state, answer, legs, aboard, toBuy, largePadOnly);
     }
 
     private static List<SourcingNeed> Needs(CommanderGameState state, List<Mission> collect, out int aboard)
@@ -93,7 +104,7 @@ internal static class MissionSourcing
 
         foreach (var group in collect.GroupBy(mission => mission.Commodity!, StringComparer.Ordinal))
         {
-            var total = group.Sum(mission => mission.Count!.Value);
+            var total = group.Sum(MissionReadiness.Owed);
             var held = state.Hold.Of(group.Key);
             var first = group.First();
 
@@ -109,7 +120,8 @@ internal static class MissionSourcing
         SourcingAnswer answer,
         IReadOnlyList<RouteLeg> legs,
         int aboard,
-        int toBuy)
+        int toBuy,
+        bool largePadOnly)
     {
         var said = new StringBuilder();
 
@@ -162,6 +174,12 @@ internal static class MissionSourcing
                 .Select(pair => $"{pair.Key} by {Tonnes(pair.Value)}");
 
             said.AppendLine($"Stocked but not enough: {string.Join(", ", short_)}.");
+        }
+
+        if (largePadOnly
+            && (answer.Plan.Stops.Count == 0 || answer.Plan.Unpriced.Count > 0 || answer.Plan.Shortfalls.Count > 0))
+        {
+            said.AppendLine("I only counted stations with a large pad, which your ship needs.");
         }
 
         if (state.Ship.CargoCapacity is { } capacity and > 0 && toBuy > capacity)

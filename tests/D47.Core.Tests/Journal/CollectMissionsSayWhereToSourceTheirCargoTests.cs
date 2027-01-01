@@ -37,14 +37,16 @@ public class CollectMissionsSayWhereToSourceTheirCargoTests
             Task.FromResult<BestCargoAnswer?>(null);
     }
 
-    private static GameStateStore Store(params string[] missions)
+    private static GameStateStore Store(params string[] missions) => StoreIn("cobramkiii", missions);
+
+    private static GameStateStore StoreIn(string hull, params string[] missions)
     {
         var store = new GameStateStore();
 
         string[] lines =
         [
             """{"timestamp":"2026-09-30T09:00:00Z","event":"LoadGame","FID":"F1","Commander":"Fixture"}""",
-            """{"timestamp":"2026-09-30T09:01:00Z","event":"Loadout","Ship":"cobramkiii","ShipID":1,"CargoCapacity":16,"Modules":[]}""",
+            $$"""{"timestamp":"2026-09-30T09:01:00Z","event":"Loadout","Ship":"{{hull}}","ShipID":1,"CargoCapacity":16,"Modules":[]}""",
             """{"timestamp":"2026-09-30T09:02:00Z","event":"Location","StarSystem":"Home","StarPos":[0,0,0],"Docked":false}""",
             .. missions,
         ];
@@ -60,6 +62,9 @@ public class CollectMissionsSayWhereToSourceTheirCargoTests
 
     private static string Collect(int id, string name, string commodity, int count, string system, string station) =>
         $$"""{"timestamp":"2026-09-30T09:30:00Z","event":"MissionAccepted","Faction":"F","Name":"{{name}}","LocalisedName":"Need {{commodity}}","Commodity":"${{commodity}}_Name;","Commodity_Localised":"{{commodity}}","Count":{{count}},"DestinationSystem":"{{system}}","DestinationStation":"{{station}}","Expiry":"2026-10-30T10:00:00Z","MissionID":{{id}}}""";
+
+    private static string Delivered(int id, int delivered, int total) =>
+        $$"""{"timestamp":"2026-09-30T09:40:00Z","event":"CargoDepot","MissionID":{{id}},"UpdateType":"Deliver","CargoType":"Algae","ItemsCollected":0,"ItemsDelivered":{{delivered}},"TotalItemsToDeliver":{{total}}}""";
 
     private static MarketSnapshot Market(string station, string system, double x, params (string Commodity, int Buy, int Supply)[] quotes) =>
         new()
@@ -145,6 +150,61 @@ public class CollectMissionsSayWhereToSourceTheirCargoTests
 
         Assert.Null(trade.Last);
         Assert.Contains("no collect missions", said);
+    }
+
+    [Fact]
+    public async Task OnlyTheTonnesStillOwedAreBought()
+    {
+        var store = Store(Collect(1, "Mission_Collect", "Algae", 36, "Alpha", "Alpha Port"), Delivered(1, 32, 36));
+
+        var trade = new FakeTrade();
+        await AskAsync(store, trade);
+
+        Assert.Equal(4, Assert.Single(trade.Last!.Outstanding).Tonnes);
+    }
+
+    [Fact]
+    public async Task AMissionWithEverythingDeliveredAddsNothingToBuyAndNoStop()
+    {
+        var store = Store(
+            Collect(1, "Mission_Collect", "Algae", 20, "Alpha", "Alpha Port"),
+            Collect(2, "Mission_Collect", "Algae", 10, "Beta", "Beta Hub"),
+            Delivered(1, 20, 20));
+
+        var trade = new FakeTrade();
+        await AskAsync(store, trade);
+
+        Assert.Equal(10, Assert.Single(trade.Last!.Outstanding).Tonnes);
+        Assert.Equal("Beta", trade.Last.System);
+        Assert.Empty(trade.Last.AlsoAround!);
+    }
+
+    [Fact]
+    public async Task WithEverythingDeliveredThereIsNothingToSearchFor()
+    {
+        var store = Store(Collect(1, "Mission_Collect", "Algae", 20, "Alpha", "Alpha Port"), Delivered(1, 20, 20));
+
+        var trade = new FakeTrade();
+        var said = await AskAsync(store, trade);
+
+        Assert.Null(trade.Last);
+        Assert.Contains("already delivered everything", said);
+    }
+
+    [Theory]
+    [InlineData("anaconda", true)]
+    [InlineData("python", false)]
+    [InlineData("cobramkiii", false)]
+    [InlineData("not_a_known_hull", false)]
+    public async Task OnlyAShipThatNeedsALargePadIsKeptToStationsWithOne(string hull, bool largePadOnly)
+    {
+        var store = StoreIn(hull, Collect(1, "Mission_Collect", "Algae", 20, "Alpha", "Alpha Port"));
+
+        var trade = new FakeTrade();
+        var said = await AskAsync(store, trade);
+
+        Assert.Equal(largePadOnly, trade.Last!.LargePadOnly);
+        Assert.Equal(largePadOnly, said.Contains("I only counted stations with a large pad", StringComparison.Ordinal));
     }
 
     [Fact]

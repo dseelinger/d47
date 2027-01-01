@@ -468,7 +468,14 @@ public sealed class SpanshTradePlanService : ITradePlanService, IDisposable
             var seen = _book.Markets.FirstOrDefault(local => local.IsSamePlaceAs(market.Station, market.System));
 
             merged.Add(seen is not null && seen.UpdatedAt > market.UpdatedAt
-                ? seen with { X = market.X, Y = market.Y, Z = market.Z, DistanceToArrival = market.DistanceToArrival }
+                ? seen with
+                {
+                    X = market.X,
+                    Y = market.Y,
+                    Z = market.Z,
+                    DistanceToArrival = market.DistanceToArrival,
+                    HasLargePad = market.HasLargePad,
+                }
                 : market);
         }
 
@@ -483,12 +490,18 @@ public sealed class SpanshTradePlanService : ITradePlanService, IDisposable
         {
             if (!merged.Any(market => market.IsSamePlaceAs(seen.Station, seen.System)))
             {
-                merged.Add(seen);
+                merged.Add(seen with { HasLargePad = seen.HasLargePad && !MayLackLargePad(seen.Type) });
             }
         }
 
         return merged;
     }
+
+    /// <summary>
+    /// Whether stations of this <c>Market.json</c> type can be without a large pad. The book marks every
+    /// station it remembers as having one.
+    /// </summary>
+    private static bool MayLackLargePad(string? type) => type is "Outpost" or "OnFootSettlement" or "SurfaceStation";
 
     /// <summary>
     /// What to buy where the Commander is docked for the system at the end of their route (#312). The

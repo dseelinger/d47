@@ -10,6 +10,8 @@
 
 Added: when you board a ship or change its loadout, D47 warns you if deploying your hardpoints would shut down a module you need in a fight, such as "With hardpoints out this ship draws 1.4 megawatts more than its plant makes. The shield generator will shut down." It is said once per ship and loadout, and says nothing when your power priorities only shut down modules like the Fuel Scoop. Turn it off with **Power overdraw** under **Settings › Your core › In flight**, or say "stop calling out power overdraw".
 
+Fixed: ask "where do I source my missions" and D47 counts only the cargo you still have to deliver. Before, cargo you had already handed in was counted again. In a ship that needs a large pad, it now names only stations that have one.
+
 Added: if your journals show you have never had a Lynx Highliner, D47 tells you once that the ship has been free in Elite's store, and that you can claim it there if it is still offered. It is said at the start of a session, once for each Commander. Turn it off with **Free Lynx Highliner** under **Settings › Your core › Callouts**, or say "stop calling out the Lynx Highliner". Where D47 lists journal events, "Redeemed a ship" now names the ship, such as "Redeemed a Lynx Highliner".
 
 Added: search GalNet by date. Ask "what was on galnet in March 3310", "search galnet for Thargoid between 3308 and 3309" or "galnet from last week". In-game years and real years both work. With dates alone, D47 names up to ten articles, newest first, and says how many there are when there are more. When it has no articles from those dates, it gives the dates of the oldest and newest ones it keeps. This needs a language model.

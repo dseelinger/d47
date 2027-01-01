@@ -148,6 +148,36 @@ public class SpanshTradePlanServiceTests
     }
 
     [Fact]
+    public async Task ARememberedMarketKeepsTheIndexsWordOnItsPads()
+    {
+        var book = new MarketBook(Path.Combine("book", "markets.json"), new MemoryFileSystem(), NullLogger.Instance);
+
+        book.Remember(new MarketSnapshot
+        {
+            Station = "Abraham Lincoln",
+            System = "Sol",
+            HasLargePad = true,
+            UpdatedAt = new DateTimeOffset(2026, 8, 19, 11, 0, 0, TimeSpan.Zero),
+            Source = PriceSource.Seen,
+            Quotes = new Dictionary<string, MarketQuote>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Gold"] = new("Gold") { BuyPrice = 5_000, Supply = 13_148 },
+            },
+        });
+
+        var noLargePads = TwoMarkets.Replace("\"has_large_pad\":true", "\"has_large_pad\":false", StringComparison.Ordinal);
+        using var service = Service(new Recorder((HttpStatusCode.OK, noLargePads)), book);
+
+        var search = new SourcingSearch("Sol", null, [new SourcingNeed("Gold", null, 20)]);
+        var large = await service.SourceConstructionAsync(
+            search with { LargePadOnly = true }, TestContext.Current.CancellationToken);
+        var any = await service.SourceConstructionAsync(search, TestContext.Current.CancellationToken);
+
+        Assert.Empty(large.Plan.Stops);
+        Assert.Single(any.Plan.Stops);
+    }
+
+    [Fact]
     public async Task APriceOlderThanTheCommanderAskedForIsNotPlannedWith()
     {
         var stale = TwoMarkets.Replace("2026-08-19T09:00:00Z", "2019-01-01T00:00:00Z", StringComparison.Ordinal);
