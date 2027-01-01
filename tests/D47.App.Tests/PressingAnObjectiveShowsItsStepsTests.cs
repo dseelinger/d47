@@ -99,6 +99,20 @@ public sealed class PressingAnObjectiveShowsItsStepsTests
     }
 
     [AvaloniaFact]
+    public void AMissionObjectiveOfNoFamilyOpensIt()
+    {
+        using var look = AppLook.Put(ThemeCatalog.Elite, null);
+
+        var missions = new AdventureTrigger { Kind = TriggerKind.Mission, Count = 2 };
+        var surface = Open(TriggerKind.Mission, trigger: missions);
+
+        OpensAndCloses(surface.Panel, Assert.Single(Links(surface.Panel, strip: true)), missions);
+        OpensAndCloses(surface.Panel, Assert.Single(Links(surface.Panel, strip: false)), missions);
+
+        surface.Window.Close();
+    }
+
+    [AvaloniaFact]
     public void ABountyObjectiveOpensIt()
     {
         using var look = AppLook.Put(ThemeCatalog.Elite, null);

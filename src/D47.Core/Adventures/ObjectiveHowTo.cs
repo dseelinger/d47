@@ -27,13 +27,12 @@ public static class ObjectiveHowTo
     };
 
     /// <summary>
-    /// The description for <paramref name="trigger"/>, or null for a kind in <see cref="Plain"/> and for a mission whose family
-    /// has none. <paramref name="carrier"/> is read only by the steps that stock a fleet carrier.
+    /// The description for <paramref name="trigger"/>, or null for a kind in <see cref="Plain"/>. <paramref name="carrier"/> is read only by the steps that stock a fleet carrier.
     /// </summary>
     public static string? For(AdventureTrigger trigger, CarrierState? carrier = null) =>
         InHandOff(trigger, carrier) ?? (Plain.Contains(trigger.Kind) ? null : Line(trigger));
 
-    /// <summary>The description added to the end of a hand-off: missions, rescue items, space kill bonds and carrier stocking. Null for any other.</summary>
+    /// <summary>The description added to the end of a hand-off: missions of a family that has a line, rescue items, space kill bonds and carrier stocking. Null for any other.</summary>
     internal static string? InHandOff(AdventureTrigger trigger, CarrierState? carrier = null)
     {
         ArgumentNullException.ThrowIfNull(trigger);
@@ -53,6 +52,8 @@ public static class ObjectiveHowTo
 
     private static string? Line(AdventureTrigger trigger) => trigger.Kind switch
     {
+        TriggerKind.Mission => "Take a mission from a station's mission board, do what it asks and hand it in where it says. Each one handed in counts." + ForFaction(trigger.Faction),
+        TriggerKind.MissionTaken => "Open the mission board at a station and accept the mission. It counts when you accept it." + ForFaction(trigger.Faction),
         TriggerKind.Bounty => "Scan a ship until it shows as Wanted, then destroy it. Each kill that pays a bounty counts, in a ship or on foot. Resource extraction sites and navigation beacons have wanted ships. Firing on a ship that is not wanted is a crime.",
         TriggerKind.OnFootBond => "Dock at a station with Frontline Solutions and sign up there: its dropship takes you to a ground conflict zone. Travelling there yourself also works. Each kill bond earned on foot counts; one earned in a ship or SRV does not.",
         TriggerKind.Conflict => Conflict(trigger.Filter),
@@ -113,6 +114,9 @@ public static class ObjectiveHowTo
             + trigger.ArrivingOrEasier(),
         _ => null,
     };
+
+    private static string ForFaction(string? faction) =>
+        string.IsNullOrWhiteSpace(faction) ? string.Empty : $" It has to be a mission for {faction.Trim()}.";
 
     private static string Conflict(string? war) => JournalJson.Symbol(war) switch
     {

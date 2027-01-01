@@ -42,6 +42,35 @@ public sealed class EveryObjectiveSaysHowToCompleteItTests
     public void AKindHasADescriptionUnlessItsOwnWordsAreTheInstruction(TriggerKind kind) =>
         Assert.Equal(ObjectiveHowTo.Plain.Contains(kind), string.IsNullOrWhiteSpace(ObjectiveHowTo.For(Sample(kind))));
 
+    /// <summary>A mission of no family, and one of a family <see cref="MissionHowTo"/> has no line for.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Mission_Disable")]
+    public void AMissionWhoseFamilyHasNoLineIsDescribedInGeneral(string? family)
+    {
+        const string Complete = "Take a mission from a station's mission board, do what it asks and hand it in where it says. Each one handed in counts.";
+        const string Take = "Open the mission board at a station and accept the mission. It counts when you accept it.";
+        const string ForFaction = " It has to be a mission for Lantern Combine.";
+
+        var complete = new AdventureTrigger { Kind = TriggerKind.Mission, MissionFamily = family, Count = 2 };
+        var take = new AdventureTrigger { Kind = TriggerKind.MissionTaken, MissionFamily = family, Handle = "parcel" };
+
+        Assert.Null(MissionHowTo.For(family));
+        Assert.Equal(Complete, ObjectiveHowTo.For(complete));
+        Assert.Equal(Take, ObjectiveHowTo.For(take));
+        Assert.Equal(Complete + ForFaction, ObjectiveHowTo.For(complete with { Faction = "Lantern Combine" }));
+        Assert.Equal(Take + ForFaction, ObjectiveHowTo.For(take with { Faction = "Lantern Combine" }));
+
+        Assert.Equal($"Next: {complete.Describe()}, counted from now. {complete.Progress(0)}.", complete.HandOff());
+        Assert.Equal($"Next: {take.Describe()}.", take.HandOff());
+    }
+
+    [Theory]
+    [InlineData(TriggerKind.Mission)]
+    [InlineData(TriggerKind.MissionTaken)]
+    public void AMissionFamilyWithALineKeepsIt(TriggerKind kind) =>
+        Assert.Equal(MissionHowTo.For("Mission_Collect"), ObjectiveHowTo.For(Sample(kind) with { Faction = "Lantern Combine" }));
+
     [Fact]
     public void EveryDrawableActivityHasADescription() =>
         Assert.DoesNotContain(ChapterActivities.All, row =>

@@ -77,15 +77,19 @@ public sealed class TheCommanderCanAskHowToDoTheObjectiveTests
             fixtures.Director.ObjectiveSteps("F1"));
     }
 
-    [Fact]
-    public void AnObjectiveWhoseHandOffHasNoDescriptionStillSaysIt()
+    public static TheoryData<AdventureTrigger> DescribedOnlyWhenAsked() =>
+        [Bounties, new AdventureTrigger { Kind = TriggerKind.Mission, Count = 2 }];
+
+    [Theory]
+    [MemberData(nameof(DescribedOnlyWhenAsked))]
+    public void AnObjectiveWhoseHandOffHasNoDescriptionStillSaysIt(AdventureTrigger trigger)
     {
         using var fixtures = StoryFixtures.ScriptedWith();
-        Start(fixtures, "the-work", "The Work", Bounties);
+        Start(fixtures, "the-work", "The Work", trigger);
 
-        var how = ObjectiveHowTo.For(Bounties)!;
+        var how = ObjectiveHowTo.For(trigger)!;
 
-        Assert.DoesNotContain(how, Bounties.HandOff(), StringComparison.Ordinal);
+        Assert.DoesNotContain(how, trigger.HandOff(), StringComparison.Ordinal);
         Assert.Equal((how, (string?)null), fixtures.Director.ObjectiveSteps("F1"));
     }
 
