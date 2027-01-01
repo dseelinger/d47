@@ -321,6 +321,9 @@ planned empty copies nothing and says why.
 public string? LeaveEmpty(string buildId, string slot)
 ```
 
+A fitted module you have switched off in Elite is not counted in the power figures, unless you have planned a
+module, blueprint or experimental effect for its slot.
+
 ### Clear completed
 
 A slot whose fitted module already carries out its plan shows a tick in the plan column. While any

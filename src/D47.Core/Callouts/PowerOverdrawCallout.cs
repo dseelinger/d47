@@ -77,11 +77,8 @@ public sealed class PowerOverdrawCallout : ICallout
             return null;
         }
 
-        // A module switched off in the right-hand panel draws nothing.
-        var running = loadout with { Modules = [.. loadout.Modules.Where(module => module.Powered)] };
-
-        if (running.Modules.Any(IsUnmeasured)
-            || ShipGauges.Read(new ShipBuild(string.Empty, string.Empty, loadout.Type!), running).Power is not
+        if (loadout.Modules.Any(module => module.Powered && IsUnmeasured(module))
+            || ShipGauges.Read(new ShipBuild(string.Empty, string.Empty, loadout.Type!), loadout).Power is not
             {
                 Kind: FigureKind.Measured, Capacity: { } capacity, Overage: { } overage and >= Smallest,
             } power

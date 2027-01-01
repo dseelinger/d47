@@ -19,7 +19,10 @@ public enum FigureKind
 /// <summary>What one slot draws, and whether that figure was read off the game or worked out (#252).</summary>
 public sealed record SlotDraw(double Megawatts, FigureKind Kind);
 
-/// <summary>What a build draws against what its plant makes, retracted and deployed (Phase 38).</summary>
+/// <summary>
+/// What a build draws against what its plant makes, retracted and deployed (Phase 38). A fitted module that is
+/// switched off draws nothing, unless its slot has a planned module, blueprint or experimental effect.
+/// </summary>
 /// <param name="Retracted">Megawatts drawn with the hardpoints in.</param>
 /// <param name="Deployed">
 /// Megawatts drawn with them out, which is the figure a build has to fit inside.
@@ -31,7 +34,7 @@ public sealed record SlotDraw(double Megawatts, FigureKind Kind);
 /// <param name="Draw">
 /// What each slot that draws power contributes, keyed by the journal's slot name — the same figures
 /// summed into <see cref="Deployed"/>, so a slot row and this gauge cannot disagree (#252). Carries no
-/// entry for a power plant, a slot too vague to cost, or a module that draws nothing.
+/// entry for a power plant, a slot too vague to cost, or a module that draws nothing or is switched off.
 /// </param>
 public sealed record PowerGauge(
     double Retracted, double Deployed, double? Capacity, FigureKind Kind, IReadOnlyDictionary<string, SlotDraw> Draw)
@@ -139,7 +142,7 @@ public static partial class ShipGauges
         ShipLoadout? seen,
         IReadOnlyDictionary<string, double>? measured = null)
     {
-        return Gauges(build, seen, Parts(build, seen), measured);
+        return Gauges(build, seen, Parts(build, seen), measured, everyModuleOn: false);
     }
 
     /// <summary>What <see cref="BuildSearch"/> reads off one candidate build.</summary>
@@ -147,13 +150,16 @@ public static partial class ShipGauges
     /// <param name="XenoDps">Sustained damage per second from the AX and Guardian weapons alone.</param>
     internal sealed record SearchReading(BuildGauges Gauges, double? Mass, double XenoDps);
 
-    /// <summary>The gauges, the unladen mass and the anti-xeno damage, from one pass over the slots.</summary>
+    /// <summary>
+    /// The gauges, the unladen mass and the anti-xeno damage, from one pass over the slots. The power gauge
+    /// counts every module as switched on.
+    /// </summary>
     internal static SearchReading ReadForSearch(ShipBuild build, ShipLoadout? seen)
     {
         var parts = Parts(build, seen);
 
         return new SearchReading(
-            Gauges(build, seen, parts, null),
+            Gauges(build, seen, parts, measured: null, everyModuleOn: true),
             parts.Count == 0 ? null : Mass(build, parts, seen),
             Damage(parts, XenoWeapons).Sustained);
     }
@@ -162,7 +168,8 @@ public static partial class ShipGauges
         ShipBuild build,
         ShipLoadout? seen,
         List<Part> parts,
-        IReadOnlyDictionary<string, double>? measured)
+        IReadOnlyDictionary<string, double>? measured,
+        bool everyModuleOn)
     {
         if (parts.Count == 0)
         {
@@ -173,7 +180,7 @@ public static partial class ShipGauges
         var kind = modelled ? FigureKind.Modelled : FigureKind.Measured;
 
         return new BuildGauges(
-            Power(parts, kind, measured, build.PriorityMoves),
+            Power(parts, kind, measured, build.PriorityMoves, everyModuleOn),
             Jump(build, parts, seen, kind, modelled),
             parts.Count(part => part.IsVague),
             null)
@@ -294,7 +301,8 @@ public static partial class ShipGauges
         List<Part> parts,
         FigureKind kind,
         IReadOnlyDictionary<string, double>? measured,
-        IReadOnlyDictionary<string, int> moves)
+        IReadOnlyDictionary<string, int> moves,
+        bool everyModuleOn)
     {
         double retracted = 0, deployed = 0;
         double? capacity = null;
@@ -310,6 +318,11 @@ public static partial class ShipGauges
                 capacity = (capacity ?? 0) + part.Figure(
                     "PowerCapacity", "Power Generation", part.Spec.PowerCapacity);
 
+                continue;
+            }
+
+            if (part.IsOff && !everyModuleOn)
+            {
                 continue;
             }
 
@@ -531,6 +544,9 @@ public static partial class ShipGauges
         bool IsVague)
     {
         public bool IsPlanned => Plan is not null;
+
+        /// <summary>Whether the fitted module is switched off and nothing is planned to change it.</summary>
+        public bool IsOff => Fitted is { Powered: false } && !IsPlanned && !IsVague;
 
         /// <summary>One figure for this slot: modelled from the plan, measured off the roll, or stock.</summary>
         /// <param name="label">The <c>Modifiers</c> label Elite writes — <c>PowerDraw</c>.</param>

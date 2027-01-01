@@ -38,6 +38,8 @@ Added: save, open and follow routes by voice. Say "save this trade route as trit
 
 Fixed: the help on **Saved binding profiles** no longer says Elite must be closed. Saving and loading both work while Elite runs. The help now says that Elite reads a loaded profile when it next starts, or when you open Options, Controls and press Cancel.
 
+Fixed: a ship's power page no longer counts modules you have switched off, so a ship that fits its power plant with a module off is no longer shown over budget. A slot where you have planned a module, blueprint or experimental effect still counts.
+
 Fixed: ask who grades an on-foot modification, such as "who grades night vision", and D47 names every engineer who offers it. Before, for 18 modifications it named only the engineer in Colonia, and the MODULES AND GRADES filter on **Commander › Assets › Engineers** listed each of them twice.
 
 Added: ask "where can I sell this stolen cargo" and D47 names the nearest station with a black market and a pad your ship fits, with its distance and how old the report is. Fleet carriers and reports older than three days are left out. It also tells you that a listed black market may still refuse your cargo, and that stations run by criminal factions may buy stolen goods on the open market. "Set a course" then plots to it. No language model is needed.
