@@ -64,6 +64,19 @@ public class EngineerTests
         Assert.Empty(EngineerDirectory.Grading(""));
     }
 
+    [Theory]
+    [InlineData("night vision", "Oden Geiger", "Yi Shen")]
+    [InlineData("quieter footsteps", "Yarden Bond", "Yi Shen")]
+    public void AModificationNamesItsColoniaEngineerBesideTheOthers(string spoken, params string[] engineers) =>
+        Assert.Equal(engineers, EngineerDirectory.Grading(spoken).Select(match => match.Engineer.Name));
+
+    [Fact]
+    public void NoTwoKindsDifferOnlyInCapitals() =>
+        Assert.Empty(EngineerDirectory.Kinds
+            .GroupBy(kind => kind, StringComparer.OrdinalIgnoreCase)
+            .Where(spellings => spellings.Count() > 1)
+            .Select(spellings => string.Join(" / ", spellings)));
+
     // ---- The Commander's own standing ------------------------------------------------------
 
     private static JournalEvent Event(string json)

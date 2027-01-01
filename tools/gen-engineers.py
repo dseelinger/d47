@@ -792,6 +792,7 @@ def main() -> None:
 
     rows = list(csv.DictReader(io.StringIO(fetch(FDEV_IDS).decode("utf-8-sig"))))
     offered, tribute, spelled = blueprints()
+    spelling = {kind.casefold(): kind for kinds in offered.values() for kind, _ in kinds}
     graph = chain()
     symbols = load_material_symbols()
 
@@ -866,8 +867,8 @@ def main() -> None:
             # "Frame Shift Drive:5" — the type and the top grade, comma separated. On foot the
             # grade is 0, because a modification is ungraded: present or absent, never rolled.
             # The four Colonia engineers have no EDEngineer rows at all, so theirs are the named
-            # modifications instead, marked so their provenance travels with them.
-            ",".join(f"{name}:0" for name in COLONIA[key]) if key in COLONIA
+            # modifications instead, in the blueprint data's capitals where it has the same name.
+            ",".join(f"{spelling.get(kind.casefold(), kind)}:0" for kind in COLONIA[key]) if key in COLONIA
             else ",".join(f"{kind}:{grade}" for kind, grade in (kinds or [])),
 
             # Who recommends them, and at what grade with that referrer. More than one name means

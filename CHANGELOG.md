@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Fixed: ask who grades an on-foot modification, such as "who grades night vision", and D47 names every engineer who offers it. Before, for 18 modifications it named only the engineer in Colonia, and the MODULES AND GRADES filter on **Commander › Assets › Engineers** listed each of them twice.
+
 Added: ask "where can I sell this stolen cargo" and D47 names the nearest station with a black market and a pad your ship fits, with its distance and how old the report is. Fleet carriers and reports older than three days are left out. It also tells you that a listed black market may still refuse your cargo, and that stations run by criminal factions may buy stolen goods on the open market. "Set a course" then plots to it. No language model is needed.
 
 Fixed: pressing **FILTER** and then the header of a column with more than 20 values opens the values on a page of their own, with a box to type in, in the window and in the headset. Before, they were all listed above the table. On **Commander › Assets › Engineers**, press FILTER, then MODULES AND GRADES, then UNTICK ALL, and tick a module to see only the engineers who modify it.
