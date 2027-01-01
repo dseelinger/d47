@@ -718,11 +718,13 @@ public sealed class StoriesView : UserControl, IPageSummary
             }));
 
         var group = new StackPanel { Spacing = 6, Margin = new Thickness(0, 6, 0, 0) };
-        var current = _surface.Book.Standing(commander, chapterKey)?.CurrentTrigger;
+        var standing = _surface.Book.Standing(commander, chapterKey);
+        var current = standing?.CurrentTrigger;
         group.Children.Add(AdventuresPage.Trigger(
-            AdventuresPage.Sentence(next), _surface.State()?.Location?.StarSystem, current?.System, _copy?.Invoke()));
+            AdventuresPage.Sentence(next), _surface.State()?.Location?.StarSystem, current?.System, _copy?.Invoke(),
+            AdventuresPage.OpensHowTo(standing, _surface, _prompts)));
 
-        group.Children.AddRange(AdventuresPage.HowTo(_surface.Book.Standing(commander, chapterKey), _surface));
+        group.Children.AddRange(AdventuresPage.HowTo(standing, _surface));
 
         var ship = ShipObjectiveButtons.For(_surface, current, _nav, _prompts);
 

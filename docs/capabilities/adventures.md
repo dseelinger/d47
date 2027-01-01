@@ -50,6 +50,7 @@ nav_order: 115
 </section>
 <section>
 <h2><span class="num">!</span> The one that stops people.</h2>
+<p class="say">To learn how to complete an objective, press it, or say "how do I do this objective".</p>
 <p class="say">Wait for the game to move. If you did the objective and the story has not moved, say "mark this objective done". On a stock story chapter you can also say "never ask this" to be given a different objective, or "change this objective" to be sent on a detour, one objective of your own, before the chapter goes on. Say "write this chapter again" to have the chapter written again from where you are.</p>
 <p class="expect">After three play sessions and seven days at the same objective, your core nudges you toward it. The nudge does not apply to a short story.</p>
 <p class="expect">A short story you have begun and not finished shows Change objective and Never ask this under NEXT on its page. They work as on a story chapter and change only that short story. Neither has a voice phrase for a short story.</p>
@@ -360,6 +361,11 @@ appears at the right end of the strip. Campaign shows the first sentence of the 
 front's kind and the faction it concerns, and the glyph copies the system. With only one of the two, the
 strip shows that one and no toggle. The choice is kept across restarts and is the same on the desktop and in
 the headset. The mini panel has no strip.
+
+An underlined objective has a description. Press it, on the strip, on the Stories tab or on the story's page, and a popup
+says how to complete it; Close returns you to where you were. Pressing the system's name still opens that system, and the
+glyph still copies it. Missions, rescue items, space kill bonds and the steps that stock a fleet carrier have a
+description. Any other objective, and a campaign action, is plain text.
 
 ### Stopping, and starting again
 
@@ -1381,6 +1387,22 @@ the activity or count toward a bar. The model is refused this tool.
 #### `mark_objective_done`
 
 Mark the objective the Commander's story is waiting on as done, as if the journal had shown it: the running story's chapter, or with no story running the one short story under way. The Commander's choice alone.
+
+```json
+{"type":"object","properties":{},"required":[],"additionalProperties":false}
+```
+
+### How to complete the objective
+
+Say "how do I do this objective", "how do I complete this objective" or "explain this objective", and d47 says the
+description the popup shows, with no language model needed. For an objective with no description, such as bounties, it says
+the objective and its progress, then "I have no steps written for that one." It takes the same objective as "mark this
+objective done", and refuses when no story is under way, when your story is paused, and when more than one short story is
+under way. The model is refused this tool.
+
+#### `explain_objective`
+
+Say how to complete the objective the Commander's story is waiting on: the running story's chapter, or with no story running the one short story under way. The Commander's request alone.
 
 ```json
 {"type":"object","properties":{},"required":[],"additionalProperties":false}

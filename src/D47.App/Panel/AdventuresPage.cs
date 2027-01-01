@@ -573,7 +573,7 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
 
         if (next is not null)
         {
-            page.Children.Add(Trigger(Sentence(next), Here(), standing.CurrentTrigger?.System, Copy()));
+            page.Children.Add(Trigger(Sentence(next), Here(), standing.CurrentTrigger?.System, Copy(), OpensHowTo(standing, _surface, _prompts)));
 
             page.Children.AddRange(HowTo(standing, _surface));
         }
@@ -1580,6 +1580,17 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         return stack;
     }
 
+    /// <summary>The automation name of an objective that opens its description.</summary>
+    internal const string HowToName = "How to complete this objective";
+
+    /// <summary>What a press on the objective <paramref name="standing"/> waits on does: shows its description, or null for one with none.</summary>
+    internal static Action? OpensHowTo(AdventureStanding? standing, AdventureSurface surface, PanelPrompts prompts) =>
+        standing?.CurrentTrigger is { } trigger
+        && standing.NextTrigger() is { } next
+        && ObjectiveHowTo.For(trigger, surface.State()?.Carrier) is { } how
+            ? () => prompts.Tell(Sentence(next).TrimEnd('.'), how)
+            : null;
+
     /// <summary>A trigger, in A, with <paramref name="here"/> in Cyan where the text names it.</summary>
     internal static TextBlock Trigger(string text, string? here)
     {
@@ -1602,12 +1613,15 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
     /// <summary>
     /// <see cref="Trigger(string, string?)"/> with a copy glyph straight after <paramref name="system"/> where the
     /// text names it. Without a copy delegate, or when the text does not name it, it is the plain trigger.
+    /// With <paramref name="open"/>, the text outside the system is a link that runs it.
     /// </summary>
-    internal static Control Trigger(string text, string? here, string? system, Func<string, Task<bool>>? copy)
+    internal static Control Trigger(string text, string? here, string? system, Func<string, Task<bool>>? copy, Action? open = null)
     {
+        Control Part(TextBlock part, bool flush = true) => open is null ? part : SystemLink.Act(part, HowToName, open, flush);
+
         if (copy is null || Naming(text, system) is not { } at)
         {
-            return Trigger(text, here);
+            return Part(Trigger(text, here));
         }
 
         var end = at + system!.Length;
@@ -1620,16 +1634,16 @@ public sealed class AdventuresPage : UserControl, IPageSummary, IPageChrome
         {
             var before = Text(text[..at], TypeScale.Secondary, ThemeManager.AKey);
             before.VerticalAlignment = VerticalAlignment.Center;
-            row.Children.Add(before);
+            row.Children.Add(Part(before));
         }
 
         row.Children.Add(CopyGlyph.LinkBeside(name, system, copy));
 
         if (end < text.Length)
         {
-            var after = Text(text[end..], TypeScale.Secondary, ThemeManager.AKey);
+            var after = Text(open is null ? text[end..] : text[end..].TrimStart(), TypeScale.Secondary, ThemeManager.AKey);
             after.VerticalAlignment = VerticalAlignment.Center;
-            row.Children.Add(after);
+            row.Children.Add(Part(after, flush: false));
         }
 
         return row;

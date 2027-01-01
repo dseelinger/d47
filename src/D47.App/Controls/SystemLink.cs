@@ -44,7 +44,28 @@ public static class SystemLink
         Of(name, () => system, keepFont, flush);
 
     /// <summary>A link on a name whose system changes; a press does nothing while <paramref name="system"/> returns nothing.</summary>
-    public static Button Of(TextBlock name, Func<string?> system, bool keepFont = false, bool flush = true)
+    public static Button Of(TextBlock name, Func<string?> system, bool keepFont = false, bool flush = true) =>
+        Link(
+            name,
+            AutomationName,
+            open =>
+            {
+                if (system() is { Length: > 0 } target)
+                {
+                    open(target);
+                }
+            },
+            keepFont,
+            flush);
+
+    /// <summary>
+    /// Text in a system link's look that runs <paramref name="act"/> when pressed. On a surface with no
+    /// <see cref="OpenProperty"/> it is plain text. <paramref name="flush"/> puts both ends of the text where plain text has them.
+    /// </summary>
+    public static Button Act(TextBlock text, string automationName, Action act, bool flush = true) =>
+        Link(text, automationName, _ => act(), keepFont: true, flush, flushEnd: flush);
+
+    private static Button Link(TextBlock name, string automationName, Action<Action<string>> pressed, bool keepFont, bool flush, bool flushEnd = false)
     {
         if (!keepFont)
         {
@@ -76,7 +97,7 @@ public static class SystemLink
         };
 
         button.Classes.Add(ButtonClass);
-        Avalonia.Automation.AutomationProperties.SetName(button, AutomationName);
+        Avalonia.Automation.AutomationProperties.SetName(button, automationName);
 
         var line = new TextDecoration
         {
@@ -99,7 +120,7 @@ public static class SystemLink
 
             button.IsHitTestVisible = linked;
             button.Focusable = linked;
-            button.Margin = linked && flush ? new Thickness(-Edge, 0, 0, 0) : new Thickness(0);
+            button.Margin = linked ? new Thickness(flush ? -Edge : 0, 0, flushEnd ? -Edge : 0, 0) : new Thickness(0);
             face.Padding = linked ? new Thickness(Edge, 0) : new Thickness(0);
             face.MinHeight = linked ? FaceTarget : 0;
 
@@ -140,9 +161,10 @@ public static class SystemLink
         button.Click += (_, e) =>
         {
             e.Handled = true;
-            if (system() is { Length: > 0 } target)
+
+            if (GetOpen(button) is { } open)
             {
-                GetOpen(button)?.Invoke(target);
+                pressed(open);
             }
         };
 

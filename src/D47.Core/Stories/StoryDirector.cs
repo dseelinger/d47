@@ -1624,6 +1624,31 @@ public sealed class StoryDirector(
             : (null, "That objective has no system to go to.");
     }
 
+    /// <summary>What is said after an objective that has no description.</summary>
+    public const string NoSteps = "I have no steps written for that one.";
+
+    /// <summary>
+    /// How to complete the objective <see cref="MarkObjectiveDone(string?, DateTimeOffset)"/> would mark, or for one with no
+    /// description the objective, its progress and <see cref="NoSteps"/>. A refusal with no story, a paused story or several
+    /// short stories.
+    /// </summary>
+    public (string? Said, string? Refusal) ObjectiveSteps(string? frontierId, Journal.CarrierState? carrier = null)
+    {
+        var (key, refusal) = ObjectiveKey(
+            frontierId,
+            "Your story is paused. Resume it first.",
+            "Say which one on its page.");
+
+        if (key is null)
+        {
+            return (null, refusal);
+        }
+
+        return book.Standing(frontierId, key) is { CurrentTrigger: { } trigger } standing
+            ? (ObjectiveHowTo.For(trigger, carrier) ?? $"{StoryRecap.HandOff(trigger, standing.Counted)} {NoSteps}", null)
+            : (null, "The story is not waiting on an objective.");
+    }
+
     /// <summary>
     /// The objective <see cref="MarkObjectiveDone(string?, DateTimeOffset)"/> selects, but a paused stock story is returned and
     /// flagged. Null with no story, with several short stories under way, or with nothing active.

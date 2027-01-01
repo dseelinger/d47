@@ -669,16 +669,9 @@ public sealed record AdventureTrigger
             + (Unarmed is null ? "a fuel scoop." : "a fuel scoop and a laser or railgun.")
             + (Unarmed == true ? string.Empty : " Arriving there in any ship also counts.")
             + EasierWith(),
-        TriggerKind.Rescue => $"Next: {Describe()}, counted from now. {Progress(0)}. {RescueHowTo()}",
-        TriggerKind.Mission or TriggerKind.MissionTaken => WithHowTo(IsCounted
+        _ => WithHowTo(IsCounted
             ? $"Next: {Describe()}, counted from now. {Progress(0)}."
             : $"Next: {Describe()}."),
-        TriggerKind.Bond => $"Next: {Describe()}, counted from now. {Progress(0)}. {BondWhere}",
-        _ when Stories.CarrierStock.HowTo(this) is { } stocking => IsCounted
-            ? $"Next: {Describe()}, counted from now. {Progress(0)}. {stocking}"
-            : $"Next: {Describe()}. {stocking}",
-        _ when IsCounted => $"Next: {Describe()}, counted from now. {Progress(0)}.",
-        _ => $"Next: {Describe()}.",
     });
 
     private string WithShip(string text) => ShipSaid() is { } ship ? $"{text} {ship}" : text;
@@ -703,9 +696,7 @@ public sealed record AdventureTrigger
     /// <summary>Where a space kill bond is earned.</summary>
     public const string BondWhere = "Kill bonds are earned in a conflict zone, in a system at war or in civil war.";
 
-    private string WithHowTo(string next) => MissionHowTo.For(MissionFamily) is { } line
-        ? $"{next} {line}{(MissionHowTo.StatesLine(MissionFamily) is { } states ? " " + states : string.Empty)}"
-        : next;
+    private string WithHowTo(string next) => ObjectiveHowTo.For(this) is { } how ? $"{next} {how}" : next;
 
     /// <summary>What counts as a rescue item and where it is found and handed in; the filter's item alone when it has one.</summary>
     public string RescueHowTo()

@@ -128,15 +128,7 @@ public static class AdventureContext
         var steps = standing.StepsOf(standing.Current).Count;
         var place = steps > 1 ? $", step {standing.CurrentStep + 1} of {steps}" : string.Empty;
         var reason = standing.CurrentReason is { } why ? $" Reason: {why}" : string.Empty;
-        var how = step.Trigger.Kind switch
-        {
-            TriggerKind.Rescue => $" {step.Trigger.RescueHowTo()}",
-            TriggerKind.Bond => $" {AdventureTrigger.BondWhere}",
-            TriggerKind.Mission or TriggerKind.MissionTaken when MissionHowTo.For(step.Trigger.MissionFamily) is { } line => $" {line}{(MissionHowTo.StatesLine(step.Trigger.MissionFamily) is { } states ? " " + states : string.Empty)}",
-            _ when Stories.CarrierStock.HowTo(step.Trigger) is { } stocking => $" {stocking}",
-            _ => string.Empty,
-        };
-
+        var how = ObjectiveHowTo.For(step.Trigger) is { } howTo ? $" {howTo}" : string.Empty;
         var ship = step.Trigger.ShipSaid() is { } aboard ? $" {aboard}" : string.Empty;
 
         return $"Now: {current.Title}{function}{place}: waiting to {step.Trigger.Describe()}.{how}{ship}{reason}".Trim();

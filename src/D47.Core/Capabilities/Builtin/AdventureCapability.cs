@@ -42,6 +42,8 @@ public static class AdventureCapability
 
     public const string SetCourseTool = "set_course_for_objective";
 
+    public const string ExplainObjectiveTool = "explain_objective";
+
     public const string CopyObjectiveTool = "copy_objective_system";
 
     public const string MarkDonePhrase = "mark this objective done";
@@ -122,6 +124,12 @@ public static class AdventureCapability
     public sealed class ObjectiveMark
     {
         public Func<string?> Mark { get; set; } = () => NoStory;
+    }
+
+    /// <summary>Says how to complete the objective the Commander's story is waiting on, or a refusal. The app sets it once the story exists.</summary>
+    public sealed class ObjectiveSteps
+    {
+        public Func<(string? Said, string? Refusal)> Resolve { get; set; } = () => (null, NoStory);
     }
 
     /// <summary>Names the system of the objective the Commander's story is waiting on, or a refusal. The app sets it once the story exists.</summary>
@@ -319,7 +327,8 @@ public static class AdventureCapability
         StoryChoice? storyChoice = null,
         ObjectiveCourse? objectiveCourse = null,
         NavigationSurface? navigation = null,
-        Func<bool>? ownsCarrier = null) => new()
+        Func<bool>? ownsCarrier = null,
+        ObjectiveSteps? objectiveSteps = null) => new()
     {
         Id = Id,
         Group = "Knowledge",
@@ -327,7 +336,7 @@ public static class AdventureCapability
         Summary =
             "Stories the Commander flies, advanced by "
             + "their own journal. Driven from the Stories tab; nothing here is callable by the "
-            + "model. The Commander can pause and resume a running story by voice, refuse the objective it is waiting on, change it in their own words or mark it done, "
+            + "model. The Commander can pause and resume a running story by voice, refuse the objective it is waiting on, change it in their own words, mark it done or hear how to complete it, "
             + "choose an option when a chapter offers a choice, and ask the Narrator for the story so far.",
 
         // The phrases that genuinely work.
@@ -349,6 +358,8 @@ public static class AdventureCapability
             ChangeObjectivePhrase,
             RewriteChapterPhrase,
             MarkDonePhrase,
+            "how do I do this objective",
+            "explain this objective",
             "set course for my next objective",
             "copy my next objective to my clipboard",
             "choose option one",
@@ -572,6 +583,17 @@ public static class AdventureCapability
                         + "journal had shown it. With no story running it is refused with \"No story "
                         + "is running.\" The model cannot do this: it is refused if it asks.",
                 },
+            Explain(objectiveSteps)
+                with
+                {
+                    Exercise =
+                        "With a story waiting on an objective such as collect missions, say \"how do I do this "
+                        + "objective\". The reply says how to complete it, with no language model needed. For an "
+                        + "objective with no description, such as bounties, the reply is the objective, its "
+                        + "progress and \"I have no steps written for that one.\" With no story under way it is "
+                        + "refused with \"No story is under way.\" The model cannot do this: it is refused if it "
+                        + "asks.",
+                },
             SetCourse(objectiveCourse, navigation)
                 with
                 {
@@ -738,6 +760,27 @@ public static class AdventureCapability
             (objectiveMark is null ? NoStory : objectiveMark.Mark()) is { } refusal
                 ? ToolResult.Error(refusal)
                 : ToolResult.Ok("That objective is marked done.")),
+    };
+
+    private static ToolDefinition Explain(ObjectiveSteps? objectiveSteps) => new()
+    {
+        Name = ExplainObjectiveTool,
+        Description =
+            "Say how to complete the objective the Commander's story is waiting on: the running story's chapter, or with no story running "
+            + "the one short story under way. The Commander's request alone.",
+        Commands =
+        [
+            .. from ask in new[] { "how do I do", "how do I complete", "explain" }
+               from noun in new[] { "this objective", "the objective", "my objective" }
+               select new ToolCommandPhrase($"{ask} {noun}", new Dictionary<string, string>(StringComparer.Ordinal)),
+        ],
+        Protected = true,
+        Handler = (_, _) =>
+        {
+            var (said, refusal) = (objectiveSteps ?? new ObjectiveSteps()).Resolve();
+
+            return Task.FromResult(said is null ? ToolResult.Error(refusal ?? NoStory) : ToolResult.Ok(said));
+        },
     };
 
     private static readonly string[] ObjectiveNouns =

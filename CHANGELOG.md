@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: press a story objective, such as "Collect missions: 0 of 4", and a popup says how to complete it. It works in the NEXT strip, on the Stories tab and on the story's page, in the window and on the VR big panel. Or say "how do I do this objective", with no language model needed. Missions, rescue items, space kill bonds and the steps that stock a fleet carrier have a description, and are underlined.
+
 Fixed: a story objective to survey bodies with signals now counts a body only when you map it while the objective is current, and counts each body once. Before, logging in or returning to a system you had already mapped could complete it. An objective to scan undiscovered bodies no longer counts the scans a navigation beacon gives you. New chapters ask you to survey signals only when your ship has a Detailed Surface Scanner.
 
 Added: when you board a ship or change its loadout, D47 warns you if deploying your hardpoints would shut down a module you need in a fight, such as "With hardpoints out this ship draws 1.4 megawatts more than its plant makes. The shield generator will shut down." It is said once per ship and loadout, and says nothing when your power priorities only shut down modules like the Fuel Scoop. Turn it off with **Power overdraw** under **Settings › Your core › In flight**, or say "stop calling out power overdraw".

@@ -95,6 +95,6 @@ internal sealed class StoriesFurnishing(IPanelTabHost host)
         }
 
         Mini = new AdventureMini(surface, () => host.Portraits, () => host.Copy);
-        Strip = new ObjectiveStrip(surface, () => host.Copy, nextBar, nextAction);
+        Strip = new ObjectiveStrip(surface, () => host.Copy, nextBar, nextAction, host.Prompts);
     }
 }

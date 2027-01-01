@@ -47,7 +47,7 @@ internal static class NotForMeGroupFixture
     internal static AdventureSurface Build(
         TriggerKind kind, Ships? ships = null, string? shipType = null, IReadOnlyList<FleetEntry>? fleet = null, string? engineer = null,
         Func<AdventureAsk, DateTimeOffset, CancellationToken, Task<AdventureOutcome>>? write = null,
-        Func<string?>? commander = null, StoryCatalog? catalog = null)
+        Func<string?>? commander = null, StoryCatalog? catalog = null, AdventureTrigger? trigger = null)
     {
         var paths = new AppPaths(TempFolders.Create("d47-not-for-me-group"));
         paths.EnsureCreated();
@@ -69,7 +69,7 @@ internal static class NotForMeGroupFixture
                 new AdventureBeat
                 {
                     Title = "The Signal",
-                    Trigger = new AdventureTrigger { Kind = kind, ShipType = shipType, Engineer = engineer, Stage = engineer is null ? null : "Unlocked", SystemAddress = 13872878396833, System = "IC 2391 Sector MX-T b3-6" },
+                    Trigger = trigger ?? new AdventureTrigger { Kind = kind, ShipType = shipType, Engineer = engineer, Stage = engineer is null ? null : "Unlocked", SystemAddress = 13872878396833, System = "IC 2391 Sector MX-T b3-6" },
                     Line = "Go and look.",
                 },
             ],
@@ -101,11 +101,17 @@ internal static class NotForMeGroupFixture
     internal static Surface Open(
         TriggerKind kind, Ships? ships = null, string? shipType = null, IReadOnlyList<FleetEntry>? fleet = null, string? engineer = null, bool engineers = false,
         Func<AdventureAsk, DateTimeOffset, CancellationToken, Task<AdventureOutcome>>? write = null,
-        Func<string?>? commander = null, D47.Core.Capabilities.Builtin.AdventureCapability.AdventureDesk? desk = null)
+        Func<string?>? commander = null, D47.Core.Capabilities.Builtin.AdventureCapability.AdventureDesk? desk = null,
+        AdventureTrigger? trigger = null, IClipboard? clipboard = null)
     {
-        var surface = Build(kind, ships, shipType, fleet, engineer, write, commander);
+        var surface = Build(kind, ships, shipType, fleet, engineer, write, commander, trigger: trigger);
 
         var panel = new PanelView { DataContext = new PanelViewModel(), Mode = PanelMode.Full };
+        if (clipboard is not null)
+        {
+            panel.EnableCopy(clipboard);
+        }
+
         panel.EnableAdventures(surface, desk: desk);
 
         if (ships is not null)

@@ -2611,6 +2611,7 @@ public sealed class AppHost : IDisposable
         var objectiveMark = new AdventureCapability.ObjectiveMark();
         var storyChoice = new AdventureCapability.StoryChoice();
         var objectiveCourse = new AdventureCapability.ObjectiveCourse();
+        var objectiveSteps = new AdventureCapability.ObjectiveSteps();
         var adventureDesk = new AdventureCapability.AdventureDesk();
         var canonn = new D47.Knowledge.CanonnBiologyService(loggerFactory.CreateLogger<D47.Knowledge.CanonnBiologyService>());
 
@@ -2684,6 +2685,7 @@ public sealed class AppHost : IDisposable
             StorySwitch = storySwitch,
             StoryChoice = storyChoice,
             ObjectiveCourse = objectiveCourse,
+            ObjectiveSteps = objectiveSteps,
             Switches = switches,
             TimersAndAlarms = timersAndAlarms,
             TradePlanner = tradePlanner,
@@ -3204,6 +3206,7 @@ public sealed class AppHost : IDisposable
                 objectiveMark: services.ObjectiveMark,
                 storyChoice: services.StoryChoice,
                 objectiveCourse: services.ObjectiveCourse,
+                objectiveSteps: services.ObjectiveSteps,
                 journalReminders: stores.JournalReminders,
                 captainsLog: stores.CaptainsLog,
                 miningTargets: stores.MiningTargets,
@@ -3723,6 +3726,7 @@ public sealed class AppHost : IDisposable
         services.BeatRefusal.Refuse = cancellationToken => storyDirector.RefuseBeatAsync(gameState.Active?.Identity.FrontierId, cancellationToken);
         services.ObjectiveMark.Mark = () => storyDirector.MarkObjectiveDone(gameState.Active?.Identity.FrontierId, DateTimeOffset.Now);
         services.ObjectiveCourse.Resolve = () => storyDirector.ObjectiveSystem(gameState.Active?.Identity.FrontierId);
+        services.ObjectiveSteps.Resolve = () => storyDirector.ObjectiveSteps(gameState.Active?.Identity.FrontierId, gameState.Active?.Carrier);
         services.StoryChoice.IsOpen = () => storyDirector.ChoiceOpen(gameState.Active?.Identity.FrontierId);
         services.StoryChoice.Choose = option => storyDirector.Choose(gameState.Active?.Identity.FrontierId, option, DateTimeOffset.Now);
         services.AdventureDesk.Titles = () => D47.Core.Stories.StoryRunVoice.Titles(storyDirector, gameState.Active?.Identity.FrontierId);
@@ -5334,6 +5338,8 @@ public sealed class AppHost : IDisposable
         public required D47.Core.Capabilities.Builtin.AdventureCapability.StoryChoice StoryChoice { get; init; }
 
         public required D47.Core.Capabilities.Builtin.AdventureCapability.ObjectiveCourse ObjectiveCourse { get; init; }
+
+        public required D47.Core.Capabilities.Builtin.AdventureCapability.ObjectiveSteps ObjectiveSteps { get; init; }
 
         public required SwitchStore Switches { get; init; }
 

@@ -256,6 +256,7 @@ public static class BuiltinCapabilities
 
         // Sets course for, or copies, the system of the objective a story is waiting on.
         AdventureCapability.ObjectiveCourse? objectiveCourse = null,
+        AdventureCapability.ObjectiveSteps? objectiveSteps = null,
 
         // Chooses an option of the choice a story chapter offers.
         AdventureCapability.StoryChoice? storyChoice = null,
@@ -525,7 +526,7 @@ public static class BuiltinCapabilities
             checklists),
 
         // At the end of the run of ledgers, which is where the Commander put the tab itself (Phase 47).
-        AdventureCapability.Create(storySwitch, endingAnswer, beatRefusal, adventureDesk, storyRecapper, objectiveMark, storyChoice, objectiveCourse, navigation, () => gameState.Active?.Carrier.Owned == true),
+        AdventureCapability.Create(storySwitch, endingAnswer, beatRefusal, adventureDesk, storyRecapper, objectiveMark, storyChoice, objectiveCourse, navigation, () => gameState.Active?.Carrier.Owned == true, objectiveSteps),
 
         SystemNameCapability.Create(() => gameState.Active),
         LoreCapability.Create(

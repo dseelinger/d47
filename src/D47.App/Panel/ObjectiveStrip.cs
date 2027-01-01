@@ -9,17 +9,19 @@ using D47.App.Theming;
 using D47.Core.Adventures;
 using D47.Core.Campaigns;
 using D47.Core.Configuration;
+using D47.Core.Journal;
 using D47.Core.Stories;
 
 namespace D47.App.Panel;
 
 /// <summary>
 /// What the strip says: the label, the sentence split around its system, and the tag at the right (the story's name, or
-/// the front's kind and faction). <paramref name="Toggle"/> is whether the Story and Campaign toggle shows.
+/// the front's kind and faction). <paramref name="Toggle"/> is whether the Story and Campaign toggle shows, and
+/// <paramref name="HowTo"/> how to complete the objective, or null where a press on it does nothing.
 /// </summary>
 internal sealed record ObjectiveStripText(
     string Label, string Before, string? System, string? CopyValue, string? After, bool InSystem, bool Grey, string Tag,
-    NextBarSource Source = NextBarSource.Story, bool Toggle = false);
+    NextBarSource Source = NextBarSource.Story, bool Toggle = false, string? HowTo = null);
 
 /// <summary>The next story objective or campaign action on one line, under the title rule of every tab of the full panel.</summary>
 internal sealed class ObjectiveStrip : UserControl
@@ -28,15 +30,18 @@ internal sealed class ObjectiveStrip : UserControl
     private readonly Func<Func<string, Task<bool>>?> _copy;
     private readonly NextBarMemory? _memory;
     private readonly Func<CampaignNextAction?>? _campaign;
+    private readonly PanelPrompts? _prompts;
     private ObjectiveStripText? _shown;
 
     public ObjectiveStrip(
-        AdventureSurface surface, Func<Func<string, Task<bool>>?> copy, NextBarMemory? memory = null, Func<CampaignNextAction?>? campaign = null)
+        AdventureSurface surface, Func<Func<string, Task<bool>>?> copy, NextBarMemory? memory = null, Func<CampaignNextAction?>? campaign = null,
+        PanelPrompts? prompts = null)
     {
         _surface = surface;
         _copy = copy;
         _memory = memory;
         _campaign = campaign;
+        _prompts = prompts;
 
         Height = TypeScale.MinimumTarget;
         Margin = new Thickness(0, 10, 0, 0);
@@ -48,7 +53,7 @@ internal sealed class ObjectiveStrip : UserControl
     }
 
     /// <summary>The strip's words for <paramref name="shown"/>, or null when it has nothing to say.</summary>
-    internal static ObjectiveStripText? Describe(ShownObjective? shown, string? here, bool rewriting)
+    internal static ObjectiveStripText? Describe(ShownObjective? shown, string? here, bool rewriting, CarrierState? carrier = null)
     {
         if (shown is null || shown.Paused)
         {
@@ -72,10 +77,11 @@ internal sealed class ObjectiveStrip : UserControl
         sentence = sentence.EndsWith('.') ? sentence[..^1] : sentence;
 
         var system = AdventureNudge.Destination(shown.Standing);
+        var how = shown.Standing.CurrentTrigger is { } trigger ? ObjectiveHowTo.For(trigger, carrier) : null;
 
         if (AdventuresPage.Naming(sentence, system) is not { } at)
         {
-            return new ObjectiveStripText(label, sentence, null, null, null, false, false, name);
+            return new ObjectiveStripText(label, sentence, null, null, null, false, false, name, HowTo: how);
         }
 
         var end = at + system!.Length;
@@ -89,7 +95,8 @@ internal sealed class ObjectiveStrip : UserControl
             after,
             string.Equals(system, here, StringComparison.OrdinalIgnoreCase),
             false,
-            name);
+            name,
+            HowTo: how);
     }
 
     /// <summary>The strip's words for the chosen campaign front's next action, or null when there is none.</summary>
@@ -153,8 +160,9 @@ internal sealed class ObjectiveStrip : UserControl
     {
         var commander = _surface.Commander();
         var rewriting = _surface.Stories?.IsRewriting(commander) == true;
-        var here = _surface.State()?.Location?.StarSystem;
-        var story = Describe(_surface.Stories?.CurrentObjective(commander), here, rewriting);
+        var state = _surface.State();
+        var here = state?.Location?.StarSystem;
+        var story = Describe(_surface.Stories?.CurrentObjective(commander), here, rewriting, state?.Carrier);
         var campaign = DescribeCampaign(_campaign?.Invoke(), here);
         var text = Choose(story, campaign, _memory?.Source ?? NextBarSource.Story);
 
@@ -233,8 +241,9 @@ internal sealed class ObjectiveStrip : UserControl
         else
         {
             var prose = Prose(text.Before, ink);
+            sentence = Opening(prose, text);
+            prose.TextWrapping = TextWrapping.NoWrap;
             prose.TextTrimming = TextTrimming.CharacterEllipsis;
-            sentence = prose;
         }
 
         Control? system = null;
@@ -255,11 +264,18 @@ internal sealed class ObjectiveStrip : UserControl
 
         if (text.After is not null)
         {
-            after = Prose(text.After, ink);
+            var linked = glyph is not null && text.HowTo is not null;
+            after = Opening(Prose(linked ? text.After.TrimStart() : text.After, ink), text, flush: glyph is null);
         }
 
         return new StripPanel(label, sentence, system, glyph, after, Chrome(text.Tag, FontWeight.Medium, ThemeManager.GreyKey, trim: true), Toggle(text));
     }
+
+    /// <summary><paramref name="part"/> as a link that shows the objective's description, or as it is when it has none.</summary>
+    private Control Opening(TextBlock part, ObjectiveStripText text, bool flush = true) =>
+        text.HowTo is { } how && _prompts is { } prompts
+            ? SystemLink.Act(part, AdventuresPage.HowToName, () => prompts.Tell($"{text.Before}{text.System}{text.After}", how), flush)
+            : part;
 
     private Segment? Toggle(ObjectiveStripText text)
     {

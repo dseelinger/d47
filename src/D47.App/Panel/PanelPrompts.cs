@@ -115,6 +115,24 @@ public sealed class PanelPrompts : IHearsText
             });
     }
 
+    /// <summary>Shows <paramref name="text"/> under <paramref name="title"/> on the layer, with a Close button.</summary>
+    public void Tell(string title, string text) =>
+        Open(
+            "tell",
+            title,
+            page: false,
+            () => Frame(
+                title,
+                null,
+                new ScrollViewer
+                {
+                    Content = Typeset.Text(text, TypeScale.Body, ThemeManager.WhiteKey, wrap: true),
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                },
+                CloseLayer,
+                ChoiceSurface.Layer,
+                "Close"));
+
     /// <summary>Asks the Commander for a value, by voice or by keyboard, and calls back once with it.</summary>
     public void Enter(EntryRequest request, Action<string> done)
     {
@@ -214,9 +232,7 @@ public sealed class PanelPrompts : IHearsText
 
         if (surface == ChoiceSurface.Layer)
         {
-            _layer.Children.Clear();
-            _layer.IsVisible = false;
-            LayerChanged?.Invoke();
+            CloseLayer();
             return;
         }
 
@@ -227,6 +243,13 @@ public sealed class PanelPrompts : IHearsText
         {
             _nav.Back();
         }
+    }
+
+    private void CloseLayer()
+    {
+        _layer.Children.Clear();
+        _layer.IsVisible = false;
+        LayerChanged?.Invoke();
     }
 
     /// <summary>Points what is heard next at one prompt, or at none.</summary>
@@ -243,7 +266,7 @@ public sealed class PanelPrompts : IHearsText
     /// </summary>
     private static Control Frame(
         string title, string? context, Control body, Action dismissed,
-        ChoiceSurface surface = ChoiceSurface.Page)
+        ChoiceSurface surface = ChoiceSurface.Page, string leave = "Back")
     {
         var heading = new TextBlock
         {
@@ -273,7 +296,7 @@ public sealed class PanelPrompts : IHearsText
         // The one way out, and it is the same affordance every level has: back.
         var back = new Button
         {
-            Content = "Back",
+            Content = leave,
             Padding = new Thickness(16, 7),
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 12, 0, 0),
