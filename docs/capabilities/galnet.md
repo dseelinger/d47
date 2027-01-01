@@ -33,7 +33,7 @@ nav_order: 162
  <text x="44" y="57" font-size="17" fill="var(--text)">read the latest galnet article</text>
  <text x="836" y="57" text-anchor="end" font-size="15" fill="var(--text-muted)">Ask</text>
  <text x="20" y="118" font-size="16" fill="var(--text-muted)">"Read galnet" does the same.</text>
- <text x="20" y="152" font-size="16" fill="var(--text-muted)">To search by word or pick an article by title, ask the model.</text>
+ <text x="20" y="152" font-size="16" fill="var(--text-muted)">To search by word or date, or pick an article by title, ask the model.</text>
 </svg>
 </section>
 <section>
@@ -118,8 +118,19 @@ query words they contain: a match in the title counts more than one in the body,
 case is ignored, a query word matches the start of an article word, and words under three letters are
 ignored. The result is the full text of the top three and the title and date of up to seven more.
 
+`from` and `to` limit the answer to a range of dates, so "what was on galnet in March 3310" and
+"search galnet for Thargoid between 3308 and 3309" both work. Each is a year, a month or a day, and a
+month or a year covers the whole of it. In-game and real years both work: 3310 and 2024 are the same
+year. With only one of them, the range is open at the other end. The language model turns "last week"
+into dates.
+
+With dates and no query, the articles in the range are named newest first, up to ten, with the total
+when there are more. With dates and a query, only the articles in the range are ranked. When nothing
+falls in the range, the answer gives the dates of the oldest and newest articles kept. For a date it
+cannot read, or a range that ends before it starts, D47 says so and returns no articles.
+
 ```json
-{"type":"object","properties":{"query":{"type":"string","description":"Words to look for in the article titles and text."}},"required":[],"additionalProperties":false}
+{"type":"object","properties":{"from":{"type":"string","description":"First date of the range: YYYY, YYYY-MM or YYYY-MM-DD, in-game or real year. Without to, the range runs to the newest article. For one day, month or year, give the same value in from and to."},"query":{"type":"string","description":"Words to look for in the article titles and text."},"to":{"type":"string","description":"Last date of the range, in the same forms; a month or year is included to its end. Without from, the range starts at the oldest article."}},"required":[],"additionalProperties":false}
 ```
 
 #### `get_galnet_article`

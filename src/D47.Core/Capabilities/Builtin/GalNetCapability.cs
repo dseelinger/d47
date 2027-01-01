@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text;
 using D47.Core.Knowledge;
+using D47.Core.Utilities;
 
 namespace D47.Core.Capabilities.Builtin;
 
@@ -12,7 +14,12 @@ public static class GalNetCapability
 
     private const int TitleOnlyCount = 7;
 
+    private const int RangeTitleCount = 10;
+
     private const int MinimumWordLength = 3;
+
+    /// <summary>A year from here on is an in-game year; an earlier one is a real year.</summary>
+    private const int FirstInGameYear = 3000;
 
     private const int TitleWeight = 3;
 
@@ -34,13 +41,24 @@ public static class GalNetCapability
                 Name = "search_galnet",
                 Exercise =
                     "Say \"what's on galnet\". The reply names the three newest articles kept on this PC. Ask "
-                    + "D47 to search galnet for a word to hear the best matches in full.",
+                    + "D47 to search galnet for a word to hear the best matches in full, or ask what was on galnet in "
+                    + "a month to hear the titles from it.",
                 Description =
                     "Search the GalNet articles kept on this PC. With no query, names the three newest. "
-                    + "With a query, gives the full text of the three best matches and the titles of up to seven more.",
+                    + "With a query, gives the full text of the three best matches and the titles of up to seven more. "
+                    + "With dates and no query, names up to ten articles in the range, newest first. With dates and "
+                    + "a query, searches only the articles in the range.",
                 Parameters =
                 [
                     ToolParameter.Text("query", "Words to look for in the article titles and text."),
+                    ToolParameter.Text(
+                        "from",
+                        "First date of the range: YYYY, YYYY-MM or YYYY-MM-DD, in-game or real year. Without to, the "
+                        + "range runs to the newest article. For one day, month or year, give the same value in from and to."),
+                    ToolParameter.Text(
+                        "to",
+                        "Last date of the range, in the same forms; a month or year is included to its end. Without "
+                        + "from, the range starts at the oldest article."),
                 ],
                 Commands =
                 [
@@ -51,7 +69,9 @@ public static class GalNetCapability
                 Handler = (arguments, _) =>
                 {
                     arguments.TryGetString("query", out var query);
-                    return Task.FromResult(Search(archive(), query));
+                    arguments.TryGetString("from", out var from);
+                    arguments.TryGetString("to", out var to);
+                    return Task.FromResult(Search(archive(), query, from, to));
                 },
             },
             new ToolDefinition
@@ -82,7 +102,7 @@ public static class GalNetCapability
         ],
     };
 
-    private static ToolResult Search(GalNetArchive? archive, string? query)
+    private static ToolResult Search(GalNetArchive? archive, string? query, string? from, string? to)
     {
         var all = archive?.All() ?? [];
 
@@ -92,6 +112,44 @@ public static class GalNetCapability
         }
 
         var words = Words(query);
+        var dated = !string.IsNullOrWhiteSpace(from) || !string.IsNullOrWhiteSpace(to);
+
+        if (dated)
+        {
+            var first = DateOnly.MinValue;
+            var last = DateOnly.MaxValue;
+
+            if (!string.IsNullOrWhiteSpace(from) && !TryReadDate(from, out first, out _))
+            {
+                return Unreadable(from);
+            }
+
+            if (!string.IsNullOrWhiteSpace(to) && !TryReadDate(to, out _, out last))
+            {
+                return Unreadable(to);
+            }
+
+            if (last < first)
+            {
+                return ToolResult.Error("That date range ends before it starts.");
+            }
+
+            var inRange = all.Where(article => Day(article) is var day && day >= first && day <= last).ToList();
+
+            if (inRange.Count == 0)
+            {
+                return ToolResult.Ok(
+                    "No kept GalNet article falls in that date range. The oldest kept is dated "
+                    + $"{all.MinBy(Day)!.GameDate} and the newest {all.MaxBy(Day)!.GameDate}.");
+            }
+
+            if (words.Count == 0)
+            {
+                return Titles(inRange);
+            }
+
+            all = inRange;
+        }
 
         if (words.Count == 0)
         {
@@ -109,7 +167,9 @@ public static class GalNetCapability
 
         if (ranked.Count == 0)
         {
-            return ToolResult.Ok($"No kept GalNet article matches \"{query!.Trim()}\".");
+            return ToolResult.Ok(dated
+                ? $"No kept GalNet article in that date range matches \"{query!.Trim()}\"."
+                : $"No kept GalNet article matches \"{query!.Trim()}\".");
         }
 
         var said = new StringBuilder();
@@ -128,6 +188,77 @@ public static class GalNetCapability
         }
 
         return ToolResult.Ok(said.ToString().TrimEnd());
+    }
+
+    private static ToolResult Titles(List<GalNetArticle> articles)
+    {
+        var named = JoinList([.. articles.Take(RangeTitleCount).Select(article => $"{article.Title}, {article.GameDate}")]);
+
+        return ToolResult.Ok(articles.Count > RangeTitleCount
+            ? $"GalNet has {articles.Count} articles in that date range. The {RangeTitleCount} newest: {named}."
+            : $"On GalNet in that date range: {named}.");
+    }
+
+    private static ToolResult Unreadable(string date) => ToolResult.Error(
+        $"I can't read \"{date.Trim()}\" as a date. Give a year, a month as YYYY-MM or a day as YYYY-MM-DD.");
+
+    /// <summary>The first and last real-calendar day that a YYYY, YYYY-MM or YYYY-MM-DD date covers.</summary>
+    private static bool TryReadDate(string text, out DateOnly first, out DateOnly last)
+    {
+        first = last = default;
+        var parts = text.Trim().Split('-');
+        var numbers = new[] { 0, 1, 1 };
+
+        if (parts.Length > numbers.Length || parts[0].Length != 4)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (!int.TryParse(parts[i], NumberStyles.None, CultureInfo.InvariantCulture, out numbers[i]))
+            {
+                return false;
+            }
+        }
+
+        if (RealDay(numbers[0], numbers[1], numbers[2]) is not { } day)
+        {
+            return false;
+        }
+
+        first = day;
+        last = parts.Length switch
+        {
+            1 => new DateOnly(day.Year, 12, 31),
+            2 => new DateOnly(day.Year, day.Month, DateTime.DaysInMonth(day.Year, day.Month)),
+            _ => day,
+        };
+        return true;
+    }
+
+    /// <summary>The article's in-game date on the real calendar, or the day it was published when that cannot be read.</summary>
+    private static DateOnly Day(GalNetArticle article)
+    {
+        var parts = article.GameDate.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        return parts.Length == 3
+            && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var day)
+            && DateTime.TryParseExact(parts[1], "MMM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var month)
+            && int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var year)
+            && RealDay(year, month.Month, day) is { } real
+                ? real
+                : DateOnly.FromDateTime(article.Published.UtcDateTime);
+    }
+
+    /// <summary>The real day for a date in either reckoning, or null when there is none. Leap years follow the real year.</summary>
+    private static DateOnly? RealDay(int year, int month, int day)
+    {
+        var real = year >= FirstInGameYear ? year - GalacticTime.YearsAhead : year;
+
+        return real is >= 1 and <= 9999 && month is >= 1 and <= 12 && day >= 1 && day <= DateTime.DaysInMonth(real, month)
+            ? new DateOnly(real, month, day)
+            : null;
     }
 
     private static ToolResult Read(GalNetArchive? archive, string? title)

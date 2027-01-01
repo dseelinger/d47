@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: search GalNet by date. Ask "what was on galnet in March 3310", "search galnet for Thargoid between 3308 and 3309" or "galnet from last week". In-game years and real years both work. With dates alone, D47 names up to ten articles, newest first, and says how many there are when there are more. When it has no articles from those dates, it gives the dates of the oldest and newest ones it keeps. This needs a language model.
+
 Added: inside a station's no-fire zone, the first "hardpoints out" is not pressed. D47 says "We are in the no-fire zone. Say it again and I'll deploy them.", and presses the key if you repeat it within 15 seconds. "Hardpoints in" always works, and macros, HOTAS switches and your own key are never stopped.
 
 Added: in a ship with no Fuel Scoop, the warning that your fuel will not finish the route now names where to refuel, such as "Refuel at Ray Gateway in Diaguandji, 3 jumps ahead." D47 picks the furthest system on the route that leaves a jump in reserve and has a station that refuels and fits your ship. Fleet carriers are never named. If no station within reach is known to refuel, it says so.
