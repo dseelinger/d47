@@ -52,14 +52,18 @@ public sealed class BindingLossCallout(Func<MissingControllers?> missing, Func<P
         }
     }
 
-    /// <summary>"Elite has switched from your Custom bindings to a default set. Do not rebind. Your saved profiles are sim pit and travel."</summary>
+    /// <summary>
+    /// "Elite has switched from your Custom bindings to a default set. Do not rebind. Your saved profiles are sim pit and travel."
+    /// Automatic copies are mentioned only when there is no saved profile.
+    /// </summary>
     public static string FallbackLine(PresetFallback fallback)
     {
         var line = $"Elite has switched from your {fallback.From} bindings to a default set. Do not rebind.";
 
         return fallback.Profiles.Count switch
         {
-            0 => line,
+            0 when fallback.Copies == 0 => line,
+            0 => $"{line} I kept {(fallback.Copies == 1 ? "a copy" : "copies")}: say \"list my binding profiles\".",
             1 => $"{line} Your saved profile is {fallback.Profiles[0]}.",
             _ => $"{line} Your saved profiles are {EngineerSay.List(fallback.Profiles)}.",
         };

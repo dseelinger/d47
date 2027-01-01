@@ -33,6 +33,7 @@ public sealed class ElitesSwitchToADefaultPresetIsNoticedTests : IDisposable
             Dispatch = work => work(),
             ProfileLoads = () => _profiles.Loads,
             SavedProfiles = () => _profiles.Names,
+            HoldsCurrentSet = _profiles.HoldsCurrentSet,
         };
     }
 
@@ -68,6 +69,29 @@ public sealed class ElitesSwitchToADefaultPresetIsNoticedTests : IDisposable
         Activate("Custom");
         Assert.True(_watch.Poll());
         Assert.Null(_watch.Fallback);
+    }
+
+    [Theory]
+    [InlineData(true, false, 1)]
+    [InlineData(true, true, 1)]
+    [InlineData(false, true, 0)]
+    [InlineData(false, false, 0)]
+    public void OnlyCopiesMadeBeforeTheSwitchAreCounted(bool copiedBefore, bool copiedAfter, int expected)
+    {
+        if (copiedBefore)
+        {
+            _profiles.KeepAutomaticCopy(DateTimeOffset.Now);
+        }
+
+        Activate("KeyboardMouseOnly");
+
+        if (copiedAfter)
+        {
+            _profiles.KeepAutomaticCopy(DateTimeOffset.Now);
+        }
+
+        Assert.True(_watch.Poll());
+        Assert.Equal(expected, _watch.Fallback?.Copies);
     }
 
     [Fact]

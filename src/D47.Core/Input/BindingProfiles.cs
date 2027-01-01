@@ -165,9 +165,7 @@ public sealed partial class BindingProfiles(
 
         try
         {
-            // ReadAllBytes refuses a file Elite still has open for writing, which a file copy may not.
-            var files = CurrentSet().ToDictionary(
-                path => Path.GetFileName(path), File.ReadAllBytes, StringComparer.OrdinalIgnoreCase);
+            var files = ReadCurrentSet();
 
             if (files.Count == 0)
             {
@@ -216,6 +214,23 @@ public sealed partial class BindingProfiles(
         {
             logger.LogWarning(ex, "Could not keep an automatic copy of the bindings");
             RemoveStaging(staging);
+        }
+    }
+
+    /// <summary>
+    /// Whether the named profile has exactly the current set's files; false when either cannot be read. Reads files; not
+    /// for the tick thread.
+    /// </summary>
+    public bool HoldsCurrentSet(string name)
+    {
+        try
+        {
+            return Holds(name, ReadCurrentSet());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "Could not compare the bindings with the profile {Name}", name);
+            return false;
         }
     }
 
@@ -342,6 +357,10 @@ public sealed partial class BindingProfiles(
 
         return name;
     }
+
+    /// <summary>The current set by file name. Throws when Elite still has a file open for writing.</summary>
+    private Dictionary<string, byte[]> ReadCurrentSet() =>
+        CurrentSet().ToDictionary(path => Path.GetFileName(path), File.ReadAllBytes, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether an automatic copy has exactly these files. A copy that cannot be read does not match.</summary>
     private bool Holds(string copy, Dictionary<string, byte[]> files)

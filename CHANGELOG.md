@@ -10,6 +10,8 @@
 
 Fixed: a trade route limited to large pads no longer includes an outpost because you once docked there. Ask where to buy what your construction site needs in a ship that needs a large pad, and D47 now names only stations that have one. If it cannot find everything, it says that it only counted those stations.
 
+Changed: when Elite switches from your bindings to a default set and you have no saved binding profile, D47 now tells you if it kept a copy of your bindings by itself, and to say "list my binding profiles" to find it. If you have saved profiles, the warning names them as before.
+
 Added: the optimum route for your missions has a page. Press **Optimum route** on **Commander › Missions**, or say "optimum route for missions", and the page opens in the window and on the VR big panel. It lists the stops in flying order with what to buy, load, do and hand in at each, the tonnes, prices, light years and time left, and names the missions it expects to be late or leaves out. Press **Plot next stop**, or **Plot** on any stop, to set it in the galaxy map. Stops are marked done from your journal as you fly them. The route is kept when you close D47, one for each Commander. Press **Work it out again** for a route through what remains.
 
 Fixed: D47 now presses the right keys when Elite's general, ship, SRV and on-foot controls are set to different presets. Before, it took every key from the general preset, so "gear up" could press a key that does something else in your ship. The warnings about a key or button that Elite also uses now check all four presets. If all four are set to the same preset, nothing changes.

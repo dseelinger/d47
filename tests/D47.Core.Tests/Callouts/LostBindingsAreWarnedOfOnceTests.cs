@@ -85,6 +85,41 @@ public class LostBindingsAreWarnedOfOnceTests
             BindingLossCallout.FallbackLine(new PresetFallback("Custom", ["sim pit"])),
             StringComparison.Ordinal);
 
+    [Theory]
+    [InlineData(1, "I kept a copy: say \"list my binding profiles\".")]
+    [InlineData(2, "I kept copies: say \"list my binding profiles\".")]
+    public void WithOnlyAutomaticCopiesItSaysHowToFindThem(int copies, string expected) =>
+        Assert.Equal(
+            "Elite has switched from your Custom bindings to a default set. Do not rebind. " + expected,
+            BindingLossCallout.FallbackLine(new PresetFallback("Custom", [], copies)));
+
+    [Theory]
+    [InlineData("Your saved profile is sim pit.", "sim pit")]
+    [InlineData("Your saved profiles are sim pit and travel.", "sim pit", "travel")]
+    public void WithSavedProfilesTheCopiesAreNotMentioned(string expected, params string[] profiles) =>
+        Assert.Equal(
+            "Elite has switched from your Custom bindings to a default set. Do not rebind. " + expected,
+            BindingLossCallout.FallbackLine(new PresetFallback("Custom", profiles, 3)));
+
+    [Fact]
+    public void OnlyAutomaticCopiesAreCounted()
+    {
+        string[] names =
+            [BindingProfiles.BeforeLastLoad, "sim pit", "automatic 2026-12-04 1831", "automatic 2026-12-04 1830"];
+
+        Assert.Equal(2, PresetFallback.CopiesBefore(names, _ => false));
+        Assert.Equal(0, PresetFallback.CopiesBefore([BindingProfiles.BeforeLastLoad], _ => false));
+    }
+
+    [Fact]
+    public void ACopyMadeBecauseOfTheSwitchIsNotCounted()
+    {
+        const string Newest = "automatic 2026-12-04 1831";
+
+        Assert.Equal(1, PresetFallback.CopiesBefore([Newest, "automatic 2026-12-04 1830"], name => name == Newest));
+        Assert.Equal(0, PresetFallback.CopiesBefore([Newest], name => name == Newest));
+    }
+
     [Fact]
     public void TheSetKeptBeforeTheLastLoadIsNotNamed() =>
         Assert.Equal(["sim pit"], PresetFallback.Named([BindingProfiles.BeforeLastLoad, "sim pit"]));

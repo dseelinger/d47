@@ -869,16 +869,19 @@ conflicts with Elite row.
 #### Lost controllers and bindings {#binding-loss}
 
 When Elite starts without a controller your bindings use, it loads your bindings without it or falls back to a default
-set. Rebinding then overwrites the bindings you still have. D47 says one of two lines.
+set. Rebinding then overwrites the bindings you still have. D47 warns you of each.
 
 ```text
 Elite could not find a controller your bindings use. Do not rebind: close Elite, connect it and start again.
 Elite has switched from your Custom bindings to a default set. Do not rebind. Your saved profiles are sim pit and travel.
+Elite has switched from your Custom bindings to a default set. Do not rebind. I kept a copy: say "list my binding profiles".
 ```
 
 The first is said once for each run of Elite, when the `BindingLoadingErrors.log` Elite wrote in that run lists a missing
-device. The second is said when any of Elite's general, ship, SRV or on-foot presets changes from one of yours to one
-that Elite ships while D47 is running. It names your [saved binding profiles](binding-profiles.md), and leaves that sentence out when you have none. A
+device. The others are said when any of Elite's general, ship, SRV or on-foot presets changes from one of yours to one
+that Elite ships while D47 is running. The line names your [saved binding profiles](binding-profiles.md). When you have none but D47
+[copied your bindings by itself](binding-profiles.md) before the change, it says that it kept a copy, or copies. With
+neither, it ends at "Do not rebind." A
 change between two of your own presets is not said, and neither is a profile you have D47 load. Turn this one off with
 the Lost controllers and bindings row.
 

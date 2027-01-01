@@ -2483,6 +2483,7 @@ public sealed class AppHost : IDisposable
             {
                 ProfileLoads = () => bindingProfiles.Loads,
                 SavedProfiles = () => bindingProfiles.Names,
+                HoldsCurrentSet = bindingProfiles.HoldsCurrentSet,
             });
 
         late.Binds = () => binds.Current;

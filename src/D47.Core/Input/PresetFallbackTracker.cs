@@ -27,7 +27,9 @@ public sealed class PresetFallbackTracker(string bindingsDirectory, IReadOnlyLis
     /// <param name="presets">The presets on the lines now, or empty when Elite names none.</param>
     /// <param name="loadedByD47">D47 loaded a profile since the last call.</param>
     /// <param name="profiles">The saved profiles to name.</param>
-    public void Follow(IReadOnlyList<ActivePreset> presets, bool loadedByD47, IReadOnlyList<string> profiles)
+    /// <param name="copies">How many automatic copies were made before this change.</param>
+    public void Follow(
+        IReadOnlyList<ActivePreset> presets, bool loadedByD47, IReadOnlyList<string> profiles, int copies = 0)
     {
         if (loadedByD47)
         {
@@ -75,7 +77,7 @@ public sealed class PresetFallbackTracker(string bindingsDirectory, IReadOnlyLis
         }
         else if (_current is null && from is not null)
         {
-            Volatile.Write(ref _current, new PresetFallback(from, profiles));
+            Volatile.Write(ref _current, new PresetFallback(from, profiles, copies));
         }
     }
 }

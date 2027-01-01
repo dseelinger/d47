@@ -50,6 +50,17 @@ public class EveryPresetLineIsWatchedForADefaultSetTests
     }
 
     [Fact]
+    public void TheCopiesCountedAreThoseAtTheFirstChange()
+    {
+        var tracker = From(Custom, Custom, Custom, Custom);
+
+        tracker.Follow([Custom, Shipped, Custom, Custom], loadedByD47: false, [], copies: 1);
+        tracker.Follow([Custom, Shipped, Shipped, Custom], loadedByD47: false, [], copies: 2);
+
+        Assert.Equal(1, tracker.Current?.Copies);
+    }
+
+    [Fact]
     public void LinesThatChangeTogetherNameTheFirstOfThem() =>
         Assert.Equal("Travel", After(From(Custom, Travel, Custom, Custom), Custom, Shipped, Shipped, Shipped)?.From);
 

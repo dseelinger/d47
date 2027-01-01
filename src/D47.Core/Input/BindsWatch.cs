@@ -70,6 +70,9 @@ public sealed class BindsWatch
     /// <summary>The saved profile names, read with the bindings off the tick.</summary>
     public Func<IReadOnlyList<string>> SavedProfiles { get; init; } = () => [];
 
+    /// <summary>Whether the named profile has exactly the current files, asked off the tick.</summary>
+    public Func<string, bool> HoldsCurrentSet { get; init; } = _ => false;
+
     /// <summary>Elite's change from a preset of the Commander's to a shipped one while it is in effect, or null.</summary>
     public PresetFallback? Fallback => _fallback.Current;
 
@@ -132,17 +135,23 @@ public sealed class BindsWatch
             var active = BindsResolver.Resolve(_fileSystem, _bindingsDirectory, _gameDirectories, _logger);
 
             var loads = ProfileLoads();
-            var profiles = PresetFallback.Named(SavedProfiles());
+            var saved = SavedProfiles();
+            var copies = PresetFallback.CopiesBefore(saved, HoldsCurrentSet);
 
             // Taken from the files resolved, which a preset switch changes.
-            return new Resolved(active, startedAt, Stamp(active.Presets), loads, profiles);
+            return new Resolved(active, startedAt, Stamp(active.Presets), loads, PresetFallback.Named(saved), copies);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "The bindings could not be resolved");
 
             return new Resolved(
-                new ResolvedBinds(EliteBinds.None, [], Unreadable: true), startedAt, startedAt, Loads: 0, Profiles: []);
+                new ResolvedBinds(EliteBinds.None, [], Unreadable: true),
+                startedAt,
+                startedAt,
+                Loads: 0,
+                Profiles: [],
+                Copies: 0);
         }
     }
 
@@ -224,7 +233,7 @@ public sealed class BindsWatch
         var loadedByD47 = IsLoading(resolved.Loads) || resolved.Loads != _loadsSeen;
         MarkSeen(resolved.Loads);
 
-        _fallback.Follow(resolved.Active.Presets, loadedByD47, resolved.Profiles);
+        _fallback.Follow(resolved.Active.Presets, loadedByD47, resolved.Profiles, resolved.Copies);
     }
 
     /// <summary>What the watched files look like right now, as one comparable string.</summary>
@@ -279,10 +288,12 @@ public sealed class BindsWatch
     /// <param name="Stamp">The stamp taken just after it, of the files it landed on.</param>
     /// <param name="Loads">The profile load count, read after the files and before the stamp.</param>
     /// <param name="Profiles">The saved profiles the Commander named.</param>
+    /// <param name="Copies">How many automatic copies were made before the set that was read.</param>
     private sealed record Resolved(
         ResolvedBinds Active,
         string StartedAt,
         string Stamp,
         int Loads,
-        IReadOnlyList<string> Profiles);
+        IReadOnlyList<string> Profiles,
+        int Copies);
 }
