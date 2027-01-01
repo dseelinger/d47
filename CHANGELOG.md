@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: stories can ask for 12 more species to sample, such as Bacterium Tela and Osseus Discus, and for blue-white and red supergiant stars to scan, the Rhino SRV, more goods to trade and more items to collect on foot.
+
 Fixed: a trade route limited to large pads no longer includes an outpost because you once docked there. Ask where to buy what your construction site needs in a ship that needs a large pad, and D47 now names only stations that have one. If it cannot find everything, it says that it only counted those stations.
 
 Changed: when Elite switches from your bindings to a default set and you have no saved binding profile, D47 now tells you if it kept a copy of your bindings by itself, and to say "list my binding profiles" to find it. If you have saved profiles, the warning names them as before.

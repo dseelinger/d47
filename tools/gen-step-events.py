@@ -11,10 +11,12 @@ Journal events, fields and descriptions come from jixxed/ed-journal-schemas at a
 one JSON Schema per event. Values of a string field come from the schema's `examples`, a
 committed Knowledge table column, and `Journal.*.log` under the folders given, and only for the
 fields on `curated_step_events.WHITELIST`. `curated_step_events.NOT_WRITTEN` drops a schema field
-and `curated_step_events.DESCRIPTIONS` replaces a schema description. d47 events come from `docs/capabilities/*.md`.
+and `curated_step_events.DESCRIPTIONS` replaces a schema description. A value on
+`curated_step_events.UNASKABLE_VALUES` is written as not drawable. d47 events come from `docs/capabilities/*.md`.
 
-The script exits, naming the field, when a whitelisted field has no values from any source, and
-when an unaskable event, a dropped field or a replaced description names something the schemas do not have.
+The script exits, naming the field, when a whitelisted field has no values from any source,
+when an unaskable value is in no source, and when an unaskable event, a dropped field or a
+replaced description names something the schemas do not have.
 """
 
 from __future__ import annotations
@@ -230,8 +232,14 @@ def main() -> None:
 
             if not values:
                 problems.append(f"{key}: whitelisted, but no values from any source")
+            unaskable = curated.UNASKABLE_VALUES.get(key, set())
+            for value in sorted(unaskable - values):
+                problems.append(f"{key}: {value} is listed as unaskable, but no source has it")
             for value in sorted(values):
-                field_rows.append([event, field, kind, value, drawable])
+                field_rows.append([event, field, kind, value, "no" if value in unaskable else drawable])
+
+    for entry in sorted(curated.UNASKABLE_VALUES.keys() - set(curated.WHITELIST)):
+        problems.append(f"{entry}: has unaskable values, but is not whitelisted")
 
     for entry in curated.WHITELIST:
         event, field = entry.split(".")

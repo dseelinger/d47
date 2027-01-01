@@ -70,6 +70,12 @@ NOT_WRITTEN = {
     "Interdiction.Submitted",
 }
 
+# Values a step may test and a story does not draw: "Event.Field" -> values.
+UNASKABLE_VALUES = {
+    # Security finds a wanted passenger in a scan; the Commander cannot do it at will.
+    "CommitCrime.CrimeType": {"passengerWanted"},
+}
+
 # Descriptions used in place of the schema's.
 DESCRIPTIONS = {
     "EscapeInterdiction": "When written: another ship tried to interdict the Commander, and the Commander "

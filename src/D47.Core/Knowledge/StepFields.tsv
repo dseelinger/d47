@@ -159,12 +159,14 @@ CollectCargo	Stolen	boolean	true	yes
 CollectCargo	Type	string		yes
 CollectItems	Name	string		yes
 CollectItems	Name	string	aerogel	yes
+CollectItems	Name	string	amm_grenade_emp	yes
 CollectItems	Name	string	amm_grenade_frag	yes
 CollectItems	Name	string	amm_grenade_shield	yes
 CollectItems	Name	string	biochemicalagent	yes
 CollectItems	Name	string	buildingschematic	yes
 CollectItems	Name	string	californium	yes
 CollectItems	Name	string	carbonfibreplating	yes
+CollectItems	Name	string	castfossil	yes
 CollectItems	Name	string	chemicalcatalyst	yes
 CollectItems	Name	string	chemicalsample	yes
 CollectItems	Name	string	chemicalsuperbase	yes
@@ -219,6 +221,7 @@ CollectItems	Name	string	powerequipment	yes
 CollectItems	Name	string	powerindustrial	yes
 CollectItems	Name	string	powerinventory	yes
 CollectItems	Name	string	powermedical	yes
+CollectItems	Name	string	powermiscindust	yes
 CollectItems	Name	string	push	yes
 CollectItems	Name	string	pyrolyticcatalyst	yes
 CollectItems	Name	string	rdx	yes
@@ -226,6 +229,7 @@ CollectItems	Name	string	scrambler	yes
 CollectItems	Name	string	shipschematic	yes
 CollectItems	Name	string	suitschematic	yes
 CollectItems	Name	string	surveillanceequipment	yes
+CollectItems	Name	string	syntheticgenome	yes
 CollectItems	Name	string	syntheticpathogen	yes
 CollectItems	Name	string	titaniumplating	yes
 CollectItems	Name	string	transmitter	yes
@@ -260,11 +264,14 @@ CommitCrime	CrimeType	string	dockingMajorTresspass	yes
 CommitCrime	CrimeType	string	dockingMinorBlockingLandingPad	yes
 CommitCrime	CrimeType	string	dockingMinorTresspass	yes
 CommitCrime	CrimeType	string	dumpingDangerous	yes
+CommitCrime	CrimeType	string	dumpingNearStation	yes
 CommitCrime	CrimeType	string	murder	yes
+CommitCrime	CrimeType	string	onFoot_assault	yes
 CommitCrime	CrimeType	string	onFoot_detectionOfWeapon	yes
 CommitCrime	CrimeType	string	onFoot_failureToSubmitToPolice	yes
 CommitCrime	CrimeType	string	onFoot_murder	yes
 CommitCrime	CrimeType	string	onFoot_recklessEndangerment	yes
+CommitCrime	CrimeType	string	passengerWanted	no
 CommitCrime	CrimeType	string	recklessWeaponsDischarge	yes
 CommitCrime	Faction	string		yes
 CommitCrime	Victim	string		yes
@@ -591,6 +598,7 @@ LaunchSRV	PlayerControlled	boolean	false	yes
 LaunchSRV	PlayerControlled	boolean	true	yes
 LaunchSRV	SRVType	string		yes
 LaunchSRV	SRVType	string	combat_multicrew_srv_01	yes
+LaunchSRV	SRVType	string	mev_rhino	yes
 LaunchSRV	SRVType	string	testbuggy	yes
 LaunchVessel	Loadout	string		yes
 LaunchVessel	PlayerControlled	boolean		yes
@@ -700,6 +708,7 @@ MarketBuy	Type	string	animalmeat	yes
 MarketBuy	Type	string	aquaponicsystems	yes
 MarketBuy	Type	string	autofabricators	yes
 MarketBuy	Type	string	basicmedicines	yes
+MarketBuy	Type	string	battleweapons	yes
 MarketBuy	Type	string	bauxite	yes
 MarketBuy	Type	string	bertrandite	yes
 MarketBuy	Type	string	beryllium	yes
@@ -724,6 +733,7 @@ MarketBuy	Type	string	cryolite	yes
 MarketBuy	Type	string	damagedescapepod	yes
 MarketBuy	Type	string	emergencypowercells	yes
 MarketBuy	Type	string	evacuationshelter	yes
+MarketBuy	Type	string	fish	yes
 MarketBuy	Type	string	foodcartridges	yes
 MarketBuy	Type	string	fruitandvegetables	yes
 MarketBuy	Type	string	fujintea	yes
@@ -800,6 +810,7 @@ MarketBuy	Type	string	uraninite	yes
 MarketBuy	Type	string	uranium	yes
 MarketBuy	Type	string	water	yes
 MarketBuy	Type	string	waterpurifiers	yes
+MarketBuy	Type	string	wine	yes
 MarketBuy	Type	string	xihecompanions	yes
 MarketSell	BlackMarket	boolean		yes
 MarketSell	BlackMarket	boolean	false	yes
@@ -813,10 +824,12 @@ MarketSell	StolenGoods	boolean	true	yes
 MarketSell	Type	string		yes
 MarketSell	Type	string	agronomictreatment	yes
 MarketSell	Type	string	aluminium	yes
+MarketSell	Type	string	ancientkey	yes
 MarketSell	Type	string	animalmeat	yes
 MarketSell	Type	string	aquaponicsystems	yes
 MarketSell	Type	string	autofabricators	yes
 MarketSell	Type	string	basicmedicines	yes
+MarketSell	Type	string	battleweapons	yes
 MarketSell	Type	string	bauxite	yes
 MarketSell	Type	string	bertrandite	yes
 MarketSell	Type	string	beryllium	yes
@@ -899,6 +912,7 @@ MarketSell	Type	string	syntheticfabrics	yes
 MarketSell	Type	string	syntheticreagents	yes
 MarketSell	Type	string	tantalum	yes
 MarketSell	Type	string	tea	yes
+MarketSell	Type	string	thallium	yes
 MarketSell	Type	string	thehuttonmug	yes
 MarketSell	Type	string	thermalcoolingunits	yes
 MarketSell	Type	string	thorium	yes
@@ -1262,6 +1276,7 @@ Scan	StarType	string		yes
 Scan	StarType	string	A	yes
 Scan	StarType	string	A_BlueWhiteSuperGiant	yes
 Scan	StarType	string	B	yes
+Scan	StarType	string	B_BlueWhiteSuperGiant	yes
 Scan	StarType	string	C	yes
 Scan	StarType	string	D	yes
 Scan	StarType	string	DA	yes
@@ -1277,6 +1292,7 @@ Scan	StarType	string	K_OrangeGiant	yes
 Scan	StarType	string	L	yes
 Scan	StarType	string	M	yes
 Scan	StarType	string	M_RedGiant	yes
+Scan	StarType	string	M_RedSuperGiant	yes
 Scan	StarType	string	N	yes
 Scan	StarType	string	O	yes
 Scan	StarType	string	S	yes
@@ -1306,6 +1322,7 @@ ScanOrganic	Genus	string	$Codex_Ent_Cactoid_Genus_Name;	yes
 ScanOrganic	Genus	string	$Codex_Ent_Clypeus_Genus_Name;	yes
 ScanOrganic	Genus	string	$Codex_Ent_Conchas_Genus_Name;	yes
 ScanOrganic	Genus	string	$Codex_Ent_Fonticulus_Genus_Name;	yes
+ScanOrganic	Genus	string	$Codex_Ent_Fumerolas_Genus_Name;	yes
 ScanOrganic	Genus	string	$Codex_Ent_Fungoids_Genus_Name;	yes
 ScanOrganic	Genus	string	$Codex_Ent_Ingensradices_Genus_Name;	yes
 ScanOrganic	Genus	string	$Codex_Ent_Osseus_Genus_Name;	yes
@@ -1326,8 +1343,12 @@ ScanOrganic	Species	string	$Codex_Ent_Bacterial_01_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Bacterial_04_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Bacterial_05_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Bacterial_06_Name;	yes
+ScanOrganic	Species	string	$Codex_Ent_Bacterial_07_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Bacterial_12_Name;	yes
+ScanOrganic	Species	string	$Codex_Ent_Bacterial_13_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Cactoid_01_Name;	yes
+ScanOrganic	Species	string	$Codex_Ent_Cactoid_02_Name;	yes
+ScanOrganic	Species	string	$Codex_Ent_Cactoid_03_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Clypeus_01_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Clypeus_02_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Clypeus_03_Name;	yes
@@ -1336,29 +1357,37 @@ ScanOrganic	Species	string	$Codex_Ent_Conchas_03_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Fonticulus_02_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Fonticulus_05_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Fonticulus_06_Name;	yes
+ScanOrganic	Species	string	$Codex_Ent_Fumerolas_04_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Fungoids_01_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Fungoids_02_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Fungoids_04_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Ingensradices_Unicus_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Osseus_01_Name;	yes
+ScanOrganic	Species	string	$Codex_Ent_Osseus_02_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Osseus_03_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Osseus_04_Name;	yes
+ScanOrganic	Species	string	$Codex_Ent_Osseus_06_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Shrubs_01_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Shrubs_02_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Shrubs_03_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Shrubs_05_Name;	yes
+ScanOrganic	Species	string	$Codex_Ent_Shrubs_06_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Stratum_01_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Stratum_02_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Stratum_04_Name;	yes
+ScanOrganic	Species	string	$Codex_Ent_Stratum_06_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Stratum_07_Name;	yes
+ScanOrganic	Species	string	$Codex_Ent_Tubus_02_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Tubus_05_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Tussocks_02_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Tussocks_03_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Tussocks_04_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Tussocks_06_Name;	yes
+ScanOrganic	Species	string	$Codex_Ent_Tussocks_07_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Tussocks_08_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Tussocks_11_Name;	yes
 ScanOrganic	Species	string	$Codex_Ent_Tussocks_12_Name;	yes
+ScanOrganic	Species	string	$Codex_Ent_Tussocks_14_Name;	yes
 ScanOrganic	Variant	string		yes
 ScanOrganic	WasLogged	boolean		yes
 ScanOrganic	WasLogged	boolean	false	yes
@@ -1597,6 +1626,7 @@ ToolRun	Tool	string	drop_powerplay_order	no
 ToolRun	Tool	string	drop_ship_plan	no
 ToolRun	Tool	string	estimate_limpets	no
 ToolRun	Tool	string	estimate_log	no
+ToolRun	Tool	string	explain_objective	no
 ToolRun	Tool	string	export_log_entries	no
 ToolRun	Tool	string	find_body	no
 ToolRun	Tool	string	find_colonisation_candidates	no
@@ -1614,6 +1644,7 @@ ToolRun	Tool	string	find_signal	no
 ToolRun	Tool	string	find_stolen_cargo_buyer	no
 ToolRun	Tool	string	find_undiscovered_system	no
 ToolRun	Tool	string	focus_the_game	no
+ToolRun	Tool	string	follow_saved_route	no
 ToolRun	Tool	string	forget_learned_phrase	no
 ToolRun	Tool	string	forget_memory	no
 ToolRun	Tool	string	full_screen_video	no
@@ -1687,6 +1718,7 @@ ToolRun	Tool	string	list_logs	no
 ToolRun	Tool	string	list_macros	no
 ToolRun	Tool	string	list_podcasts	no
 ToolRun	Tool	string	list_rares	no
+ToolRun	Tool	string	list_saved_routes	no
 ToolRun	Tool	string	list_settings	no
 ToolRun	Tool	string	list_surface_mining_sites	no
 ToolRun	Tool	string	list_watches	no
@@ -1702,6 +1734,7 @@ ToolRun	Tool	string	next_campaign_action	no
 ToolRun	Tool	string	next_campaign_front	no
 ToolRun	Tool	string	next_chapter	no
 ToolRun	Tool	string	next_powerplay_order	no
+ToolRun	Tool	string	open_saved_route	no
 ToolRun	Tool	string	pause_book	no
 ToolRun	Tool	string	pause_story	no
 ToolRun	Tool	string	pause_video	no
@@ -1751,6 +1784,7 @@ ToolRun	Tool	string	rewrite_story_chapter	no
 ToolRun	Tool	string	run_key_macro	no
 ToolRun	Tool	string	run_macro	no
 ToolRun	Tool	string	save_binding_profile	no
+ToolRun	Tool	string	save_route	no
 ToolRun	Tool	string	say_the_time	no
 ToolRun	Tool	string	search_galnet	no
 ToolRun	Tool	string	search_outfitting	no

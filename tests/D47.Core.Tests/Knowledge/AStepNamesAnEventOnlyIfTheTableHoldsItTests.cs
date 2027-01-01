@@ -137,6 +137,16 @@ public sealed class AStepNamesAnEventOnlyIfTheTableHoldsItTests
     }
 
     [Fact]
+    public void AWantedPassengerCanBeTestedForAndIsNotDrawn()
+    {
+        var shipped = StepEventCatalogue.Default;
+
+        Assert.True(shipped.AllowsValue("CommitCrime", "CrimeType", "passengerWanted"));
+        Assert.False(shipped.IsDrawableValue("CommitCrime", "CrimeType", "passengerWanted"));
+        Assert.True(shipped.IsDrawableValue("CommitCrime", "CrimeType", "dumpingNearStation"));
+    }
+
+    [Fact]
     public void OnlyInterdictedSaysWhetherTheCommanderSubmitted()
     {
         var shipped = StepEventCatalogue.Default;
