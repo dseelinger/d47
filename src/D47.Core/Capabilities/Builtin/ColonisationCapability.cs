@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Text;
+using D47.Core.Checklists;
 using D47.Core.Journal;
 using D47.Core.Knowledge;
 
@@ -31,6 +32,7 @@ public static class ColonisationCapability
     /// </param>
     /// <param name="trade">Where the shopping list comes from (Phase 50).</param>
     /// <param name="sourcing">Where the last shopping list is kept, for a surface to draw.</param>
+    /// <param name="checklists">Where a colony chain's claims are proposed.</param>
     public static CapabilityDescriptor Create(
         Func<CommanderGameState?> commander,
         IGalaxyService? galaxy = null,
@@ -39,7 +41,8 @@ public static class ColonisationCapability
         SourcingBoard? sourcing = null,
         Func<DateTimeOffset>? now = null,
         Func<ColonisationPlans?>? plans = null,
-        Func<ColonisationProgress?>? progress = null) => new()
+        Func<ColonisationProgress?>? progress = null,
+        ChecklistService? checklists = null) => new()
     {
         Id = Id,
         Group = "Knowledge",
@@ -161,12 +164,14 @@ public static class ColonisationCapability
                 Exercise =
                     "Ask D47 to plan a chain of colonies to an unpopulated system within 300 light years of a "
                     + "populated one. The reply names the system to start from, then each system to claim in order "
-                    + "with its link length and body count, and says to finish each primary port before the next claim.",
+                    + "with its link length and body count, and says to finish each primary port before the next claim. "
+                    + "Ask for the chain on your checklist and the reply also proposes a line for each claim.",
                 Description =
                     "Plan a chain of colony claims to a distant unpopulated system: where to start, each system to "
                     + "claim in order, each link 15 light years or less, in the fewest claims. Use this when the "
                     + "destination is too far to claim in one step. It cannot see other Commanders' claims, so "
-                    + "every system has to be checked at the System Colonisation Contact.",
+                    + "every system has to be checked at the System Colonisation Contact. Can also propose the claims "
+                    + "as checklist lines, which the Commander accepts or declines.",
                 Parameters =
                 [
                     ToolParameter.Text("to", "The system the chain has to reach.", required: true),
@@ -174,9 +179,14 @@ public static class ColonisationCapability
                         "from",
                         "Start from this system, which has to be populated or the Commander's own colony. Leave "
                             + "out to start from whichever takes the fewest claims."),
+                    ToolParameter.Flag(
+                        "add_to_checklist",
+                        "Also propose one checklist line per claim, each ticked when that system's primary port is "
+                            + "finished. Default false; set it only when the Commander asks for the chain on their "
+                            + "checklist."),
                 ],
                 Handler = (arguments, cancellationToken) =>
-                    PlanChainAsync(galaxy, commander(), arguments, Now(now), cancellationToken),
+                    PlanChainAsync(galaxy, commander(), checklists, arguments, Now(now), cancellationToken),
             },
         ],
         Settings =
@@ -1207,6 +1217,7 @@ public static class ColonisationCapability
     private static async Task<ToolResult> PlanChainAsync(
         IGalaxyService? galaxy,
         CommanderGameState? state,
+        ChecklistService? checklists,
         ToolArguments arguments,
         DateTimeOffset now,
         CancellationToken cancellationToken)
@@ -1230,7 +1241,16 @@ public static class ColonisationCapability
                 .PlanAsync(to, from, own, cancellationToken)
                 .ConfigureAwait(false);
 
-            return ToolResult.Ok(Describe(chain));
+            var said = Describe(chain);
+
+            if (chain is { Outcome: ColonyChainOutcome.Found, Start: { } start }
+                && arguments.TryGetBoolean("add_to_checklist", out var add) && add)
+            {
+                said += "\n\n" + (checklists?.ProposeColonyChain(start, [.. chain.Claims.Select(link => link.System.Name)])
+                                  ?? "I have no checklist to add these to.");
+            }
+
+            return ToolResult.Ok(said);
         }
         catch (GalaxyUnavailableException ex)
         {

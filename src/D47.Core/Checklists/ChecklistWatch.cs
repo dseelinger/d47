@@ -27,6 +27,9 @@ public enum ChecklistWatchKind
 
     /// <summary>A tech broker row being unlocked.</summary>
     Unlock,
+
+    /// <summary>A system's primary port being finished. Only a colony chain sets it.</summary>
+    PrimaryPort,
 }
 
 /// <summary>One journal condition on an authored line; the line ticks when it is met.</summary>
@@ -185,6 +188,23 @@ public static class ChecklistWatching
     }
 
     /// <summary>
+    /// A tick for a <see cref="ChecklistWatchKind.PrimaryPort"/> watch whose system has a finished construction
+    /// site, or null. Nothing else can be built in a system before its primary port. The system is compared with
+    /// its punctuation, because "AB-C d1-23" and "AB-C d12-3" are different systems.
+    /// </summary>
+    public static ChecklistWatchOutcome? PortFinished(ChecklistWatch watch, ColonisationSites sites)
+    {
+        ArgumentNullException.ThrowIfNull(watch);
+        ArgumentNullException.ThrowIfNull(sites);
+
+        return watch.Kind == ChecklistWatchKind.PrimaryPort && sites.InSystem(watch.Subject).Any(site => site.Complete)
+            ? new ChecklistWatchOutcome(watch, true, PortIsFinished(watch))
+            : null;
+    }
+
+    private static string PortIsFinished(ChecklistWatch watch) => $"the primary port in {watch.Subject} is finished";
+
+    /// <summary>
     /// What one event adds: the count for a buy or a sale, the order size for a buy order, 1 for a dock
     /// or an arrival; null when it does not match.
     /// </summary>
@@ -247,6 +267,7 @@ public static class ChecklistWatching
             ChecklistWatchKind.Sell => $"you sell {what}{At(watch.Place)}",
             ChecklistWatchKind.Have => $"you hold {watch.Subject}{Times(watch.Quantity)}",
             ChecklistWatchKind.Unlock => $"you unlock {watch.Subject}",
+            ChecklistWatchKind.PrimaryPort => PortIsFinished(watch),
             _ => $"your carrier has a buy order for {what}",
         };
 
@@ -286,6 +307,7 @@ public static class ChecklistWatching
         ChecklistWatchKind.Dock => $"you docked at {journalEvent.Named("StationName") ?? watch.Subject}",
         ChecklistWatchKind.Arrive => $"you arrived in {journalEvent.String("StarSystem") ?? watch.Subject}",
         ChecklistWatchKind.Unlock => $"you unlocked {TechBrokerCatalogue.ForName(watch.Subject)?.Name ?? watch.Subject}",
+        ChecklistWatchKind.PrimaryPort => PortIsFinished(watch),
         _ => $"your carrier has a buy order for {amount.ToString(CultureInfo.InvariantCulture)} "
              + $"{journalEvent.String("Commodity_Localised") ?? watch.Subject}",
     };

@@ -606,9 +606,15 @@ The limits:
 - No index outside the game holds a claim, so another Commander may already have claimed a link. Check each
   system at the System Colonisation Contact, and ask again if one is taken.
 
+**On your checklist.** With `add_to_checklist`, which is off unless you ask for it, d47 also proposes one line per
+claim on the Custom list, in chain order, such as *Claim Mine from Home and finish its primary port*. You accept or
+decline them together. Each line ticks when [that system's primary port is finished](checklists.md#colonisation).
+A system whose line is already open is not proposed again. At most 20 lines are proposed, first claims first, and
+the answer says how many were left off.
+
 Every chain ends with the same reminder as `find_colonisation_candidates`: check the build slots and where
 the primary port goes in the system map before claiming.
 
 ```json
-{"type":"object","properties":{"from":{"type":"string","description":"Start from this system, which has to be populated or the Commander\u0027s own colony. Leave out to start from whichever takes the fewest claims."},"to":{"type":"string","description":"The system the chain has to reach."}},"required":["to"],"additionalProperties":false}
+{"type":"object","properties":{"add_to_checklist":{"type":"boolean","description":"Also propose one checklist line per claim, each ticked when that system\u0027s primary port is finished. Default false; set it only when the Commander asks for the chain on their checklist."},"from":{"type":"string","description":"Start from this system, which has to be populated or the Commander\u0027s own colony. Leave out to start from whichever takes the fewest claims."},"to":{"type":"string","description":"The system the chain has to reach."}},"required":["to"],"additionalProperties":false}
 ```

@@ -521,7 +521,8 @@ public static class BuiltinCapabilities
             sourcing,
             now,
             colonisationPlans,
-            colonisationProgress),
+            colonisationProgress,
+            checklists),
 
         // At the end of the run of ledgers, which is where the Commander put the tab itself (Phase 47).
         AdventureCapability.Create(storySwitch, endingAnswer, beatRefusal, adventureDesk, storyRecapper, objectiveMark, storyChoice, objectiveCourse, navigation, () => gameState.Active?.Carrier.Owned == true),

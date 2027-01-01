@@ -523,4 +523,7 @@ public static class ChecklistLimits
 
     /// <summary>How many proposals may be outstanding before new ones are refused.</summary>
     public const int MaxPendingProposals = 20;
+
+    /// <summary>The most lines one colony chain proposes.</summary>
+    public const int MaxChainLines = 20;
 }

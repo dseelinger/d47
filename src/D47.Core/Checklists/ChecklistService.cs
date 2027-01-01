@@ -622,6 +622,7 @@ public sealed class ChecklistService(
                 ChecklistWatchKind.Have => ChecklistWatching.Holding(watch, state.Materials),
                 ChecklistWatchKind.Unlock => (events is { Count: > 0 } ? ChecklistWatching.Count(watch, events, state.Location) : null)
                                              ?? ChecklistWatching.Unlocked(watch, state.TechBroker),
+                ChecklistWatchKind.PrimaryPort => ChecklistWatching.PortFinished(watch, state.Colonisation),
                 _ => events is { Count: > 0 } ? ChecklistWatching.Count(watch, events, state.Location) : null,
             }
             : null;
@@ -1983,6 +1984,83 @@ public sealed class ChecklistService(
         }
 
         return lines;
+    }
+
+    /// <summary>
+    /// Records one proposal with a line per claim of a colony chain, in order, each ticked by that system's primary
+    /// port. A system whose line is already open is left out, and at most
+    /// <see cref="ChecklistLimits.MaxChainLines"/> are proposed.
+    /// </summary>
+    /// <param name="start">The system the first claim is made from.</param>
+    /// <param name="claims">The systems to claim, in order.</param>
+    public string ProposeColonyChain(string start, IReadOnlyList<string> claims)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(start);
+        ArgumentNullException.ThrowIfNull(claims);
+
+        var open = Document.Items
+            .Where(item => item is { State: ChecklistState.Open, Watch.Kind: ChecklistWatchKind.PrimaryPort })
+            .Select(item => item.Watch!.Subject)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var wanted = claims
+            .Select((system, index) => (System: system, From: index == 0 ? start : claims[index - 1]))
+            .Where(claim => !open.Contains(claim.System))
+            .ToList();
+
+        if (wanted.Count == 0)
+        {
+            return "Every claim in this chain is already open on your checklist.";
+        }
+
+        var items = wanted
+            .Take(ChecklistLimits.MaxChainLines)
+            .Select((claim, index) => new ChecklistItem
+            {
+                Key = ChecklistKeys.NotePrefix + "proposed-" + index.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                Scope = ChecklistScope.Universal,
+                Kind = ChecklistItemKind.Authored,
+                Text = $"Claim {claim.System} from {claim.From} and finish its primary port",
+                Provenance = ChecklistProvenance.Quoted,
+                Watch = new ChecklistWatch(ChecklistWatchKind.PrimaryPort, claim.System) { Since = Now },
+            }).ToList();
+
+        if (items.Select(ChecklistValidation.Problem).FirstOrDefault(reason => reason is not null) is { } refused)
+        {
+            return refused;
+        }
+
+        var left = wanted.Count - items.Count;
+        var what = left > 0
+            ? $"the first {items.Count} of {wanted.Count} colony claims"
+            : $"{items.Count} colony claim{(items.Count == 1 ? string.Empty : "s")}";
+
+        var said = Record(new ChecklistProposal
+        {
+            Id = "pending",
+            CommanderFid = Fid,
+            Kind = ProposalKind.Add,
+            Scope = ChecklistScope.Universal,
+            Summary = Trim(
+                $"Add {what} to the {ChecklistScope.Universal} list, {(items.Count == 1 ? string.Empty : "each ")}"
+                + "ticked when the primary port is finished"),
+            Items = items,
+        });
+
+        var skipped = claims.Count - wanted.Count;
+
+        if (skipped > 0)
+        {
+            said += $" {skipped} claim{(skipped == 1 ? " is" : "s are")} already open on the list.";
+        }
+
+        if (left > 0)
+        {
+            said += $" I propose at most {ChecklistLimits.MaxChainLines} at a time, so the last {left} "
+                    + $"{(left == 1 ? "was" : "were")} left off.";
+        }
+
+        return said;
     }
 
     /// <summary>Records one proposal per kit line, each accepted or declined on its own; returns how many are waiting.</summary>

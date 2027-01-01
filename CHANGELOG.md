@@ -10,6 +10,8 @@
 
 Added: ask "plan a chain of colonies to Betelgeuse" and D47 works out the fewest claims that reach a system too far away to claim in one step. It names the system to start from, which can be one of your own colonies, then each system to claim in order with its distance and body count. No link is over 15 light years, and each primary port has to be finished before the next claim. It plans chains of up to 300 light years. D47 cannot see other Commanders' claims, so check each system at the System Colonisation Contact. This needs a language model.
 
+Added: ask for a colony chain on your checklist, such as "plan a chain of colonies to Betelgeuse and put it on my checklist", and D47 proposes one line for each claim, in order. Each line ticks by itself when your journal shows that system's primary port finished, including one finished while D47 was closed. At most 20 lines are proposed at a time. This needs a language model.
+
 Added: save, open and follow routes by voice. Say "save this trade route as tritium loop", "list my saved routes", "open the tritium loop route" or "follow the tritium loop route". Following a saved route starts it again from its first stop, in place of the plotted route of the same kind, so "plot next trade stop" works from it. The saved route itself does not change. If a trade or outfitting route was plotted more than a day ago, D47 says how long ago. Listing your saved routes needs no language model; the other three do.
 
 Fixed: ask who grades an on-foot modification, such as "who grades night vision", and D47 names every engineer who offers it. Before, for 18 modifications it named only the engineer in Colonia, and the MODULES AND GRADES filter on **Commander › Assets › Engineers** listed each of them twice.

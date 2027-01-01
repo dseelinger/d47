@@ -217,12 +217,14 @@ still tick or untick it, and **Remove fulfilled items** never removes it.
 | `buyOrder` | Your carrier's buy order for the commodity reaching the quantity |
 | `have` | Holding at least the quantity of a ship material |
 | `unlock` | Unlocking the module at a Guardian or Human technology broker |
+| `primaryPort` | The system's primary port being finished. Only a [colony chain](#colonisation) sets it |
 
 An unlock line brings its cost lines: proposing it also proposes a `have` line for each ship material and a `buy`
 line for each commodity the broker asks for, and you accept or decline them together. A cost line already on the
 list is not added again.
 
-Names are compared without case, spaces or punctuation, and only an exact match counts. The line
+Names are compared without case, spaces or punctuation, and only an exact match counts; the system of a
+`primaryPort` line is compared with its spaces and punctuation. The line
 says what it is waiting for — *Ticks when you buy 5 Hydrogen Fuel at Jameson Memorial · 2 of 5 so
 far*. A watch never unticks a line. Unticking one by hand starts the count again from that moment.
 An event written while D47 was closed and before the newest journal file began is never seen; the
@@ -563,6 +565,13 @@ behaves, both measured over 6,330 events:
 - It arrives **only while you are docked at that site**, so what Directive 47 knows is as fresh as
   your last visit, and it says so rather than implying live numbers.
 - A completed site keeps reporting, so **the flag says finished**, never "the events stopped".
+
+Ask for a [colony chain](colonisation.md) on your checklist and Directive 47 proposes one line per claim on the
+Custom list, in chain order: *Claim Mine from Home and finish its primary port*. You accept or decline them
+together. Each line ticks when your journal shows that system's primary port finished, not when you claim the
+system, because the next claim cannot be made until the port is finished. A port your journal recorded as
+finished while Directive 47 was closed ticks its line too. If the chain changes, ask again: lines you have
+accepted are not rewritten.
 
 **What this cannot be.** Directive 47 cannot tell you what a facility costs, what it will do to the
 system, or what order to build in. No licence-clean source publishes those figures — Frontier's own

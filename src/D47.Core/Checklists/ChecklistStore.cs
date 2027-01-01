@@ -422,6 +422,11 @@ public static class ChecklistValidation
             return unlock;
         }
 
+        if (watch.Kind == ChecklistWatchKind.PrimaryPort && (watch.Quantity is not null || watch.Place is not null))
+        {
+            return $"\"{text}\" gives a place or a quantity to a primary port, which takes neither.";
+        }
+
         if (watch.Quantity is not null && watch.Kind is ChecklistWatchKind.Dock or ChecklistWatchKind.Arrive)
         {
             return $"\"{text}\" gives a quantity to a docking or an arrival, which has none.";
