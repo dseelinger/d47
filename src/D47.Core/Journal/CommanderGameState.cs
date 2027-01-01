@@ -178,6 +178,9 @@ public sealed class CommanderGameState(CommanderIdentity identity)
     /// <summary>When the Commander entered the Operation they are in, or null when they are in the main game.</summary>
     public DateTimeOffset? InOperationSince { get; private set; }
 
+    /// <summary>Whether the Commander is inside a station's no-fire zone.</summary>
+    public NoFireZone NoFireZone { get; private set; } = NoFireZone.Outside;
+
     /// <summary>On-foot inventory.</summary>
     public SuitInventory Suit { get; internal set; } = SuitInventory.Empty;
 
@@ -266,6 +269,7 @@ public sealed class CommanderGameState(CommanderIdentity identity)
         new(nameof(Target), "your target", state => state.Target),
         new(nameof(Fighter), "your fighter", state => state.Fighter),
         new(nameof(InOperationSince), "whether you are in an Operation", state => state.InOperationSince),
+        new(nameof(NoFireZone), "whether you are in a no-fire zone", state => state.NoFireZone),
     ];
 
     /// <summary>How a receipt names this part's change, or null when it did not change.</summary>
@@ -419,6 +423,8 @@ public sealed class CommanderGameState(CommanderIdentity identity)
             "LoadGame" or "Shutdown" => null,
             _ => InOperationSince,
         };
+
+        NoFireZone = NoFireZone.Apply(journalEvent);
 
         Fighter = LaunchedFighter.Apply(Fighter, journalEvent);
 

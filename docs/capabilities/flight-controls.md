@@ -39,7 +39,7 @@ nav_order: 130
 <section>
 <h2><span class="num">2</span> Say what you want the ship to do.</h2>
 <p class="say">Say "gear up", "lights on", "hardpoints out", "scoop away" or "silent running".</p>
-<p class="expect">D47 presses your own Elite binding once and says what it did.</p>
+<p class="expect">D47 presses your own Elite binding once and says what it did. In a no-fire zone, it asks you to say "hardpoints out" again first.</p>
 <svg viewBox="0 0 880 176" role="img" aria-label="The ask row with a question typed into it">
  <rect x="20" y="24" width="840" height="52" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
  <text x="44" y="57" font-size="17" fill="var(--text)">gear up</text>
@@ -191,6 +191,23 @@ in the record. It is only kept out of the spoken reply.
 A refusal is not terse, because it has something to tell you: it still names the action, the reason
 and the binding. Nor is the answer to a command with nothing to do — *"The landing gear is already
 on."* is a correction rather than an acknowledgement.
+
+### Hardpoints in a no-fire zone
+
+Inside a station's no-fire zone, the first "hardpoints out" presses nothing and D47 says why:
+
+```text
+We are in the no-fire zone. Say it again and I'll deploy them.
+```
+
+Say it again within 15 seconds and the key is pressed. "Hardpoints in" is never questioned.
+
+D47 knows you are in the zone from Elite's own notices as you enter and leave, and from being docked,
+because Elite writes no notice when you undock inside it. A jump, supercruise, dying or a new session
+clears it. Odyssey settlements and construction sites have no zone. When D47 does not know whether you
+are in one, it presses the key the first time.
+
+A macro, a HOTAS switch and your own key are never stopped.
 
 ### It presses your keys, not its own
 

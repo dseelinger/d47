@@ -187,6 +187,27 @@ public class MacroTests
     }
 
     [Fact]
+    public async Task AMacroPutsTheHardpointsOutInsideANoFireZone()
+    {
+        var store = Store();
+        store.Save([new Macro { Name = "combat", Steps = [new MacroStep("hardpoints", DesiredState.On)] }]);
+        store.Poll([]);
+
+        var input = new RecordingGameInput();
+        var surface = Actions(Binds(("DeployHardpointToggle", "Key_U")), input) with
+        {
+            NoFireZone = new NoFireZoneWarning { InZone = () => true },
+        };
+
+        await CapabilityRegistry.Build([MacroCapability.Create(store, surface)]).InvokeAsync(
+            "run_macro",
+            new ToolArguments(new Dictionary<string, string> { ["name"] = "combat" }),
+            TestContext.Current.CancellationToken);
+
+        Assert.Single(input.Steps, step => step.Kind == InputStepKind.KeyDown);
+    }
+
+    [Fact]
     public async Task RunningAMacroPressesEveryStepInOrder()
     {
         Write("""

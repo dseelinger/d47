@@ -8,6 +8,8 @@
 
 ## 1.35.3 — The title bar names who is logged in
 
+Added: inside a station's no-fire zone, the first "hardpoints out" is not pressed. D47 says "We are in the no-fire zone. Say it again and I'll deploy them.", and presses the key if you repeat it within 15 seconds. "Hardpoints in" always works, and macros, HOTAS switches and your own key are never stopped.
+
 Added: in a ship with no Fuel Scoop, the warning that your fuel will not finish the route now names where to refuel, such as "Refuel at Ray Gateway in Diaguandji, 3 jumps ahead." D47 picks the furthest system on the route that leaves a jump in reserve and has a station that refuels and fits your ship. Fleet carriers are never named. If no station within reach is known to refuel, it says so.
 
 Added: ask "plan a chain of colonies to Betelgeuse" and D47 works out the fewest claims that reach a system too far away to claim in one step. It names the system to start from, which can be one of your own colonies, then each system to claim in order with its distance and body count. No link is over 15 light years, and each primary port has to be finished before the next claim. It plans chains of up to 300 light years. D47 cannot see other Commanders' claims, so check each system at the System Colonisation Contact. This needs a language model.

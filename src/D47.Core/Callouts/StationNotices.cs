@@ -8,6 +8,9 @@ public static class StationNotices
 {
     public const string Entered = "$STATION_NoFireZone_entered";
 
+    /// <summary>Written in place of <see cref="Entered"/> when the weapons are out.</summary>
+    private const string EnteredDeployed = "$STATION_NoFireZone_entered_deployed";
+
     public const string Exited = "$STATION_NoFireZone_exited";
 
     /// <summary>How a station addresses the Commander.</summary>
@@ -54,6 +57,14 @@ public static class StationNotices
 
         return string.Equals(key, Exited, StringComparison.OrdinalIgnoreCase) ? Exited : null;
     }
+
+    /// <summary>True for a notice of entering the zone, weapons out or not, false for leaving it, null for anything else.</summary>
+    public static bool? Crossing(string? messageKey) => Normalise(messageKey) switch
+    {
+        Entered => true,
+        Exited => false,
+        _ => string.Equals(messageKey?.TrimEnd(';'), EnteredDeployed, StringComparison.OrdinalIgnoreCase) ? true : null,
+    };
 
     public static bool IsNotice(string? messageKey) => Normalise(messageKey) is not null;
 

@@ -31,6 +31,9 @@ public sealed record ActionSurface
     /// <summary>The terse reply a performed action is acknowledged with (#66).</summary>
     public Acknowledgements Acknowledgements { get; init; } = new();
 
+    /// <summary>Stops the first "hardpoints out" inside a no-fire zone. Macros and switches do not ask it.</summary>
+    public NoFireZoneWarning NoFireZone { get; init; } = new();
+
     public ControlContext Context => ControlContexts.Of(Status());
 
     /// <summary>A surface that reaches no game: no bindings, no mode, nothing switched on.</summary>
@@ -348,6 +351,12 @@ public static class ActionCapabilities
         if (action.AlreadyIn(wanted, surface.Status()) == true)
         {
             return ToolResult.Ok($"{SpokenText.Capitalised(action.Label)} is already {(wanted == DesiredState.On ? "on" : "off")}.");
+        }
+
+        // Relayed, so the model's turn ends here and only the Commander can repeat it.
+        if (surface.NoFireZone.Stops(action, wanted, surface.Status()))
+        {
+            return ToolResult.Relay(NoFireZoneWarning.Line);
         }
 
         var keys = action.HoldFor is { } hold

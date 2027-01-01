@@ -2889,6 +2889,7 @@ public sealed class AppHost : IDisposable
                     SystemTargeted = () =>
                         RouteProgress.For(route.Current, gameState.Active?.Location.StarSystem)
                             .JumpsRemaining > 0,
+                    NoFireZone = new Core.Actions.NoFireZoneWarning { InZone = () => gameState.Active?.NoFireZone.Inside == true },
 
                     // Not awaited (#158).
                     Acknowledge = said => _ = late.Host?.Announcer.SayAsync(
