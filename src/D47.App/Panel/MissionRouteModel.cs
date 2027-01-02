@@ -135,6 +135,11 @@ internal static class MissionRouteModel
                 : "A shorter order may exist.");
         }
 
+        if (plan is { Measured: true, AllowsForExpiry: false })
+        {
+            said.Add("D47 doesn't know your ship's jump range, so the order does not allow for expiry.");
+        }
+
         return string.Join(" ", said);
     }
 
@@ -169,9 +174,16 @@ internal static class MissionRouteModel
 
     public static string Tonnes(int tonnes) => $"{tonnes.ToString("N0", CultureInfo.InvariantCulture)} t";
 
-    /// <summary>The tonnes of a work line, as part of what is owed where the visit hands in part; empty where it moves none.</summary>
+    /// <summary>Whether some of a work line's tonnes are done, and not all.</summary>
+    public static bool IsPartDone(MissionWorkLine line) => line is { Done: false, DoneTonnes: > 0 };
+
+    /// <summary>
+    /// The tonnes of a work line: those done out of its own where some are, or as part of what is owed where the visit
+    /// hands in part; empty where it moves none.
+    /// </summary>
     public static string TonnesOf(MissionWorkLine line) =>
         line.Tonnes <= 0 ? string.Empty
+        : IsPartDone(line) ? $"{line.DoneTonnes.ToString("N0", CultureInfo.InvariantCulture)} of {Tonnes(line.Tonnes)}"
         : line.Kind == MissionWork.HandIn && line.Owed > line.Tonnes ? $"{line.Tonnes.ToString("N0", CultureInfo.InvariantCulture)} of {Tonnes(line.Owed)}"
         : Tonnes(line.Tonnes);
 
@@ -281,6 +293,41 @@ internal static class MissionRouteModel
             _ => "Your hold is full, so there is no room for its cargo.",
         };
     }
+
+    /// <summary>
+    /// What the route leaves out for the mission whose last work line this is: each commodity not covered, unless the
+    /// Purchases missing notice accounts for it, then a hand-in station not known. Empty for any other line.
+    /// </summary>
+    public static IReadOnlyList<string> MissingFrom(MissionRoute route, int index, MissionWorkLine line, MissionBoard board)
+    {
+        if (line.MissionId is not { } id || !IsLastLine(route, index, line) || board.Missions.FirstOrDefault(entry => entry.Id == id) is not { } mission)
+        {
+            return [];
+        }
+
+        var said = route.Plan.Short
+            .Where(part => part.Id == id && part.Reason != MissionGap.MarketsUnavailable)
+            .Select(part => $"{Uncovered(part)} {Tonnes(part.Tonnes)} short.");
+
+        // A redirect names the place to return to.
+        return !mission.Redirected && route.Plan.NoHandIn.Any(entry => entry.Id == id)
+            ? [.. said, "The journal has not shown which station to return to."]
+            : [.. said];
+    }
+
+    private static string Uncovered(MissionShortfall part) => part.Reason switch
+    {
+        MissionGap.NotSold => $"No market in range sells {part.Commodity}.",
+        MissionGap.NotEnoughSold => $"The markets in range do not have enough {part.Commodity}.",
+        MissionGap.NoLoadingStation => $"The journal has not shown which station to load {part.Commodity} at.",
+        _ => $"Your hold is full, so there is no room for more {part.Commodity}.",
+    };
+
+    /// <summary>Whether the line is the last one on the route for its mission.</summary>
+    public static bool IsLastLine(MissionRoute route, int index, MissionWorkLine line) =>
+        line.MissionId is { } id
+        && Finishes(route.Plan.Stops, id) == index
+        && ReferenceEquals(route.Plan.Stops[index].Work.Last(other => other.MissionId == id), line);
 
     private static bool Live(MissionBoard board, long id) => board.Missions.Any(mission => mission.Id == id);
 

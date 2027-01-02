@@ -176,7 +176,16 @@ where you are.
 The same route can be opened from **Commander › Missions**, in the window and on the VR big panel. Press **Optimum
 route** there, or ask by voice, and the page **Optimum route** opens below Missions. It shows the stops done, the
 distance left and the next stop, then each stop with what to do there and, under them, the missions that are not on the
-route and why. **Plot next stop** and the **Plot** button on each stop do what "plot a course" does; the stop in the
+route and why.
+
+At a stop you have not finished, a line that is done turns grey and says "✓ Done", and one with some of its tonnes done
+says "Part done" and counts them, such as "16 of 48 t". When the route does not cover all of a mission's cargo, a
+sentence under the mission's last line names the cargo, the tonnes short and why; if the market lookup failed, the
+notice **Purchases missing** says so instead. A mission whose return station the journal has not shown says that in the
+same place. When D47 doesn't know your ship's jump range, the text under the page's title says that the order does not
+allow for expiry.
+
+**Plot next stop** and the **Plot** button on each stop do what "plot a course" does; the stop in the
 system you are in says "You are here" in place of its buttons. **Work it out again** replaces the route with what
 remains, and **Cancel** stops the lookup and keeps the route you have. While a route has stops left, the button on
 Missions reads **Open the route**.

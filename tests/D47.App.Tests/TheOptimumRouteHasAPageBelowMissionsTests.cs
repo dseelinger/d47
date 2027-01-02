@@ -398,6 +398,124 @@ public class TheOptimumRouteHasAPageBelowMissionsTests
         rig.Window.Close();
     }
 
+    /// <summary>The work row that shows the title, as its text blocks left to right.</summary>
+    private static List<TextBlock> Line(Rig rig, string title) =>
+    [
+        .. rig.Panel.GetVisualDescendants().OfType<TextBlock>()
+            .First(block => block.Text == title && block.IsEffectivelyVisible && block.Parent is WrapPanel)
+            .GetVisualAncestors().OfType<Grid>().First()
+            .GetVisualDescendants().OfType<TextBlock>(),
+    ];
+
+    private static Avalonia.Media.Color InkOf(TextBlock block) => Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(block.Foreground).Color;
+
+    private static JournalEvent Delivered(int id, string commodity, int count) => JournalScript.Parse(
+        $$"""{"timestamp":"{{At(TimeSpan.FromMinutes(1))}}","event":"CargoDepot","MissionID":{{id}},"UpdateType":"Deliver","CargoType":"{{commodity}}","Count":{{count}}}""");
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ALineDoneAtAStopThatIsNotIsGreyAndSaysDone(bool headset)
+    {
+        using var look = AppLook.Put();
+        var rig = new Rig(State(Board), Plan(), headset).OpenRoute();
+        var before = Line(rig, "Tea");
+        Assert.Equal(["BUY", "Tea", "48 t", "1,500 CR/t"], before.Select(block => block.Text));
+        Assert.NotEqual(InkOf(before[1]), InkOf(before[2]));
+        var open = before.Select(InkOf).ToList();
+
+        rig.Routes.Apply([Bought("tea", 48)], Fid);
+        rig.Panel.TickCommander();
+        Dispatcher.UIThread.RunJobs();
+
+        var after = Line(rig, "Tea");
+        Assert.Equal(["BUY", "Tea", "✓ DONE", "48 t", "1,500 CR/t"], after.Select(block => block.Text));
+        Assert.Single(after.Where((_, index) => index != 2).Select(InkOf).Distinct());
+        Assert.NotEqual(InkOf(after[0]), InkOf(after[2]));
+        Assert.Equal(open, Line(rig, "Fish").Select(InkOf));
+
+        rig.Window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ALateMissionsLineSaysPartDoneThenDoneAndNoLongerLate()
+    {
+        using var look = AppLook.Put();
+        const string Title = "Source 40 units of Fish";
+        MissionRouteStop both = new(
+            "Ross 1057", "Mackenzie Relay", 14, [HandIn(2, Title, "Fish", 40, 40), HandIn(1, "Source 48 units of Tea", "Tea", 48, 48)]);
+        var rig = new Rig(State(Board), Plan() with { Stops = [both] }).OpenRoute();
+        Assert.Equal(["HAND IN", Title, "EXPECTED LATE", "40 t", "0h 16m left"], Line(rig, Title).Select(block => block.Text));
+
+        rig.Routes.Apply([Delivered(2, "fish", 16)], Fid);
+        rig.Panel.TickCommander();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(["HAND IN", Title, "PART DONE", "EXPECTED LATE", "16 of 40 t", "0h 16m left"], Line(rig, Title).Select(block => block.Text));
+
+        rig.Routes.Apply([Delivered(2, "fish", 24)], Fid);
+        rig.Panel.TickCommander();
+        Dispatcher.UIThread.RunJobs();
+        var done = Line(rig, Title);
+        Assert.Equal(["HAND IN", Title, "✓ DONE", "40 t", "0h 16m left"], done.Select(block => block.Text));
+        Assert.Equal(InkOf(done[0]), InkOf(done[^1]));
+
+        rig.Window.Close();
+    }
+
+    /// <summary>A route that does not cover all of mission 2's cargo, with mission 3's hand-in and the jump range not known.</summary>
+    private static MissionRoutePlan Incomplete()
+    {
+        var plan = Plan();
+
+        return plan with
+        {
+            Stops =
+            [
+                .. plan.Stops.Take(3),
+                new("Ross 1057", "Mackenzie Relay", 14, [HandIn(1, "Source 48 units of Tea", "Tea", 48, 48), HandIn(2, "Source 40 units of Fish", "Fish", 28, 40)]),
+                new("LP 98-132", null, 9.5, [new(MissionWork.GoTo, 3, "Massacre Crimson State pirates")]),
+            ],
+            Late = [],
+            Short = [.. plan.Short, new(2, "Source 40 units of Fish", "Fish", 12, MissionGap.NotEnoughSold)],
+            NoHandIn = [new(3, "Massacre Crimson State pirates")],
+            AllowsForExpiry = false,
+        };
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CargoNotCoveredAndAnUnknownHandInAreSaidUnderTheMissionsLastLine(bool headset)
+    {
+        using var look = AppLook.Put();
+        var rig = new Rig(State(Board), Incomplete(), headset).OpenRoute();
+
+        List<string?> Under(string title)
+        {
+            var row = Line(rig, title)[0].GetVisualAncestors().OfType<Grid>().First();
+
+            return [.. Assert.IsType<StackPanel>(row.Parent).Children.SkipWhile(child => child != row).Skip(1).Select(child => (child as TextBlock)?.Text)];
+        }
+
+        Assert.Equal(["The markets in range do not have enough Fish. 12 t short."], Under("Source 40 units of Fish"));
+        Assert.Equal(["The journal has not shown which station to return to."], Under("Massacre Crimson State pirates"));
+        Assert.True(rig.Shows("D47 doesn't know your ship's jump range, so the order does not allow for expiry."));
+
+        rig.Routes.Apply([Bought("tea", 48), Bought("fish", 6)], Fid);
+        rig.Panel.TickCommander();
+        Dispatcher.UIThread.RunJobs();
+        rig.Window.SaveFrame($"mission-route-incomplete-{(headset ? "headset" : "window")}.png");
+
+        if (headset)
+        {
+            Line(rig, "Massacre Crimson State pirates")[0].BringIntoView();
+            Dispatcher.UIThread.RunJobs();
+            rig.Window.SaveFrame("mission-route-incomplete-headset-scrolled.png");
+        }
+
+        rig.Window.Close();
+    }
+
     private static MissionRoute Route(MissionRoutePlan plan) => new() { FrontierId = Fid, Plan = plan };
 
     [Fact]
@@ -420,6 +538,66 @@ public class TheOptimumRouteHasAPageBelowMissionsTests
     {
         Assert.Contains("shorter order may exist", MissionRouteModel.Provenance(Route(Plan() with { Exact = false }), Now));
         Assert.DoesNotContain("shorter order", MissionRouteModel.Provenance(Route(Plan() with { Exact = false, Measured = false }), Now));
+    }
+
+    [Fact]
+    public void TheHintSaysTheOrderIgnoresExpiryOnlyWhenTheJumpRangeIsTheReason()
+    {
+        const string Said = "D47 doesn't know your ship's jump range, so the order does not allow for expiry.";
+
+        Assert.EndsWith(Said, MissionRouteModel.Provenance(Route(Plan() with { AllowsForExpiry = false }), Now));
+        Assert.DoesNotContain("expiry", MissionRouteModel.Provenance(Route(Plan()), Now));
+        Assert.DoesNotContain("expiry", MissionRouteModel.Provenance(Route(Plan() with { AllowsForExpiry = false, Measured = false }), Now));
+    }
+
+    [Fact]
+    public void TheTonnesCountWhatIsDoneOutOfTheVisitsOwn()
+    {
+        var visit = HandIn(2, "Source 40 units of Fish", "Fish", 16, 40);
+
+        Assert.Equal("16 of 40 t", MissionRouteModel.TonnesOf(visit));
+        Assert.Equal("6 of 16 t", MissionRouteModel.TonnesOf(visit with { DoneTonnes = 6 }));
+        Assert.Equal("16 of 40 t", MissionRouteModel.TonnesOf(visit with { DoneTonnes = 16, Done = true }));
+        Assert.Equal("16 of 48 t", MissionRouteModel.TonnesOf(Buy("Tea", 48, 1500) with { DoneTonnes = 16 }));
+    }
+
+    private static IEnumerable<(int Stop, string Said)> Missing(MissionRoutePlan plan, MissionBoard board) =>
+        plan.Stops.SelectMany((stop, index) => stop.Work
+            .SelectMany(line => MissionRouteModel.MissingFrom(Route(plan), index, line, board))
+            .Select(said => (index, said)));
+
+    [Theory]
+    [InlineData(MissionGap.NotEnoughSold, "The markets in range do not have enough Fish. 12 t short.")]
+    [InlineData(MissionGap.NotSold, "No market in range sells Fish. 12 t short.")]
+    [InlineData(MissionGap.NoFreeHold, "Your hold is full, so there is no room for more Fish. 12 t short.")]
+    [InlineData(MissionGap.NoLoadingStation, "The journal has not shown which station to load Fish at. 12 t short.")]
+    [InlineData(MissionGap.MarketsUnavailable, null)]
+    public void CargoNotCoveredIsNamedOnceWithItsTonnesAndWhy(MissionGap reason, string? said)
+    {
+        var plan = Plan() with { Short = [new(2, "Source 40 units of Fish", "Fish", 12, reason)] };
+        (int, string)[] expected = said is null ? [] : [(5, said)];
+
+        Assert.Equal(expected, Missing(plan, State(Board).Missions));
+    }
+
+    [Fact]
+    public void TheHandInIsSaidAfterTheCargoAndNotOnceTheJournalHasShownIt()
+    {
+        const string Short = "No market in range sells Fish. 12 t short.";
+        var plan = Plan() with
+        {
+            Short = [new(2, "Source 40 units of Fish", "Fish", 12, MissionGap.NotSold)],
+            NoHandIn = [new(2, "Source 40 units of Fish")],
+        };
+        var redirected = State(
+            [.. Board, (TimeSpan.FromMinutes(-1), """{"event":"MissionRedirected","MissionID":2,"NewDestinationSystem":"LTT 8740","NewDestinationStation":"Fisher Station"}""")]);
+
+        Assert.Equal(
+            [Short, "The journal has not shown which station to return to."],
+            Missing(plan, State(Board).Missions).Select(entry => entry.Said));
+        Assert.Equal([Short], Missing(plan, redirected.Missions).Select(entry => entry.Said));
+        Assert.Empty(Missing(plan, MissionBoard.Empty));
+        Assert.Empty(Missing(Plan(), State(Board).Missions));
     }
 
     [Fact]

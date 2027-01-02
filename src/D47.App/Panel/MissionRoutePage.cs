@@ -30,6 +30,12 @@ internal sealed class MissionRoutePage : UserControl, IPageSummary
 
     private const double PlotWidth = 68;
 
+    /// <summary>The width of a work line's verb.</summary>
+    private const double VerbWidth = 76;
+
+    /// <summary>The space between a work line's columns.</summary>
+    private const double ColumnGap = 12;
+
     private readonly Func<CommanderGameState?> _state;
     private readonly Func<DateTimeOffset> _now;
     private readonly MissionRouteRun? _run;
@@ -368,6 +374,7 @@ internal sealed class MissionRoutePage : UserControl, IPageSummary
             foreach (var work in stop.Work)
             {
                 lines.Children.Add(WorkRow(route, index, work, board, now));
+                lines.Children.AddRange(MissionRouteModel.MissingFrom(route, index, work, board).Select(Missing));
             }
         }
 
@@ -477,28 +484,47 @@ internal sealed class MissionRoutePage : UserControl, IPageSummary
         return plot;
     }
 
-    /// <summary>One thing to do at a stop: the verb, the mission or the commodity, the tonnes, and the price or the time left.</summary>
+    /// <summary>A sentence under a mission's last line, from the title's column to the row's right edge.</summary>
+    private static TextBlock Missing(string sentence)
+    {
+        var said = Typeset.Prose(sentence, TypeScale.Small, ThemeManager.GreyKey, wrap: true);
+        said.Margin = new Thickness(VerbWidth + ColumnGap, 0, 0, 3);
+
+        return said;
+    }
+
+    /// <summary>
+    /// One thing to do at a stop: the verb, the mission or the commodity, the tonnes, and the price or the time left.
+    /// All grey once it is done.
+    /// </summary>
     private static Grid WorkRow(MissionRoute route, int index, MissionWorkLine line, MissionBoard board, DateTimeOffset now)
     {
         var what = new WrapPanel
         {
             ItemSpacing = 8,
-            Children = { Typeset.Prose((line.Kind == MissionWork.Buy ? line.Commodity : line.Title) ?? string.Empty, TypeScale.Description, ThemeManager.WhiteKey, wrap: true) },
+            Children = { Typeset.Prose((line.Kind == MissionWork.Buy ? line.Commodity : line.Title) ?? string.Empty, TypeScale.Description, Ink(ThemeManager.WhiteKey), wrap: true) },
         };
         Grid.SetColumn(what, 1);
 
-        if (IsLate(route, index, line))
+        if (line.Done)
         {
-            var late = Mark("Expected late", ThemeManager.WarnKey);
-            late.VerticalAlignment = VerticalAlignment.Center;
-            what.Children.Add(late);
+            what.Children.Add(Mark("✓ Done", ThemeManager.CyanKey));
+        }
+        else if (MissionRouteModel.IsPartDone(line))
+        {
+            what.Children.Add(Mark("Part done", ThemeManager.CyanKey));
         }
 
-        var tonnes = Value(MissionRouteModel.TonnesOf(line), ThemeManager.AKey);
+        if (!line.Done && IsLate(route, index, line))
+        {
+            what.Children.Add(Mark("Expected late", ThemeManager.WarnKey));
+        }
+
+        var tonnes = Value(MissionRouteModel.TonnesOf(line), Ink(ThemeManager.AKey));
         Grid.SetColumn(tonnes, 2);
 
         var last = line.Kind == MissionWork.Buy
-            ? Value($"{line.UnitPrice.ToString("N0", CultureInfo.InvariantCulture)} CR/t", ThemeManager.AKey)
+            ? Value($"{line.UnitPrice.ToString("N0", CultureInfo.InvariantCulture)} CR/t", Ink(ThemeManager.AKey))
             : TimeLeft(board.Missions.FirstOrDefault(mission => mission.Id == line.MissionId)?.Expiry, now);
         Grid.SetColumn(last, 3);
 
@@ -507,28 +533,29 @@ internal sealed class MissionRoutePage : UserControl, IPageSummary
             Margin = new Thickness(0, 3),
             ColumnDefinitions =
             [
-                new ColumnDefinition(new GridLength(76)),
+                new ColumnDefinition(new GridLength(VerbWidth)),
                 new ColumnDefinition(GridLength.Star) { MaxWidth = 420 },
                 new ColumnDefinition(new GridLength(96)),
                 new ColumnDefinition(new GridLength(112)),
             ],
-            ColumnSpacing = 12,
-            Children = { Mark(MissionRouteModel.Verb(line.Kind), ThemeManager.AKey), what, tonnes, last },
+            ColumnSpacing = ColumnGap,
+            Children = { Mark(MissionRouteModel.Verb(line.Kind), Ink(ThemeManager.AKey)), what, tonnes, last },
         };
+
+        string Ink(string key) => line.Done ? ThemeManager.GreyKey : key;
 
         static TextBlock Value(string text, string key) =>
             Typeset.Mono(text, TypeScale.Small, key, vertical: VerticalAlignment.Center, horizontal: HorizontalAlignment.Right);
 
-        static TextBlock TimeLeft(DateTimeOffset? expiry, DateTimeOffset now) =>
+        TextBlock TimeLeft(DateTimeOffset? expiry, DateTimeOffset now) =>
             expiry is not { } at ? Value(string.Empty, ThemeManager.GreyKey)
-            : at <= now ? Value("Expired", ThemeManager.RedKey)
-            : Value($"{MissionCountdown.Format(at, now)} left", at - now < MissionBoard.SoonWindow ? ThemeManager.WarnKey : ThemeManager.GreyKey);
+            : at <= now ? Value("Expired", Ink(ThemeManager.RedKey))
+            : Value($"{MissionCountdown.Format(at, now)} left", at - now < MissionBoard.SoonWindow ? Ink(ThemeManager.WarnKey) : ThemeManager.GreyKey);
     }
 
     /// <summary>Whether the line is the last one of a mission expected late.</summary>
     private static bool IsLate(MissionRoute route, int index, MissionWorkLine line) =>
-        MissionRouteModel.Late(route).Any(late => late.Mission.Id == line.MissionId && late.Stop == index)
-        && ReferenceEquals(route.Plan.Stops[index].Work.Last(other => other.MissionId == line.MissionId), line);
+        MissionRouteModel.Late(route).Any(late => late.Mission.Id == line.MissionId) && MissionRouteModel.IsLastLine(route, index, line);
 
     private static TextBlock Mark(string text, string key)
     {
